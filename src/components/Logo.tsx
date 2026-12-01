@@ -12,7 +12,6 @@ export function Logo({ stacked = false, inverse = false, className }: LogoProps)
   return (
     <Link
       to="/"
-      aria-label="Living Room Vet — home"
       className={cn(
         "inline-flex max-w-full gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         stacked ? "flex-col items-start" : "items-center",
@@ -41,6 +40,7 @@ export function Logo({ stacked = false, inverse = false, className }: LogoProps)
           </span>
         )}
       </span>
+      <span className="sr-only">Home</span>
     </Link>
   );
 }

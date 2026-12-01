@@ -143,12 +143,12 @@ const Services = () => {
                     <p className="text-muted-foreground text-lg leading-relaxed mb-6">
                       {service.description}
                     </p>
-                    <Link to={service.href}>
-                      <Button variant="outline" size="lg" className="group">
+                    <Button asChild variant="outline" size="lg" className="group">
+                      <Link to={service.href}>
                         Learn More
                         <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -209,23 +209,23 @@ const Services = () => {
                 tailored to your pet's age, breed, and lifestyle.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link to={practice.contactPath}>
-                  <Button 
+                <Button asChild
                     size="xl" 
                     className="bg-cream-light text-charcoal hover:bg-cream-light/90 shadow-elevated font-semibold"
                   >
+                  <Link to={practice.contactPath}>
                     Schedule a Consultation
-                  </Button>
-                </Link>
-                <Link to={practice.contactPath}>
-                  <Button 
+                  </Link>
+                </Button>
+                <Button asChild
                     variant="heroOutline" 
                     size="xl"
                     className="border-cream-light text-cream-light hover:bg-cream-light/10"
                   >
+                  <Link to={practice.contactPath}>
                     Contact Us
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             </ScrollReveal>
           </div>

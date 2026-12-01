@@ -81,16 +81,16 @@ const ServiceDetailLayout = ({
                 </p>
                 <p className="text-sm text-muted-foreground mb-6">Planned service: availability, equipment, and suitability for housecalls or clinic visits will be confirmed before scheduling. {practiceLaunchSummary}.</p>
                 <div className="flex flex-col sm:flex-row gap-4">
-                  <Link to={practice.contactPath}>
-                    <Button variant="default" size="lg">
+                  <Button asChild variant="default" size="lg">
+                    <Link to={practice.contactPath}>
                       Ask About This Service
-                    </Button>
-                  </Link>
-                  <Link to={practice.contactPath}>
-                    <Button variant="outline" size="lg">
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg">
+                    <Link to={practice.contactPath}>
                       Ask a Question
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </div>
               </div>
 
@@ -251,14 +251,14 @@ const ServiceDetailLayout = ({
               <p className="text-primary-foreground/80 text-lg mb-8">
                 {practiceLaunchSummary}. Contact us to discuss your pet’s needs and planned availability.
               </p>
-              <Link to={practice.contactPath}>
-                <Button 
+              <Button asChild
                   size="xl" 
                   className="bg-cream-light text-charcoal hover:bg-cream-light/90 shadow-elevated font-semibold"
                 >
+                <Link to={practice.contactPath}>
                   Request a Visit
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
         </section>

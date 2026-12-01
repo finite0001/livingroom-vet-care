@@ -58,7 +58,7 @@ export function BottomTabBar() {
               onClick={() => navigate(tab.path)}
               aria-label={
                 tab.path === "/hub/chats"
-                  ? `Inbox, ${unreadError ? "unread count unavailable" : unreadPending ? "loading unread count" : `${unreadCount} unread for you`}`
+                  ? `${label}, ${unreadError ? "unread count unavailable" : unreadPending ? "loading unread count" : `${unreadCount} unread for you`}`
                   : label
               }
               aria-current={active ? "page" : undefined}

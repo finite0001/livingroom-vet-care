@@ -66,12 +66,12 @@ const ServicesSection = React.forwardRef<HTMLElement>((_, ref) => {
               veterinary services in a stress-free environment.
             </p>
           </div>
-          <Link to="/services">
-            <Button variant="outline" size="lg" className="group">
+          <Button asChild variant="outline" size="lg" className="group">
+            <Link to="/services">
               View All Services
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </ScrollReveal>
 
         {/* Services Grid */}

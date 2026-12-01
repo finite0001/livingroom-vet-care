@@ -88,12 +88,12 @@ const Terms = () => {
             ))}
 
             <div className="pt-4 flex flex-col sm:flex-row gap-4">
-              <Link to={practice.contactPath}>
-                <Button variant="default" size="lg">Contact the Practice</Button>
-              </Link>
-              <Link to="/privacy">
-                <Button variant="outline" size="lg">View Privacy Policy</Button>
-              </Link>
+              <Button asChild variant="default" size="lg">
+                <Link to={practice.contactPath}>Contact the Practice</Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link to="/privacy">View Privacy Policy</Link>
+              </Button>
             </div>
           </div>
         </section>

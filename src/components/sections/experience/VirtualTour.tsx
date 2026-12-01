@@ -72,9 +72,9 @@ const VirtualTour = () => {
 
         <ScrollReveal variant="fade" delay={0.2} className="text-center mt-12">
           <p className="text-muted-foreground mb-4">Want updates as the space gets closer to opening?</p>
-          <Link to={practice.contactPath}>
-            <Button variant="default" size="lg">Request Opening Updates</Button>
-          </Link>
+          <Button asChild variant="default" size="lg">
+            <Link to={practice.contactPath}>Request Opening Updates</Link>
+          </Button>
         </ScrollReveal>
       </div>
     </section>

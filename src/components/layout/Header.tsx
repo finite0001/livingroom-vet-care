@@ -54,11 +54,11 @@ const Header = React.forwardRef<HTMLElement>((_, ref) => {
 
         {/* Desktop Actions */}
         <div className="hidden lg:flex items-center gap-4">
-          <Link to={practice.contactPath}>
-            <Button variant="default" size="default">
+          <Button asChild variant="default" size="default">
+            <Link to={practice.contactPath}>
               Request a Visit
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
 
         {/* Mobile Menu Button */}

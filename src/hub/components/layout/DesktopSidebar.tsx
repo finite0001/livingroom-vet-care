@@ -39,7 +39,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
         aria-current={active ? "page" : undefined}
         aria-label={
           item.path === "/hub/chats"
-            ? `Inbox, ${unreadError ? "unread count unavailable" : unreadPending ? "loading unread count" : `${unreadCount} unread for you`}`
+            ? `${item.label}, ${unreadError ? "unread count unavailable" : unreadPending ? "loading unread count" : `${unreadCount} unread for you`}`
             : undefined
         }
         className={cn(

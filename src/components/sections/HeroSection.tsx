@@ -85,16 +85,16 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.95 }}
           >
-            <Link to={practice.contactPath}>
-              <Button variant="hero" size="xl">
+            <Button asChild variant="hero" size="xl">
+              <Link to={practice.contactPath}>
                 Request a Visit
-              </Button>
-            </Link>
-            <Link to="/experience">
-              <Button variant="heroOutline" size="xl">
+              </Link>
+            </Button>
+            <Button asChild variant="heroOutline" size="xl">
+              <Link to="/experience">
                 Explore Our Vision
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </motion.div>
 
           <motion.div
