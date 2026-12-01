@@ -15,7 +15,7 @@
     --popover-foreground: 0 0% 23%;
 
     /* Warm Terracotta - Primary */
-    --primary: 16 50% 58%; /* #C97D60 */
+    --primary: 16 50% 40%;
     --primary-foreground: 40 33% 97%;
 
     /* Sage Green - Secondary */
@@ -34,7 +34,7 @@
     --gold-foreground: 0 0% 23%;
 
     --clinical-alert: 0 72% 38%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 74% 42%;
     --destructive-foreground: 0 0% 98%;
 
     /* Status colours. Use these instead of raw Tailwind palette classes
@@ -53,13 +53,13 @@
     --radius: 1rem;
 
     /* Custom semantic tokens */
-    --terracotta: 16 50% 58%;
+    --terracotta: 16 50% 40%;
     --terracotta-light: 16 50% 75%;
-    --terracotta-dark: 16 50% 45%;
+    --terracotta-dark: 16 50% 33%;
     
     --sage: 106 13% 68%;
     --sage-light: 106 13% 85%;
-    --sage-dark: 106 13% 50%;
+    --sage-dark: 106 13% 34%;
     
     --cream: 40 33% 94%;
     --cream-light: 40 33% 98%;

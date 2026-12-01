@@ -31,12 +31,12 @@ const NotFound = () => {
             Sorry, we couldn't find the page you're looking for. It may have been moved or no longer exists.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link to="/">
-              <Button variant="default" size="lg">
+            <Button asChild variant="default" size="lg">
+              <Link to="/">
                 <Home className="h-4 w-4 mr-2" />
                 Back to Home
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <Button variant="outline" size="lg" onClick={() => window.history.back()}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Go Back

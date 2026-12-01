@@ -87,12 +87,12 @@ const Privacy = () => {
             ))}
 
             <div className="pt-4 flex flex-col sm:flex-row gap-4">
-              <Link to={practice.contactPath}>
-                <Button variant="default" size="lg">Contact the Practice</Button>
-              </Link>
-              <Link to="/terms">
-                <Button variant="outline" size="lg">View Terms</Button>
-              </Link>
+              <Button asChild variant="default" size="lg">
+                <Link to={practice.contactPath}>Contact the Practice</Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link to="/terms">View Terms</Link>
+              </Button>
             </div>
           </div>
         </section>

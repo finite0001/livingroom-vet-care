@@ -20,14 +20,14 @@ const CTASection = React.forwardRef<HTMLElement>((_, ref) => {
             {practiceLaunchSummary}. Share your interest in housecalls or clinic care. Opening targets are subject to change.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
-            <Link to={practice.contactPath}>
-              <Button 
+            <Button asChild
                 size="xl" 
                 className="bg-cream-light text-charcoal hover:bg-cream-light/90 shadow-elevated hover:-translate-y-1 transition-all duration-300 font-semibold"
               >
+              <Link to={practice.contactPath}>
                 Request a Visit
-              </Button>
-            </Link>
+              </Link>
+            </Button>
 
           </div>
           <p className="text-primary-foreground/70 text-sm">Requests are not confirmed appointments.</p>

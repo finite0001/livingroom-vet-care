@@ -79,7 +79,7 @@ export function ClientNotesCard({ clientId }: { clientId: string }) {
               <p className="text-sm whitespace-pre-wrap">{n.content}</p>
               <div className="flex items-center justify-between mt-1.5">
                 <p className="text-xs text-muted-foreground">{n.profile?.full_name ?? "Staff"} · {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</p>
-                {isAdmin && <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive" onClick={() => setPendingDeleteId(n.id)}><Trash2 className="h-3 w-3" /></Button>}
+                {isAdmin && <Button aria-label="Delete" variant="ghost" size="icon" className="h-6 w-6 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 transition-opacity text-destructive" onClick={() => setPendingDeleteId(n.id)}><Trash2 className="h-3 w-3" /></Button>}
               </div>
             </div>
           ))}</div>}

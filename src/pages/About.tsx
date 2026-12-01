@@ -85,12 +85,12 @@ const About = () => {
                   the vet much less stressful.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4">
-                  <Link to="/experience">
-                    <Button variant="default" size="lg">See The Experience</Button>
-                  </Link>
-                  <Link to="/services">
-                    <Button variant="outline" size="lg">View Our Services</Button>
-                  </Link>
+                  <Button asChild variant="default" size="lg">
+                    <Link to="/experience">See The Experience</Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg">
+                    <Link to="/services">View Our Services</Link>
+                  </Button>
                 </div>
               </ScrollReveal>
 

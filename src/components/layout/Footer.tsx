@@ -108,17 +108,17 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
       {/* Bottom Bar */}
       <div className="border-t border-cream-light/10">
         <div className="container py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-cream-light/50">
+          <p className="text-sm text-cream-light/75">
             © 2026 The Living Room Vet PLLC. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <Link to="/privacy" className="text-sm text-cream-light/50 hover:text-cream-light transition-colors">
+            <Link to="/privacy" className="text-sm text-cream-light/75 hover:text-cream-light transition-colors">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="text-sm text-cream-light/50 hover:text-cream-light transition-colors">
+            <Link to="/terms" className="text-sm text-cream-light/75 hover:text-cream-light transition-colors">
               Terms
             </Link>
-            <Link to="/hub/login" className="text-sm text-cream-light/50 hover:text-cream-light transition-colors">
+            <Link to="/hub/login" className="text-sm text-cream-light/75 hover:text-cream-light transition-colors">
               Admin Login
             </Link>
           </div>
