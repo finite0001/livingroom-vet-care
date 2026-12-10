@@ -90,8 +90,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 33000,
-      "sha256": "63aa12f90f02803944b30c1f9516395b7f1dd239e4c4754ed479647f07e3c2e9"
+      "bytes": 33024,
+      "sha256": "739bd9d4286eb4a1b0c31c65bf2e65d16be65af432d1c93f31fc164521c95848"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,

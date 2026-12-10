@@ -396,7 +396,7 @@ def install214(runtime):
 
 def install215(runtime):
     install_additive_tail(runtime, 215, "procedures215", installation.prefix.procedures215(ROOT),
-        "frame-procedures.mjs", {})
+        "frame-procedures.mjs", {"public.procedures": 101})
 
 
 class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryInstallation):
