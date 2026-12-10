@@ -2,8 +2,8 @@
   "database_operations": 0,
   "files": {
     ".github/workflows/beta-candidate.yml": {
-      "bytes": 7789,
-      "sha256": "7055ab19c1375cb01624dc81130fe150b01102c4c615805f75f9c10b0e9eff1c"
+      "bytes": 7855,
+      "sha256": "c7fd7f01396fb382d3d22c78542afd9fc61b5db49bef7e5532352d026f097984"
     },
     "docs/inventory/catalog-source.json": {
       "bytes": 68108,
@@ -90,8 +90,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 32703,
-      "sha256": "78e6fbecd7942ca41cb3adf64b0ecc238a75b0d9ae7761d9899d494ee22e55dc"
+      "bytes": 33000,
+      "sha256": "63aa12f90f02803944b30c1f9516395b7f1dd239e4c4754ed479647f07e3c2e9"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -208,6 +208,10 @@
     "scripts/narcotics-log/frame-operational.mjs": {
       "bytes": 2819,
       "sha256": "4457cdb48cf66d0038c1c4f2cf9f4bd3ca512d281bda02522171db0a0787f7a9"
+    },
+    "scripts/narcotics-log/frame-procedures.mjs": {
+      "bytes": 1409,
+      "sha256": "7bec2624b9fae1d12c235504f9052c9e6a1c587c699f408b1302fd3e10b27409"
     },
     "scripts/narcotics-log/frontier_projection.py": {
       "bytes": 6418,
@@ -398,8 +402,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 13895,
-      "sha256": "b044858e0ade9a51ecd036191b39cf38f22d967ae75baad73a7307c85b52e842"
+      "bytes": 14488,
+      "sha256": "707575142393e9b90d54a94c138dd9b45469bbc1765066513729be38bcc05b7f"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -412,6 +416,10 @@
     "scripts/narcotics-log/prepare_historical_ci.py": {
       "bytes": 3243,
       "sha256": "d0d224d9f1dd1e2fcac687a618ba8e31df270597991f9130ac677787fee80278"
+    },
+    "scripts/narcotics-log/procedures-catalog-migration215.json": {
+      "bytes": 1446,
+      "sha256": "d26a300a48b1a8f631893fdcf6477af1d81a5423ade712b25e3c9fba27f275e4"
     },
     "scripts/narcotics-log/proof-data-pins.json": {
       "bytes": 826,
@@ -482,8 +490,8 @@
       "sha256": "d37fdcecdca16e6344e0df30e6ad2956aab97b0e1c7e315ac2dd148e65ac62f0"
     },
     "scripts/narcotics-log/test_beta_source.py": {
-      "bytes": 6767,
-      "sha256": "d9bcf3df6e0aa02e82f1c4ad55ddb568ccb2fd0959244b416aa0904f9c5ab5a0"
+      "bytes": 8467,
+      "sha256": "ceeed4252cd0ef64b596cb0ec494bbd667b37afd11d1df4179fd20343052ef1d"
     },
     "scripts/narcotics-log/test_beta_time_clock_source.py": {
       "bytes": 4130,
@@ -798,8 +806,8 @@
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
     "src/App.tsx": {
-      "bytes": 15387,
-      "sha256": "6f7b578fd6d0c854647df2305e2d6113c5f835ee1d21e5a9a5fa539b1ca69d74"
+      "bytes": 15607,
+      "sha256": "a606767a450355343c288a196e7e480c25211964c9ae53bc8079bb9312477a68"
     },
     "src/assets/about-practice.jpg": {
       "bytes": 101482,
@@ -1262,8 +1270,8 @@
       "sha256": "333c1ec6609aed172095e743a4f57b9aab7c61b66503d3b77f19af9ff9f3c925"
     },
     "src/hub/components/layout/nav-items.ts": {
-      "bytes": 5122,
-      "sha256": "f1392d9d3f9da25e26be559f3d76ee6f679a7947efaabe349cb4915ce43dbcd8"
+      "bytes": 5226,
+      "sha256": "5b4f599dc3108ac249cdec00eaf56b9cb544a5b12f5eca5e4f11365555e96af7"
     },
     "src/hub/components/shared/EmptyState.tsx": {
       "bytes": 1193,
@@ -3217,6 +3225,14 @@
       "bytes": 5813,
       "sha256": "b806930736f9b9f1273a25dc7cee009c2a7a49ff0acd1ff8e0d070945ec85f72"
     },
+    "src/hub/features/procedures/ProceduresPage.tsx": {
+      "bytes": 5870,
+      "sha256": "be8d5b958a2761a89513a3ec65010ce2c39827ca16d0b113519877a12418f452"
+    },
+    "src/hub/features/procedures/api.ts": {
+      "bytes": 2480,
+      "sha256": "faee697e5614d88828986492f9033ff98cc2c04cbb4853d8044afd2f3352c80f"
+    },
     "src/hub/features/record-releases/ApiOriginalPreviewDownloads.tsx": {
       "bytes": 5011,
       "sha256": "13a99ac93173cb17f5bc8b2552fe06f5e793dc463b2688ec5fdff7ba8624db6a"
@@ -4609,6 +4625,10 @@
       "bytes": 5267,
       "sha256": "9d751bae35a17f26a6f93f88154fab00688c8f61e43ca9ced1d84d2ce55dd950"
     },
+    "supabase/migrations/20261209000000_procedures_catalog.sql": {
+      "bytes": 12909,
+      "sha256": "9d3c6d4a4f666b23bb1bcdef693c424fc4e44e940c9d4e4d7a02d6132ba42513"
+    },
     "tests/controlled-drugs/CLINICAL-WORKSPACE-PROOF.md": {
       "bytes": 2469,
       "sha256": "21bfc086e8d74385896e026bbcd938f2f4bbc6f5017e48706583064a9d9e8379"
@@ -5734,8 +5754,8 @@
       "sha256": "10c1fa1a5f7ea2c67a61e109bfac6de9a5cc8ca2b5eeb308b46ccf829fa130f3"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 19669,
-      "sha256": "7ac95a61276649931c1406c46a53c34b1e39e810482bf75cc8d4a7aea7b7d090"
+      "bytes": 20427,
+      "sha256": "bdd0727336fc2ff6f5574dbea2684a1becb14067099e4e51054f5a664be016cd"
     },
     "tsconfig.app.json": {
       "bytes": 635,
