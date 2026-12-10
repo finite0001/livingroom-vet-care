@@ -49,6 +49,7 @@ const CloudTalkActivityPage = lazy(() => import("@/hub/features/cloudtalk/CloudT
 const ClientsPage = lazy(() => import("@/hub/pages/ClientsPage"));
 const EzyVetImportPage = lazy(() => import("./hub/features/imports/EzyVetImportPage").then(module => ({ default: module.EzyVetImportPage })));
 const InventoryPage = lazy(() => import("./hub/features/inventory/InventoryPage").then(module => ({ default: module.InventoryPage })));
+const ProceduresPage = lazy(() => import("./hub/features/procedures/ProceduresPage").then(module => ({ default: module.ProceduresPage })));
 const RecordReviewScopeChooser = lazy(() => import("./hub/features/controlled-drugs/record-review/RecordReviewScopeChooser").then(module => ({ default: module.RecordReviewScopeChooser })));
 const RecordReviewPage = lazy(() => import("./hub/features/controlled-drugs/record-review/RecordReviewPage").then(module => ({ default: module.RecordReviewPage })));
 const NarcoticsLogPage = lazy(() => import("./hub/features/controlled-drugs/count/NarcoticsLogPage").then(module => ({ default: module.NarcoticsLogPage })));
@@ -136,6 +137,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="/hub/appointments" element={<Navigate to="/hub/schedule" replace />} />
                   <Route path="/hub/deliveries" element={<DeliveriesPage />} />
                   <Route path="/hub/inventory" element={<InventoryPage />} />
+                  <Route path="/hub/procedures" element={<ProceduresPage />} />
                   <Route path="/hub/inventory/narcotics/recovery/*" element={<NarcoticsRecoveryPage />} />
                   <Route path="/hub/inventory/narcotics/reports/*" element={<NarcoticsRegisterPage />} />
                   <Route element={<NarcoticsOperationalBoundary />}>
