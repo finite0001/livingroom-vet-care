@@ -194,11 +194,12 @@ def current_rest_defaults(runtime):
         return business.modules().rest.effective_defaults(runtime)
     expected = release.expected_ledger(target.operational_prefix_ledger,
         installation.decode(installation.prefix.regular(HERE / "operational-release.json")))
-    if len(actual) not in (209, 210, 211, 212, 213, 214):
+    if len(actual) not in (209, 210, 211, 212, 213, 214, 215):
         raise ValueError("Exact verified current source ledger required before REST validation")
     for count, read_manifest in ((210, installation.prefix.beta210), (211, installation.prefix.beta211),
                                  (212, installation.prefix.catalog212), (213, installation.prefix.appointment_restock213),
-                                 (214, installation.prefix.nonretryable_conflicts214)):
+                                 (214, installation.prefix.nonretryable_conflicts214),
+                                 (215, installation.prefix.procedures215)):
         if len(actual) >= count:
             manifest = read_manifest(ROOT)
             expected.append(dict(version=manifest["migration"][:14], name=manifest["migration"][15:-4],
@@ -393,6 +394,11 @@ def install214(runtime):
         "frame-nonretryable-conflicts.mjs", {})
 
 
+def install215(runtime):
+    install_additive_tail(runtime, 215, "procedures215", installation.prefix.procedures215(ROOT),
+        "frame-procedures.mjs", {"public.procedures": 101})
+
+
 class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryInstallation):
     def __init__(self, *args, profile, current_tail=True):
         self.current_tail = current_tail
@@ -411,7 +417,8 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install212(runtime)
             install213(runtime)
             install214(runtime)
-        self.result["kind"] = "livingroom-beta" + ("214" if self.current_tail else "209") + "-genuine-business-profile-v1"
+            install215(runtime)
+        self.result["kind"] = "livingroom-beta" + ("215" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)
@@ -475,6 +482,7 @@ def install_current_release(runtime):
     install212(runtime)
     install213(runtime)
     install214(runtime)
+    install215(runtime)
 
 
 class BetaReceiver(receiver_rehearsal.Receiver):

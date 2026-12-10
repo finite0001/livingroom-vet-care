@@ -20,6 +20,7 @@ import {
   PawPrint,
   Pill,
   Settings,
+  Stethoscope,
   Ticket,
   UserCog,
   Users,
@@ -75,6 +76,7 @@ export const navItems: NavItem[] = [
   { path: "/hub/deliveries", label: "Daily communications", mobileLabel: "Daily communications", icon: Send, section: "tools" },
   { path: "/hub/tools/templates", label: "Templates", icon: FileText, section: "tools" },
   { path: "/hub/tools/refills", label: "Refills", icon: Pill, section: "tools" },
+  { path: "/hub/procedures", label: "Procedures", icon: Stethoscope, section: "tools" },
 
   // Admin
   { path: "/hub/admin/operations", label: "Operations", icon: Activity, section: "admin", activePrefixes: ["/hub/admin/outbox"] },

@@ -1,0 +1,29 @@
+{
+  "kind": "procedures-catalog-cli215-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 214,
+  "migration_count": 215,
+  "migration": "20261209000000_procedures_catalog.sql",
+  "framing": {
+    "bytes": 12909,
+    "sha256": "9d3c6d4a4f666b23bb1bcdef693c424fc4e44e940c9d4e4d7a02d6132ba42513",
+    "statement_count": 11,
+    "compact_array_sha256": "a9aae37494aac55499a77c16a66dd1162037bd14421dcc76f873239fcce33a38",
+    "postgres_array_sha256": "bd5112f2718a07c932c21755faa15418e2f16ffde38d37549415625b5a5b3a75",
+    "postgres_array_bytes": 13077,
+    "statement_sha256s": [
+      "a56b0347b850204cbad96105b3a100d5b01e64d0d456aa5c04f417d9701fae34",
+      "47486eaf14fc623956c6904e311f0726ab255551915301b7589fbb72eef19560",
+      "909c2d2e827f9709fe6fb1679ed692532611f2822f76df5f531ca9309d3a8509",
+      "e08387b02c5a1844fb601f616f623c3b7536aaed89024eb3c9c9ee696366d519",
+      "ef478f9bfbdde1792c4c5790ffe208c76bf364731693d2a63c46c7c574dc7a6e",
+      "6067395568eda64a4b2e39067eda1517c4ae25ca8a96fcfaefa33e8669e3ec78",
+      "8aea3f50be1c9f46dc3168bcb08807ef9cddb4afb0101a05f76858d0512c6c24",
+      "e8cc99fc4c9f09973e784b45a44ce2e475c572386bd57a7b4872e3a803228724",
+      "4b36a6ff7c1793f1198e7a5954bd3773675b0f0fba8dbe739ff4b8bcdeee17a2",
+      "cff642f1cb2c42107d3185e566de06bdb538b4cfaa6a228e4d0f994374d029ea",
+      "14b98e13e8b7678760912a76a1c7570c2278fd8e881288658bd8a8c4f6e48a34"
+    ]
+  },
+  "database_operations": 0
+}

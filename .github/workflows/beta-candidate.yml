@@ -54,6 +54,7 @@ jobs:
           node scripts/narcotics-log/frame-beta-catalog.mjs --check
           node scripts/narcotics-log/frame-appointment-restock.mjs --check
           node scripts/narcotics-log/frame-nonretryable-conflicts.mjs --check
+          node scripts/narcotics-log/frame-procedures.mjs --check
       - name: Verify finite successor, browser inverses and source controls
         run: |
           python3 -I -B scripts/narcotics-log/beta_time_clock_source.py --check-source
