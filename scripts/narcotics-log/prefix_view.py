@@ -38,6 +38,8 @@ APPOINTMENT_RESTOCK_MIGRATION = "20261110203352_appointment_links_restock_alerts
 APPOINTMENT_RESTOCK_MANIFEST = "scripts/narcotics-log/appointment-restock-migration213.json"
 NONRETRYABLE_CONFLICTS_MIGRATION = "20261112210000_nonretryable_visit_restock_conflicts.sql"
 NONRETRYABLE_CONFLICTS_MANIFEST = "scripts/narcotics-log/nonretryable-conflicts-migration214.json"
+PROCEDURES_MIGRATION = "20261209000000_procedures_catalog.sql"
+PROCEDURES_MANIFEST = "scripts/narcotics-log/procedures-catalog-migration215.json"
 PROGRAMS = {
     "artifacts": (
         ("release_assembly.py", "--check"),
@@ -101,6 +103,11 @@ def nonretryable_conflicts214(root):
                           "nonretryable-conflicts-cli214-source-v1")
 
 
+def procedures215(root):
+    return _beta_manifest(root, PROCEDURES_MANIFEST, PROCEDURES_MIGRATION, 215,
+                          "procedures-catalog-cli215-source-v1")
+
+
 def _beta_manifest(root, manifest_path, migration, count, kind):
     root = Path(root)
     manifest = json.loads(regular(root / manifest_path))
@@ -154,8 +161,9 @@ def canonical206(root):
             if actual not in (sorted(beta_inventory), sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION]),
                               sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION]),
                               sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION]),
-                              sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION])):
-                raise ValueError("Only complete206, named208, pinned209 or exact pinned successors210/211/212/213/214 are admitted")
+                              sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION]),
+                              sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION])):
+                raise ValueError("Only complete206, named208, pinned209 or exact pinned successors210/211/212/213/214/215 are admitted")
             beta210(root)
             if BETA_FOLLOWUP_MIGRATION in actual:
                 beta211(root)
@@ -165,6 +173,8 @@ def canonical206(root):
                 appointment_restock213(root)
             if NONRETRYABLE_CONFLICTS_MIGRATION in actual:
                 nonretryable_conflicts214(root)
+            if PROCEDURES_MIGRATION in actual:
+                procedures215(root)
         body=regular(directory/name);framing=manifest["framing"]
         if framing["bytes"]!=len(body)or framing["sha256"]!=digest(body):
             raise ValueError("Operational209 source differs from its declared framing")
