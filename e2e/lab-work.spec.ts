@@ -154,3 +154,65 @@ test('lab reminders are an explicit per-order opt-in for open orders with a due 
  await page.getByLabel('Lab status',{exact:true}).selectOption('cancelled');
  await expect(reminders).not.toBeChecked();await expect(reminders).toBeDisabled();
 });
+
+const plannedAppointment = "66666666-6666-4666-8666-666666666661";
+const plannedEncounter = "66666666-6666-4666-8666-666666666662";
+const plannedProcedure = "66666666-6666-4666-8666-666666666663";
+const planHref = `/hub/patient/${petId}?tab=medical&section=labs&planned_appointment=${plannedAppointment}&planned_encounter=${plannedEncounter}&planned_procedure=${plannedProcedure}`;
+
+async function mockPlannedLab(page: Page, returnedPetId = petId) {
+  await page.route(`${backend}/rest/v1/rpc/read_encounter_appointment_plan`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      p_actor_id: staffId, p_pet_id: petId, p_encounter_id: plannedEncounter,
+    });
+    return route.fulfill({ json: {
+      actor_id: staffId, pet_id: returnedPetId, encounter_id: plannedEncounter,
+      appointment_id: plannedAppointment, appointment_version: 2, actionable: true,
+      planned_procedures: [{ id: plannedProcedure, version: 1, name: "Booked chemistry panel" }],
+    } });
+  });
+  await page.route(`${backend}/rest/v1/procedures?*`, (route) => route.fulfill({
+    json: [{ id: plannedProcedure, name: "Renamed chemistry panel", category: "diagnostics", subcategory: "laboratory" }],
+  }));
+}
+
+test("planned lab opens an editable, unsaved draft from the booked snapshot", async ({ page }) => {
+  const state = await fixture(page);
+  await mockPlannedLab(page);
+  await page.goto(planHref);
+
+  const start = page.getByRole("button", { name: "Start lab draft for Booked chemistry panel" });
+  await expect(start).toBeVisible();
+  const name = page.getByLabel("Test name", { exact: true });
+  await expect(name).toHaveCount(0);
+  await start.click();
+  await expect(name).toHaveValue("Booked chemistry panel");
+  await expect(name).toBeFocused();
+  await expect(page.getByRole("button", { name: "Planned lab draft started" })).toBeDisabled();
+  await expect(page.getByLabel("Lab status")).toHaveValue("planned");
+  await expect(page.getByLabel("Lab due date")).toHaveValue("");
+  await expect(page.getByLabel("Enable due reminders for this lab order")).not.toBeChecked();
+  expect(state.saves).toHaveLength(0);
+
+  await page.getByRole("link", { name: "Synthetic Household", exact: true }).click();
+  const alert = page.getByRole("alertdialog");
+  await alert.getByRole("button", { name: /keep editing|stay/i }).click();
+  await expect(alert).toBeHidden();
+  await name.fill("Reviewed chemistry panel");
+  await expect(name).toHaveValue("Reviewed chemistry panel");
+  await page.getByRole("button", { name: "Save lab work" }).click();
+  await expect(page.getByText("Lab work saved.", { exact: true })).toBeVisible();
+  expect(state.saves).toHaveLength(1);
+  expect(state.row).toMatchObject({ test_name: "Reviewed chemistry panel", status: "planned", reminders_enabled: false });
+});
+
+test("a planned lab from a different patient cannot prefill the order", async ({ page }) => {
+  const state = await fixture(page);
+  await mockPlannedLab(page, "22222222-2222-4222-8222-222222222229");
+  await page.goto(planHref);
+  await expect(page.getByText("The linked planned lab is unavailable for this patient.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Start lab draft/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "New lab order" }).click();
+  await expect(page.getByLabel("Test name", { exact: true })).toHaveValue("");
+  expect(state.saves).toHaveLength(0);
+});

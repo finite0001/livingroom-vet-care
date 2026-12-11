@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { appointmentDictationSchema } from "./model";
+import { appointmentDictationSchema, encounterAppointmentPlanSchema } from "./model";
 interface AppointmentRpc {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
 }
@@ -36,4 +36,13 @@ export async function prepareAppointmentDictation(actor: string, pet: string, ap
   if (data.pet_id !== pet || (existing !== null && data.id !== existing))
     throw Error("Returned encounter differs from the confirmed patient. Reload before recording.");
   return data as Tables<"clinical_encounters">;
+}
+
+export async function readEncounterAppointmentPlan(actor: string, pet: string, encounter: string) {
+  const data = encounterAppointmentPlanSchema.nullable().parse(await call("read_encounter_appointment_plan", {
+    p_actor_id: uuid.parse(actor), p_pet_id: uuid.parse(pet), p_encounter_id: uuid.parse(encounter),
+  }));
+  if (data && (data.actor_id !== actor || data.pet_id !== pet || data.encounter_id !== encounter))
+    throw Error("The appointment plan belongs to a different encounter. Reload before continuing.");
+  return data;
 }

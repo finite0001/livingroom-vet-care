@@ -3,16 +3,39 @@ import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PatientLabWork } from "../lab-work/PatientLabWork";
+import { usePlannedProcedure } from "../procedures/use-planned-procedures";
 import { PatientDiagnostics } from "./PatientDiagnostics";
 interface Props {
   petId: string;
   disabled: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  plannedAppointmentId?: string | null;
+  plannedProcedureId?: string | null;
+  plannedEncounterId?: string | null;
 }
 /** One patient navigation signal combines both editors; peer editors cannot overwrite it. */
-export function PatientLabWorkspace({ petId, disabled, onDirtyChange }: Props) {
+export function PatientLabWorkspace({
+  petId,
+  disabled,
+  onDirtyChange,
+  plannedAppointmentId,
+  plannedProcedureId,
+  plannedEncounterId,
+}: Props) {
   const { session } = useAuth();
   const actor = session?.user.id ?? "";
+  const planned = usePlannedProcedure(
+    petId,
+    plannedAppointmentId,
+    plannedProcedureId,
+    plannedEncounterId,
+  );
+  const requestedPlan = [plannedAppointmentId, plannedProcedureId, plannedEncounterId]
+    .some((value) => value != null);
+  const checkingPlan = Boolean(plannedAppointmentId && plannedProcedureId && plannedEncounterId)
+    && (planned.isPending || planned.isFetching);
+  const plannedLab = !checkingPlan && !planned.isError && planned.data?.category === "diagnostics"
+    && planned.data.subcategory === "laboratory" ? planned.data.procedure : null;
   const preference = `lrv:diagnostics-open:${actor}:${petId}`;
   const [opened, setOpened] = useState(() => {
     try {
@@ -70,7 +93,19 @@ export function PatientLabWorkspace({ petId, disabled, onDirtyChange }: Props) {
         <legend className="sr-only">
           Laboratory orders and original reports
         </legend>
-        <PatientLabWork petId={petId} onDirtyChange={setLabDirty} />
+        {requestedPlan && (checkingPlan ? (
+          <p className="mb-3 text-sm text-muted-foreground" role="status">Checking the planned lab…</p>
+        ) : !plannedLab && (
+          <p className="mb-3 text-sm text-muted-foreground" role="status">The linked planned lab is unavailable for this patient.</p>
+        ))}
+        <PatientLabWork
+          petId={petId}
+          onDirtyChange={setLabDirty}
+          plannedLab={plannedLab ? {
+            source: `${plannedAppointmentId}:${plannedEncounterId}:${plannedLab.id}`,
+            testName: plannedLab.name,
+          } : undefined}
+        />
       </fieldset>
     </div>
   );

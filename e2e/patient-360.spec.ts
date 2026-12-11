@@ -294,6 +294,48 @@ test("message quick action opens the existing send dialog for the household", as
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+test("encounter plan links labs and vaccines to the same appointment and patient", async ({ page }) => {
+  await fixture(page);
+  const encounter = "66666666-6666-4666-8666-666666666663";
+  const appointment = "66666666-6666-4666-8666-666666666664";
+  const lab = "66666666-6666-4666-8666-666666666665";
+  const vaccine = "66666666-6666-4666-8666-666666666666";
+  const api = "http://127.0.0.1:54321/rest/v1";
+  const visitAt = "2026-12-11T17:00:00Z";
+  await page.route(`${api}/clinical_encounters?*`, (route) => route.fulfill({ json: [{
+    id: encounter, pet_id: luna, visit_at: visitAt, visit_type: "clinic", location: "Clinic",
+    subjective: "", objective: "", assessment: "", plan: "", status: "draft", version: 1,
+    created_by: staff, updated_by: staff, signed_by: null, signed_at: null,
+    created_at: visitAt, updated_at: visitAt,
+  }] }));
+  await page.route(`${api}/rpc/read_encounter_appointment_plan`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      p_actor_id: staff, p_pet_id: luna, p_encounter_id: encounter,
+    });
+    return route.fulfill({ json: {
+      actor_id: staff, pet_id: luna, encounter_id: encounter, appointment_id: appointment,
+      appointment_version: 3, actionable: true, planned_procedures: [
+        { id: lab, name: "Complete Blood Count (CBC)", version: 2 },
+        { id: vaccine, name: "Rabies Vaccine (Canine)", version: 1 },
+      ],
+    } });
+  });
+  await page.route(`${api}/procedures?*`, (route) => route.fulfill({ json: [
+    { id: lab, category: "diagnostics", subcategory: "laboratory", name: "Complete Blood Count (CBC)" },
+    { id: vaccine, category: "vaccines", subcategory: null, name: "Rabies Vaccine (Canine)" },
+  ] }));
+  await page.goto(`/hub/patient/${luna}?tab=medical&section=soap`);
+  const clinical = page.getByRole("region", { name: "Clinical records" });
+  await clinical.getByRole("button", { name: /Dec 11, 2026.*clinic.*draft/ }).click();
+  const labLink = clinical.getByRole("link", { name: "Open lab work for Complete Blood Count (CBC)" });
+  const vaccineLink = clinical.getByRole("link", { name: "Open treatment for Rabies Vaccine (Canine)" });
+  await expect(labLink).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=labs&planned_appointment=${appointment}&planned_encounter=${encounter}&planned_procedure=${lab}`);
+  await expect(vaccineLink).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=treatments&usage_appointment=${appointment}&planned_encounter=${encounter}&planned_procedure=${vaccine}`);
+  await labLink.click();
+  await expect(page).toHaveURL(/section=labs/);
+  await expect(page.getByRole("button", { name: "Start lab draft for Complete Blood Count (CBC)" })).toBeVisible();
+});
+
 test("a failed summary never hides the patient record", async ({ page }) => {
   await fixture(page);
   await page.route("http://127.0.0.1:54321/rest/v1/rpc/read_patient_360", (route) => route.fulfill({ status: 500, json: { message: "boom" } }));

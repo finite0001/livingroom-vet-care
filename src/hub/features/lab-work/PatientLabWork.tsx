@@ -21,9 +21,15 @@ import {
   type LabTemplate,
 } from "./model";
 const db = supabase;
+interface PlannedLabDraft {
+  source: string;
+  testName: string;
+}
+
 interface PatientLabWorkProps {
   petId: string;
   onDirtyChange?: (dirty: boolean) => void;
+  plannedLab?: PlannedLabDraft;
 }
 const dateTime = (value: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -33,7 +39,7 @@ const dateTime = (value: string) =>
   }).format(new Date(value));
 const selectClass =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
-export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
+export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabWorkProps) {
   const { session, hasRole } = useAuth();
   const cache = useQueryClient();
   const [page, setPage] = useState(0);
@@ -41,6 +47,10 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
   const [form, setForm] = useState<LabValues | null>(null);
   const [baseline, setBaseline] = useState("");
   const [requestId, setRequestId] = useState("");
+  const [activePlan, setActivePlan] = useState("");
+  const [savedPlans, setSavedPlans] = useState<Set<string>>(() => new Set());
+  const testInput = useRef<HTMLInputElement>(null);
+  const focusPlannedDraft = useRef(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -64,6 +74,11 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
     onDirtyChange?.(dirty);
     return () => onDirtyChange?.(false);
   }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    if (!requestId || !focusPlannedDraft.current) return;
+    focusPlannedDraft.current = false;
+    testInput.current?.focus();
+  }, [requestId]);
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => {
@@ -125,18 +140,21 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
       return data;
     },
   });
-  function open(row: LabOrder | null) {
+  function open(row: LabOrder | null, plan?: PlannedLabDraft) {
     if (
       busyRef.current ||
       resultDirty ||
+      (plan && (plan.source === activePlan || savedPlans.has(plan.source))) ||
       (dirty && !window.confirm("Discard unsaved lab work changes?"))
     )
       return;
     const values = row ? labValues(row) : emptyLab();
     setRecord(row);
-    setForm(values);
+    setForm(plan ? { ...values, test_name: plan.testName } : values);
     setBaseline(JSON.stringify(values));
     setRequestId(row?.id || crypto.randomUUID());
+    setActivePlan(plan?.source ?? "");
+    focusPlannedDraft.current = Boolean(plan);
     setReason("");
     setError("");
     setMessage("");
@@ -183,6 +201,10 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
         p_correction_reason: reason,
       });
       if (error) throw error;
+      if (activePlan) {
+        setSavedPlans((previous) => new Set(previous).add(activePlan));
+        setActivePlan("");
+      }
       setRecord(data);
       setForm(labValues(data));
       setBaseline(JSON.stringify(labValues(data)));
@@ -249,9 +271,21 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
             </Button>
           </p>
         )}
-        <Button disabled={busy || resultDirty} onClick={() => open(null)}>
-          New lab order
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy || resultDirty} onClick={() => open(null)}>
+            New lab order
+          </Button>
+          {plannedLab && (
+            <Button
+              variant="outline"
+              className="h-auto min-h-11 max-w-full whitespace-normal text-left"
+              disabled={busy || resultDirty || activePlan === plannedLab.source || savedPlans.has(plannedLab.source)}
+              onClick={() => open(null, plannedLab)}
+            >
+              {savedPlans.has(plannedLab.source) ? "Planned lab order saved" : activePlan === plannedLab.source ? "Planned lab draft started" : `Start lab draft for ${plannedLab.testName}`}
+            </Button>
+          )}
+        </div>
         <ul className="space-y-2">
           {orders.data?.slice(0, 20).map((row) => (
             <li
@@ -306,10 +340,14 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
                 <Label htmlFor="lab-test">Test name</Label>
                 <Input
                   id="lab-test"
+                  ref={testInput}
                   value={form.test_name}
                   maxLength={160}
                   onChange={(e) => update("test_name", e.target.value)}
                 />
+                {form.test_name.length > 160 && (
+                  <p className="text-sm text-muted-foreground">Use a test name of 160 characters or fewer.</p>
+                )}
               </div>
               <div>
                 <Label htmlFor="lab-status">Lab status</Label>
@@ -555,6 +593,7 @@ export function PatientLabWork({ petId, onDirtyChange }: PatientLabWorkProps) {
               <Button
                 disabled={
                   !form.test_name.trim() ||
+                  form.test_name.length > 160 ||
                   Boolean(historical && !reason.trim())
                 }
                 onClick={() => void save()}

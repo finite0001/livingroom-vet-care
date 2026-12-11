@@ -79,7 +79,7 @@ test("current inventory preserves the exact historical releases and names each a
     .filter((name) => /^\d+_.+\.sql$/.test(name)).sort();
   const candidate = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/release-candidate.json", import.meta.url), "utf8"));
   const operational = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/operational-release.json", import.meta.url), "utf8"));
-  assert.equal(inventory.length, 216);
+  assert.equal(inventory.length, 217);
   assert.equal(candidate.migration_count, 208);
   assert.equal(candidate.prefix_migration_count, 206);
   assert.equal(inventory[205], "20261022010000_controlled_secondary_review_private.sql");
@@ -94,6 +94,7 @@ test("current inventory preserves the exact historical releases and names each a
     "20261112210000_nonretryable_visit_restock_conflicts.sql",
     "20261209000000_procedures_catalog.sql",
     "20261211000000_appointment_planned_procedures.sql",
+    "20261211010000_encounter_appointment_plan.sql",
   ]);
   assert.deepEqual(Object.keys(candidate.migrations).sort(), inventory.slice(206, 208));
   assert.equal(operational.kind, "narcotics-operational-cli209-source-v1");
@@ -157,6 +158,15 @@ test("current inventory preserves the exact historical releases and names each a
   const appointmentProceduresRaw = readFileSync(new URL(`../../supabase/migrations/${appointmentProcedures.migration}`, import.meta.url));
   assert.equal(appointmentProcedures.framing.bytes, appointmentProceduresRaw.length);
   assert.equal(appointmentProcedures.framing.sha256, createHash("sha256").update(appointmentProceduresRaw).digest("hex"));
+  const encounterPlan = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/encounter-appointment-plan-migration217.json", import.meta.url), "utf8"));
+  assert.equal(encounterPlan.kind, "encounter-appointment-plan-cli217-source-v1");
+  assert.equal(encounterPlan.prefix_migration_count, 216);
+  assert.equal(encounterPlan.migration_count, 217);
+  assert.equal(encounterPlan.migration, inventory[216]);
+  assert.equal(encounterPlan.database_operations, 0);
+  const encounterPlanRaw = readFileSync(new URL(`../../supabase/migrations/${encounterPlan.migration}`, import.meta.url));
+  assert.equal(encounterPlan.framing.bytes, encounterPlanRaw.length);
+  assert.equal(encounterPlan.framing.sha256, createHash("sha256").update(encounterPlanRaw).digest("hex"));
   const catalog = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/catalog-migration212.json", import.meta.url), "utf8"));
   assert.equal(catalog.kind, "catalog-drafts-cli212-source-v1");
   assert.equal(catalog.prefix_migration_count, 211);

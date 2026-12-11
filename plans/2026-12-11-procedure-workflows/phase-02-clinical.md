@@ -1,6 +1,12 @@
 # Phase 2 · Record care from the visit
 
-**Status** Proposed after the booking pilot.
+**Status** First clinical handoffs implemented locally. Staging and practice acceptance are pending.
+
+Schedule offers **Open encounter** alongside the existing dictation action. Once staff confirm the visit, the encounter shows the procedures from the appointment revision linked to it. Lab and treatment shortcuts require the same patient, encounter, and active appointment context. Historical plans remain readable after signing or a material appointment change.
+
+The lab shortcut prefills an editable manual order and leaves reminders off. The saved order uses the standard patient lab record. A structured link from that record back to its planned procedure is still pending. The vaccine shortcut uses existing product, lot, and alert checks. After recording actual care, it offers the eligible appointment for explicit staff confirmation. These handoffs leave planned items separate from performed, deferred, and skipped records.
+
+Install migrations 216 and 217 ahead of the matching frontend in staging. Exercise the same synthetic appointment through booking, encounter opening, manual lab drafting, treatment confirmation, and historical readback before rollout.
 
 1. Add an explicit **Open encounter** action from the appointment. Reuse the existing appointment-to-encounter identity and concurrency rules used by appointment dictation. The action opens or creates the matching encounter without beginning dictation. Use the same patient and household checks and retain terminal, signed-record and context-change restrictions.
 2. Show the booked procedure snapshot in the encounter. Staff confirm what happened and can record an unplanned procedure through the relevant existing clinical workflow. Keep the appointment snapshot as the record of the plan. Allow a planned item to be deferred or skipped, with completion based on a deliberate clinical action. At first, use existing note and specialty workflows for services that lack a corresponding structured event. Add structured completion links incrementally where the source record supports stable reconciliation.

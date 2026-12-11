@@ -106,6 +106,63 @@ test("an opening visit type starts as an editable draft and requires explicit sa
   await expect(editor).toBeHidden();
 });
 
+test("opening an appointment encounter explicitly recovers its planned procedures with the recorder closed", async ({ page }) => {
+  await fixture(page);
+  const appointmentId = "55555555-5555-4555-8555-555555555559";
+  const encounterId = "66666666-6666-4666-8666-666666666669";
+  const at = "2026-12-11T15:00:00Z";
+  let linked = false;
+  let confirmations = 0;
+  await page.route(`${backend}/rest/v1/rpc/read_appointment_dictation`, (route) => route.fulfill({ json: {
+    actor_id: staff, pet_id: luna, appointment_id: appointmentId, version: 2,
+    patient_name: "Luna", species: "Dog", household_name: "Ada Lovelace",
+    scheduled_at: at, visit_type: "clinic", location: "Synthetic clinic", appointment_type: "Wellness",
+    status: "CONFIRMED", assigned_dvm_id: null, assigned_dvm_name: null, eligible: true,
+    context_changed: false, encounter_id: linked ? encounterId : null, encounter_status: linked ? "draft" : null,
+  } }));
+  await page.route(`${backend}/rest/v1/rpc/prepare_appointment_dictation`, (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      p_actor_id: staff, p_pet_id: luna, p_appointment_id: appointmentId, p_expected_version: 2,
+      p_existing_encounter_id: linked ? encounterId : null,
+    });
+    confirmations++;
+    if (!linked) {
+      linked = true;
+      return route.abort('failed');
+    }
+    return route.fulfill({ json: {
+      id: encounterId, pet_id: luna, visit_at: at, visit_type: "clinic", location: "Synthetic clinic",
+      subjective: "Existing note", objective: "", assessment: "", plan: "", status: "draft", version: 1,
+      created_by: staff, updated_by: staff, signed_by: null, signed_at: null, created_at: at, updated_at: at,
+    } });
+  });
+  await page.route(`${backend}/rest/v1/rpc/read_encounter_appointment_plan`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ p_actor_id: staff, p_pet_id: luna, p_encounter_id: encounterId });
+    return route.fulfill({ json: {
+      actor_id: staff, pet_id: luna, encounter_id: encounterId, appointment_id: appointmentId,
+      appointment_version: 2, actionable: true, planned_procedures: [{
+        id: "77777777-7777-4777-8777-777777777779", name: "Annual Wellness Exam", version: 1,
+      }],
+    } });
+  });
+  await page.goto(`/hub/patient/${luna}?tab=medical&section=soap&encounter_appointment=${appointmentId}`);
+  const confirmation = page.getByRole("region", { name: "Appointment encounter" });
+  const open = confirmation.getByRole("button", { name: "Confirm patient and open encounter" });
+  await expect(open).toBeDisabled();
+  expect(confirmations).toBe(0);
+  await confirmation.getByRole("checkbox").check();
+  await open.click();
+  await expect(confirmation.getByRole("alert")).toContainText("recover the same linked encounter");
+  await confirmation.getByRole("button", { name: "Refresh appointment context" }).click();
+  await expect(confirmation.getByText(/already has a linked draft/)).toBeVisible();
+  await confirmation.getByRole("checkbox").check();
+  await open.click();
+  await expect(page.getByRole("region", { name: "Planned procedures" })).toContainText("Annual Wellness Exam");
+  await expect(page.getByLabel("Subjective")).toHaveValue("Existing note");
+  await expect(page.getByRole("button", { name: "Start dictation recording" })).toHaveCount(0);
+  expect(confirmations).toBe(2);
+});
+
 test("desktop sidebar highlights the owning list on detail pages and whole segments only", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await fixture(page);

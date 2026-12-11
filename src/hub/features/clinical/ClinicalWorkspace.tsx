@@ -21,19 +21,21 @@ import { ClinicalNoteDrafts } from './templates/ClinicalNoteDrafts';
 import { PatientCallDrafts } from './call-drafts/PatientCallDrafts';
 
 import { AppointmentDictation } from './appointment-dictation/AppointmentDictation';
+import { EncounterAppointmentPlan } from './appointment-dictation/EncounterAppointmentPlan';
 import { prepareAppointmentDictation } from './appointment-dictation/api';
-import type { AppointmentDictationContext } from './appointment-dictation/model';
+import type { AppointmentDictationContext, AppointmentEntryMode } from './appointment-dictation/model';
 
-interface ClinicalWorkspaceProps { petId: string; appointmentId?: string | null; disabled?: boolean; onDirtyChange?: (dirty: boolean) => void }
+interface ClinicalWorkspaceProps { petId: string; appointmentId?: string | null; appointmentMode?: AppointmentEntryMode; disabled?: boolean; onDirtyChange?: (dirty: boolean) => void }
 const dateTime = (value: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
-export function ClinicalWorkspace({ petId, appointmentId = null, disabled = false, onDirtyChange }: ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({ petId, appointmentId = null, appointmentMode = 'dictation', disabled = false, onDirtyChange }: ClinicalWorkspaceProps) {
   const { session } = useAuth();
   const cache = useQueryClient();
   const encounters = useClinicalEncounters(petId);
   const [appointmentBusy, setAppointmentBusy] = useState(false);
   const [confirmedAppointment, setConfirmedAppointment] = useState<AppointmentDictationContext | null>(null);
   const recorderSection = useRef<HTMLDivElement>(null);
+  const encounterHeading = useRef<HTMLHeadingElement>(null);
   const [record, setRecord] = useState<Tables<'clinical_encounters'> | null>(null);
   const [draft, setDraft] = useState<EncounterDraft | null>(null);
   const [baseline, setBaseline] = useState('');
@@ -125,16 +127,22 @@ export function ClinicalWorkspace({ petId, appointmentId = null, disabled = fals
     adopt(data, data.version !== record.version); setAddendum(''); setMessage('Latest saved encounter loaded.');
   });
   const appointmentReady = !appointmentId || (confirmedAppointment?.appointment_id === appointmentId && confirmedAppointment.encounter_id === record?.id);
-  const beforeRecording = appointmentId ? async () => {
+  const forDictation = appointmentMode === 'dictation';
+  const beforeRecording = appointmentId && forDictation ? async () => {
     if (!session || !record || !confirmedAppointment || !appointmentReady) throw Error('Confirm this appointment before recording.');
     const latest = await prepareAppointmentDictation(session.user.id, petId, appointmentId, confirmedAppointment.version, record.id);
     if (latest.status !== 'draft' || latest.version !== record.version) throw Error('The clinical encounter changed. Reload the saved record and confirm the appointment again before recording.');
   } : undefined;
   return <section className="space-y-6" aria-label="Clinical records">
-    {appointmentId && <AppointmentDictation key={appointmentId} petId={petId} appointmentId={appointmentId} encounters={encounters.data ?? []} blocked={disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || assistanceDirty || assistanceBusy || busy} onBusyChange={setAppointmentBusy} onPrepared={(row, context) => {
-      adopt(row, !encounters.data?.some(saved => saved.id === row.id && saved.version === row.version)); setAddendum(''); setError(''); setMessage('Appointment encounter opened. Confirm recording permission below.');
+    {appointmentId && <AppointmentDictation key={`${appointmentMode}:${appointmentId}`} petId={petId} appointmentId={appointmentId} mode={appointmentMode} encounters={encounters.data ?? []} blocked={disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || assistanceDirty || assistanceBusy || busy} onBusyChange={setAppointmentBusy} onPrepared={(row, context) => {
+      adopt(row, !encounters.data?.some(saved => saved.id === row.id && saved.version === row.version)); setAddendum(''); setError(''); setMessage(forDictation ? 'Appointment encounter opened. Confirm recording permission below.' : 'Appointment encounter opened.');
       setConfirmedAppointment({ ...context, encounter_id: row.id, encounter_status: row.status as 'draft' | 'signed' });
-      requestAnimationFrame(() => { recorderSection.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); recorderSection.current?.focus({ preventScroll: true }); });
+      void cache.invalidateQueries({ queryKey: ['encounter-appointment-plan', session?.user.id, petId, row.id] });
+      requestAnimationFrame(() => {
+        const target = forDictation ? recorderSection.current : encounterHeading.current;
+        target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        target?.focus({ preventScroll: true });
+      });
     }} />}
     <PatientProblems petId={petId} disabled={disabled || appointmentBusy || callDirty || callBusy} onDirtyChange={setProblemDirty} />
     <PerformedServices petId={petId} encounterId={record?.id ?? null} disabled={disabled || appointmentBusy || callDirty || callBusy} onDirtyChange={setServiceDirty} />
@@ -145,12 +153,13 @@ export function ClinicalWorkspace({ petId, appointmentId = null, disabled = fals
       {encounters.data?.length === 0 && <p className="text-sm text-muted-foreground">No clinical encounters recorded.</p>}
       <div className="flex flex-wrap gap-2">{encounters.data?.map(row => <Button key={row.id} variant={record?.id === row.id ? 'secondary' : 'outline'} disabled={appointmentBusy || busy || serviceDirty || assistanceBusy} onClick={() => select(row)}>{dateTime(row.visit_at)} · {row.visit_type} · {row.status}</Button>)}</div>
       {draft && <div className="space-y-4 border-t pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{signed ? 'Signed encounter' : record ? 'Edit draft encounter' : 'New encounter'}</h3><p role="status" className="text-sm text-muted-foreground">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : message || (record ? 'Saved record' : 'Not saved yet')}</p></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 ref={encounterHeading} tabIndex={-1} className="font-semibold">{signed ? 'Signed encounter' : record ? 'Edit draft encounter' : 'New encounter'}</h3><p role="status" className="text-sm text-muted-foreground">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : message || (record ? 'Saved record' : 'Not saved yet')}</p></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {record && <Button size="sm" variant="outline" disabled={appointmentBusy || busy || assistanceDirty} onClick={() => void reload()}>Reload latest saved record</Button>}
         {record && !signed && <p className="text-sm text-muted-foreground">Created by {author(record.created_by)} · Last updated by {author(record.updated_by)} on {dateTime(record.updated_at)} (America/Denver).</p>}
         {signed && <p className="text-sm">Signed by {author(record.signed_by)} on {record.signed_at ? dateTime(record.signed_at) : 'unknown time'} (America/Denver). Original text is locked.</p>}
-        {record && <div ref={recorderSection} tabIndex={-1} className="rounded-md focus:outline-none focus:ring-2 focus:ring-ring">{!appointmentReady && <p role="status" className="mb-3 text-sm">Confirm the appointment above to record into its linked encounter.</p>}<ClinicalDictationAudio encounter={record} beforeStart={beforeRecording} blocked={!appointmentReady || appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || dictationDirty || dictationBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setAudioDirty} onBusyChange={setAudioBusy} /></div>}
+        {record && <EncounterAppointmentPlan petId={petId} encounterId={record.id} showActions={!signed} blocked={!appointmentReady || disabled || unsaved || assistanceBusy} />}
+        {record && forDictation && <div ref={recorderSection} tabIndex={-1} className="rounded-md focus:outline-none focus:ring-2 focus:ring-ring">{!appointmentReady && <p role="status" className="mb-3 text-sm">Confirm the appointment above to record into its linked encounter.</p>}<ClinicalDictationAudio encounter={record} beforeStart={beforeRecording} blocked={!appointmentReady || appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || dictationDirty || dictationBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setAudioDirty} onBusyChange={setAudioBusy} /></div>}
         {record && <ClinicalNoteDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || callDirty || callBusy} onDirtyChange={setNoteDirty} onBusyChange={setNoteBusy} />}
         {record && <PatientCallDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || noteDirty || noteBusy} onDirtyChange={setCallDirty} onBusyChange={setCallBusy} onAccepted={adopt} />}
         <fieldset disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record)} className="space-y-4"><legend className="sr-only">Encounter details</legend><div className="grid gap-4 md:grid-cols-2"><div className="space-y-2"><Label htmlFor="visit-date">Visit date and time (America/Denver)</Label><Input readOnly={signed} id="visit-date" type="datetime-local" value={draft.visit_at} onChange={event => setDraft({ ...draft, visit_at: event.target.value })} /></div><div className="space-y-2"><Label htmlFor="visit-type">Visit type</Label><select disabled={signed} id="visit-type" className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-100" value={draft.visit_type} onChange={event => { const visit_type = event.target.value as 'clinic' | 'housecall'; setDraft({ ...draft, visit_type, location: visit_type === 'clinic' ? practiceAddress : '' }); }}><option value="clinic">Clinic</option><option value="housecall">Housecall</option></select></div></div>
