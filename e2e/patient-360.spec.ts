@@ -229,6 +229,64 @@ test("book visit quick action opens the existing booking form prefilled", async 
   await expect(page).toHaveURL(/\/hub\/schedule$/);
 });
 
+test("reviewed booking saves only the chosen species-eligible planned procedures", async ({ page }) => {
+  await fixture(page);
+  const exam = "55555555-5555-4555-8555-555555555551";
+  const kitten = "55555555-5555-4555-8555-555555555552";
+  const trim = "55555555-5555-4555-8555-555555555553";
+  const entry = "66666666-6666-4666-8666-666666666661";
+  const type = {
+    id: "66666666-6666-4666-8666-666666666662", entry_id: entry, version: 1, state: "published",
+    review_note: "Reviewed pilot", actor_id: staff, recorded_at: "2026-12-11T12:00:00Z",
+    definition: {
+      name: "Wellness pilot", category: "well", species: ["Dog", "Cat"], visit_types: ["clinic"],
+      duration_minutes: 30, travel_before_minutes: 0, travel_after_minutes: 0,
+      resource_kind: null, staffing: "staff", allow_override: false, procedure_ids: [exam, kitten, trim],
+    },
+  };
+  const api = "http://127.0.0.1:54321/rest/v1";
+  await page.route(`${api}/rpc/list_appointment_catalog`, (route) => route.fulfill({ json: {
+    items: route.request().postDataJSON().p_kind === "type"
+      ? [{ id: entry, kind: "type", version: 1, current: type, published: type }]
+      : [], next: null,
+  } }));
+  await page.route(`${api}/procedures?*`, (route) => route.fulfill({ json: [
+    { id: exam, name: "Annual Wellness Exam", species: "both", version: 3, provided: true },
+    { id: kitten, name: "Kitten Exam", species: "cat", version: 1, provided: true },
+    { id: trim, name: "Nail Trim", species: "both", version: 2, provided: true },
+  ] }));
+  await page.route(`${api}/rpc/read_patient_treatment_alerts`, (route) => route.fulfill({ json: {
+    source_hash: "a".repeat(64),
+    snapshot: { schema_version: 1, pet_id: luna, patient_version: 1, important_problems: [], legacy_allergies: { text: null, provenance: "Synthetic" } },
+  } }));
+  await page.route(`${api}/rpc/save_catalog_appointment`, (route) => {
+    const request = route.request().postDataJSON();
+    expect(request.p_actor_id).toBe(staff);
+    expect(request.p_values.planned_procedures).toEqual([{ id: trim, version: 2 }, { id: exam, version: 3 }]);
+    const fields = {
+      client_id: client, pet_id: luna, appointment_type: type.definition.name, visit_type: "clinic",
+      duration_minutes: 30, travel_before_minutes: 0, travel_after_minutes: 0, resource_name: null,
+    };
+    return route.fulfill({ json: {
+      appointment: { ...fields, id: "77777777-7777-4777-8777-777777777771", version: 1, status: "SCHEDULED" },
+      binding: { fields, type, resource: null, override_note: "", planned_procedures: [
+        { id: trim, version: 2, name: "Nail Trim" }, { id: exam, version: 3, name: "Annual Wellness Exam" },
+      ] },
+    } });
+  });
+  await page.goto(`/hub/patient/${luna}`);
+  await page.getByRole("link", { name: "Book visit" }).click();
+  const dialog = page.getByRole("dialog", { name: "Book appointment" });
+  await dialog.locator("#booking-catalog-type").selectOption(type.id);
+  await dialog.getByLabel("Assigned staff").selectOption(staff);
+  const procedures = dialog.getByLabel("Planned procedures", { exact: true });
+  await procedures.selectOption(trim);
+  await expect(procedures.getByRole("option", { name: "Kitten Exam" })).toHaveCount(0);
+  await procedures.selectOption(exam);
+  await dialog.getByRole("button", { name: "Save appointment" }).click();
+  await expect(dialog).toBeHidden();
+});
+
 test("message quick action opens the existing send dialog for the household", async ({ page }) => {
   await fixture(page);
   await page.goto(`/hub/patient/${luna}`);

@@ -1,0 +1,22 @@
+{
+  "kind": "appointment-procedures-cli216-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 215,
+  "migration_count": 216,
+  "migration": "20261211000000_appointment_planned_procedures.sql",
+  "framing": {
+    "bytes": 5914,
+    "sha256": "c9cfcc4bf13b4dad7a580eb7c8556b301a2bcffbd8b4f69f97a86ec6d4660647",
+    "statement_count": 4,
+    "compact_array_sha256": "65a0400c5319440ba3793aa3d95b11814f3f33b1fe4e58bed487ece50bd25552",
+    "postgres_array_sha256": "1c4956c842f163d56253f2748cb1f33cd57360f0405390ad0b5653435ce00f8d",
+    "postgres_array_bytes": 6029,
+    "statement_sha256s": [
+      "8336abb703c6372789569cef4f4d07821b01261860e2f33be3490f58a7ab0570",
+      "11643b2a88d1971a406e6936706c066b7f9580090ad9a6119b644ce329c14ddf",
+      "efc858265bedacbd38714dae08556730fc7924be67feb44dcc8ab11410197746",
+      "e6fcc3bce89a4286bbd0bff72fa3b962112dc9c9a61aa282c6fb8194282073d7"
+    ]
+  },
+  "database_operations": 0
+}

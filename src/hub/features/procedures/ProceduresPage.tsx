@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -78,10 +79,15 @@ export function ProceduresPage() {
       <header>
         <h1 className="text-2xl font-display">Procedures</h1>
         <p className="text-muted-foreground">
-          Check the procedures Living Room Vet will provide. This drives the
-          service catalog used in estimates and billing; pricing is set
-          separately.
+          Check the procedures Living Room Vet will provide. Use the appointment
+          catalog to review booking rules for the visits that include them.
         </p>
+        <Link
+          className="inline-flex min-h-11 items-center text-primary underline"
+          to="/hub/tools/appointment-catalog"
+        >
+          Appointment catalog
+        </Link>
         <p className="mt-2 text-sm font-medium">
           {providedCount} of {totalCount} provided
         </p>

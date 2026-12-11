@@ -2,8 +2,8 @@
   "database_operations": 0,
   "files": {
     ".github/workflows/beta-candidate.yml": {
-      "bytes": 7855,
-      "sha256": "c7fd7f01396fb382d3d22c78542afd9fc61b5db49bef7e5532352d026f097984"
+      "bytes": 8113,
+      "sha256": "9ab60e98dc86b274fc47d932e1d941ad5da75e2d3e5888e03f8e8c17b2370a22"
     },
     "docs/inventory/catalog-source.json": {
       "bytes": 68108,
@@ -40,6 +40,10 @@
     "scripts/narcotics-log/accessibility-20261201-browser-source-proof.json": {
       "bytes": 771,
       "sha256": "899de657e16adf513e229dee56300d6912b4a59ae79e4d7954805c398f71e09b"
+    },
+    "scripts/narcotics-log/appointment-procedures-migration216.json": {
+      "bytes": 941,
+      "sha256": "1658754751efd71122fd96c49079aa0ae8aac4a4ce7e10e650beb7ca1e23c8e9"
     },
     "scripts/narcotics-log/appointment-restock-migration213.json": {
       "bytes": 2127,
@@ -90,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 33024,
-      "sha256": "739bd9d4286eb4a1b0c31c65bf2e65d16be65af432d1c93f31fc164521c95848"
+      "bytes": 33483,
+      "sha256": "1ca4f20bff00f149bdfbcd02e8288273fba7068448215ed49aaacadf59a72cf4"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -172,6 +176,10 @@
     "scripts/narcotics-log/diagnose_register.py": {
       "bytes": 25626,
       "sha256": "9ae3dd23ccd4a7ff5a3be95aa6f215bc249182d9d9c411aecf75434ed103c85b"
+    },
+    "scripts/narcotics-log/frame-appointment-procedures.mjs": {
+      "bytes": 1437,
+      "sha256": "83b37d36710eac19ed8f0ab5cf3f9f45428e3f384575fe102d39f9c2e23eddb9"
     },
     "scripts/narcotics-log/frame-appointment-restock.mjs": {
       "bytes": 1447,
@@ -402,8 +410,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 14488,
-      "sha256": "707575142393e9b90d54a94c138dd9b45469bbc1765066513729be38bcc05b7f"
+      "bytes": 15219,
+      "sha256": "92f16e3d7725e2e8fbcf2823d1dc8ac09a9cc08b2013e67db2acee5ffe0c5bf1"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -3226,8 +3234,8 @@
       "sha256": "b806930736f9b9f1273a25dc7cee009c2a7a49ff0acd1ff8e0d070945ec85f72"
     },
     "src/hub/features/procedures/ProceduresPage.tsx": {
-      "bytes": 5870,
-      "sha256": "be8d5b958a2761a89513a3ec65010ce2c39827ca16d0b113519877a12418f452"
+      "bytes": 6092,
+      "sha256": "d781da4241663ae8088e0a25fb59a9ed04709dd3345816f0fe1ddc88f2d2e027"
     },
     "src/hub/features/procedures/api.ts": {
       "bytes": 2480,
@@ -3306,12 +3314,12 @@
       "sha256": "5e2c55a67f68bc83f1c5e3a99626f4cf1bae25d01211891fdcb3407c1293ed01"
     },
     "src/hub/features/scheduling/AppointmentCatalogPage.tsx": {
-      "bytes": 21336,
-      "sha256": "5e8586972ee80d9da8ec17fbeb6bbba5cba719e3497e4e317913482b92711c15"
+      "bytes": 24714,
+      "sha256": "703036c5656a8637645648f3814aa74bb73e3e8cab701e84502079ae34e460d4"
     },
     "src/hub/features/scheduling/AppointmentEditor.tsx": {
-      "bytes": 43052,
-      "sha256": "8aa95596041c05317d9684e1b0427c9261882d78b7ede75981efca677aa9a853"
+      "bytes": 45870,
+      "sha256": "4a99299e09ab01e51da12a9a8ec2349adc30be67246849c94809d7d6d935347f"
     },
     "src/hub/features/scheduling/HousecallDayRoute.tsx": {
       "bytes": 5978,
@@ -3325,17 +3333,21 @@
       "bytes": 29876,
       "sha256": "b674fa6114fa66d0a0bf3f05a611e3ecae754947f5c71d5deb22664c3489b996"
     },
+    "src/hub/features/scheduling/ProcedureChoices.tsx": {
+      "bytes": 1953,
+      "sha256": "99cdc9b63d039182d7d10e4e56de6d81a55f69a3489150092f0c650f69c324fe"
+    },
     "src/hub/features/scheduling/SchedulePage.tsx": {
       "bytes": 20584,
       "sha256": "9ce60f2cfe22d0e98dfff6f9ab556ca8b5628083a19444af56f63e8bbdc7dada"
     },
     "src/hub/features/scheduling/catalog-api.ts": {
-      "bytes": 4880,
-      "sha256": "346c82bfd6ddde8798a4ea3ba82c12df21944f600a795c52e449792aac960636"
+      "bytes": 5152,
+      "sha256": "1bc3dec29339a6c241023244e4e5ab318537b73a22cd2cec14030645ec9440fa"
     },
     "src/hub/features/scheduling/catalog-model.ts": {
-      "bytes": 7285,
-      "sha256": "fa9ff42f25d6e7683afb1860f11462901ccc86ab36b06842455bd0a28266836a"
+      "bytes": 7790,
+      "sha256": "69671e880ad29b8b29c09dfdb713edd1f35b6aa70272d478ff6d56eb7c0acded"
     },
     "src/hub/features/scheduling/housecall-route.ts": {
       "bytes": 5605,
@@ -4629,6 +4641,10 @@
       "bytes": 12909,
       "sha256": "9d3c6d4a4f666b23bb1bcdef693c424fc4e44e940c9d4e4d7a02d6132ba42513"
     },
+    "supabase/migrations/20261211000000_appointment_planned_procedures.sql": {
+      "bytes": 5914,
+      "sha256": "c9cfcc4bf13b4dad7a580eb7c8556b301a2bcffbd8b4f69f97a86ec6d4660647"
+    },
     "tests/controlled-drugs/CLINICAL-WORKSPACE-PROOF.md": {
       "bytes": 2469,
       "sha256": "21bfc086e8d74385896e026bbcd938f2f4bbc6f5017e48706583064a9d9e8379"
@@ -5754,8 +5770,16 @@
       "sha256": "10c1fa1a5f7ea2c67a61e109bfac6de9a5cc8ca2b5eeb308b46ccf829fa130f3"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 20427,
-      "sha256": "bdd0727336fc2ff6f5574dbea2684a1becb14067099e4e51054f5a664be016cd"
+      "bytes": 21337,
+      "sha256": "42036d726c8d090646d00d31889ccf39eaba80fd1e656c995ae9e580c892b41b"
+    },
+    "tests/scheduling/planned-procedures-local.py": {
+      "bytes": 4615,
+      "sha256": "4f7d71123df429d8a317600f0a58b10c4e0590f67d3062cddcdb018b126c614e"
+    },
+    "tests/scheduling/planned-procedures-local.sql": {
+      "bytes": 4282,
+      "sha256": "544d1d8102572bcf6ce34a69610d5f7a43aed0a7eb15a3053beafb8065988346"
     },
     "tsconfig.app.json": {
       "bytes": 635,
