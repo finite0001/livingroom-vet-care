@@ -27,7 +27,7 @@ export function UserHeader({ navHidden = false, onToggleNav }: UserHeaderProps) 
   const initials = `${profile.first_name?.[0] ?? ""}${profile.last_name?.[0] ?? ""}`;
 
   return (
-    <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2 shadow-card">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card px-3 py-2 shadow-card md:flex-nowrap md:gap-3 md:px-4">
       <button
         onClick={onToggleNav}
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
@@ -36,11 +36,13 @@ export function UserHeader({ navHidden = false, onToggleNav }: UserHeaderProps) 
         {navHidden ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
       </button>
 
-      <Avatar className="h-8 w-8">
-        <AvatarFallback className="text-xs font-medium">{initials}</AvatarFallback>
-      </Avatar>
-      <span className="text-sm font-medium text-foreground">{profile.full_name}</span>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="flex min-w-0 max-w-[calc(100%-2.5rem)] items-center gap-2 md:gap-3">
+        <Avatar className="h-8 w-8">
+          <AvatarFallback className="text-xs font-medium">{initials}</AvatarFallback>
+        </Avatar>
+        <span className="truncate text-sm font-medium text-foreground" title={profile.full_name}>{profile.full_name}</span>
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <GlobalSearch />
         <GuidedModeToggle />
         <ClockInOutButton />

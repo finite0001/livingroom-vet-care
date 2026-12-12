@@ -192,6 +192,28 @@ test("mobile More sheet offers sign-out", async ({ page }) => {
   expect(calls).toContain("/auth/v1/logout");
 });
 
+test("on a short phone an administrator can open Procedures and sign out from More", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const calls = await fixture(page, { role: "ADMIN" });
+  await page.goto("/hub");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const sheet = page.getByRole("dialog", { name: "More" });
+  const signOut = sheet.getByRole("button", { name: "Sign out", exact: true });
+  await expect(page.getByRole("button", { name: "Clock In", exact: true })).toBeInViewport({ ratio: 0.99, timeout: 30_000 });
+  await more.click({ timeout: 30_000 });
+  await expect(signOut).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await sheet.getByRole("button", { name: "Procedures", exact: true }).click();
+  await expect(page).toHaveURL(/\/hub\/procedures$/);
+  await expect(sheet).toBeHidden();
+  await more.click();
+  await sheet.getByRole("button", { name: "Staff", exact: true }).scrollIntoViewIfNeeded();
+  await expect(signOut).toBeInViewport({ ratio: 0.99 });
+  await signOut.click();
+  await expect(page).toHaveURL(/\/hub\/login$/);
+  expect(calls).toContain("/auth/v1/logout");
+});
+
 test("signing in returns staff to the hub page they first asked for", async ({ page }) => {
   await fixture(page, { signedIn: false });
   await page.goto("/hub/tools/refills?view=open");

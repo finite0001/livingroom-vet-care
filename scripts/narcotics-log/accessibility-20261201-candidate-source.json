@@ -1294,8 +1294,8 @@
       "sha256": "e9936e9606768f08552d3cb55fe610a0ade4a522998015836877a79afe0ef1aa"
     },
     "src/hub/components/layout/BottomTabBar.tsx": {
-      "bytes": 6821,
-      "sha256": "e07ebbab55a3ac5ad5f03214dac1ef83bd7bcd4d8cea46c5660934c50f933665"
+      "bytes": 6312,
+      "sha256": "fa596dea8dde38a9e459ec87e2c870c9761af241fdfa681812b744cb55e3fa93"
     },
     "src/hub/components/layout/ClockInOutButton.tsx": {
       "bytes": 2777,
@@ -1310,8 +1310,8 @@
       "sha256": "2ca6b0514db4162bf24c93c427d2629a8487bbae22e631809ae5110aa16f5838"
     },
     "src/hub/components/layout/UserHeader.tsx": {
-      "bytes": 1922,
-      "sha256": "284614987dd18d737e7c8e1890221d70651b89ca03d10751d77f86d7eceb72ed"
+      "bytes": 2130,
+      "sha256": "58828be5d52e6c73ef9c58cd6f9e90964212b34e628b58b28566c9541912d7ff"
     },
     "src/hub/components/layout/guided-mode.tsx": {
       "bytes": 2538,
