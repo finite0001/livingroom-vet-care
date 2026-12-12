@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ZodError } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -18,6 +19,8 @@ import {
 import { useEstimateDraftOperation } from "./useEstimateDraftOperation";
 import { EstimatePublicationWorkspace } from "./EstimatePublicationWorkspace";
 import { EstimateDecisionWorkspace } from "./EstimateDecisionWorkspace";
+import { useProcedureFinanceContext } from "../billing/use-procedure-finance-context";
+import { householdHref } from "../patient-360/model";
 const errorText = (error: unknown, fallback: string) => error instanceof ZodError
   ? "Estimate data could not be verified. Refresh and review the draft fields before continuing."
   : error instanceof Error ? error.message : fallback;
@@ -27,6 +30,7 @@ interface Props {
 }
 interface WorkspaceProps extends Props {
   actor: string;
+  procedureContext?: ReturnType<typeof useProcedureFinanceContext>;
 }
 interface DraftComparison {
   draft: EstimateDraft | null;
@@ -62,6 +66,7 @@ interface EditorLine {
 interface Editor {
   estimateId: string;
   petId: string;
+  fromProcedure?: boolean;
   expectedVersion: number | null;
   title: string;
   notes: string;
@@ -155,10 +160,12 @@ function safeLine(line: EditorLine) {
 }
 export function HouseholdEstimates(props: Props) {
   const { session } = useAuth();
+  const procedureContext = useProcedureFinanceContext(props.clientId, "estimates");
   return session ? (
     <EstimateDraftWorkspace
       key={`${session.user.id}:${props.clientId}`}
       actor={session.user.id}
+      procedureContext={procedureContext}
       {...props}
     />
   ) : null;
@@ -167,6 +174,7 @@ export function EstimateDraftWorkspace({
   actor,
   clientId,
   onDirtyChange,
+  procedureContext,
 }: WorkspaceProps) {
   const api = useMemo(
     () => createEstimateDraftApi(supabase, actor, clientId),
@@ -319,19 +327,23 @@ export function EstimateDraftWorkspace({
       lines: editor.lines.map((l, i) => (i === index ? { ...l, ...patch } : l)),
     });
   }
-  function newDraft() {
+  function newDraft(fromProcedure = false) {
     if (locked || dirty) return;
+    const source = fromProcedure ? procedureContext?.data : undefined;
+    if (fromProcedure && (!source || procedureContext?.isFetching)) return;
     setEditor({
       estimateId: crypto.randomUUID(),
-      petId: "",
+      petId: source?.pet.id ?? "",
+      fromProcedure,
       expectedVersion: null,
-      title: "",
+      title: source?.procedure.name ?? "",
       notes: "",
       terms: "",
       acceptBy: "",
       lines: [],
     });
     setDirty(true);
+    setReviewed(false);
     setCompareRequired(false);
     setComparison(null);
     setHistory(null);
@@ -340,8 +352,12 @@ export function EstimateDraftWorkspace({
   }
   async function open(id: string) {
     await run(async () => {
+      const expectedPatient = procedureContext?.data?.pet.id;
       const r = await api.read(id);
       if (!r) throw new Error("Draft unavailable.");
+      if (expectedPatient && r.pet_id !== expectedPatient) {
+        throw new Error("This estimate belongs to another patient.");
+      }
       if (alive.current) {
         setEditor(editorFromDraft(r));
         setDirty(false);
@@ -476,10 +492,43 @@ export function EstimateDraftWorkspace({
             create charges or request payment.
           </p>
         </div>
-        <Button disabled={locked || dirty} onClick={newDraft}>
-          New estimate draft
-        </Button>
+        {!procedureContext?.requested && (
+          <Button disabled={locked || dirty} onClick={() => newDraft()}>
+            New estimate draft
+          </Button>
+        )}
       </div>
+      {procedureContext?.requested && (
+        <section aria-label="Estimate from planned procedure" className="space-y-2 rounded-md border p-3">
+          {procedureContext.isError ? (
+            <p role="alert" className="text-sm text-destructive">
+              The planned procedure could not be verified for this household.
+            </p>
+          ) : procedureContext.data ? (
+            <>
+              <h3 className="font-medium">
+                {procedureContext.data.pet.name} · {procedureContext.data.procedure.name}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Review the charges and terms before requesting the client’s estimate decision.
+                Clinical consent is handled separately.
+              </p>
+              <Button
+                variant="outline"
+                disabled={locked || dirty || procedureContext.isFetching}
+                onClick={() => newDraft(true)}
+              >
+                Start estimate for planned procedure
+              </Button>
+            </>
+          ) : (
+            <p role="status" className="text-sm">Verifying planned procedure…</p>
+          )}
+          <Button asChild variant="outline">
+            <Link to={householdHref(clientId, "billing", "estimates")}>All household estimates</Link>
+          </Button>
+        </section>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -491,14 +540,14 @@ export function EstimateDraftWorkspace({
         </p>
       )}
       {operation.notice && <p role="status">{operation.notice}</p>}
-      <div className="space-y-2">
+      {(!procedureContext?.requested || procedureContext.data) && <div className="space-y-2">
         <h3 className="font-medium">Saved drafts</h3>
         {page?.drafts.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No estimate drafts saved.
           </p>
         )}
-        {page?.drafts.map((d) => (
+        {page?.drafts.filter((d) => !procedureContext?.data || d.pet_id === procedureContext.data.pet.id).map((d) => (
           <Button
             key={d.id}
             variant="outline"
@@ -526,7 +575,7 @@ export function EstimateDraftWorkspace({
             </Button>
           )}
         </div>
-      </div>
+      </div>}
       {editor && (
         <div className="space-y-4 border-t pt-4">
           <h3 className="font-semibold">
@@ -560,7 +609,7 @@ export function EstimateDraftWorkspace({
               The deadline will apply through that date in Mountain Time. A past
               deadline can be retained in a draft.
             </p>
-            {editor.expectedVersion === null ? (
+            {editor.expectedVersion === null && !editor.fromProcedure ? (
               <>
                 <label>
                   Find household patient
@@ -605,7 +654,8 @@ export function EstimateDraftWorkspace({
             ) : (
               <p>
                 Patient:{" "}
-                {patients.find((p) => p.id === editor.petId)?.name ??
+                {(procedureContext?.data?.pet.id === editor.petId ? procedureContext.data.pet.name : undefined) ??
+                  patients.find((p) => p.id === editor.petId)?.name ??
                   editor.petId}{" "}
                 · fixed for this estimate
               </p>

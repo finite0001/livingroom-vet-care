@@ -197,6 +197,118 @@ async function fixture(page: Page) {
   });
   return state;
 }
+const plannedPet = "44444444-4444-4444-8444-444444444444";
+const plannedAppointment = "55555555-5555-4555-8555-555555555555";
+const plannedEncounter = "66666666-6666-4666-8666-666666666666";
+const plannedProcedure = "77777777-7777-4777-8777-777777777777";
+const issuedInvoice = "88888888-8888-4888-8888-888888888888";
+const siblingInvoice = "99999999-9999-4999-8999-999999999999";
+const draftInvoice = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+function plannedFinanceHref(section: "estimates" | "invoices") {
+  return `/hub/client/${clientId}?${new URLSearchParams({
+    tab: "billing",
+    section,
+    planned_pet: plannedPet,
+    planned_appointment: plannedAppointment,
+    planned_encounter: plannedEncounter,
+    planned_procedure: plannedProcedure,
+  })}`;
+}
+
+async function plannedFinanceFixture(page: Page, foreignHousehold = false) {
+  const billing = await fixture(page);
+  const calls = { plans: 0, writes: [] as string[] };
+  await page.route(`${backend}/rest/v1/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const name = url.pathname.split("/").at(-1);
+    if (name === "pets" && url.searchParams.get("select") === "id,client_id,name") {
+      expect(url.searchParams.get("id")).toBe(`eq.${plannedPet}`);
+      expect(url.searchParams.get("client_id")).toBe(`eq.${clientId}`);
+      return route.fulfill({ json: foreignHousehold ? [] : [{ id: plannedPet, client_id: clientId, name: "Juniper" }] });
+    }
+    if (name === "read_encounter_appointment_plan") {
+      calls.plans++;
+      expect(route.request().postDataJSON()).toEqual({
+        p_actor_id: staff, p_pet_id: plannedPet, p_encounter_id: plannedEncounter,
+      });
+      return route.fulfill({ json: {
+        actor_id: staff, pet_id: plannedPet, encounter_id: plannedEncounter,
+        appointment_id: plannedAppointment, appointment_version: 4, actionable: true,
+        planned_procedures: [{ id: plannedProcedure, version: 5, name: "Housecall examination" }],
+      } });
+    }
+    if (name === "list_native_estimate_drafts") {
+      return route.fulfill({ json: {
+        version: 1, actor_id: staff, client_id: clientId,
+        drafts: [], has_more: false, next_cursor: null,
+      } });
+    }
+    if (name === "billing_invoices" && url.searchParams.has("billing_invoice_items.pet_id")) {
+      expect(url.searchParams.get("client_id")).toBe(`eq.${clientId}`);
+      expect(url.searchParams.get("status")).toBe("eq.issued");
+      expect(url.searchParams.get("billing_invoice_items.pet_id")).toBe(`eq.${plannedPet}`);
+      return route.fulfill({ json: [{
+        id: issuedInvoice, client_id: clientId, billing_invoice_items: [{ pet_id: plannedPet }],
+      }] });
+    }
+    if (name === "billing_invoices" && !url.searchParams.has("id") && billing.invoice) {
+      return route.fulfill({ json: [
+        billing.invoice, { ...billing.invoice, id: siblingInvoice },
+        { ...billing.invoice, id: draftInvoice, status: "draft" },
+      ] });
+    }
+    if (name && /^(?:save|publish|create|prepare|enqueue|issue|send)_/.test(name)) calls.writes.push(name);
+    return route.fallback();
+  });
+  return { billing, calls };
+}
+
+test("a planned procedure offers an explicit estimate draft without approving care or setting a price", async ({ page }) => {
+  const { calls } = await plannedFinanceFixture(page);
+  await page.goto(plannedFinanceHref("estimates"));
+  const handoff = page.getByRole("region", { name: "Estimate from planned procedure" });
+  await expect(handoff.getByRole("heading", { name: "Juniper · Housecall examination" })).toBeVisible();
+  await expect(handoff.getByText("Clinical consent is handled separately.", { exact: false })).toBeVisible();
+  await expect(page.getByLabel("Estimate title")).toHaveCount(0);
+  await handoff.getByRole("button", { name: "Start estimate for planned procedure" }).click();
+  await expect(page.getByLabel("Estimate title")).toHaveValue("Housecall examination");
+  await expect(page.getByText("Patient: Juniper · fixed for this estimate")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Catalog product", exact: true })).toHaveValue("");
+  expect(calls.writes).toEqual([]);
+});
+
+test("a planned procedure on another household cannot prefill an estimate", async ({ page }) => {
+  const { calls } = await plannedFinanceFixture(page, true);
+  await page.goto(plannedFinanceHref("estimates"));
+  const handoff = page.getByRole("region", { name: "Estimate from planned procedure" });
+  await expect(handoff.getByRole("alert")).toHaveText("The planned procedure could not be verified for this household.");
+  await expect(handoff.getByRole("button", { name: "Start estimate for planned procedure" })).toHaveCount(0);
+  expect(calls.plans).toBe(0);
+  expect(calls.writes).toEqual([]);
+});
+
+test("procedure payment review requires selecting an issued invoice with a charge for the verified patient", async ({ page }) => {
+  const { billing, calls } = await plannedFinanceFixture(page);
+  billing.invoice = {
+    id: issuedInvoice, client_id: clientId, status: "issued", total_cents: 12500, version: 2,
+    created_at: "2026-09-12T18:00:00Z", issued_at: "2026-09-12T18:00:00Z",
+  };
+  billing.items = [{
+    id: productId, invoice_id: issuedInvoice, pet_id: plannedPet,
+    description: "Housecall examination", quantity: 1, unit_price_cents: 12500, amount_cents: 12500,
+  }];
+  await page.goto(plannedFinanceHref("invoices"));
+  const paymentOption = page.getByRole("button", { name: /Review payment.*88888888/ });
+  await expect(paymentOption).toBeVisible();
+  await expect(page.getByRole("button", { name: /Review payment.*(?:99999999|aaaaaaaa)/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Invoice details" })).toHaveCount(0);
+  await paymentOption.click();
+  await expect(page.getByRole("heading", { name: "Review payment for this invoice" })).toBeFocused();
+  await expect(page.getByRole("region", { name: "Payment message delivery" })).toBeVisible();
+  expect(calls.writes).toEqual([]);
+});
+
 test("invoice creation and service retries retain operation IDs; issuance and credits remain distinct from payment", async ({
   page,
 }, testInfo) => {

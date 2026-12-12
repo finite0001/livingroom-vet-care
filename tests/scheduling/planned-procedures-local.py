@@ -41,6 +41,16 @@ def definitions(source, names):
                      for name in names.split())
 
 
+def migration_fixture(name, *migration_names):
+    fixture_source = Path(__file__).with_name(name).read_text()
+    for migration_name in migration_names:
+        reference = r"\ir ../../supabase/migrations/" + migration_name
+        if fixture_source.count(reference) != 1:
+            raise RuntimeError(f"Expected one reference to {migration_name} in {name}")
+        fixture_source = fixture_source.replace(reference, (MIGRATIONS / migration_name).read_text())
+    return fixture_source
+
+
 catalog = (MIGRATIONS / "20261013181721_appointment_catalog_and_bindings.sql").read_text()
 native = (MIGRATIONS / "20260916055043_native_prescriptions_lifecycle.sql").read_text()
 fixture = """
@@ -75,12 +85,10 @@ try:
                 time.sleep(.3)
         else:
             raise RuntimeError("Disposable PostgreSQL did not start")
-        encounter_plan_test = Path(__file__).with_name("encounter-appointment-plan-local.sql").read_text()
-        encounter_migration = MIGRATIONS / "20261211010000_encounter_appointment_plan.sql"
-        fixture_reference = r"\ir ../../supabase/migrations/" + encounter_migration.name
-        if encounter_plan_test.count(fixture_reference) != 1:
-            raise RuntimeError("Expected one local encounter plan migration reference")
-        print(sql(encounter_plan_test.replace(fixture_reference, encounter_migration.read_text())).strip())
+        print(sql(migration_fixture("encounter-appointment-plan-local.sql",
+                                    "20261211010000_encounter_appointment_plan.sql")).strip())
+        print(sql(migration_fixture("lab-order-provenance-local.sql",
+                                    "20261211020000_lab_order_procedure_provenance.sql")).strip())
         sql(fixture + catalog[:catalog.index("create function public.appointment_catalog_audit")]
             + definitions(native, "native_rx_keys native_rx_text native_rx_uuid")
             + definitions(catalog, "appointment_catalog_integer appointment_catalog_strings appointment_catalog_instant "

@@ -61,7 +61,7 @@ async function fixture(page: Page) {
     (value) => localStorage.setItem("sb-127-auth-token", JSON.stringify(value)),
     session,
   );
- const state = { row: null as Record<string,unknown>|null, revisions: [] as Record<string,unknown>[], failNext: false, saves: [] as string[] };
+ const state = { row: null as Record<string,unknown>|null, source: null as Record<string,unknown>|null, revisions: [] as Record<string,unknown>[], failNext: false, saves: [] as string[], plannedSaves: [] as Record<string,unknown>[], losePlannedResponse: false };
  await page.route('**/*',route=>new URL(route.request().url()).origin===test.info().project.use.baseURL!?route.continue():route.abort());
  await page.route(`${backend}/**`,async route=>{
   const url=new URL(route.request().url());const path=url.pathname;
@@ -79,11 +79,26 @@ async function fixture(page: Page) {
    expect(url.searchParams.get('pet_id')).toBe(`eq.${petId}`);expect(url.searchParams.get('status')).toBe('eq.ready');
    return route.fulfill({json:[{id:'55555555-5555-4555-8555-555555555555',file_name:'Private synthetic lab.pdf'}]});
   }
-  if(path==='/rest/v1/rpc/save_patient_lab_order') {
-   const body=route.request().postDataJSON();state.saves.push(body.p_id);expect(body.p_pet_id).toBe(petId);
+  if(path==='/rest/v1/rpc/read_lab_order_procedure_link') {
+   const body=route.request().postDataJSON();
+   expect(body).toMatchObject({p_actor_id:staffId,p_pet_id:petId});
+   return route.fulfill({json: state.source && (body.p_order_id === state.source.lab_order_id || (body.p_encounter_id === state.source.encounter_id && body.p_procedure_id === state.source.procedure_id)) ? state.source : null});
+  }
+  if(path==='/rest/v1/rpc/save_patient_lab_order' || path==='/rest/v1/rpc/create_lab_order_from_procedure') {
+   const body=route.request().postDataJSON();const id=body.p_order_id ?? body.p_id;
+   state.saves.push(id);expect(body.p_pet_id).toBe(petId);
+   if(path.endsWith('create_lab_order_from_procedure')) {
+    state.plannedSaves.push(body);
+    if(state.source) return route.fulfill({json:state.row});
+    state.source={lab_order_id:id,pet_id:petId,encounter_id:body.p_encounter_id,appointment_id:body.p_appointment_id,appointment_version:2,scheduled_at:'2026-01-02T17:00:00Z',procedure_id:body.p_procedure_id,procedure_version:body.p_procedure_version,procedure_name:'Booked chemistry panel'};
+   }
    if(state.failNext){state.failNext=false;return route.fulfill({status:409,json:{code:'PT409',message:'Lab order version conflict'}});}
-   state.row={...body.p_values,id:body.p_id,pet_id:petId,version:Number(state.row?.version||0)+1,created_by:staffId,updated_by:staffId,created_at:'2026-01-02T17:00:00Z',updated_at:'2026-01-02T17:00:00Z'};
-   state.revisions.push({id:state.revisions.length+1,entity:'order',entity_id:body.p_id,version:state.row.version,snapshot:{...state.row},reason:body.p_correction_reason,actor_id:staffId,recorded_at:'2026-01-02T17:00:00Z'});
+   state.row={...body.p_values,id,pet_id:petId,version:Number(state.row?.version||0)+1,created_by:staffId,updated_by:staffId,created_at:'2026-01-02T17:00:00Z',updated_at:'2026-01-02T17:00:00Z'};
+   state.revisions.push({id:state.revisions.length+1,entity:'order',entity_id:id,version:state.row.version,snapshot:{...state.row},reason:body.p_correction_reason,actor_id:staffId,recorded_at:'2026-01-02T17:00:00Z'});
+   if(state.losePlannedResponse && path.endsWith('create_lab_order_from_procedure')) {
+    state.losePlannedResponse=false;
+    return route.abort('failed');
+   }
    return route.fulfill({json:state.row});
   }
   return route.fulfill({json:[]});
@@ -200,10 +215,22 @@ test("planned lab opens an editable, unsaved draft from the booked snapshot", as
   await expect(alert).toBeHidden();
   await name.fill("Reviewed chemistry panel");
   await expect(name).toHaveValue("Reviewed chemistry panel");
+  state.losePlannedResponse = true;
+  await page.getByRole("button", { name: "Save lab work" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Your draft is retained" })).toBeVisible();
   await page.getByRole("button", { name: "Save lab work" }).click();
   await expect(page.getByText("Lab work saved.", { exact: true })).toBeVisible();
-  expect(state.saves).toHaveLength(1);
+  expect(state.saves).toHaveLength(2);
+  expect(state.plannedSaves[0]).toEqual(state.plannedSaves[1]);
+  expect(state.plannedSaves[0]).toMatchObject({ p_pet_id: petId, p_appointment_id: plannedAppointment, p_encounter_id: plannedEncounter, p_procedure_id: plannedProcedure, p_procedure_version: 1 });
+  expect(state.revisions).toHaveLength(1);
   expect(state.row).toMatchObject({ test_name: "Reviewed chemistry panel", status: "planned", reminders_enabled: false });
+  await page.reload();
+  await page.getByRole("button", { name: "Open linked lab order" }).click();
+  await expect(page.getByRole("button", { name: /Start lab draft/ })).toHaveCount(0);
+  await expect(page.getByText("Planned procedure source", { exact: true })).toBeVisible();
+  await expect(page.getByText("Booked chemistry panel", { exact: true })).toBeVisible();
+  await expect(name).toHaveValue("Reviewed chemistry panel");
 });
 
 test("a planned lab from a different patient cannot prefill the order", async ({ page }) => {

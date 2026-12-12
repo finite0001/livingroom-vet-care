@@ -6,12 +6,13 @@ import { readEncounterAppointmentPlan } from "./api";
 
 interface EncounterAppointmentPlanProps {
   petId: string;
+  clientId?: string;
   encounterId: string;
   showActions: boolean;
   blocked: boolean;
 }
 
-export function EncounterAppointmentPlan({ petId, encounterId, showActions, blocked }: EncounterAppointmentPlanProps) {
+export function EncounterAppointmentPlan({ petId, clientId, encounterId, showActions, blocked }: EncounterAppointmentPlanProps) {
   const { session } = useAuth();
   const actorId = session?.user.id ?? "";
   const query = useQuery({
@@ -38,6 +39,7 @@ export function EncounterAppointmentPlan({ petId, encounterId, showActions, bloc
     </ul>
     {showActions && !blocked && plan.actionable && <PlannedProcedureActions
       petId={petId}
+      clientId={clientId}
       encounterId={encounterId}
       appointmentId={plan.appointment_id}
       procedures={plan.planned_procedures}

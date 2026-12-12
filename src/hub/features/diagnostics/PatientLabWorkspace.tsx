@@ -101,8 +101,11 @@ export function PatientLabWorkspace({
         <PatientLabWork
           petId={petId}
           onDirtyChange={setLabDirty}
-          plannedLab={plannedLab ? {
-            source: `${plannedAppointmentId}:${plannedEncounterId}:${plannedLab.id}`,
+          plannedLab={plannedLab && plannedAppointmentId && plannedEncounterId ? {
+            appointmentId: plannedAppointmentId,
+            encounterId: plannedEncounterId,
+            procedureId: plannedLab.id,
+            procedureVersion: plannedLab.version,
             testName: plannedLab.name,
           } : undefined}
         />

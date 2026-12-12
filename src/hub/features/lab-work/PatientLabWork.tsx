@@ -20,11 +20,8 @@ import {
   type LabValues,
   type LabTemplate,
 } from "./model";
+import { createLabOrderFromProcedure, readLabProcedureLink, type PlannedLabDraft } from "./procedure-link";
 const db = supabase;
-interface PlannedLabDraft {
-  source: string;
-  testName: string;
-}
 
 interface PatientLabWorkProps {
   petId: string;
@@ -47,8 +44,7 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
   const [form, setForm] = useState<LabValues | null>(null);
   const [baseline, setBaseline] = useState("");
   const [requestId, setRequestId] = useState("");
-  const [activePlan, setActivePlan] = useState("");
-  const [savedPlans, setSavedPlans] = useState<Set<string>>(() => new Set());
+  const [activePlan, setActivePlan] = useState<PlannedLabDraft | null>(null);
   const testInput = useRef<HTMLInputElement>(null);
   const focusPlannedDraft = useRef(false);
   const [reason, setReason] = useState("");
@@ -140,11 +136,36 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
       return data;
     },
   });
+  const actorId = session?.user.id;
+  const recordedSource = useQuery({
+    queryKey: ["lab-procedure-link", actorId, petId, record?.id],
+    enabled: Boolean(actorId && record),
+    retry: false,
+    queryFn: () => readLabProcedureLink(actorId!, petId, { orderId: record!.id }),
+  });
+  const chosenSource = useQuery({
+    queryKey: ["lab-procedure-link", actorId, petId, plannedLab?.encounterId, plannedLab?.procedureId],
+    enabled: Boolean(actorId && plannedLab),
+    retry: false,
+    queryFn: () => readLabProcedureLink(actorId!, petId, plannedLab!),
+  });
+  const existingPlanOrder = useQuery({
+    queryKey: ["lab-orders", petId, "procedure", chosenSource.data?.lab_order_id],
+    enabled: Boolean(chosenSource.data),
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await db.from("patient_lab_orders").select("*")
+        .eq("pet_id", petId).eq("id", chosenSource.data!.lab_order_id).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const draftingChosenPlan = Boolean(plannedLab && activePlan?.encounterId === plannedLab.encounterId && activePlan.procedureId === plannedLab.procedureId);
   function open(row: LabOrder | null, plan?: PlannedLabDraft) {
     if (
       busyRef.current ||
       resultDirty ||
-      (plan && (plan.source === activePlan || savedPlans.has(plan.source))) ||
+      (plan && (draftingChosenPlan || chosenSource.data || !chosenSource.isSuccess)) ||
       (dirty && !window.confirm("Discard unsaved lab work changes?"))
     )
       return;
@@ -153,7 +174,7 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
     setForm(plan ? { ...values, test_name: plan.testName } : values);
     setBaseline(JSON.stringify(values));
     setRequestId(row?.id || crypto.randomUUID());
-    setActivePlan(plan?.source ?? "");
+    setActivePlan(plan ?? null);
     focusPlannedDraft.current = Boolean(plan);
     setReason("");
     setError("");
@@ -193,27 +214,31 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
   async function save() {
     if (!form) return;
     await run(async () => {
-      const { data, error } = await db.rpc("save_patient_lab_order", {
-        p_id: requestId,
-        p_pet_id: petId,
-        p_expected_version: record?.version ?? null,
-        p_values: form as unknown as Json,
-        p_correction_reason: reason,
-      });
-      if (error) throw error;
+      let saved: LabOrder;
       if (activePlan) {
-        setSavedPlans((previous) => new Set(previous).add(activePlan));
-        setActivePlan("");
+        saved = await createLabOrderFromProcedure(actorId!, petId, requestId, activePlan, form);
+        setActivePlan(null);
+      } else {
+        const { data, error } = await db.rpc("save_patient_lab_order", {
+          p_id: requestId,
+          p_pet_id: petId,
+          p_expected_version: record?.version ?? null,
+          p_values: form as unknown as Json,
+          p_correction_reason: reason,
+        });
+        if (error) throw error;
+        saved = data;
       }
-      setRecord(data);
-      setForm(labValues(data));
-      setBaseline(JSON.stringify(labValues(data)));
+      setRecord(saved);
+      setForm(labValues(saved));
+      setBaseline(JSON.stringify(labValues(saved)));
       setReason("");
       setMessage("Lab work saved.");
       await Promise.all([
         refreshPatientReleases(cache, petId),
         cache.invalidateQueries({ queryKey: ["lab-orders", petId] }),
-        cache.invalidateQueries({ queryKey: ["lab-history", data.id] }),
+        cache.invalidateQueries({ queryKey: ["lab-history", saved.id] }),
+        cache.invalidateQueries({ queryKey: ["lab-procedure-link", actorId, petId] }),
       ]);
     });
   }
@@ -275,17 +300,29 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
           <Button disabled={busy || resultDirty} onClick={() => open(null)}>
             New lab order
           </Button>
-          {plannedLab && (
+          {plannedLab && chosenSource.isSuccess && !chosenSource.data && (
             <Button
               variant="outline"
               className="h-auto min-h-11 max-w-full whitespace-normal text-left"
-              disabled={busy || resultDirty || activePlan === plannedLab.source || savedPlans.has(plannedLab.source)}
+              disabled={busy || resultDirty || draftingChosenPlan || chosenSource.isFetching}
               onClick={() => open(null, plannedLab)}
             >
-              {savedPlans.has(plannedLab.source) ? "Planned lab order saved" : activePlan === plannedLab.source ? "Planned lab draft started" : `Start lab draft for ${plannedLab.testName}`}
+              {draftingChosenPlan ? "Planned lab draft started" : `Start lab draft for ${plannedLab.testName}`}
+            </Button>
+          )}
+          {plannedLab && existingPlanOrder.data && (
+            <Button variant="outline" disabled={busy || resultDirty || record?.id === existingPlanOrder.data.id}
+              onClick={() => open(existingPlanOrder.data)}>
+              Open linked lab order
             </Button>
           )}
         </div>
+        {plannedLab && (chosenSource.isPending || (chosenSource.data && existingPlanOrder.isPending)) && <p role="status">Checking for a saved lab order…</p>}
+        {plannedLab && (chosenSource.isError || existingPlanOrder.isError) && (
+          <p role="alert">Could not load the planned lab order.{" "}
+            <Button variant="outline" onClick={() => void (chosenSource.isError ? chosenSource.refetch() : existingPlanOrder.refetch())}>Retry planned lab order</Button>
+          </p>
+        )}
         <ul className="space-y-2">
           {orders.data?.slice(0, 20).map((row) => (
             <li
@@ -335,6 +372,16 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
               {record ? "Edit saved lab work" : "New lab work"}
               {record ? ` · version ${record.version}` : ""}
             </legend>
+            {recordedSource.data && (
+              <div className="rounded-md border p-3 text-sm" aria-label="Planned procedure source">
+                <p className="font-medium">Planned procedure source</p>
+                <p>{recordedSource.data.procedure_name}</p>
+                <p className="text-muted-foreground">Appointment on {dateTime(recordedSource.data.scheduled_at)} · revision {recordedSource.data.appointment_version}</p>
+              </div>
+            )}
+            {recordedSource.isError && <p role="alert">Could not load the planned procedure source.{" "}
+              <Button variant="outline" onClick={() => void recordedSource.refetch()}>Retry procedure source</Button>
+            </p>}
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <Label htmlFor="lab-test">Test name</Label>

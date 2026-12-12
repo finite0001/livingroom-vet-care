@@ -2,8 +2,8 @@
   "database_operations": 0,
   "files": {
     ".github/workflows/beta-candidate.yml": {
-      "bytes": 8265,
-      "sha256": "8d9915502dc0320aaf42d87be04dde415a90c28ba23ffff3a3720cbac337f0cf"
+      "bytes": 8414,
+      "sha256": "fff43e4a1271376b3f7d5b4f1533a2937b92acaaffe09d7fe935cb948ccb36fb"
     },
     "docs/inventory/catalog-source.json": {
       "bytes": 68108,
@@ -94,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 33918,
-      "sha256": "17c9ba81237f3900ba1045052247f53bc4ae7d2494d21c400565a06023420686"
+      "bytes": 34408,
+      "sha256": "4924a6909af807ecd8fb46ce11cdb7bbb0339203db7ddc488fa0fcab0c4c2cdb"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -217,6 +217,10 @@
       "bytes": 1907,
       "sha256": "04d36bf9ca8e297ff9516e78fa013875676f2921e9876523ba8298a3a63eebd8"
     },
+    "scripts/narcotics-log/frame-lab-order-procedure-provenance.mjs": {
+      "bytes": 1469,
+      "sha256": "0b338272afeec083acbd6ddb3da91b09c3e4c708b61708b65685c20d91b1edc6"
+    },
     "scripts/narcotics-log/frame-nonretryable-conflicts.mjs": {
       "bytes": 1447,
       "sha256": "d6077215872621947d2307d18071cfef084c3fb45220ac55378951593d66a423"
@@ -260,6 +264,10 @@
     "scripts/narcotics-log/install_rehearsal.py": {
       "bytes": 23017,
       "sha256": "76dd926d6d3ca946431a775d8f32fff567e2792a7dd1faa2a665dcdaa2f2fde4"
+    },
+    "scripts/narcotics-log/lab-order-procedure-provenance-migration218.json": {
+      "bytes": 1245,
+      "sha256": "b2bae21b733dfe812b44f99d2b16a31325e5f711e857d0f6ee90aa212b202855"
     },
     "scripts/narcotics-log/living-room-vet-logo-browser-source-proof.json": {
       "bytes": 771,
@@ -418,8 +426,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 16020,
-      "sha256": "5e862d19f9e3ce0afeeedb5cc479d138e4d2ffcbf947b195b55fcb6584760ef0"
+      "bytes": 16903,
+      "sha256": "56f05d555fb0c82c4cf9ef613fdc528289860d9dbf7f89d9e99876d702720382"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -1362,8 +1370,8 @@
       "sha256": "16fbbdbadf97ea42c920bea9aa8df7e5d25fe4dca7a3582b0451d2dad7f9f27a"
     },
     "src/hub/features/billing/HouseholdInvoices.tsx": {
-      "bytes": 28493,
-      "sha256": "5c2bf50c5d85539fc329ca7c42a018162dbed9397997f04cf16c27af76e6f97b"
+      "bytes": 33167,
+      "sha256": "f1f8f6e1965f1f2d3234026bb15ef7d12f8b6366241e9b0c6df3b6e106408e3c"
     },
     "src/hub/features/billing/InvoiceDocumentPreview.tsx": {
       "bytes": 3871,
@@ -1408,6 +1416,10 @@
     "src/hub/features/billing/reminders/model.ts": {
       "bytes": 5632,
       "sha256": "2a40c189e0f4d5843fdbcff54503a2b9f0fbb7cbf991ef84ac7087b478901c6d"
+    },
+    "src/hub/features/billing/use-procedure-finance-context.ts": {
+      "bytes": 2599,
+      "sha256": "a86939283ed8e06d423798d891d53133d7d50b73063da6633ac60c646d3bd04b"
     },
     "src/hub/features/care-charts/PatientCareCharts.tsx": {
       "bytes": 31668,
@@ -1473,6 +1485,10 @@
       "bytes": 3399,
       "sha256": "a71d2d8b071efe372a844a6041f441f8ce282fe942ad57387a77b6e4852fcc82"
     },
+    "src/hub/features/care-reminders/AppointmentReminderReview.tsx": {
+      "bytes": 3944,
+      "sha256": "5304fbf5998b74ba8fedb06a09a782ee9c134a440bfb9ad23aa6e79399bdd3ab"
+    },
     "src/hub/features/care-reminders/CareReminderSettings.tsx": {
       "bytes": 12585,
       "sha256": "05f82bb8fdbcb77e5f7ccc79b428ecf061dbd423c8f358d9f370ccafa76a1037"
@@ -1510,8 +1526,8 @@
       "sha256": "c2229155fe69de9d55a7acee0898d9f5225746416be3f356664ff109e69d29bb"
     },
     "src/hub/features/clinical/ClinicalWorkspace.tsx": {
-      "bytes": 18490,
-      "sha256": "d7f55897645809104c48e6f9a0f61da12e79ccc6a680619e998a33c6e7ad305a"
+      "bytes": 18539,
+      "sha256": "4e45e067a5c68b1c75acd4e63738d1de01d5fca2f88f697c48210012d4418b1b"
     },
     "src/hub/features/clinical/PatientAlerts.tsx": {
       "bytes": 1149,
@@ -1534,8 +1550,8 @@
       "sha256": "269921422f149e0f1c56d5927682217c3df0d048c95bf293dc7b8d7363140d41"
     },
     "src/hub/features/clinical/appointment-dictation/EncounterAppointmentPlan.tsx": {
-      "bytes": 1975,
-      "sha256": "d43ac2d183ec91fe66bbf856aa7be5b7182acd3dccd68f7afcb8a9cd7db74485"
+      "bytes": 2032,
+      "sha256": "6206d95ea54ff679f9e90190ff60f5a619e831939baa995041c9314ffc92a4e6"
     },
     "src/hub/features/clinical/appointment-dictation/api.ts": {
       "bytes": 2881,
@@ -2438,8 +2454,8 @@
       "sha256": "e661f85417f79d2ee6ac9fbf0e72ea5b49c5f60d2d2cd011a2368624845f60b0"
     },
     "src/hub/features/diagnostics/PatientLabWorkspace.tsx": {
-      "bytes": 4042,
-      "sha256": "2c648d49243cdd34e89f1b1ac8fcd16617a73054ff14b9f7c817ff53c99d11f2"
+      "bytes": 4186,
+      "sha256": "a787fa8df583f4339ed9f241878d9005e135fff7cfff6bad4acdaa39f94a7d64"
     },
     "src/hub/features/diagnostics/api.ts": {
       "bytes": 3302,
@@ -2514,8 +2530,8 @@
       "sha256": "bb9848296f864e964c07252a416b73f184b316b22dd101810f2ff8e6000cff50"
     },
     "src/hub/features/estimates/HouseholdEstimates.tsx": {
-      "bytes": 35007,
-      "sha256": "bdb3d3f52bf41a422732325c6355e9bc5b6ec1df36995e3bf92fb59df806e5d2"
+      "bytes": 37625,
+      "sha256": "dbb43727c55949f29fe18c4dc872629b8b6b5be961179e8fcf1c2ddf2ca74630"
     },
     "src/hub/features/estimates/decision-grant-api.ts": {
       "bytes": 14108,
@@ -3010,12 +3026,16 @@
       "sha256": "75e6213f639c5fc4cc87801605277ae7ab934cb6b0fb6540624670d23a9bd135"
     },
     "src/hub/features/lab-work/PatientLabWork.tsx": {
-      "bytes": 27800,
-      "sha256": "a5d4e3f2338418c04f7c34528691208761ead6b857cb4af271cf6fc3c764045a"
+      "bytes": 30606,
+      "sha256": "613f7c2bfa1415428563cdcde28c8d7597a00b016ca8fbac5a1c4c3b5ec21e0b"
     },
     "src/hub/features/lab-work/model.ts": {
       "bytes": 2911,
       "sha256": "d3354c7b906df181967ff25bafd7671a5fc1acf1ab06f94ebcceff4d1f4bf404"
+    },
+    "src/hub/features/lab-work/procedure-link.ts": {
+      "bytes": 2715,
+      "sha256": "30337dd3f1a9f74056d8f84552dc4172fd428b9773e1c8329e40430b404a8bba"
     },
     "src/hub/features/operations/OperationsApi.ts": {
       "bytes": 2129,
@@ -3090,8 +3110,8 @@
       "sha256": "556f7bfff50cc9c8f06cab191204e30de4d0e920f2610c9856341b192a47f50d"
     },
     "src/hub/features/patients/PatientPage.tsx": {
-      "bytes": 23279,
-      "sha256": "b3aaea99276ec605f46fc71118889f7a435ecdd1a3aa8d30eca04aea5a35c523"
+      "bytes": 23671,
+      "sha256": "17491bfa327c2745d051bbc826792872a11e4a704f2ab213a648df42638d93ab"
     },
     "src/hub/features/patients/WeightHistory.tsx": {
       "bytes": 9254,
@@ -3170,16 +3190,16 @@
       "sha256": "a594845bb08ae28455d0f8b673473560898f994ddf10a9747d3e00c21e9c1204"
     },
     "src/hub/features/prescriptions/PatientPrescriptions.tsx": {
-      "bytes": 19532,
-      "sha256": "e26006372e79024cb770ddef6d79c1324b41dd5d0882964640d32bff90823619"
+      "bytes": 22081,
+      "sha256": "0f91e79b5a891e0e909d694b2afcf61d8f6106f309ce37a53e2e64a2de9febde"
     },
     "src/hub/features/prescriptions/PrescriptionAuthorizationReview.tsx": {
       "bytes": 20631,
       "sha256": "ed17e5ac830dda21a9953994c292331e625d5fb07d64e6b02b542b38270b0d87"
     },
     "src/hub/features/prescriptions/PrescriptionEditor.tsx": {
-      "bytes": 5577,
-      "sha256": "907143bd44d75083d70b70c0072c2f5a4ef9a124bdd2a93672c9411a30bcfe32"
+      "bytes": 5811,
+      "sha256": "6acc88f3cfb93e1aaf2cc68c3d2e4aa82ed141186f1e77d3a1ee70da2245f161"
     },
     "src/hub/features/prescriptions/PrescriptionFulfillment.tsx": {
       "bytes": 41914,
@@ -3246,8 +3266,16 @@
       "sha256": "b806930736f9b9f1273a25dc7cee009c2a7a49ff0acd1ff8e0d070945ec85f72"
     },
     "src/hub/features/procedures/PlannedProcedureActions.tsx": {
-      "bytes": 2028,
-      "sha256": "9428f8b19551983907c1e1dabd2cb17feac221f60d069281b1a8d65d9831e0c9"
+      "bytes": 3157,
+      "sha256": "9eaddfd9ad501ac68e5fbd2dbd5e4726a65f1c4467b8eb32663e92578f43c098"
+    },
+    "src/hub/features/procedures/ProcedureCareHandoff.tsx": {
+      "bytes": 934,
+      "sha256": "3b0261438fa73b748fd8556e48d3597a9f6efcd3cfdf83ae96d3f2f1592c0a29"
+    },
+    "src/hub/features/procedures/ProcedureFinanceHandoff.tsx": {
+      "bytes": 1281,
+      "sha256": "46d9b19e3f334e5b02b72b05cd96c3abf81de25f401c324e34000cd940da0e8d"
     },
     "src/hub/features/procedures/ProceduresPage.tsx": {
       "bytes": 6092,
@@ -4669,6 +4697,10 @@
       "bytes": 2340,
       "sha256": "e9aea6d935ae6a65a7057a39297e40bcae925304d46d382c526e8669cb40c303"
     },
+    "supabase/migrations/20261211020000_lab_order_procedure_provenance.sql": {
+      "bytes": 7168,
+      "sha256": "1e95321a7461be69c79ec98778632551ef1b46566155c3e4132f70902e789201"
+    },
     "tests/controlled-drugs/CLINICAL-WORKSPACE-PROOF.md": {
       "bytes": 2469,
       "sha256": "21bfc086e8d74385896e026bbcd938f2f4bbc6f5017e48706583064a9d9e8379"
@@ -5794,16 +5826,20 @@
       "sha256": "10c1fa1a5f7ea2c67a61e109bfac6de9a5cc8ca2b5eeb308b46ccf829fa130f3"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 22155,
-      "sha256": "2de317b7feefed6f0b369e702324870dee401954fe86c41d3f75513153a2e271"
+      "bytes": 22985,
+      "sha256": "296a2e816dc8af3e57214bbd8a529b5949c6b8a8c4fd318c00775edf559818f7"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,
       "sha256": "09bd1b43d74a332f970403d9e73e2b89cb43f73ac27c48f2e07d48b272ac353c"
     },
+    "tests/scheduling/lab-order-provenance-local.sql": {
+      "bytes": 7431,
+      "sha256": "0fb7e81705127d9b807cc6afbe0933c467fa52f8d581d00dbe361afb1d327d2b"
+    },
     "tests/scheduling/planned-procedures-local.py": {
-      "bytes": 5160,
-      "sha256": "bf29a4a00bd2bc47cd98d38cfece0de99b40c87a4f0358a06e52d1e658f206c7"
+      "bytes": 5447,
+      "sha256": "38a01e09c72ae24af523abbd2dfb680c45ef46b83f2cf0d432c05411af0da01a"
     },
     "tests/scheduling/planned-procedures-local.sql": {
       "bytes": 4282,

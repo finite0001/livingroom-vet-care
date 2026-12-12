@@ -294,7 +294,7 @@ test("message quick action opens the existing send dialog for the household", as
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("encounter plan links labs and vaccines to the same appointment and patient", async ({ page }) => {
+test("encounter plan carries the same appointment and patient into each handoff", async ({ page }) => {
   await fixture(page);
   const encounter = "66666666-6666-4666-8666-666666666663";
   const appointment = "66666666-6666-4666-8666-666666666664";
@@ -320,6 +320,7 @@ test("encounter plan links labs and vaccines to the same appointment and patient
       ],
     } });
   });
+  await page.route(`${api}/rpc/read_lab_order_procedure_link`, (route) => route.fulfill({ json: null }));
   await page.route(`${api}/procedures?*`, (route) => route.fulfill({ json: [
     { id: lab, category: "diagnostics", subcategory: "laboratory", name: "Complete Blood Count (CBC)" },
     { id: vaccine, category: "vaccines", subcategory: null, name: "Rabies Vaccine (Canine)" },
@@ -331,6 +332,11 @@ test("encounter plan links labs and vaccines to the same appointment and patient
   const vaccineLink = clinical.getByRole("link", { name: "Open treatment for Rabies Vaccine (Canine)" });
   await expect(labLink).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=labs&planned_appointment=${appointment}&planned_encounter=${encounter}&planned_procedure=${lab}`);
   await expect(vaccineLink).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=treatments&usage_appointment=${appointment}&planned_encounter=${encounter}&planned_procedure=${vaccine}`);
+  await expect(clinical.getByRole("link", { name: "Open external pharmacy prescriptions" })).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=prescriptions&rx_appointment=${appointment}&rx_encounter=${encounter}`);
+  await clinical.getByText("Estimates and payment", { exact: true }).click();
+  const financeParams = `planned_pet=${luna}&planned_appointment=${appointment}&planned_encounter=${encounter}&planned_procedure=${lab}`;
+  await expect(clinical.getByRole("link", { name: "Prepare estimate for Complete Blood Count (CBC)" })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=estimates&${financeParams}`);
+  await expect(clinical.getByRole("link", { name: /find issued invoice.*Complete Blood Count/i })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=invoices&${financeParams}`);
   await labLink.click();
   await expect(page).toHaveURL(/section=labs/);
   await expect(page.getByRole("button", { name: "Start lab draft for Complete Blood Count (CBC)" })).toBeVisible();

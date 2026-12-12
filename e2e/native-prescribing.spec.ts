@@ -4,11 +4,14 @@ import { test, expect, type Page } from "@playwright/test";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface RpcRow { [key: string]: any }
 const actor="10000000-0000-4000-8000-000000000001",pet="20000000-0000-4000-8000-000000000001",client="30000000-0000-4000-8000-000000000001",hash="a".repeat(64),time="2026-09-16T10:00:00.123456Z";
-async function fixture(page:Page, options:{lostSave?:boolean;admin?:boolean;dvm?:boolean}={}) {
+const appointment = "70000000-0000-4000-8000-000000000001";
+const encounter = "70000000-0000-4000-8000-000000000002";
+const procedure = "70000000-0000-4000-8000-000000000003";
+async function fixture(page:Page, options:{lostSave?:boolean;admin?:boolean;dvm?:boolean;appointmentRoute?:"prescriptions"|"encounter"}={}) {
   const user={id:actor,aud:"authenticated",role:"authenticated",email:"synthetic@example.test",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:time};const exp=Math.floor(Date.now()/1000)+3600;
   const session={access_token:`eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({sub:actor,exp,role:"authenticated",aud:"authenticated"})).toString("base64url")}.synthetic`,refresh_token:"synthetic",token_type:"bearer",expires_in:3600,expires_at:exp,user};
   await page.addInitScript(s=>localStorage.setItem("sb-127-auth-token",JSON.stringify(s)),session);
-  const state={lostSave:!!options.lostSave,lostChange:false,printReads:0,wrongPrint:false,events:[] as RpcRow[],authorizations:new Map<string,RpcRow>(),calls:[] as RpcRow[],drafts:[] as RpcRow[],receipts:new Map<string,RpcRow>(),authorization:null as RpcRow|null,stale:false,wrongRecovery:false,recoveryAbsent:false,patientMissing:false,patientReads:0,configured:!options.admin,config:null as RpcRow|null};
+  const state={lostSave:!!options.lostSave,lostChange:false,printReads:0,wrongPrint:false,events:[] as RpcRow[],authorizations:new Map<string,RpcRow>(),calls:[] as RpcRow[],drafts:[] as RpcRow[],receipts:new Map<string,RpcRow>(),authorization:null as RpcRow|null,stale:false,wrongRecovery:false,recoveryAbsent:false,patientMissing:false,patientReads:0,appointmentActionable:true,planReads:0,reminderReads:0,stockReads:0,configured:!options.admin,config:null as RpcRow|null};
   const configFields={active:true,license_number:"DVM-123",license_state:"CO",license_expires_on:"2027-09-16",practice_name:"Living Room Vet",practice_address:"2619 Spruce Street",practice_phone:null,clinical_review_note:"Synthetic reviewed evidence"};
   if(state.configured)state.config={user_id:actor,version:1,fields:configFields,configured_by:actor,configured_at:time};
   const patient={id:pet,client_id:client,name:"Juniper",species:"Dog",breed:null,dob:null,birth_date_precision:"unknown",color:null,microchip_id:null,sex:"unknown",neuter_status:"unknown",archived_at:null,deceased_at:null,weight_lbs:null,allergies:null,version:1};
@@ -25,6 +28,36 @@ async function fixture(page:Page, options:{lostSave?:boolean;admin?:boolean;dvm?
     if(path==="/rest/v1/user_roles")return r.fulfill({json:[...(options.dvm===false?[]:[{role:"DVM"}]),{role:options.admin?"ADMIN":"STAFF"}]});
     if(path==="/rest/v1/pets"){state.patientReads++;return r.fulfill({json:state.patientMissing?null:patient});}
     if(path==="/rest/v1/clients")return r.fulfill({json:{id:client,full_name:"Synthetic Household",housecall_address:"10 Test Street"}});
+    if (options.appointmentRoute && path === "/rest/v1/rpc/read_encounter_appointment_plan") {
+      expect(r.request().postDataJSON()).toEqual({ p_actor_id: actor, p_pet_id: pet, p_encounter_id: encounter });
+      state.planReads++;
+      return r.fulfill({ json: {
+        actor_id: actor, pet_id: pet, encounter_id: encounter, appointment_id: appointment,
+        appointment_version: 3, actionable: state.appointmentActionable,
+        planned_procedures: [{ id: procedure, name: "Planned visit procedure", version: 2 }],
+      } });
+    }
+    if (options.appointmentRoute && path === "/rest/v1/clinical_encounters") {
+      return r.fulfill({ json: [{
+        id: encounter, pet_id: pet, visit_at: time, visit_type: "clinic", location: "Clinic",
+        subjective: "", objective: "", assessment: "", plan: "", status: "draft", version: 1,
+        created_by: actor, updated_by: actor, signed_by: null, signed_at: null, created_at: time, updated_at: time,
+      }] });
+    }
+    if (options.appointmentRoute && path === "/rest/v1/appointments") {
+      const params = new URL(r.request().url()).searchParams;
+      expect(params.get("id")).toBe(`eq.${appointment}`);
+      expect(params.get("pet_id")).toBe(`eq.${pet}`);
+      return r.fulfill({ json: { id: appointment, version: 4, reminder_offsets: [24] } });
+    }
+    if (options.appointmentRoute && path === "/rest/v1/appointment_reminders") {
+      const params = new URL(r.request().url()).searchParams;
+      expect(params.get("appointment_id")).toBe(`eq.${appointment}`);
+      expect(params.get("appointment_version")).toBe("eq.4");
+      state.reminderReads++;
+      return r.fulfill({ json: [{ id: procedure, remind_at: time, channel: "EMAIL", status: "PENDING" }] });
+    }
+    if (path === "/rest/v1/catalog_products") state.stockReads++;
     if(path==="/rest/v1/rpc/list_native_prescribers")return r.fulfill({json:{version:1,entries:[{user_id:actor,name:"Dr. Synthetic",active_staff:true,has_dvm_role:options.dvm!==false,configuration:state.config,eligible:!!state.config&&options.dvm!==false}],has_more:false,next_after_id:null}});
     if(path==="/rest/v1/rpc/list_native_prescription_drafts")return r.fulfill({json:{version:1,pet_id:pet,drafts:state.drafts,has_more:false,next_cursor:null}});
     if(path==="/rest/v1/rpc/read_native_prescription_draft")return r.fulfill({json:state.drafts.find(d=>d.id===r.request().postDataJSON().p_id)??null});
@@ -52,9 +85,17 @@ async function fixture(page:Page, options:{lostSave?:boolean;admin?:boolean;dvm?
     }
     return r.fulfill({json:[]});
   });
-  await page.goto(`/hub/patient/${pet}?tab=medical`);await expect(page.getByRole("button",{name:"New prescription draft"})).toBeEnabled({timeout:30000});return state;
+  const search = options.appointmentRoute === "prescriptions"
+    ? `tab=medical&section=prescriptions&rx_appointment=${appointment}&rx_encounter=${encounter}`
+    : options.appointmentRoute === "encounter" ? "tab=medical&section=soap" : "tab=medical";
+  await page.goto(`/hub/patient/${pet}?${search}`);await expect(page.getByRole("button",{name:"New prescription draft"})).toBeEnabled({timeout:30000});return state;
 }
-async function fill(page:Page){await page.getByRole("button",{name:"New prescription draft"}).click();await page.getByLabel("Dispensing destination",{exact:true}).selectOption("external_pharmacy");for(const [label,value]of [["Medication name","Authored medication"],["Strength","Authored strength"],["Dosage form","Tablet"],["Route","Authored route"],["Maximum quantity per fill","2.5"],["Quantity unit","tablet"],["Additional refills authorized","0"],["Start date","2026-09-16"],["Authorization expiry date","2026-09-30"],["Directions / SIG","Clinician authored directions"]])await page.getByRole("region",{name:"Native prescription editor"}).getByLabel(label,{exact:true}).fill(value);}
+async function fillPrescriptionFields(page:Page){for(const [label,value]of [["Medication name","Authored medication"],["Strength","Authored strength"],["Dosage form","Tablet"],["Route","Authored route"],["Maximum quantity per fill","2.5"],["Quantity unit","tablet"],["Additional refills authorized","0"],["Start date","2026-09-16"],["Authorization expiry date","2026-09-30"],["Directions / SIG","Clinician authored directions"]])await page.getByRole("region",{name:"Native prescription editor"}).getByLabel(label,{exact:true}).fill(value);}
+async function fill(page:Page){
+  await page.getByRole("button",{name:"New prescription draft"}).click();
+  await page.getByLabel("Dispensing destination",{exact:true}).selectOption("external_pharmacy");
+  await fillPrescriptionFields(page);
+}
 async function save(page:Page){await page.getByRole("button",{name:"Review draft save"}).click();await page.getByRole("checkbox",{name:/I reviewed the draft values/}).check();await page.getByRole("button",{name:"Save reviewed draft",exact:true}).click();}
 test("native patient draft and DVM signing require reviewed alerts and preserve signed history",async({page})=>{const state=await fixture(page);await fill(page);await save(page);await expect(page.getByText("The saved operation was confirmed.",{exact:true}).first()).toBeVisible();expect(state.calls).toHaveLength(1);await page.getByRole("button",{name:"Review for signature"}).click();await expect(page.getByRole("region",{name:"Prescription signing review"})).toContainText("Vaccine reaction");await expect(page.getByRole("button",{name:"Sign reviewed prescription"})).toBeDisabled();await page.getByRole("checkbox",{name:/I reviewed this prescription, patient identity/}).check();await page.getByRole("button",{name:"Sign reviewed prescription"}).click();await expect(page.getByRole("region",{name:"Signed prescription snapshot"})).toContainText("Historical evidence only");expect(state.calls).toHaveLength(2);expect(state.calls[1].p_request).toMatchObject({pet_id:pet,expected_version:1,expected_context_hash:hash,signature_name:"Dr. Synthetic",attest_review:true});});
 test("lost draft response preserves exact recovery identity and combined patient leave guard",async({page})=>{const state=await fixture(page,{lostSave:true});await fill(page);await save(page);await expect(page.getByRole("button",{name:"Recover original operation",exact:true})).toBeVisible();await expect(page.getByLabel("Medication name",{exact:true})).toBeDisabled();await expect(page.getByRole("button",{name:"Refresh prescription history"})).toBeDisabled();await page.getByRole("link",{name:"Synthetic Household",exact:true}).click();await expect(page.getByRole("alertdialog")).toHaveCount(1);await page.getByRole("button",{name:"Keep editing",exact:true}).click();state.wrongRecovery=true;await page.getByRole("button",{name:"Recover original operation",exact:true}).click();await expect(page.getByText(/Recovery could not be confirmed/)).toBeVisible();state.wrongRecovery=false;await page.getByRole("button",{name:"Recover original operation",exact:true}).click();await expect(page.getByText("The original saved operation was recovered.")).toBeVisible();expect(state.calls).toHaveLength(1);await expect(page.getByLabel("Maximum quantity per fill",{exact:true})).toHaveValue("2.500");});
@@ -66,3 +107,66 @@ async function sign(page:Page){await page.getByRole("button",{name:"Review for s
 test("cancellation uses reviewed evidence, preserves recovery and prints a fresh cancellation notice",async({page})=>{const state=await fixture(page);await fill(page);await save(page);await sign(page);const original=structuredClone(state.authorization);await page.getByRole("button",{name:"Preview fresh order copy",exact:true}).click();await expect(page.frameLocator('iframe[title="Native prescription order copy"]').locator("body")).toContainText("Authored medication");expect(state.printReads).toBe(1);await page.getByRole("button",{name:"Cancel this authorization",exact:true}).click();await page.getByLabel("Clinical reason for cancellation",{exact:true}).fill("DVM reviewed cancellation");await page.getByRole("button",{name:"Load current evidence for review"}).click();await expect(page.getByRole("region",{name:"Frozen authorization change evidence"})).toContainText("Vaccine reaction");await expect(page.getByRole("button",{name:"Confirm authorization cancellation"})).toBeDisabled();await page.getByRole("checkbox",{name:/I reviewed the exact order, reason/}).check();state.lostChange=true;await page.getByRole("button",{name:"Confirm authorization cancellation"}).click();await expect(page.getByRole("button",{name:"Recover original operation",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"New prescription draft"})).toBeDisabled();await expect(page.getByRole("button",{name:"Print fresh order copy"})).toBeDisabled();await page.getByRole("button",{name:"Recover original operation",exact:true}).click();await expect(page.getByRole("region",{name:"Prescription lifecycle"})).toContainText("CANCELLED");expect(state.authorization).toEqual(original);await page.getByRole("button",{name:"Preview fresh order copy",exact:true}).click();await expect(page.frameLocator('iframe[title="Native prescription order copy"]').locator("body")).toContainText("CANCELLED");expect(state.printReads).toBe(2);const [copy]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Print fresh order copy",exact:true}).click()]);await expect(copy.locator("body")).toContainText("CANCELLED");expect(state.printReads).toBe(3);await copy.close();expect(state.calls.filter(c=>c.path.endsWith('/cancel_native_prescription'))).toHaveLength(1);});
 test("replacement reviews explicit new allowance and external reconciliation in one atomic request",async({page})=>{const state=await fixture(page);await fill(page);await save(page);await sign(page);const originalId=state.authorization!.id;await fill(page);await page.getByLabel("Medication name",{exact:true}).fill("Independently authored replacement");await save(page);await page.getByRole("button",{name:"View signed snapshot",exact:true}).click();await page.getByRole("button",{name:"Replace with an unsigned draft"}).click();await page.getByLabel("Clinical reason for replacement",{exact:true}).fill("DVM reviewed therapy change");await page.getByLabel("Unsigned replacement draft",{exact:true}).selectOption(state.drafts.find(d=>d.status==='draft')!.id);for(const [label,value]of [["Review of unavailable native fill accounting","No native fill ledger available; reviewed manually"],["External-use review evidence","DVM documented prior external use review"],["Reason for the deliberately new quantity and refill allowance","New independently authored allowance was clinically reviewed"]])await page.getByLabel(label,{exact:true}).fill(value);await page.getByRole("checkbox",{name:/I reviewed prior use/}).check();await page.getByRole("button",{name:"Load current evidence for review"}).click();await expect(page.getByText(/An external order requires manually reconciled external use/)).toBeVisible();await page.getByLabel("External fulfillment review status",{exact:true}).selectOption("reconciled");await page.getByRole("checkbox",{name:/I reviewed prior use/}).check();await page.getByRole("button",{name:"Load current evidence for review"}).click();await expect(page.getByRole("region",{name:"Frozen authorization change evidence"})).toContainText("Independently authored replacement");await expect(page.getByRole("region",{name:"Frozen authorization change evidence"})).toContainText("remaining allowance: unavailable");await page.getByRole("checkbox",{name:/I reviewed both orders/}).check();await page.getByRole("button",{name:"Sign replacement and retire original"}).click();await expect(page.getByRole("region",{name:"Signed prescription snapshot"})).toContainText("Independently authored replacement");expect(state.calls.filter(c=>c.path.endsWith('/sign_native_prescription'))).toHaveLength(1);const replacements=state.calls.filter(c=>c.path.endsWith('/replace_native_prescription'));expect(replacements).toHaveLength(1);expect(replacements[0].p_request).toMatchObject({authorization_id:originalId,expected_event_id:null,reason:"DVM reviewed therapy change",reconciliation:{external_use_status:"reconciled",attest_review:true}});expect(state.events[0].replacement_id).toBe(state.authorization!.id);});
 test("order copy refuses a mismatched frozen artifact",async({page})=>{const state=await fixture(page);await fill(page);await save(page);await sign(page);state.wrongPrint=true;await page.getByRole("button",{name:"Preview fresh order copy",exact:true}).click();await expect(page.getByText(/Current authorization evidence could not be confirmed/)).toBeVisible();await expect(page.locator('iframe[title="Native prescription order copy"]')).toHaveCount(0);expect(state.printReads).toBe(1);});
+
+test("linked appointment opens an external pharmacy draft only after verification and saves its encounter", async ({ page }) => {
+  const state = await fixture(page, { appointmentRoute: "prescriptions" });
+  const start = page.getByRole("button", { name: "Start external pharmacy draft" });
+  await expect(start).toBeEnabled();
+  expect(state.planReads).toBe(0);
+  expect(state.calls).toHaveLength(0);
+  await start.click();
+  await expect(page.getByLabel("Dispensing destination")).toHaveValue("external_pharmacy");
+  await expect(page.getByLabel("Dispensing destination")).toBeDisabled();
+  await expect(page.getByLabel("Linked appointment encounter")).toHaveValue(encounter);
+  await expect(page.getByLabel("Linked appointment encounter")).toBeDisabled();
+  await expect(page.getByLabel("Medication name")).toHaveValue("");
+  await expect(page.getByLabel("Directions / SIG")).toHaveValue("");
+  await expect(page.getByLabel("Find a stocked medication by name")).toHaveCount(0);
+  await fillPrescriptionFields(page);
+  expect(state.calls).toHaveLength(0);
+  const stockReads = state.stockReads;
+  await save(page);
+  await expect(page.getByText("The saved operation was confirmed.", { exact: true }).first()).toBeVisible();
+  expect(state.stockReads).toBe(stockReads);
+  expect(state.planReads).toBe(2);
+  expect(state.calls).toHaveLength(1);
+  expect(state.calls[0].path).toMatch(/\/save_native_prescription_draft$/);
+  expect(state.calls[0].p_request).toMatchObject({
+    pet_id: pet, client_id: client, fields: {
+      encounter_id: encounter, fulfillment_mode: "external_pharmacy", product_id: null,
+    },
+  });
+});
+
+test("linked appointment refuses a stale plan while retaining the authored draft", async ({ page }) => {
+  const state = await fixture(page, { appointmentRoute: "prescriptions" });
+  await page.getByRole("button", { name: "Start external pharmacy draft" }).click();
+  await fillPrescriptionFields(page);
+  state.appointmentActionable = false;
+  await page.getByRole("button", { name: "Review draft save" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "could not be verified for this patient" })).toBeVisible();
+  await expect(page.getByLabel("Medication name")).toHaveValue("Authored medication");
+  await expect(page.getByRole("button", { name: "Save reviewed draft", exact: true })).toHaveCount(0);
+  expect(state.calls).toHaveLength(0);
+});
+
+test("encounter reminder review reads only the appointment's current revision and never writes", async ({ page }) => {
+  const state = await fixture(page, { appointmentRoute: "encounter" });
+  await page.getByRole("region", { name: "Clinical records" }).getByRole("button", { name: /Sep 16, 2026.*clinic.*draft/ }).click();
+  const plan = page.getByRole("region", { name: "Planned procedures" });
+  await expect(plan.getByRole("link", { name: "Open external pharmacy prescriptions" })).toHaveAttribute("href",
+    `/hub/patient/${pet}?tab=medical&section=prescriptions&rx_appointment=${appointment}&rx_encounter=${encounter}`);
+  expect(state.reminderReads).toBe(0);
+  await plan.getByRole("button", { name: "Review appointment reminders" }).click();
+  const review = plan.getByRole("region", { name: "Appointment reminder review" });
+  await expect(review).toContainText("Configured lead times: 24h before.");
+  await expect(review).toContainText("EMAIL · Pending queue review");
+  await expect(review.getByRole("link", { name: "Open Care reminders" })).toHaveAttribute("href", "/hub/tools/care-reminders");
+  expect(state.reminderReads).toBe(1);
+  expect(state.calls).toHaveLength(0);
+  state.appointmentActionable = false;
+  await review.getByRole("button", { name: "Refresh reminder jobs" }).click();
+  await expect(review.getByRole("alert")).toContainText("reminders could not be verified");
+  await expect(review).not.toContainText("Pending queue review");
+  expect(state.reminderReads).toBe(1);
+});

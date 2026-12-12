@@ -44,6 +44,8 @@ APPOINTMENT_PROCEDURES_MIGRATION = "20261211000000_appointment_planned_procedure
 APPOINTMENT_PROCEDURES_MANIFEST = "scripts/narcotics-log/appointment-procedures-migration216.json"
 ENCOUNTER_APPOINTMENT_PLAN_MIGRATION = "20261211010000_encounter_appointment_plan.sql"
 ENCOUNTER_APPOINTMENT_PLAN_MANIFEST = "scripts/narcotics-log/encounter-appointment-plan-migration217.json"
+LAB_ORDER_PROCEDURE_PROVENANCE_MIGRATION = "20261211020000_lab_order_procedure_provenance.sql"
+LAB_ORDER_PROCEDURE_PROVENANCE_MANIFEST = "scripts/narcotics-log/lab-order-procedure-provenance-migration218.json"
 PROGRAMS = {
     "artifacts": (
         ("release_assembly.py", "--check"),
@@ -122,6 +124,11 @@ def encounter_appointment_plan217(root):
                           "encounter-appointment-plan-cli217-source-v1")
 
 
+def lab_order_procedure_provenance218(root):
+    return _beta_manifest(root, LAB_ORDER_PROCEDURE_PROVENANCE_MANIFEST, LAB_ORDER_PROCEDURE_PROVENANCE_MIGRATION, 218,
+                          "lab-order-procedure-provenance-cli218-source-v1")
+
+
 def _beta_manifest(root, manifest_path, migration, count, kind):
     root = Path(root)
     manifest = json.loads(regular(root / manifest_path))
@@ -178,8 +185,9 @@ def canonical206(root):
                               sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION]),
                               sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION]),
                               sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION, APPOINTMENT_PROCEDURES_MIGRATION]),
-                              sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION, APPOINTMENT_PROCEDURES_MIGRATION, ENCOUNTER_APPOINTMENT_PLAN_MIGRATION])):
-                raise ValueError("Only complete206, named208, pinned209 or exact pinned successors210/211/212/213/214/215/216/217 are admitted")
+                              sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION, APPOINTMENT_PROCEDURES_MIGRATION, ENCOUNTER_APPOINTMENT_PLAN_MIGRATION]),
+                              sorted([*beta_inventory, BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION, NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION, APPOINTMENT_PROCEDURES_MIGRATION, ENCOUNTER_APPOINTMENT_PLAN_MIGRATION, LAB_ORDER_PROCEDURE_PROVENANCE_MIGRATION])):
+                raise ValueError("Only complete206, named208, pinned209 or exact pinned successors210/211/212/213/214/215/216/217/218 are admitted")
             beta210(root)
             if BETA_FOLLOWUP_MIGRATION in actual:
                 beta211(root)
@@ -195,6 +203,8 @@ def canonical206(root):
                 appointment_procedures216(root)
             if ENCOUNTER_APPOINTMENT_PLAN_MIGRATION in actual:
                 encounter_appointment_plan217(root)
+            if LAB_ORDER_PROCEDURE_PROVENANCE_MIGRATION in actual:
+                lab_order_procedure_provenance218(root)
         body=regular(directory/name);framing=manifest["framing"]
         if framing["bytes"]!=len(body)or framing["sha256"]!=digest(body):
             raise ValueError("Operational209 source differs from its declared framing")

@@ -77,6 +77,11 @@ function PatientWorkspace({ petId }: { petId: string }) {
   const section = searchParams.get("section");
   const plannedProcedureId = searchParams.get("planned_procedure");
   const plannedEncounterId = searchParams.get("planned_encounter");
+  const rxAppointmentId = searchParams.get("rx_appointment");
+  const rxEncounterId = searchParams.get("rx_encounter");
+  const rxAppointmentContext = section === "prescriptions" && (rxAppointmentId !== null || rxEncounterId !== null)
+    ? { appointmentId: rxAppointmentId, encounterId: rxEncounterId }
+    : undefined;
   const [visited, setVisited] = useState<Set<PatientTab>>(() => new Set([tab]));
   if (!visited.has(tab)) setVisited(new Set(visited).add(tab));
   const [photoDirty, setPhotoDirty] = useState(false);
@@ -169,9 +174,9 @@ function PatientWorkspace({ petId }: { petId: string }) {
           {visited.has("medical") && <>
             <PatientAlerts petId={petId} />
             {patient.allergies?.trim() && <div role="note" className="flex gap-3 rounded-md border border-destructive bg-destructive/10 p-4 text-clinical-alert"><AlertTriangle className="h-5 w-5 shrink-0" /><div><h2 className="font-semibold">Allergy information from existing record</h2><p className="whitespace-pre-wrap text-sm">{patient.allergies}</p><p className="mt-1 text-xs">Review alongside the structured problem list below.</p></div></div>}
-            <Section360 id="soap"><ClinicalWorkspace petId={petId} appointmentId={searchParams.get("encounter_appointment") ?? searchParams.get("dictation_appointment")} appointmentMode={searchParams.has("encounter_appointment") ? "encounter" : "dictation"} disabled={inactive || recapDirty || imagingDirty || nativePrescriptionDirty || importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || carePlanDirty} onDirtyChange={setClinicalDirty} /></Section360>
+            <Section360 id="soap"><ClinicalWorkspace petId={petId} clientId={patient.client_id} appointmentId={searchParams.get("encounter_appointment") ?? searchParams.get("dictation_appointment")} appointmentMode={searchParams.has("encounter_appointment") ? "encounter" : "dictation"} disabled={inactive || recapDirty || imagingDirty || nativePrescriptionDirty || importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || carePlanDirty} onDirtyChange={setClinicalDirty} /></Section360>
             <Section360 id="recap"><Suspense fallback={<p role="status">Loading records recap…</p>}><PatientRecap key={`recap-${petId}`} petId={petId} blocked={otherRecapDirty} onDirtyChange={setRecapDirty} /></Suspense></Section360>
-            <Section360 id="prescriptions"><PatientPrescriptions petId={petId} clientId={patient.client_id} inactive={inactive} disabled={importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || externalDirty || releaseDirty || clinicalDirty || recapDirty || careDirty || dentalDirty || imagingDirty || labDirty || certificateDirty || anesthesiaDirty || vaccineDueDirty || carePlanDirty} onDirtyChange={setNativePrescriptionDirty} /></Section360>
+            <Section360 id="prescriptions"><PatientPrescriptions petId={petId} clientId={patient.client_id} appointmentContext={rxAppointmentContext} inactive={inactive} disabled={importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || externalDirty || releaseDirty || clinicalDirty || recapDirty || careDirty || dentalDirty || imagingDirty || labDirty || certificateDirty || anesthesiaDirty || vaccineDueDirty || carePlanDirty} onDirtyChange={setNativePrescriptionDirty} /></Section360>
             <Section360 id="treatments">{searchParams.get("usage_appointment") && <AppointmentTreatmentUsage petId={petId} appointmentId={searchParams.get("usage_appointment")!} />}<PatientTreatments petId={petId} clientId={patient.client_id} plannedAppointmentId={section === "treatments" && (plannedProcedureId !== null || plannedEncounterId !== null) ? searchParams.get("usage_appointment") : null} plannedProcedureId={section === "treatments" ? plannedProcedureId : null} plannedEncounterId={section === "treatments" ? plannedEncounterId : null} /></Section360>
             <Section360 id="care-plans"><PatientCarePlans petId={petId} inactive={inactive} disabled={dirty && !carePlanDirty} onDirtyChange={setCarePlanDirty} /></Section360>
             <Section360 id="vaccine-plans"><PatientVaccineDuePlans key={`vaccine-due-${petId}`} petId={petId} onDirtyChange={setVaccineDueDirty} /></Section360>

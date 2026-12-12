@@ -3,9 +3,12 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { listProcedures } from "./api";
+import { ProcedureCareHandoff } from "./ProcedureCareHandoff";
+import { ProcedureFinanceHandoff } from "./ProcedureFinanceHandoff";
 
 interface PlannedProcedureActionsProps {
   petId: string;
+  clientId?: string;
   appointmentId: string;
   encounterId: string;
   procedures: { id: string; name: string; version: number }[];
@@ -13,6 +16,7 @@ interface PlannedProcedureActionsProps {
 
 export function PlannedProcedureActions({
   petId,
+  clientId,
   appointmentId,
   encounterId,
   procedures,
@@ -43,17 +47,39 @@ export function PlannedProcedureActions({
     }];
   });
 
-  if (catalog.isError) {
-    return <p role="alert" className="text-sm text-destructive">Procedure shortcuts could not load.</p>;
-  }
-  if (!actions.length) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {actions.map((action) => (
-        <Button key={action.id} asChild variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words text-left">
-          <Link to={action.to}>{action.label}</Link>
-        </Button>
-      ))}
+    <div className="space-y-3">
+      {catalog.isError && <p role="alert" className="text-sm text-destructive">Lab and vaccine shortcuts could not load.</p>}
+      {actions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {actions.map((action) => (
+            <Button key={action.id} asChild variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words text-left">
+              <Link to={action.to}>{action.label}</Link>
+            </Button>
+          ))}
+        </div>
+      )}
+      <ProcedureCareHandoff petId={petId} appointmentId={appointmentId} encounterId={encounterId} />
+      {clientId && (
+        <details className="space-y-2">
+          <summary className="cursor-pointer py-2 text-sm font-medium">Estimates and payment</summary>
+          <ul className="space-y-2">
+            {procedures.map((procedure) => (
+              <li key={procedure.id} className="space-y-1 rounded-md border p-2">
+                <p className="text-sm font-medium">{procedure.name}</p>
+                <ProcedureFinanceHandoff
+                  clientId={clientId}
+                  petId={petId}
+                  appointmentId={appointmentId}
+                  encounterId={encounterId}
+                  procedureId={procedure.id}
+                  procedureName={procedure.name}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

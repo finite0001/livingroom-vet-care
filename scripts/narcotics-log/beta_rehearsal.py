@@ -55,6 +55,7 @@ def source_files():
                  "e2e/inventory.spec.ts", "tests/inventory/appointment-restock-local.py",
                  "tests/scheduling/planned-procedures-local.py", "tests/scheduling/planned-procedures-local.sql",
                  "tests/scheduling/encounter-appointment-plan-local.sql",
+                 "tests/scheduling/lab-order-provenance-local.sql",
                  "tests/inventory/appointment-restock.test.ts", "tests/inventory/appointment_restock_http.py", "tests/restore/current-migration-guards.test.ts"):
         paths.add(ROOT / name)
     historical = installation.decode(installation.prefix.regular(ROOT / "tests/controlled-drugs/narcotics-finalize-browser-bindings.json"))
@@ -196,14 +197,15 @@ def current_rest_defaults(runtime):
         return business.modules().rest.effective_defaults(runtime)
     expected = release.expected_ledger(target.operational_prefix_ledger,
         installation.decode(installation.prefix.regular(HERE / "operational-release.json")))
-    if len(actual) not in (209, 210, 211, 212, 213, 214, 215, 216, 217):
+    if len(actual) not in (209, 210, 211, 212, 213, 214, 215, 216, 217, 218):
         raise ValueError("Exact verified current source ledger required before REST validation")
     for count, read_manifest in ((210, installation.prefix.beta210), (211, installation.prefix.beta211),
                                  (212, installation.prefix.catalog212), (213, installation.prefix.appointment_restock213),
                                  (214, installation.prefix.nonretryable_conflicts214),
                                  (215, installation.prefix.procedures215),
                                  (216, installation.prefix.appointment_procedures216),
-                                 (217, installation.prefix.encounter_appointment_plan217)):
+                                 (217, installation.prefix.encounter_appointment_plan217),
+                                 (218, installation.prefix.lab_order_procedure_provenance218)):
         if len(actual) >= count:
             manifest = read_manifest(ROOT)
             expected.append(dict(version=manifest["migration"][:14], name=manifest["migration"][15:-4],
@@ -413,6 +415,12 @@ def install217(runtime):
         installation.prefix.encounter_appointment_plan217(ROOT), "frame-encounter-appointment-plan.mjs", {})
 
 
+def install218(runtime):
+    install_additive_tail(runtime, 218, "lab_order_procedure_provenance218",
+        installation.prefix.lab_order_procedure_provenance218(ROOT), "frame-lab-order-procedure-provenance.mjs",
+        {"public.lab_order_procedure_links": 0})
+
+
 class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryInstallation):
     def __init__(self, *args, profile, current_tail=True):
         self.current_tail = current_tail
@@ -434,7 +442,8 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install215(runtime)
             install216(runtime)
             install217(runtime)
-        self.result["kind"] = "livingroom-beta" + ("217" if self.current_tail else "209") + "-genuine-business-profile-v1"
+            install218(runtime)
+        self.result["kind"] = "livingroom-beta" + ("218" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)
@@ -501,6 +510,7 @@ def install_current_release(runtime):
     install215(runtime)
     install216(runtime)
     install217(runtime)
+    install218(runtime)
 
 
 class BetaReceiver(receiver_rehearsal.Receiver):

@@ -1,6 +1,6 @@
 # Phase 4 · Prescriptions, authorizations, payments and reminders
 
-**Status** Approved direction. Workflow mapping and staged implementation follow the booking and clinical links. Test each handoff with a synthetic household before enabling live delivery.
+**Status** First staff handoffs implemented. From an eligible encounter, staff can start an external-pharmacy draft with the correct encounter selected, review that appointment’s reminder jobs, or continue to a manual estimate or an issued invoice for the patient. The existing consent-to-message, approval, and payment delivery checks still govern the client actions. Separate procedure-specific clinical consent, approved pricing links, and hosted delivery acceptance are pending.
 
 Use the appointment and patient encounter as the shared context. Where a handoff has its own record, keep its existing ID, revision, permissions and audit history. The procedure or visit summary can show the resulting status and link staff to the owning workflow. Keep the planned item, actual care, client’s decision, signed prescription and payment independently traceable.
 

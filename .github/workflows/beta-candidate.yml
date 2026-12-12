@@ -12,6 +12,7 @@ on:
       - 'tests/controlled-drugs/**'
       - 'tests/scheduling/planned-procedures-local.*'
       - 'tests/scheduling/encounter-appointment-plan-local.sql'
+      - 'tests/scheduling/lab-order-provenance-local.sql'
       - 'package.json'
       - 'package-lock.json'
       - 'index.html'
@@ -59,6 +60,7 @@ jobs:
           node scripts/narcotics-log/frame-procedures.mjs --check
           node scripts/narcotics-log/frame-appointment-procedures.mjs --check
           node scripts/narcotics-log/frame-encounter-appointment-plan.mjs --check
+          node scripts/narcotics-log/frame-lab-order-procedure-provenance.mjs --check
       - name: Verify finite successor, browser inverses and source controls
         run: |
           python3 -I -B scripts/narcotics-log/beta_time_clock_source.py --check-source
@@ -71,7 +73,7 @@ jobs:
         run: python3 -B tests/inventory/catalog-setup-local.py
       - name: Verify appointment association and restocking behavior
         run: python3 -B tests/inventory/appointment-restock-local.py
-      - name: Verify booking and encounter procedure snapshots
+      - name: Verify booking, encounter and lab procedure snapshots
         run: python3 -B tests/scheduling/planned-procedures-local.py
       - name: Exercise exact finite metadata tamper controls in isolated PostgreSQL
         run: python3 -B scripts/narcotics-log/verify_beta_metadata.py --run-synthetic-local > /tmp/beta-metadata-component.json

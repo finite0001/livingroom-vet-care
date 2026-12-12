@@ -25,10 +25,10 @@ import { EncounterAppointmentPlan } from './appointment-dictation/EncounterAppoi
 import { prepareAppointmentDictation } from './appointment-dictation/api';
 import type { AppointmentDictationContext, AppointmentEntryMode } from './appointment-dictation/model';
 
-interface ClinicalWorkspaceProps { petId: string; appointmentId?: string | null; appointmentMode?: AppointmentEntryMode; disabled?: boolean; onDirtyChange?: (dirty: boolean) => void }
+interface ClinicalWorkspaceProps { petId: string; clientId?: string; appointmentId?: string | null; appointmentMode?: AppointmentEntryMode; disabled?: boolean; onDirtyChange?: (dirty: boolean) => void }
 const dateTime = (value: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
-export function ClinicalWorkspace({ petId, appointmentId = null, appointmentMode = 'dictation', disabled = false, onDirtyChange }: ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appointmentMode = 'dictation', disabled = false, onDirtyChange }: ClinicalWorkspaceProps) {
   const { session } = useAuth();
   const cache = useQueryClient();
   const encounters = useClinicalEncounters(petId);
@@ -158,7 +158,7 @@ export function ClinicalWorkspace({ petId, appointmentId = null, appointmentMode
         {record && <Button size="sm" variant="outline" disabled={appointmentBusy || busy || assistanceDirty} onClick={() => void reload()}>Reload latest saved record</Button>}
         {record && !signed && <p className="text-sm text-muted-foreground">Created by {author(record.created_by)} · Last updated by {author(record.updated_by)} on {dateTime(record.updated_at)} (America/Denver).</p>}
         {signed && <p className="text-sm">Signed by {author(record.signed_by)} on {record.signed_at ? dateTime(record.signed_at) : 'unknown time'} (America/Denver). Original text is locked.</p>}
-        {record && <EncounterAppointmentPlan petId={petId} encounterId={record.id} showActions={!signed} blocked={!appointmentReady || disabled || unsaved || assistanceBusy} />}
+        {record && <EncounterAppointmentPlan petId={petId} clientId={clientId} encounterId={record.id} showActions={!signed} blocked={!appointmentReady || disabled || unsaved || assistanceBusy} />}
         {record && forDictation && <div ref={recorderSection} tabIndex={-1} className="rounded-md focus:outline-none focus:ring-2 focus:ring-ring">{!appointmentReady && <p role="status" className="mb-3 text-sm">Confirm the appointment above to record into its linked encounter.</p>}<ClinicalDictationAudio encounter={record} beforeStart={beforeRecording} blocked={!appointmentReady || appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || dictationDirty || dictationBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setAudioDirty} onBusyChange={setAudioBusy} /></div>}
         {record && <ClinicalNoteDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || callDirty || callBusy} onDirtyChange={setNoteDirty} onBusyChange={setNoteBusy} />}
         {record && <PatientCallDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || noteDirty || noteBusy} onDirtyChange={setCallDirty} onBusyChange={setCallBusy} onAccepted={adopt} />}
