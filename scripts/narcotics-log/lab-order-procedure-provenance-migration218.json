@@ -1,0 +1,26 @@
+{
+  "kind": "lab-order-procedure-provenance-cli218-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 217,
+  "migration_count": 218,
+  "migration": "20261211020000_lab_order_procedure_provenance.sql",
+  "framing": {
+    "bytes": 7168,
+    "sha256": "1e95321a7461be69c79ec98778632551ef1b46566155c3e4132f70902e789201",
+    "statement_count": 8,
+    "compact_array_sha256": "6f532d1cee3c4c8deb92bfc5ec25d8ab23cd4dc10fec346512ccc5bfd073589e",
+    "postgres_array_sha256": "db2dc1f49f960ed77f9e1fc738f93afef3d2bad5346e516837f1acb28c5435a9",
+    "postgres_array_bytes": 7302,
+    "statement_sha256s": [
+      "3a4a88909f6c9840b3d9f50d0b8e95c582a104b0e88fadb16f7b37eea8b99681",
+      "3da74ccd6d2430daf0e4054dcabc023308cdfe3aab9214f89791b921ad5b4d10",
+      "ed31e48c8d148db27e91f2efab85db2375697e9818d0a30f39bf1dd3fd235a01",
+      "98762833ecd2dc1f7178a0cddf22a29e51f755f4d5ef65e85f7067a792f29757",
+      "9a6f9cecaa1683be8823067182d42446d4730c99a5dcd8870c1d71f4680ea6b3",
+      "26addea4fe83c0a4a957c3069734ae44ddda077860533e5d188976b2ba52aa8d",
+      "abdd95fc97f72add2ad8402b748202941896a67c8c87e162de6bd34b8faac200",
+      "8ac64513de9fd02751cc9cfed3647ec6deea2727deea984e739e8c0ece233ea9"
+    ]
+  },
+  "database_operations": 0
+}

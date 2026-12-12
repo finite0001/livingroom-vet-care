@@ -115,6 +115,7 @@ test("Susan catalog drafts retain blanks and recover a product save without dupl
 async function fixture(
   page: Page,
   firstOutcome: "uncertain" | "stale" = "uncertain",
+  validTreatmentReceipt = false,
 ) {
   const user = {
     id: actor,
@@ -287,7 +288,8 @@ async function fixture(
       path === "/rest/v1/rpc/record_patient_treatment" ||
       path === "/rest/v1/rpc/create_inventory_product"
     ) {
-      calls.push(route.request().postDataJSON());
+      const request = route.request().postDataJSON();
+      calls.push(request);
       if (calls.length === 1 && firstOutcome === "stale") {
         alertRevision++;
         return route.fulfill({
@@ -304,6 +306,8 @@ async function fixture(
           status: 503,
           json: { message: "Outcome unavailable" },
         });
+      if (validTreatmentReceipt && path === "/rest/v1/rpc/record_patient_treatment")
+        return route.fulfill({ json: { id: request.p_id, created_by: actor, request: request.p_request } });
       return route.fulfill({ json: { id: "saved" } });
     }
     return route.fulfill({ json: [] });
@@ -389,6 +393,87 @@ test("treatment requires historical alert review and retries same debit and char
     path: testInfo.outputPath("inventory-workflow.png"),
     fullPage: true,
   });
+});
+
+test("planned vaccination requires manual administration and a separate visit link confirmation", async ({ page }) => {
+  const calls = await fixture(page, "uncertain", true);
+  const appointmentId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const encounterId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const procedureId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const scheduledAt = "2026-09-12T15:00:00Z";
+  const visit = { id: appointmentId, version: 2, scheduled_at: scheduledAt, appointment_type: "Wellness", status: "COMPLETED" };
+  const appointmentWrites: unknown[] = [];
+  await page.route(`${backend}/rest/v1/rpc/read_encounter_appointment_plan`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ p_actor_id: actor, p_pet_id: pet, p_encounter_id: encounterId });
+    return route.fulfill({ json: {
+      actor_id: actor, pet_id: pet, encounter_id: encounterId, appointment_id: appointmentId, appointment_version: 2, actionable: true,
+      planned_procedures: [{ id: procedureId, name: "Rabies vaccination (canine)", version: 3 }],
+    } });
+  });
+  await page.route(`${backend}/rest/v1/procedures?*`, (route) => route.fulfill({ json: [
+    { id: procedureId, name: "Rabies vaccination", category: "vaccines", subcategory: null, provided: false },
+  ] }));
+  const treatmentId = () => (calls.at(-1) as { p_id?: string } | undefined)?.p_id;
+  await page.route(`${backend}/rest/v1/patient_treatments?*`, (route) => route.fulfill({ json: calls.length === 2 ? [{
+    id: treatmentId(), pet_id: pet, kind: "vaccine", historical: false, product_name: "Rabies vaccine", administered_at: scheduledAt,
+    manufacturer: "", lot_number: "R123", expires_on: "2099-12-31", dose: "1 mL", route: "SC", site: "", veterinarian: "Dr Synthetic",
+    veterinarian_license: "", next_due_on: null, source: "Practice administration",
+  }] : [] }));
+  await page.route(`${backend}/rest/v1/rpc/read_treatment_appointment`, (route) => route.fulfill({ json: {
+    pet_id: pet, treatment_id: treatmentId(), current: null, appointments: [visit], history: [],
+  } }));
+  await page.route(`${backend}/rest/v1/rpc/set_treatment_appointment`, (route) => {
+    const request = route.request().postDataJSON();
+    appointmentWrites.push(request);
+    return route.fulfill({ json: {
+      id: request.p_id, treatment_id: treatmentId(), appointment_id: appointmentId, version: 1, appointment_snapshot: visit,
+      reason: request.p_reason, created_at: scheduledAt,
+    } });
+  });
+
+  await page.goto(`/hub/patient/${pet}?tab=medical&section=treatments&usage_appointment=${appointmentId}&planned_procedure=${procedureId}&planned_encounter=${encounterId}`);
+  await expect(page.getByRole("heading", { name: "Planned vaccination" })).toBeVisible();
+  await expect(page.getByText("Rabies vaccination (canine)")).toBeVisible();
+  await expect(page.getByLabel("Lot to dispense")).toHaveValue("");
+  await expect(page.getByLabel("Draft invoice", { exact: true })).toHaveValue("");
+  expect(calls).toHaveLength(0);
+  expect(appointmentWrites).toHaveLength(0);
+
+  await page.getByLabel("Lot to dispense").selectOption(lot);
+  await page.getByLabel("Draft invoice", { exact: true }).selectOption(invoice);
+  await page.getByLabel("Stock quantity", { exact: true }).fill("1");
+  await page.getByLabel("Clinical dose", { exact: true }).fill("1 mL");
+  await page.getByLabel("Route", { exact: true }).fill("SC");
+  await page.getByLabel("Veterinarian", { exact: true }).fill("Dr Synthetic");
+  await page.getByLabel("Administration date/time (America/Denver)").fill("2026-09-12T09:00");
+  await page.getByLabel("I reviewed the important patient history and recorded allergy information before recording this treatment.").check();
+  await page.getByRole("button", { name: "Record treatment & charge" }).click();
+  await page.getByRole("button", { name: "Retry same treatment" }).click();
+  await expect(page.getByLabel("Appointment on this date")).toHaveValue(appointmentId);
+  expect(calls).toHaveLength(2);
+  expect(calls[1]).toEqual(calls[0]);
+  expect(appointmentWrites).toHaveLength(0);
+  await page.getByLabel("Link or change reason").fill("Confirmed vaccine was administered at this visit");
+  await page.getByRole("button", { name: "Save appointment link" }).click();
+  await expect(page.getByText("Appointment link saved.")).toBeVisible();
+  expect(appointmentWrites).toHaveLength(1);
+  expect(appointmentWrites[0]).toMatchObject({ p_actor_id: actor, p_pet_id: pet, p_treatment_id: treatmentId(), p_appointment_id: appointmentId, p_appointment_version: 2 });
+});
+
+test("a planned vaccination from another patient is never offered", async ({ page }) => {
+  const calls = await fixture(page);
+  const appointmentId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const encounterId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const procedureId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  await page.route(`${backend}/rest/v1/rpc/read_encounter_appointment_plan`, (route) => route.fulfill({ json: {
+    actor_id: actor, pet_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    encounter_id: encounterId, appointment_id: appointmentId, appointment_version: 2, actionable: true,
+    planned_procedures: [{ id: procedureId, name: "Other patient planned vaccination", version: 3 }],
+  } }));
+  await page.goto(`/hub/patient/${pet}?tab=medical&section=treatments&usage_appointment=${appointmentId}&planned_procedure=${procedureId}&planned_encounter=${encounterId}`);
+  await expect(page.getByText("This planned vaccination could not be verified.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Other patient planned vaccination")).toHaveCount(0);
+  expect(calls).toHaveLength(0);
 });
 
 test("saving an important diagnosis refreshes treatment and booking alerts in the same session", async ({

@@ -52,6 +52,117 @@ async function fixture(page: Page, { signedIn = true, patientDelayMs = 0, role =
   return calls;
 }
 
+test("an opening visit type starts as an editable draft and requires explicit save", async ({ page }) => {
+  const calls = await fixture(page, { role: "ADMIN" });
+  const procedure = "33333333-3333-4333-8333-333333333334";
+  await page.route(`${backend}/rest/v1/procedures?*`, (route) => route.fulfill({ json: [
+    { id: procedure, name: "Urgent Care / Sick Exam", provided: true },
+    { id: "33333333-3333-4333-8333-333333333335", name: "Unchecked procedure", provided: false },
+  ] }));
+  const editor = page.getByRole("dialog", { name: "Draft appointment type" });
+  await page.goto("/hub/tools/appointment-catalog");
+  await expect(page.getByRole("link", { name: "Procedure checklist" })).toHaveAttribute("href", "/hub/procedures");
+  await page.getByRole("button", { name: "Draft sick visit" }).click();
+  await expect(editor.getByLabel("Name", { exact: true })).toHaveValue("Sick visit");
+  await expect(editor.getByLabel("Visit category")).toHaveValue("sick");
+  await expect(editor.getByLabel("Species (comma separated)")).toHaveValue("Dog, Cat");
+  await expect(editor.getByLabel("Default duration (minutes)")).toHaveValue("40");
+  await expect(editor.getByRole("button", { name: "Publish reviewed draft" })).toBeDisabled();
+  expect(calls).not.toContain("/rest/v1/rpc/save_appointment_catalog");
+
+  await page.route(`${backend}/rest/v1/rpc/save_appointment_catalog`, async (route) => {
+    const request = route.request().postDataJSON();
+    expect(request).toMatchObject({
+      p_actor_id: staff,
+      p_kind: "type",
+      p_action: "draft",
+      p_values: {
+        attest_review: false,
+        definition: { name: "Sick visit", duration_minutes: 45, procedure_ids: [procedure] },
+      },
+    });
+    await route.fulfill({ json: {
+      id: request.p_id,
+      kind: request.p_kind,
+      version: 1,
+      published: null,
+      current: {
+        id: "44444444-4444-4444-8444-444444444444",
+        entry_id: request.p_id,
+        version: 1,
+        state: "draft",
+        definition: request.p_values.definition,
+        review_note: request.p_values.review_note,
+        actor_id: staff,
+        recorded_at: "2026-12-11T12:00:00Z",
+      },
+    } });
+  });
+  await editor.getByLabel("Default duration (minutes)").fill("45");
+  await expect(editor.getByRole("option", { name: "Unchecked procedure" })).toHaveCount(0);
+  await editor.getByLabel("Procedures allowed for this visit type").selectOption(procedure);
+  await editor.getByRole("textbox", { name: "Review note", exact: true }).fill("Synthetic duration review");
+  await editor.getByRole("button", { name: "Save draft" }).click();
+  await expect(editor).toBeHidden();
+});
+
+test("opening an appointment encounter explicitly recovers its planned procedures with the recorder closed", async ({ page }) => {
+  await fixture(page);
+  const appointmentId = "55555555-5555-4555-8555-555555555559";
+  const encounterId = "66666666-6666-4666-8666-666666666669";
+  const at = "2026-12-11T15:00:00Z";
+  let linked = false;
+  let confirmations = 0;
+  await page.route(`${backend}/rest/v1/rpc/read_appointment_dictation`, (route) => route.fulfill({ json: {
+    actor_id: staff, pet_id: luna, appointment_id: appointmentId, version: 2,
+    patient_name: "Luna", species: "Dog", household_name: "Ada Lovelace",
+    scheduled_at: at, visit_type: "clinic", location: "Synthetic clinic", appointment_type: "Wellness",
+    status: "CONFIRMED", assigned_dvm_id: null, assigned_dvm_name: null, eligible: true,
+    context_changed: false, encounter_id: linked ? encounterId : null, encounter_status: linked ? "draft" : null,
+  } }));
+  await page.route(`${backend}/rest/v1/rpc/prepare_appointment_dictation`, (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      p_actor_id: staff, p_pet_id: luna, p_appointment_id: appointmentId, p_expected_version: 2,
+      p_existing_encounter_id: linked ? encounterId : null,
+    });
+    confirmations++;
+    if (!linked) {
+      linked = true;
+      return route.abort('failed');
+    }
+    return route.fulfill({ json: {
+      id: encounterId, pet_id: luna, visit_at: at, visit_type: "clinic", location: "Synthetic clinic",
+      subjective: "Existing note", objective: "", assessment: "", plan: "", status: "draft", version: 1,
+      created_by: staff, updated_by: staff, signed_by: null, signed_at: null, created_at: at, updated_at: at,
+    } });
+  });
+  await page.route(`${backend}/rest/v1/rpc/read_encounter_appointment_plan`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ p_actor_id: staff, p_pet_id: luna, p_encounter_id: encounterId });
+    return route.fulfill({ json: {
+      actor_id: staff, pet_id: luna, encounter_id: encounterId, appointment_id: appointmentId,
+      appointment_version: 2, actionable: true, planned_procedures: [{
+        id: "77777777-7777-4777-8777-777777777779", name: "Annual Wellness Exam", version: 1,
+      }],
+    } });
+  });
+  await page.goto(`/hub/patient/${luna}?tab=medical&section=soap&encounter_appointment=${appointmentId}`);
+  const confirmation = page.getByRole("region", { name: "Appointment encounter" });
+  const open = confirmation.getByRole("button", { name: "Confirm patient and open encounter" });
+  await expect(open).toBeDisabled();
+  expect(confirmations).toBe(0);
+  await confirmation.getByRole("checkbox").check();
+  await open.click();
+  await expect(confirmation.getByRole("alert")).toContainText("recover the same linked encounter");
+  await confirmation.getByRole("button", { name: "Refresh appointment context" }).click();
+  await expect(confirmation.getByText(/already has a linked draft/)).toBeVisible();
+  await confirmation.getByRole("checkbox").check();
+  await open.click();
+  await expect(page.getByRole("region", { name: "Planned procedures" })).toContainText("Annual Wellness Exam");
+  await expect(page.getByLabel("Subjective")).toHaveValue("Existing note");
+  await expect(page.getByRole("button", { name: "Start dictation recording" })).toHaveCount(0);
+  expect(confirmations).toBe(2);
+});
+
 test("desktop sidebar highlights the owning list on detail pages and whole segments only", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await fixture(page);

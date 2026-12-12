@@ -15,7 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useUnsavedChanges } from "../clinical/use-unsaved-changes";
+import { listProcedures } from "../procedures/api";
 import { catalogList } from "./catalog-api";
+import { ProcedureChoices } from "./ProcedureChoices";
 import { useCatalogAction } from "./use-reviewed-action";
 import {
   typeDefinitionSchema,
@@ -27,31 +29,43 @@ import {
 
 const selectClass =
   "min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+const starterTypes: TypeDefinition[] = [
+  { ...newTypeDefaults(), name: "Wellness visit", duration_minutes: 30 },
+  { ...newTypeDefaults(), name: "Sick visit", category: "sick", duration_minutes: 40 },
+  { ...newTypeDefaults(), name: "Vaccine / technician visit", duration_minutes: 15 },
+];
+
+function newTypeDefaults(): TypeDefinition {
+  return {
+    name: "",
+    category: "well",
+    species: ["Dog", "Cat"],
+    visit_types: ["clinic"],
+    duration_minutes: null,
+    travel_before_minutes: 0,
+    travel_after_minutes: 0,
+    resource_kind: null,
+    staffing: "dvm",
+    allow_override: false,
+  };
+}
+
 interface EditorProps {
   kind: "type" | "resource";
   entry: CatalogEntry | null;
+  starter?: TypeDefinition;
   close: () => void;
 }
-function CatalogEditor({ kind, entry, close }: EditorProps) {
+function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
   const { session } = useAuth(),
     cache = useQueryClient(),
     action = useCatalogAction(session?.user.id ?? "");
   const id = useRef(entry?.id ?? crypto.randomUUID());
   const initial: TypeDefinition | ResourceDefinition =
     entry?.current.definition ??
+    starter ??
     (kind === "type"
-      ? {
-          name: "",
-          category: "well",
-          species: [],
-          visit_types: ["clinic"],
-          duration_minutes: null,
-          travel_before_minutes: 0,
-          travel_after_minutes: 0,
-          resource_kind: null,
-          staffing: "dvm",
-          allow_override: false,
-        }
+      ? { ...newTypeDefaults(), species: [] }
       : {
           name: "",
           resource_kind: "exam",
@@ -68,6 +82,13 @@ function CatalogEditor({ kind, entry, close }: EditorProps) {
     "aliases" in initial ? initial.aliases.join("\n") : "",
   );
   const [done, setDone] = useState(false);
+  const procedures = useQuery({
+    queryKey: ["procedures"],
+    queryFn: listProcedures,
+    enabled: kind === "type",
+  });
+  const allowedIds = "species" in definition ? definition.procedure_ids ?? [] : [];
+  const offered = procedures.data?.filter((procedure) => procedure.provided) ?? [];
   const baseline = useRef(
     JSON.stringify({
       definition: initial,
@@ -304,6 +325,26 @@ function CatalogEditor({ kind, entry, close }: EditorProps) {
                     />
                     Allow time changes with a booking review note
                   </label>
+                  {procedures.isPending ? (
+                    <p role="status">Loading procedure checklist…</p>
+                  ) : procedures.isError ? (
+                    <div role="alert">
+                      Procedure checklist unavailable.{' '}
+                      <Button type="button" variant="outline" onClick={() => void procedures.refetch()}>Retry</Button>
+                    </div>
+                  ) : (
+                    <ProcedureChoices
+                      label="Procedures allowed for this visit type"
+                      options={offered}
+                      selected={allowedIds.map((id) => ({
+                        id,
+                        name: offered.find((procedure) => procedure.id === id)?.name ?? "Procedure no longer offered",
+                      }))}
+                      limit={50}
+                      onAdd={(id) => change({ procedure_ids: [...allowedIds, id] })}
+                      onRemove={(id) => change({ procedure_ids: allowedIds.filter((item) => item !== id) })}
+                    />
+                  )}
                 </>
               )}
               <fieldset className="space-y-2">
@@ -478,11 +519,18 @@ export default function AppointmentCatalogPage() {
     [editing, setEditing] = useState<{
       entry: CatalogEntry | null;
       kind: "type" | "resource";
+      starter?: TypeDefinition;
     } | null>(null);
   const query = useQuery({
     queryKey: ["appointment-catalog", kind],
     queryFn: () => catalogList(kind),
   });
+  const availableStarters = starterTypes.filter(
+    (starter) => !query.data?.some(
+      (entry) => entry.current.definition.name.toLowerCase() === starter.name.toLowerCase()
+        || entry.published?.definition.name.toLowerCase() === starter.name.toLowerCase(),
+    ),
+  );
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
       <header className="space-y-2">
@@ -496,6 +544,12 @@ export default function AppointmentCatalogPage() {
           to="/hub/schedule"
         >
           Back to schedule
+        </Link>
+        <Link
+          className="ml-4 inline-flex min-h-11 items-center text-primary underline"
+          to="/hub/procedures"
+        >
+          Procedure checklist
         </Link>
       </header>
       <div className="flex flex-wrap gap-2">
@@ -532,6 +586,26 @@ export default function AppointmentCatalogPage() {
         </div>
       ) : (
         <>
+          {reviewer && kind === "type" && availableStarters.length > 0 && (
+            <section aria-labelledby="catalog-starters" className="space-y-2 rounded-lg border bg-card p-4">
+              <h2 id="catalog-starters" className="font-display text-lg">Opening visit types</h2>
+              <p className="text-sm text-muted-foreground">
+                Start with a draft. Review the duration, location, staffing and resource before publishing.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {availableStarters.map((starter) => (
+                  <Button
+                    key={starter.name}
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => setEditing({ entry: null, kind: "type", starter })}
+                  >
+                    Draft {starter.name.toLowerCase()}
+                  </Button>
+                ))}
+              </div>
+            </section>
+          )}
           {!query.data.length && (
             <p className="rounded-lg border bg-card p-4">
               No {kind === "type" ? "appointment types" : "shared resources"}{" "}
@@ -590,7 +664,7 @@ export default function AppointmentCatalogPage() {
       )}
       {editing && (
         <CatalogEditor
-          key={editing.entry?.id ?? editing.kind}
+          key={editing.entry?.id ?? editing.starter?.name ?? editing.kind}
           {...editing}
           close={() => setEditing(null)}
         />
