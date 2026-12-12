@@ -13,6 +13,10 @@ async function setup(page: Page, baseURL: string | undefined) {
     prepares: [] as CollectionIntent[],
     attests: [] as Record<string, unknown>[],
     revokes: [] as Record<string, unknown>[],
+    previews: [] as Record<string, unknown>[],
+    // The database clock can be behind the staff device.
+    serverTime: Date.now() - 120_000,
+    expiryDrift: 0,
     loss: "none",
     recoverFail: false,
   };
@@ -20,6 +24,19 @@ async function setup(page: Page, baseURL: string | undefined) {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/list_payment_collections"))
       return route.fulfill({ json: state.rows });
+    if (path.endsWith("/preview_payment_collection")) {
+      const input = route.request().postDataJSON();
+      state.previews.push(input);
+      return route.fulfill({
+        json: {
+          state: payment.state.data,
+          as_of: new Date(state.serverTime).toISOString(),
+          expires_at: new Date(
+            state.serverTime + input.p_days * 86_400_000 + state.expiryDrift,
+          ).toISOString(),
+        },
+      });
+    }
     if (path.endsWith("/recover-payment-collection")) {
       if (state.recoverFail) return route.abort("connectionfailed");
       const a = route.request().postDataJSON();
@@ -48,7 +65,7 @@ async function setup(page: Page, baseURL: string | undefined) {
           source_hash: a.p_source_hash,
           amount_cents: String(a.p_amount_cents),
           currency: "usd",
-          created_at: new Date().toISOString(),
+          created_at: new Date(state.serverTime).toISOString(),
           expires_at: a.p_expires_at,
           status_expires_at: new Date(
             Date.parse(a.p_expires_at) + 30 * 86400000,
@@ -117,6 +134,38 @@ async function setup(page: Page, baseURL: string | undefined) {
   ).toBeEnabled();
   return { panel, state, payment };
 }
+test("payment access uses the invoice server's seven-day window even when the staff clock runs fast", async ({
+  page,
+  baseURL,
+}) => {
+  const { panel, state } = await setup(page, baseURL);
+  await panel.getByRole("button", { name: "Prepare payment access" }).click();
+  await expect(panel.getByText("Saved access: captured")).toBeVisible();
+  expect(state.previews).toEqual([
+    { p_invoice_id: invoice, p_client_id: client, p_days: 7 },
+  ]);
+  expect(state.prepares).toHaveLength(1);
+  expect(Date.parse(state.prepares[0].p_expires_at)).toBe(
+    state.serverTime + 7 * 86_400_000,
+  );
+});
+test("a different payment window is rejected before saving a preparation", async ({
+  page,
+  baseURL,
+}) => {
+  const { panel, state } = await setup(page, baseURL);
+  state.expiryDrift = 1;
+  await panel.getByLabel("Access expires after").selectOption("1");
+  await panel.getByRole("button", { name: "Prepare payment access" }).click();
+  await expect(panel.getByRole("alert")).toContainText("No payment link was created");
+  expect(state.prepares).toHaveLength(0);
+  state.expiryDrift = 0;
+  await panel.getByRole("button", { name: "Prepare payment access" }).click();
+  await expect(panel.getByText("Saved access: captured")).toBeVisible();
+  expect(Date.parse(state.prepares[0].p_expires_at)).toBe(
+    state.serverTime + 86_400_000,
+  );
+});
 for (const loss of ["before", "after"])
   test(`payment access ${loss} lost preparation retains original amount and expiry`, async ({
     page,
@@ -155,6 +204,7 @@ for (const loss of ["before", "after"])
     ).toBeVisible();
     expect(new Set(state.prepares.map((a) => a.p_request_id)).size).toBe(1);
     expect(new Set(state.prepares.map((a) => a.p_expires_at)).size).toBe(1);
+    expect(state.previews).toHaveLength(1);
     expect(payment.state.providerCalls).toHaveLength(0);
     const saved = await page.evaluate(() => JSON.stringify(sessionStorage));
     expect(saved).not.toContain("capability_context");

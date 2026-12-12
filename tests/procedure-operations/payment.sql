@@ -30,6 +30,7 @@ declare
   quote jsonb := public.read_procedure_billing(actor,pet,encounter)#>'{procedures,0,estimate}';
   scope jsonb;
   receipt jsonb;
+  preview jsonb;
   state jsonb;
   source_hash text;
   queued public.communication_outbox;
@@ -67,6 +68,35 @@ begin
   state := public.read_invoice_payment_state(invoice,client);
   source_hash := state->>'source_hash';
   assert state#>>'{balance,outstanding_cents}' = '1234';
+  -- The preview uses the statement clock and the existing staff-scoped balance.
+  -- It cannot create a grant, even when requested more than once.
+  assert has_function_privilege('authenticated','public.preview_payment_collection(uuid,uuid,integer)','execute');
+  assert not has_function_privilege('anon','public.preview_payment_collection(uuid,uuid,integer)','execute');
+  assert not has_function_privilege('service_role','public.preview_payment_collection(uuid,uuid,integer)','execute');
+  for days in 1..7 loop
+    preview := public.preview_payment_collection(invoice,client,days);
+    assert preview->'state'=state;
+    assert (preview->>'as_of')::timestamptz=date_trunc('milliseconds',statement_timestamp());
+    expires := (preview->>'expires_at')::timestamptz;
+    assert expires=(preview->>'as_of')::timestamptz+days*interval '24 hours';
+  end loop;
+  assert not exists (select 1 from public.payment_collection_grants);
+  begin
+    perform public.preview_payment_collection(invoice,gen_random_uuid(),7);
+    raise exception 'Preview crossed households';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.preview_payment_collection(invoice,client,8);
+    raise exception 'Preview exceeded the maximum access window';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.preview_payment_collection(invoice,client,null);
+    raise exception 'Preview accepted a missing duration';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.prepare_payment_collection(grant_id,invoice,client,source_hash,1234,clock_timestamp()+interval '8 days');
+    raise exception 'Database accepted an overlong payment grant';
+  exception when check_violation then null; end;
   begin
     perform public.prepare_payment_collection(grant_id,invoice,gen_random_uuid(),source_hash,1234,expires);
     raise exception 'Wrong household obtained payment access';
@@ -82,6 +112,7 @@ begin
   perform public.configure_payment_provider('acct_ProcedureTest',false,'https://test.example');
   perform set_config('request.jwt.claims',claims,true);
   perform public.prepare_payment_collection(grant_id,invoice,client,source_hash,1234,expires);
+  assert (select expires_at=expires from public.payment_collection_grants where id=grant_id);
   perform set_config('request.jwt.claims','{"role":"service_role"}',true);
   receipt := public.capture_payment_collection(grant_id,actor,'https://test.example','test_v1',repeat('a',64),repeat('b',64));
   perform set_config('request.jwt.claims',claims,true);

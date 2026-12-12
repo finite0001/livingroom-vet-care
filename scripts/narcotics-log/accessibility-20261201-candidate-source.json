@@ -94,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 39039,
-      "sha256": "82c00fb9aea22e3083b7f4756436b90fef82f1ccd338985bddcbeb673aa080e4"
+      "bytes": 39055,
+      "sha256": "026971dd4f1d32f9e6b95fb3bd60d6f640abca7eab88ba586f0d156983e3013c"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -230,8 +230,8 @@
       "sha256": "4457cdb48cf66d0038c1c4f2cf9f4bd3ca512d281bda02522171db0a0787f7a9"
     },
     "scripts/narcotics-log/frame-procedure-operations.mjs": {
-      "bytes": 1784,
-      "sha256": "09f51339df311eaee2ccddcfc69b8339b18c2d9803d0ed05628b636ec647fa57"
+      "bytes": 1842,
+      "sha256": "52ebd5943b05d9845f4c2a65aff67f20eb21a3e7890f00af45de2eee225a1513"
     },
     "scripts/narcotics-log/frame-procedures.mjs": {
       "bytes": 1409,
@@ -377,6 +377,10 @@
       "bytes": 7668,
       "sha256": "1b848c5494b5628c823c4463e28e0c8b73fcbe7afb755713af4a6736683284af"
     },
+    "scripts/narcotics-log/payment-collection-preview-migration224.json": {
+      "bytes": 867,
+      "sha256": "47a890923a75b5b5a7cf6f59b014308ade1bb1d32a26a417dd8f3e1cd49bcdf2"
+    },
     "scripts/narcotics-log/pending-validation.sql": {
       "bytes": 9143,
       "sha256": "e5664aeb827274b77b765314a18739dc7de10addba39c74d555fb14b922e30e2"
@@ -430,8 +434,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 16708,
-      "sha256": "73ab43e74780b3f7ee89cfe35886d87e98a801ca117ddacab709379913902d9a"
+      "bytes": 16766,
+      "sha256": "d30bdd249f30521b857e3fac8f8cc3cd92bb867fffa5f24b47c8bff52960e67d"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -3186,16 +3190,16 @@
       "sha256": "f6c980bde479b196af438d471f3393975b63bfebc6ed62e964fcf8ee9c7dc1a5"
     },
     "src/hub/features/payments/PaymentCollectionApi.ts": {
-      "bytes": 97,
-      "sha256": "29e14fc88e8ab2356f46aac36b95fe02b27cafaf2d7ddf3fad49ada2c07ac746"
+      "bytes": 838,
+      "sha256": "26fb29a7bb6a8ec76b4c0b74b5c7a86c4ab823925d55009bc6f37f1ac9b520c5"
     },
     "src/hub/features/payments/PaymentCollectionPanel.tsx": {
-      "bytes": 16949,
-      "sha256": "8dfe12224762eb4e213b7a903731cf2e4c85937dd48f28fc85a8db86d69022af"
+      "bytes": 17478,
+      "sha256": "a99d7d99e0982bbb5afa3fc81629a0f337620859b5aefe82eb27521043d217bf"
     },
     "src/hub/features/payments/PaymentCollectionState.ts": {
-      "bytes": 6190,
-      "sha256": "4b12bb3da12e565b2db9d7e6f68b8a42ca38c574f28e207c0cf5a31e0b031b22"
+      "bytes": 6847,
+      "sha256": "e5c1b247c85c608909ce473729cf67f4b528478c1d5a3e0a7a5a40517da6c8a3"
     },
     "src/hub/features/payments/PaymentDeliveryApi.ts": {
       "bytes": 486,
@@ -4913,6 +4917,10 @@
       "bytes": 22394,
       "sha256": "26e74a488ec2f30aa52d1a5a35ba758ecc496452b7c2d798474f5d9ce5be501f"
     },
+    "supabase/migrations/20261212223200_payment_collection_preview.sql": {
+      "bytes": 1078,
+      "sha256": "793a4d97b99db768cb284155da6391333a5a926dea3dd9cac3439fdea73b3fc0"
+    },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
       "sha256": "3796803851993987f3716c6b079c6c55bdf0264a8ec9702045328a2b419fe985"
@@ -6070,8 +6078,8 @@
       "sha256": "52e60e1e20f1b67cbb21b4e193118d8a77a5a4cf9eaab2e83048e324df9d4953"
     },
     "tests/procedure-operations/payment.sql": {
-      "bytes": 11417,
-      "sha256": "74c64e267ffc4a0a33916eb50d575ac70feca14a869ff2f1400d222a0027fbab"
+      "bytes": 13284,
+      "sha256": "488e9817cddbba07a0627bf93747e22aa915afb5208eb5ce32341a343e2adc22"
     },
     "tests/procedure-operations/prescriptions.sql": {
       "bytes": 6688,
@@ -6106,8 +6114,8 @@
       "sha256": "10c1fa1a5f7ea2c67a61e109bfac6de9a5cc8ca2b5eeb308b46ccf829fa130f3"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24088,
-      "sha256": "15385ab6be270cfca6d4d187c7e69079cd476734f4d10f5b91482e32f1902cd1"
+      "bytes": 24141,
+      "sha256": "eb83146924eb6430f76e0fbff683ce3ed7c09fba11146ad40483b7acdccee036"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

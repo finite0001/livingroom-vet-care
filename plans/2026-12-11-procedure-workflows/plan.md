@@ -2,7 +2,7 @@
 
 **December 11–12, 2026 · For Dave and Dr. Susan**
 
-The [staff walkthrough and release checklist](../../docs/procedure-operations.md) covers the current candidate through migration 223. Booking, chart review, clinical approvals, estimates, proposed charges, private decision texts, reminders and follow-up are ready for practice rehearsal. Prices, form wording, vendor mappings and delivery policies still need practice review.
+The [staff walkthrough and release checklist](../../docs/procedure-operations.md) covers the current candidate through migration 224. Booking, chart review, clinical approvals, estimates, proposed charges, private decision texts, reminders and follow-up are ready for practice rehearsal. Prices, form wording, vendor mappings and delivery policies still need practice review.
 
 Dave approved this direction and the linked workflows below. The scope assumes take-home prescriptions are written for external pharmacy fulfillment, without medication stock holds, and that surgery uses ordinary appointment scheduling without a dedicated calendar block or resource reservation.
 

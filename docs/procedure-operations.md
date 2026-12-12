@@ -25,7 +25,7 @@ The application supplies no default form wording or approved fee schedule. An un
 5. **Request clinical approval.** Once the visit and any linked estimate are current, verify the owner or authorized agent, authority and contact details. Choose a validity window of 24 hours, 3, 7 or 30 days covering the appointment. Share the link privately. Give the eight-digit code separately in person or on a verified voice call. Never put the code in a text, clinical note or link. The client verifies their name and relationship, reviews each section, answers individually and signs. Check the saved decision in the visit review.
 6. **Record care.** Use the linked lab, treatment, imaging, dental or anesthesia workspace as appropriate. In the open chart, a DVM or technician can record performed, deferred or skipped care with a note. Link the matching supporting record where available. Corrections retain history. Required approval must be current for a performed outcome. Record actual administrations through the treatment workflow. Write take-home medications as external-pharmacy prescriptions, with separate clinician signature and release.
 7. **Review charges.** Open the household draft invoice. Confirm the patient, services, existing treatment charges and total. A proposal can be removed before issuance without removing unrelated lines. Correct a treatment association through the reviewed workflow. Its real charge and inventory history remain intact. Issue only the reviewed version after applicable financial and clinical approvals. A change to the plan, price or version requires review again.
-8. **Request and reconcile payment.** Open [payment delivery](features/staff-payment-delivery-ui.md) on the issued invoice. Check the recipient, balance, expiry and secure checkout message. Keep card data outside messages. Confirm settlement from the recorded payment and reconciliation state. A delivered link alone leaves the balance outstanding.
+8. **Request and reconcile payment.** Open [payment delivery](features/staff-payment-delivery-ui.md) on the issued invoice. Choose one to seven days. Confirm the exact Mountain time shown on the saved access record, the recipient, balance and secure checkout message. Keep card data outside messages. Confirm settlement from the recorded payment and reconciliation state. A delivered link alone leaves the balance outstanding.
 9. **Close the loop.** Review results, external prescriptions, patient documents and release history. Release only the intended current document through its own review. Select the next appointment, follow up later or record a decline. Confirm vaccine due plans separately. The visit summary links to household messages, invoices and the underlying patient records.
 
 ## Exceptions to rehearse
@@ -43,7 +43,7 @@ The application supplies no default form wording or approved fee schedule. An un
 
 The [local rehearsal record](launch-evidence/2026-12-12-procedure-operations.md) covers the signed visit, invoice, simulated payment, reminder replacement and separate-pet booking.
 
-Follow the [release runbook](deployment-runbook.md). Verify the target project, current ordered prefix, backup and recovery access, code revision and provider gates before any hosted write. The candidate expects the four procedure foundations through migration 218, then applies the following five migrations in order.
+Follow the [release runbook](deployment-runbook.md). Verify the target project, current ordered prefix, backup and recovery access, code revision and provider gates before any hosted write. The candidate expects the four procedure foundations through migration 218, then applies the following six migrations in order.
 
 | Position | Migration | Adds |
 | ---: | --- | --- |
@@ -52,6 +52,7 @@ Follow the [release runbook](deployment-runbook.md). Verify the target project, 
 | 221 | `20261212200510_procedure_authorizations.sql` | Versioned forms and scoped requests, signatures, revocation and closeout evidence |
 | 222 | `20261212200514_procedure_communications.sql` | Consent-aware decision messages, delivery checks and redaction |
 | 223 | `20261212201937_procedure_visit_review.sql` | Shared visit summaries, supporting records and outcome history |
+| 224 | `20261212223200_payment_collection_preview.sql` | Staff-only preview of the current invoice balance and payment expiry using database time |
 
 Keep delivery disabled while staging the complete sequence and matching function bundles. Add `procedure-authorization`. Rebuild `dispatch-outbox`, `prepare-payment-delivery`, `cloudtalk-webhook`, `twilio-inbound-sms`, `agentmail-inbound-webhook`, `capture-inbound-attachment`, `process-inbound` and `resend-delivery-webhook` for the affected imports. Preserve each function’s gateway setting from [config.toml](../supabase/config.toml). The private client endpoint validates the capability and verification code internally. Its staff actions validate the caller with Auth and use that caller’s permissions.
 

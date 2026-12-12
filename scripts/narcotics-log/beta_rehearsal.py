@@ -441,6 +441,7 @@ def install_procedure_operations(runtime):
               "procedure_authorization_closures", "procedure_authorization_closeouts", "procedure_authorization_attempts"),
         222: ("procedure_text_deliveries",),
         223: ("procedure_visit_outcomes",),
+        224: (),
     }
     for number, migration in installation.prefix.PROCEDURE_STEPS.items():
         manifest = installation.prefix.procedure_manifest(ROOT, number)
@@ -451,10 +452,10 @@ def install_procedure_operations(runtime):
 
 
 def exercise_procedure_operations(runtime):
-    """Only the owned synthetic project, after verifying all five real CLI receipts."""
+    """Only the owned synthetic project, after verifying all six real CLI receipts."""
     tests = ROOT / "tests/procedure-operations"
     cases = ("scheduling", "billing", "authorizations", "communications", "visit", "payment", "prescriptions", "treatment")
-    if not runtime.install.result.get("complete_source_derived223_ledger"):
+    if not runtime.install.result.get("complete_source_derived224_ledger"):
         raise ValueError("Procedure tests require the verified complete project")
     samples = {}
     wire = installation.prefix.regular(tests / "wire.sql").decode()
@@ -510,7 +511,7 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install_procedure_operations(runtime)
             if self.profile == "clinical":
                 exercise_procedure_operations(runtime)
-        self.result["kind"] = "livingroom-beta" + ("223" if self.current_tail else "209") + "-genuine-business-profile-v1"
+        self.result["kind"] = "livingroom-beta" + ("224" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)

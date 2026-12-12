@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
   collectionIntent,
+  parseCollectionPreview,
   parseCollection,
   matchesCollectionIntent,
   collectionCurrent,
@@ -151,8 +152,8 @@ import {
   parsePaymentState,
   type PaymentState,
 } from "../../src/hub/features/payments/state.ts";
-test("resolved observation history permits actions while new or legacy unresolved evidence still blocks", () => {
-  const s: PaymentState = {
+function paymentState(): PaymentState {
+  return {
     invoice_id: g.invoice_id,
     client_id: g.client_id,
     source_hash: g.source_hash,
@@ -179,6 +180,31 @@ test("resolved observation history permits actions while new or legacy unresolve
       },
     ],
   };
+}
+test("payment preview binds the server interval to the requested days, invoice and household", () => {
+  const expected = {
+    state: paymentState(),
+    as_of: new Date(g.created_at).toISOString(),
+    expires_at: args.p_expires_at,
+  };
+  const parse = (value: unknown, days = 7) =>
+    parseCollectionPreview(value, g.invoice_id, g.client_id, days);
+  assert.deepEqual(parse(expected), {
+    state: expected.state,
+    expiresAt: args.p_expires_at,
+  });
+  for (const days of [0, 1, 6.5, 8, NaN]) assert.throws(() => parse(expected, days));
+  for (const patch of [
+    { as_of: "invalid" },
+    { expires_at: "2026-09-20T03:00:00.000001Z" },
+    { expires_at: "2026-09-20T03:00:00.001Z" },
+    { state: { ...expected.state, client_id: id(28) } },
+    { state: { ...expected.state, invoice_id: id(29) } },
+  ])
+    assert.throws(() => parse({ ...expected, ...patch }));
+});
+test("resolved observation history permits actions while new or legacy unresolved evidence still blocks", () => {
+  const s = paymentState();
   assert.equal(
     requiresReconciliation(parsePaymentState(s, g.invoice_id, g.client_id)),
     false,

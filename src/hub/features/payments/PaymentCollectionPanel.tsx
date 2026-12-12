@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { paymentDb } from "./api";
-import { collectionDb } from "./PaymentCollectionApi";
+import { collectionDb, previewPaymentCollection } from "./PaymentCollectionApi";
 import {
   collectionIntent,
   collectionCurrent,
@@ -221,15 +221,31 @@ function CollectionSession({
     void run(async () => {
       let intent = pending.current;
       if (!intent) {
-        const fresh = await read();
+        if (!["1", "2", "3", "4", "5", "6", "7"].includes(days))
+          throw new Error("Invalid access duration");
+        let preview;
+        try {
+          preview = await previewPaymentCollection(invoiceId, clientId, Number(days));
+        } catch {
+          if (active.current) {
+            setAttest(false);
+            setError(
+              "Could not verify the balance and expiration. No payment link was created. Refresh the balance and try again.",
+            );
+          }
+          return;
+        }
         if (!active.current) return;
+        const { state: fresh, expiresAt } = preview;
+        setBalance(fresh);
         if (
           !balance ||
           balance.source_hash !== fresh.source_hash ||
           balance.balance.outstanding_cents !== fresh.balance.outstanding_cents
         ) {
           setAttest(false);
-          throw new Error("Source changed");
+          setError("The invoice changed. Check the updated balance before preparing payment access.");
+          return;
         }
         const amount = BigInt(fresh.balance.outstanding_cents);
         if (
@@ -237,8 +253,7 @@ function CollectionSession({
           requiresReconciliation(fresh) ||
           !clientName ||
           amount < 50n ||
-          amount > 99999999n ||
-          !["1", "2", "3", "4", "5", "6", "7"].includes(days)
+          amount > 99999999n
         )
           throw new Error("Unavailable");
         intent = {
@@ -247,9 +262,7 @@ function CollectionSession({
           p_client_id: clientId,
           p_source_hash: fresh.source_hash,
           p_amount_cents: Number(amount),
-          p_expires_at: new Date(
-            Date.now() + Number(days) * 86400000,
-          ).toISOString(),
+          p_expires_at: expiresAt,
         };
         sessionStorage.setItem(storageKey, JSON.stringify(intent));
         pending.current = intent;
