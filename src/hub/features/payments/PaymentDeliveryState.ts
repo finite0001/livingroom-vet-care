@@ -1,3 +1,8 @@
+import {
+  cloudTalkSmsBody,
+  isCloudTalkSender,
+} from "../../../../supabase/functions/_shared/cloudtalk-sms.ts";
+
 export interface DeliveryIntent {
   p_request_id: string;
   p_grant_id: string;
@@ -216,6 +221,8 @@ export function parsePaymentDelivery(
     if (Object.keys(c.sender_config).sort().join(",") !== keys.sort().join(","))
       return invalid();
     for (const key of keys) sender[key] = text(c.sender_config[key], 500);
+    if (sender.provider === "cloudtalk" && !isCloudTalkSender(sender))
+      return invalid();
     result.capture = {
       message_hash: str(c.message_hash, hash),
       payload_hash: str(c.payload_hash, hash),
@@ -310,11 +317,13 @@ export async function verifyDeliveryPreview(
   } else if (value.attachment !== null) return invalid();
   const payload =
     r.channel === "SMS"
-      ? new URLSearchParams({
-          From: s.from,
-          To: r.recipient,
-          Body: value.message,
-        }).toString()
+      ? s.provider === "cloudtalk"
+        ? cloudTalkSmsBody(s.from, r.recipient, value.message)
+        : new URLSearchParams({
+            From: s.from,
+            To: r.recipient,
+            Body: value.message,
+          }).toString()
       : JSON.stringify({
           from: s.from,
           reply_to: s.reply_to,

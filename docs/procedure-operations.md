@@ -41,6 +41,8 @@ The application supplies no default form wording or approved fee schedule. An un
 
 ## Installation and verification
 
+The [local rehearsal record](launch-evidence/2026-12-12-procedure-operations.md) covers the signed visit, invoice, simulated payment, reminder replacement and separate-pet booking.
+
 Follow the [release runbook](deployment-runbook.md). Verify the target project, current ordered prefix, backup and recovery access, code revision and provider gates before any hosted write. The candidate expects the four procedure foundations through migration 218, then applies the following five migrations in order.
 
 | Position | Migration | Adds |
