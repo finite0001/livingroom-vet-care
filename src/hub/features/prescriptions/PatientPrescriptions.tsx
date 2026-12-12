@@ -18,6 +18,7 @@ import { PrescriptionAuthorizationReview } from "./PrescriptionAuthorizationRevi
 import { PrescriptionFulfillment } from "./PrescriptionFulfillment";
 import { PrescriptionSettings } from "./PrescriptionSettings";
 import { readEncounterAppointmentPlan } from "../clinical/appointment-dictation/api";
+import { encounterVisitMode } from "../scheduling/visit-mode";
 interface AppointmentContext { appointmentId: string | null; encounterId: string | null }
 interface LinkedAppointmentContext { appointmentId: string; encounterId: string }
 interface Props { petId: string; clientId: string; inactive: boolean; disabled: boolean; onDirtyChange: (dirty: boolean) => void; appointmentContext?: AppointmentContext }
@@ -64,7 +65,12 @@ function PrescriptionWorkspace({ petId, clientId, actor, isAdmin, isDvm, inactiv
     if (search.trim()) query = query.ilike("name", `%${search.trim().replace(/[%_\\]/g, "\\$&")}%`);
     const { data, error } = await query; if (error) throw error; return data;
   } });
-  const encounters = useQuery({ queryKey: ["prescription-encounters", actor, petId], enabled: editing, refetchOnWindowFocus: false, refetchOnReconnect: false, queryFn: async () => { const { data, error } = await supabase.from("clinical_encounters").select("id,visit_at,visit_type").eq("pet_id", petId).order("visit_at", { ascending: false }).order("id").limit(101); if (error) throw error; return data; } });
+  const encounters = useQuery({ queryKey: ["prescription-encounters", actor, petId], enabled: editing, refetchOnWindowFocus: false, refetchOnReconnect: false, queryFn: async () => {
+    const { data, error } = await supabase.from("clinical_encounters").select("id,visit_at,visit_type,location")
+      .eq("pet_id", petId).order("visit_at", { ascending: false }).order("id").limit(101);
+    if (error) throw error;
+    return data.map((e) => ({ id: e.id, visit_at: e.visit_at, visit_type: encounterVisitMode(e.visit_type, e.location) }));
+  } });
   const me = prescribers.find(p => p.user_id === actor);
   function begin(draft: PrescriptionDraft | null, linked: LinkedAppointmentContext | null = null) {
     const fields = draft ? editorFields(draft.fields) : emptyPrescriptionDraft();

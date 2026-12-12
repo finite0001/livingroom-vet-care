@@ -43,7 +43,7 @@ export default function PatientsPage() {
       let query = supabase
         .from("pets")
         .select(
-          "id, name, species, breed, sex, client_id, archived_at, deceased_at, clients(full_name)",
+          "id, name, species, breed, sex, client_id, archived_at, deceased_at, clients!pets_client_id_fkey(full_name)",
         )
         .order("name")
         .limit(250);

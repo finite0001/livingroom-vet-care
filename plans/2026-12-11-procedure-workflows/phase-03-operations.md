@@ -1,6 +1,6 @@
 # Phase 3 · Price services and support procedure visits
 
-**Status** Proposed after the clinical handoff is usable. Price review can start while the booking pilot is in staging.
+**Status** Implemented in the candidate, with practice pricing and staging sign-off pending. See [the visit walkthrough](../../docs/procedure-operations.md). Migration 220 adds reviewed billing decisions, proposal history, existing treatment associations and explicit invoice review. Migration 221 supplies the clinical approval check. Install the complete sequence through 224 before staff use.
 
 ## Estimates and invoices
 

@@ -56,14 +56,16 @@ const attachment = {
   content_type: "text/html",
   content: Buffer.from(html).toString("base64"),
 };
-function envelope(args: DeliveryIntent) {
+function envelope(args: DeliveryIntent, provider: "cloudtalk" | "twilio") {
   const sender =
     args.p_channel === "EMAIL"
       ? {
           from: "Practice <billing@example.test>",
           reply_to: "billing@example.test",
         }
-      : { from: "+15555550100", account_sid: "AC" + "a".repeat(32) };
+      : provider === "cloudtalk"
+        ? { from: "+15555550100", provider }
+        : { from: "+15555550100", account_sid: "AC" + "a".repeat(32) };
   const message = args.p_body_template.replace(
     "{{payment_link}}",
     `https://thelivingroom.vet/pay/${grantId}#p1.${"x".repeat(43)}`,
@@ -71,11 +73,13 @@ function envelope(args: DeliveryIntent) {
   const attached = args.p_invoice_email_request_id ? attachment : null;
   const payload =
     args.p_channel === "SMS"
-      ? new URLSearchParams({
-          From: sender.from,
-          To: args.p_recipient,
-          Body: message,
-        }).toString()
+      ? provider === "cloudtalk"
+        ? JSON.stringify({ recipient: args.p_recipient, message, sender: sender.from })
+        : new URLSearchParams({
+            From: sender.from,
+            To: args.p_recipient,
+            Body: message,
+          }).toString()
       : JSON.stringify({
           from: sender.from,
           reply_to: sender.reply_to,
@@ -141,6 +145,7 @@ async function setup(
     loss: "none",
     consent: true,
     recoverFail: false,
+    provider: "cloudtalk" as "cloudtalk" | "twilio",
   };
   const invoiceEmail = {
     request: {
@@ -240,7 +245,7 @@ async function setup(
         (r) => r.delivery.request.id === args.p_request_id,
       );
       if (!row) {
-        row = envelope(args);
+        row = envelope(args, state.provider);
         state.rows.push(row);
       }
       if (state.loss === "after") {
@@ -345,46 +350,49 @@ test("lost email preparation before commit keeps nine arguments after reload", a
     ),
   ).toBe(0);
 });
-test("lost SMS capture and queue receipts recover before consent or signing-key dependent preview", async ({
-  page,
-  baseURL,
-}) => {
-  const { panel, state, payment } = await setup(page, baseURL);
-  await compose(panel, "SMS");
-  state.loss = "after";
-  state.recoverFail = true;
-  await panel
-    .getByRole("button", { name: "Prepare exact payment message" })
-    .click();
-  await expect(panel.getByText(/response is uncertain/)).toBeVisible();
-  state.recoverFail = false;
-  await panel
-    .getByRole("button", {
-      name: "Recover payment message and refresh history",
-    })
-    .click();
-  await panel
-    .getByRole("button", { name: "Open exact payment message review" })
-    .click();
-  await panel.getByRole("checkbox").check();
-  state.loss = "queue";
-  await panel
-    .getByRole("button", { name: "Queue reviewed payment message" })
-    .click();
-  await expect(
-    panel.getByText(/Saved payment message receipt: pending/),
-  ).toBeVisible();
-  expect(state.queueCalls).toHaveLength(1);
-  expect(state.prepares).toHaveLength(1);
-  state.consent = false;
-  await reopenPayment(page);
-  await panel
-    .getByLabel("Payment message history")
-    .selectOption(state.rows[0].delivery.request.id);
-  await expect(panel.getByText(/Delivery is not confirmed/)).toBeVisible();
-  expect(state.reviews).toBe(1);
-  expect(payment.state.providerCalls).toHaveLength(0);
-});
+for (const provider of ["cloudtalk", "twilio"] as const) {
+  test(`lost ${provider} SMS capture and queue receipts recover without another send`, async ({
+    page,
+    baseURL,
+  }) => {
+    const { panel, state, payment } = await setup(page, baseURL);
+    state.provider = provider;
+    await compose(panel, "SMS");
+    state.loss = "after";
+    state.recoverFail = true;
+    await panel
+      .getByRole("button", { name: "Prepare exact payment message" })
+      .click();
+    await expect(panel.getByText(/response is uncertain/)).toBeVisible();
+    state.recoverFail = false;
+    await panel
+      .getByRole("button", {
+        name: "Recover payment message and refresh history",
+      })
+      .click();
+    await panel
+      .getByRole("button", { name: "Open exact payment message review" })
+      .click();
+    await panel.getByRole("checkbox").check();
+    state.loss = "queue";
+    await panel
+      .getByRole("button", { name: "Queue reviewed payment message" })
+      .click();
+    await expect(
+      panel.getByText(/Saved payment message receipt: pending/),
+    ).toBeVisible();
+    expect(state.queueCalls).toHaveLength(1);
+    expect(state.prepares).toHaveLength(1);
+    state.consent = false;
+    await reopenPayment(page);
+    await panel
+      .getByLabel("Payment message history")
+      .selectOption(state.rows[0].delivery.request.id);
+    await expect(panel.getByText(/Delivery is not confirmed/)).toBeVisible();
+    expect(state.reviews).toBe(1);
+    expect(payment.state.providerCalls).toHaveLength(0);
+  });
+}
 test("consent becoming stale between exact review and enqueue preserves request without a receipt", async ({
   page,
   baseURL,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { estimateSourceSchema, type ProcedureEstimateSource } from "../billing/procedure-billing.ts";
 import type { RpcArgs, RpcName } from "@/integrations/supabase/rpc";
 import { asJson } from "../../../integrations/supabase/rpc.ts";
 import type { PrescriptionRpc } from "../prescriptions/prescription-api.ts";
@@ -48,6 +49,10 @@ export interface EstimateOperation {
   id: string;
   kind: "save_estimate_draft";
   payload: EstimateRequest;
+  procedure?: ProcedureEstimateSource;
+}
+interface ProcedureEstimateRpc {
+  rpc(name: "procedure_estimate_draft", args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
 }
 export interface EstimateReceipt {
   version: 1;
@@ -140,7 +145,7 @@ const draftSchema = z.object({
   id: uuid, client_id: uuid, pet_id: uuid, version: revision, fields: estimateFieldsSchema,
   total_cents: cents, created_by: uuid, created_at: instant, updated_by: uuid, updated_at: instant,
 }).strict();
-const operationSchema = z.object({ id: uuid, kind: z.literal("save_estimate_draft"), payload: estimateRequestSchema }).strict();
+const operationSchema = z.object({ id: uuid, kind: z.literal("save_estimate_draft"), payload: estimateRequestSchema, procedure: estimateSourceSchema.optional() }).strict();
 const receiptSchema = z.object({
   version: z.literal(1), id: uuid, actor_id: uuid, request: estimateRequestSchema,
   request_hash: hash, result: draftSchema, created_at: instant,
@@ -190,7 +195,22 @@ export function createEstimateDraftApi(client: PrescriptionRpc, actorId: string,
   function parseOperation(value: unknown): EstimateOperation {
     const op = operationSchema.parse(value) as EstimateOperation;
     check(op.payload.client_id === clientId);
+    if (op.procedure) {
+      const lines = op.payload.fields.lines;
+      const line = lines.find(l => l.id === op.procedure?.line_id);
+      check(line?.kind === "service" && line.pricing.kind === "unit" && line.pricing.unit_price_cents !== "0" &&
+        lines.filter(l => l.product_id === line.product_id).length === 1);
+    }
     return op;
+  }
+  async function procedureRpc(action: "save" | "recover" | "close", op: EstimateOperation) {
+    const { data, error } = await (client as unknown as ProcedureEstimateRpc).rpc("procedure_estimate_draft", {
+      p_actor_id: actorId, p_action: action, p_id: op.id, p_request: op.payload, p_source: op.procedure,
+    });
+    if (error) throw error;
+    const envelope = z.object({ source: estimateSourceSchema, result: z.unknown() }).strict().parse(data);
+    check(correctionEqual(envelope.source, op.procedure) && envelope.result !== undefined);
+    return envelope.result;
   }
   function parseReceipt(value: unknown, operation: EstimateOperation): EstimateReceipt {
     const r = receiptSchema.parse(value) as EstimateReceipt, q = operation.payload, d = validateDraft(r.result);
@@ -203,15 +223,15 @@ export function createEstimateDraftApi(client: PrescriptionRpc, actorId: string,
     parseOperation,
     async save(operation: EstimateOperation): Promise<EstimateReceipt> {
       const op = parseOperation(operation);
-      return parseReceipt(await rpc("save_native_estimate_draft", { p_id: op.id, p_request: asJson(op.payload) }), op);
+      return parseReceipt(op.procedure ? await procedureRpc("save", op) : await rpc("save_native_estimate_draft", { p_id: op.id, p_request: asJson(op.payload) }), op);
     },
     async recover(operation: EstimateOperation): Promise<EstimateReceipt | null> {
-      const op = parseOperation(operation), raw = await rpc("recover_native_estimate_draft", { p_id: op.id });
+      const op = parseOperation(operation), raw = op.procedure ? await procedureRpc("recover", op) : await rpc("recover_native_estimate_draft", { p_id: op.id });
       return raw === null ? null : parseReceipt(raw, op);
     },
     async close(operation: EstimateOperation): Promise<EstimateCloseResult> {
       const op = parseOperation(operation);
-      const r = resolutionSchema.parse(await rpc("close_native_estimate_draft", { p_id: op.id, p_request: asJson(op.payload) }));
+      const r = resolutionSchema.parse(op.procedure ? await procedureRpc("close", op) : await rpc("close_native_estimate_draft", { p_id: op.id, p_request: asJson(op.payload) }));
       if (r.status === "recorded") return { version: 1, status: "recorded", receipt: parseReceipt(r.receipt, op) };
       check(r.closure.id === op.id && r.closure.actor_id === actorId && correctionEqual(r.closure.request, op.payload));
       return r as EstimateClosedResolution;

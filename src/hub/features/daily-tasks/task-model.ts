@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bindingSchema } from "../scheduling/catalog-model.ts";
+import { bindingSchema, modeSchema } from "../scheduling/catalog-model.ts";
 
 const uuid = z.string().guid();
 const version = z.number().int().positive().max(2147483647);
@@ -378,7 +378,7 @@ const appointmentContextSchema = z
       "NO_SHOW",
     ]),
     scheduled_at: instant,
-    visit_type: z.enum(["clinic", "housecall"]),
+    visit_type: modeSchema,
     travel_before_minutes: z.number().int().min(0).max(240),
     binding: bindingSchema.nullable(),
   })

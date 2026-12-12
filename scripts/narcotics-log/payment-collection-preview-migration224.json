@@ -1,0 +1,21 @@
+{
+  "kind": "payment-collection-preview-cli224-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 223,
+  "migration_count": 224,
+  "migration": "20261212223200_payment_collection_preview.sql",
+  "framing": {
+    "bytes": 1078,
+    "sha256": "793a4d97b99db768cb284155da6391333a5a926dea3dd9cac3439fdea73b3fc0",
+    "statement_count": 3,
+    "compact_array_sha256": "1939943a6b1902d6a55cae6dc0d22a32f77be3be3459922fdde12e38692c7694",
+    "postgres_array_sha256": "e9344b041a3e41be2850ce69532668017f731e3151bf4e6c5a5ac737ef0ec54f",
+    "postgres_array_bytes": 1107,
+    "statement_sha256s": [
+      "35eecb0fadedf228a9d6e963e01bb2d051b88a2cbcdb150e459f5e60b9878f8c",
+      "7454fdb1aaef8f90986288c3a1ce556e2c32544f1944f87d64d5dc20b30e171c",
+      "926aa3ef1b97941560b226c7be849866a712df78cb9915492763d6d9462d1173"
+    ]
+  },
+  "database_operations": 0
+}

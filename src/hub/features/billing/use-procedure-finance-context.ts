@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
+import { useProcedureBilling } from "./use-procedure-billing";
 import { readEncounterAppointmentPlan } from "../clinical/appointment-dictation/api";
 
 const identity = z.object({
@@ -14,6 +15,7 @@ const identity = z.object({
 
 export function useProcedureFinanceContext(clientId: string, section: "estimates" | "invoices") {
   const { session } = useAuth();
+  const cache = useQueryClient();
   const actorId = session?.user.id;
   const [search] = useSearchParams();
   const ids = {
@@ -52,10 +54,27 @@ export function useProcedureFinanceContext(clientId: string, section: "estimates
 
       const plan = await readEncounterAppointmentPlan(actorId, petId, encounterId);
       const procedure = plan?.planned_procedures.find((item) => item.id === procedureId);
-      if (!procedure || !plan?.actionable || plan.appointment_id !== appointmentId) throw unavailable;
-      return { pet, procedure, appointmentId, encounterId };
+      if (!procedure || !plan || plan.appointment_id !== appointmentId) throw unavailable;
+      return { pet, procedure, appointmentId, encounterId, appointmentVersion: plan.appointment_version, clinicalActionable: plan.actionable };
     },
   });
 
-  return { requested, ...query, data: requested && !query.isError ? query.data : undefined };
+  const data = requested && !query.isError ? query.data : undefined;
+  const billing = useProcedureBilling(actorId, data?.pet.id, data?.encounterId);
+  const visit = data && !billing.isError && billing.data?.actionable &&
+    billing.data.client_id === clientId && billing.data.appointment_id === data.appointmentId &&
+    billing.data.appointment_version === data.appointmentVersion ? billing.data : undefined;
+  const item = visit?.procedures.find(p => p.procedure_id === data?.procedure.id &&
+    p.procedure_version === data.procedure.version);
+  const verified = data && (data.clinicalActionable || item);
+  function refreshBilling() {
+    if (!data) return;
+    void billing.refetch();
+    void cache.invalidateQueries({ queryKey: ["procedure-visit", actorId, data.appointmentId] });
+    void cache.invalidateQueries({ queryKey: ["procedure-billing-origins", actorId, clientId] });
+  }
+  return {
+    requested, ...query, data: verified ? data : undefined, visit, item, billing, refreshBilling,
+    isError: query.isError || Boolean(data && !verified && !billing.isFetching),
+  };
 }

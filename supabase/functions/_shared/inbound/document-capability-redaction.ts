@@ -1,6 +1,8 @@
+import { redactDecisionLinks } from "../private-capability-redaction.ts";
+
 // Apply only after signature/resource verification. Never alter signed input first.
 export function redactDocumentCapabilities(value: string): string {
-  return value
+  return redactDecisionLinks(value)
     .replace(/v1\.[A-Za-z0-9_-]{43}/g, "[private-document-access-redacted]")
     .replace(/(?:p1|s1)\.[A-Za-z0-9_-]{43}/g, "[private-payment-access-redacted]");
 }

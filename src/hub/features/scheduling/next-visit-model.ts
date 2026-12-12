@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bindingSchema, bookingValuesSchema } from "./catalog-model.ts";
+import { bindingSchema, bookingValuesSchema, modeSchema } from "./catalog-model.ts";
 const uuid = z.string().guid();
 const instant = z.string().datetime({ offset: true });
 const day = z
@@ -28,6 +28,7 @@ export const nextVisitAppointmentSchema = z
     scheduled_at: instant,
     duration_minutes: z.number().int().positive(),
     appointment_type: z.string(),
+    visit_type: modeSchema.optional(),
     assigned_dvm_id: uuid.nullable(),
   })
   .passthrough();
@@ -224,7 +225,7 @@ export const customBookingSchema = z
     duration_minutes: z.number().int().min(15).max(480),
     appointment_type: z.string().trim().min(1).max(150),
     assigned_dvm_id: uuid,
-    visit_type: z.enum(["clinic", "housecall"]),
+    visit_type: modeSchema,
     address_snapshot: z.string().trim().min(1).max(1000),
     travel_before_minutes: z.number().int().min(0).max(240),
     travel_after_minutes: z.number().int().min(0).max(240),
@@ -254,6 +255,8 @@ export const nextVisitOutcomeValuesSchema = z
   .strict()
   .superRefine((value, ctx) => {
     const selected = value.action === "existing";
+    if (value.booking?.mode === "custom" && value.booking.values.visit_type === "teleconsult")
+      ctx.addIssue({ code: "custom", message: "Use a reviewed teleconsult type for a remote follow-up" });
     if (
       selected !== Boolean(value.appointment_id && value.appointment_version) ||
       (!selected && (value.appointment_id || value.appointment_version)) ||

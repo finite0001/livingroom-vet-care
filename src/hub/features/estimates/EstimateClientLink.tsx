@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {DecisionTextDelivery} from '../procedures/DecisionTextDelivery';
 import {Button} from '@/components/ui/button';
 import {denverInstant,denverLocal} from '../scheduling/time';
 import {EstimateGrantUnavailableError,type EstimateGrantOutcome,type EstimateGrantPreview,type EstimateIssuedGrant,type createEstimateDecisionGrantApi} from './decision-grant-api';
@@ -15,7 +16,7 @@ const time=(value:string)=>new Date(value).toLocaleString('en-US',{timeZone:'Ame
 /** Issue, activate and recover the client's private estimate link (`/estimate/:id#token`). */
 export function EstimateClientLink({grants,preview,disabled,onDirtyChange}:Props){
  const [recipient,setRecipient]=useState(''),[purpose,setPurpose]=useState('Review and accept or decline this estimate'),[expires,setExpires]=useState(''),[attest,setAttest]=useState(false);
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[link,setLink]=useState<{url:string;expires_at:string}|null>(null),[issued,setIssued]=useState<EstimateIssuedGrant[]|null>(null),[copied,setCopied]=useState(false);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[link,setLink]=useState<{url:string;expires_at:string;intent:EstimateIssuedGrant['intent']}|null>(null),[issued,setIssued]=useState<EstimateIssuedGrant[]|null>(null),[copied,setCopied]=useState(false);
  const alive=useRef(true),lock=useRef(false);
  useEffect(()=>()=>{alive.current=false;},[]);
  const dirty=busy||!!recipient.trim()||attest;
@@ -34,7 +35,7 @@ export function EstimateClientLink({grants,preview,disabled,onDirtyChange}:Props
    current=await grants.recover(intent);
   }
   if(!alive.current)return;
-  if(current.status==='link'){setLink({url:current.url,expires_at:current.expires_at});setNotice('Client link ready. Send it only to the named recipient; anyone holding it can record a decision.');}
+  if(current.status==='link'){setLink({url:current.url,expires_at:current.expires_at,intent});setNotice('Client link ready. Anyone with this link can record a decision. Share it only with the named recipient.');}
   else if(current.status==='issuance_disabled'){setLink(null);setNotice(disabledNotice);}
   else if(current.status==='absent'){setLink(null);setNotice('No saved request was found for this link yet. An absent recovery is not cancellation; try again shortly.');}
   else {setLink(null);setNotice(`This link is ${current.grant.state} and cannot be shown.`);}
@@ -55,6 +56,9 @@ export function EstimateClientLink({grants,preview,disabled,onDirtyChange}:Props
   <p className="text-sm text-muted-foreground">Issue a private link the client opens to review this exact published estimate and accept or decline it. The decision is attributed to the link holder, not a verified signature.</p>
   {error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {link&&<div className="space-y-2"><label className="block text-sm">Client link (expires {time(link.expires_at)}, Mountain Time)<input readOnly className="block w-full rounded-md border border-input bg-background p-2 font-mono text-xs" value={link.url} onFocus={e=>e.currentTarget.select()}/></label><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={()=>void copy()}>{copied?'Copied':'Copy link'}</Button><Button type="button" variant="outline" onClick={()=>{setLink(null);setNotice('');}}>Hide link</Button></div></div>}
+  {link && <DecisionTextDelivery key={link.intent.id} family="estimate" grantId={link.intent.id}
+    clientId={link.intent.request.binding.target.client_id} petId={link.intent.request.binding.target.pet_id}
+    recipientName={link.intent.request.recipient_label} disabled={disabled || busy} />}
   <fieldset disabled={disabled||busy} className="space-y-3">
    <label className="block">Recipient<input className="block w-full rounded-md border border-input bg-background p-2" value={recipient} placeholder="Name and relationship, e.g. Jane Doe (owner)" onChange={e=>{setRecipient(e.target.value);setAttest(false);}}/></label>
    <label className="block">Purpose<input className="block w-full rounded-md border border-input bg-background p-2" value={purpose} onChange={e=>{setPurpose(e.target.value);setAttest(false);}}/></label>

@@ -20,6 +20,7 @@ import {
   visitAddress,
 } from "./housecall-route";
 import { useScheduleDay } from "./use-schedule-day";
+import { visitTypeLabel } from "./visit-mode";
 import { useAppointmentStatus } from "./use-appointment-status";
 import { StatusChip } from "@/hub/components/shared/StatusChip";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,6 @@ import { NextVisitWorkspace } from "./NextVisitWorkspace";
 import type { NextVisitContext } from "./next-visit-model";
 import { appointmentDictationHref, appointmentEncounterHref } from "../clinical/appointment-dictation/model";
 type Appointment = Tables<"appointments">;
-function visitTypeLabel(visitType: string): string {
-  return visitType === "housecall" ? "House call" : "Clinic";
-}
 
 /** Morning/Afternoon/Evening grouping for one-glance day reading. */
 function dayPart(scheduledAt: string): string {
@@ -60,7 +58,7 @@ function AppointmentCard({
 }: AppointmentCardProps) {
   const update = useAppointmentStatus({ onCompleted });
   const busy = update.isPending;
-  const address = visitAddress(row.address_snapshot);
+  const address = row.visit_type === "teleconsult" ? null : visitAddress(row.address_snapshot);
   const directions = address
     ? drivingDirections(practiceBaseAddress, address)
     : null;
@@ -177,14 +175,14 @@ function AppointmentCard({
             Complete
           </Button>
         )}
-        <Button
+        {row.visit_type !== "teleconsult" && <Button
           size="sm"
           className="min-h-11"
           variant="outline"
           onClick={onUse}
         >
           Resource use
-        </Button>
+        </Button>}
         <Button size="sm" variant="ghost" onClick={onEdit}>
           Edit
         </Button>
@@ -238,6 +236,7 @@ export default function SchedulePage() {
     );
   };
   const [nextVisit, setNextVisit] = useState<NextVisitContext | null>(null);
+  const [siblingVisit, setSiblingVisit] = useState<Appointment | null>(null);
   const [useId, setUseId] = useState<string | null>(null);
   const [week, setWeek] = useState(false);
   const [editing, setEditing] = useState<Appointment | null | undefined>(() =>
@@ -259,7 +258,7 @@ export default function SchedulePage() {
         <div>
           <h1 className="font-display text-2xl md:text-3xl">Schedule</h1>
           <p className="text-sm text-muted-foreground">
-            Clinic and house calls · All times America/Denver
+            Clinic, house calls and teleconsults · All times America/Denver
           </p>
           <p className="guided-only mt-1 text-sm font-medium text-terracotta-dark">
             Tap Check in when you arrive, Complete when you leave.
@@ -492,13 +491,20 @@ export default function SchedulePage() {
       )}
       {editing !== undefined && (
         <AppointmentEditor
+          key={editing?.id ?? "new"}
           onCompleted={setNextVisit}
           appointment={editing}
-          initialDay={day}
-          initialClientId={editing === null ? booking?.clientId : undefined}
-          initialPetId={editing === null ? booking?.petId : undefined}
+          siblingVisit={siblingVisit}
+          onAddPet={(source) => {
+            setSiblingVisit(source);
+            setEditing(null);
+          }}
+          initialDay={siblingVisit ? denverLocal(siblingVisit.scheduled_at).slice(0, 10) : day}
+          initialClientId={siblingVisit?.client_id ?? (editing === null ? booking?.clientId : undefined)}
+          initialPetId={!siblingVisit && editing === null ? booking?.petId : undefined}
           close={() => {
             setEditing(undefined);
+            setSiblingVisit(null);
             if (searchParams.has("book")) {
               setSearchParams(
                 (previous) => {

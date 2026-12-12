@@ -20,17 +20,6 @@ interface Policy {
   approved_by: string;
   approved_at: string;
 }
-interface SavePolicy {
-  p_id: string;
-  p_expected_version: number | null;
-  p_source_kind: string;
-  p_channel: string;
-  p_message_template_id: string;
-  p_message_template_version: number;
-  p_subject: string;
-  p_enabled: boolean;
-  p_review_note: string;
-}
 interface PolicyForm {
   id: string;
   existing: Policy | null;
@@ -40,13 +29,16 @@ interface PolicyForm {
   subject: string;
   enabled: boolean;
   review: string;
+  reviewedVersion: number | null;
 }
 interface ReminderDeliverySettingsProps {
   onDirtyChange: (dirty: boolean) => void;
 }
 const db = supabase;
 const sources = [
-  { value: "appointment", label: "Appointments" },
+  { value: "appointment", label: "Clinic appointments", mode: "clinic visit" },
+  { value: "housecall", label: "House calls", mode: "house call" },
+  { value: "teleconsult", label: "Teleconsults", mode: "teleconsult" },
   { value: "vaccine", label: "Vaccines" },
   { value: "lab", label: "Lab work" },
 ];
@@ -76,9 +68,9 @@ export function ReminderDeliverySettings({
         .select("*")
         .order("source_kind")
         .order("channel")
-        .limit(9);
+        .limit(13);
       if (error) throw error;
-      if (!Array.isArray(data) || data.length > 8)
+      if (!Array.isArray(data) || data.length > 12)
         throw new Error("Unexpected policy response");
       return data;
     },
@@ -110,6 +102,7 @@ export function ReminderDeliverySettings({
       subject: row?.subject ?? "",
       enabled: row?.enabled ?? false,
       review: "",
+      reviewedVersion: null,
     };
     setForm(next);
     setBaseline(JSON.stringify(next));
@@ -117,6 +110,13 @@ export function ReminderDeliverySettings({
     setNotice("");
   }
   const template = wording.data?.find((t) => t.id === form?.templateId);
+  const source = sources.find((item) => item.value === form?.source);
+  const location = source?.mode;
+  const usedElsewhere = (id: string) => Boolean(location && policies.data?.some((policy) =>
+    policy.enabled && policy.source_kind !== form?.source && policy.message_template_id === id
+    && sources.some((item) => item.mode && item.value === policy.source_kind)));
+  const locationReview = location && form?.enabled
+    ? `I verified the wording for a ${location}.` : "";
   const stopping = !!form?.existing && !form.enabled;
   async function save() {
     if (!form || lock.current) return;
@@ -144,6 +144,16 @@ export function ReminderDeliverySettings({
           throw new Error("Select current active wording for this channel");
         if (form.channel === "EMAIL" && !form.subject.trim())
           throw new Error("Enter an email subject");
+        if (locationReview) {
+          if (!template.body.includes("{{care_name}}"))
+            throw new Error(`Include {{care_name}} to show the ${location} and scheduled time`);
+          if (usedElsewhere(template.id))
+            throw new Error("Choose separate wording for each visit location");
+          if (form.reviewedVersion !== template.version)
+            throw new Error(`Confirm this wording is appropriate for a ${location}`);
+        }
+        const reviewNote = [locationReview, form.review.trim()].filter(Boolean).join(" ");
+        if (reviewNote.length > 2000) throw new Error("Shorten the review reason");
         const { error } = await db.rpc("save_reminder_automation_policy", {
           p_id: form.id,
           p_expected_version: form.existing?.version ?? null,
@@ -153,7 +163,7 @@ export function ReminderDeliverySettings({
           p_message_template_version: template.version,
           p_subject: form.channel === "EMAIL" ? form.subject : "",
           p_enabled: form.enabled,
-          p_review_note: form.review,
+          p_review_note: reviewNote,
         });
         if (error) throw error;
       }
@@ -199,6 +209,7 @@ export function ReminderDeliverySettings({
         subject: row?.subject ?? "",
         enabled: row?.enabled ?? false,
         review: "",
+        reviewedVersion: null,
       };
       setForm(next);
       setBaseline(JSON.stringify(next));
@@ -220,10 +231,9 @@ export function ReminderDeliverySettings({
     >
       <h2 className="text-lg font-semibold">Reminder delivery policies</h2>
       <p className="text-sm text-muted-foreground">
-        Choose reviewed wording separately for appointment, vaccine and lab
-        reminders by email or text. Policies start off. Delivery also requires
-        the configured scheduler and provider; saving here does not send a
-        message.
+        Existing appointment policies cover clinic visits only. House calls and
+        teleconsults start off. Review each location and channel separately.
+        Saving here sends no messages. Delivery requires a configured scheduler and provider.
       </p>
       {policies.isLoading && <p role="status">Loading delivery policies…</p>}
       {(policies.isError || wording.isError) && (
@@ -275,7 +285,7 @@ export function ReminderDeliverySettings({
                   <p className="text-sm text-muted-foreground">
                     {current?.name ?? "Wording unavailable"} · reviewed wording
                     revision {row.message_template_version}
-                    {!current?.active ||
+                    {!current?.active || (source.mode && !current.body.includes("{{care_name}}")) ||
                     current.version !== row.message_template_version
                       ? " · needs a new wording review before delivery"
                       : ""}
@@ -303,7 +313,7 @@ export function ReminderDeliverySettings({
           }}
         >
           <h3 className="font-semibold">
-            Review {form.source} {form.channel.toLowerCase()} delivery
+            Review {source?.label.toLowerCase()} {form.channel.toLowerCase()} delivery
           </h3>
           <fieldset disabled={busy} className="space-y-4">
             <label className="flex items-start gap-2">
@@ -311,7 +321,7 @@ export function ReminderDeliverySettings({
                 type="checkbox"
                 checked={form.enabled}
                 onChange={(e) =>
-                  setForm({ ...form, enabled: e.target.checked })
+                  setForm({ ...form, enabled: e.target.checked, reviewedVersion: null })
                 }
               />
               <span>Enable this reviewed delivery policy</span>
@@ -331,7 +341,7 @@ export function ReminderDeliverySettings({
                 value={form.templateId}
                 disabled={stopping || wording.isLoading || wording.isError}
                 onChange={(e) =>
-                  setForm({ ...form, templateId: e.target.value })
+                  setForm({ ...form, templateId: e.target.value, reviewedVersion: null })
                 }
               >
                 <option value="">Choose reviewed wording</option>
@@ -342,9 +352,9 @@ export function ReminderDeliverySettings({
                       (t.active || t.id === form.templateId),
                   )
                   .map((t) => (
-                    <option key={t.id} value={t.id} disabled={!t.active}>
+                    <option key={t.id} value={t.id} disabled={!t.active || usedElsewhere(t.id)}>
                       {t.name} · revision {t.version}
-                      {t.active ? "" : " · retired"}
+                      {!t.active ? " · retired" : usedElsewhere(t.id) ? " · used at another location" : ""}
                     </option>
                   ))}
               </select>
@@ -353,8 +363,12 @@ export function ReminderDeliverySettings({
               <div className="space-y-2 rounded-md border p-3">
                 <p className="whitespace-pre-wrap text-sm">{template.body}</p>
                 <p className="text-xs text-muted-foreground">
-                  {form.source === "appointment"
-                    ? "Appointment reminders use the time selected in the schedule. The wording offset is not applied again."
+                  {form.source === "teleconsult"
+                    ? "Use {{care_name}} for the teleconsult and scheduled Denver time. Leave out travel directions and private joining instructions."
+                    : form.source === "housecall"
+                    ? "Use {{care_name}} for the house call and scheduled Denver time. Leave out the home address and instructions to travel."
+                    : form.source === "appointment"
+                    ? "Use {{care_name}} for the clinic visit and scheduled Denver time. The wording offset is not applied again."
                     : `${template.days_before} days before the due date. Patient-specific due plans and consent are rechecked before delivery.`}
                 </p>
               </div>
@@ -369,17 +383,29 @@ export function ReminderDeliverySettings({
                   maxLength={500}
                   required={!stopping}
                   onChange={(e) =>
-                    setForm({ ...form, subject: e.target.value })
+                    setForm({ ...form, subject: e.target.value, reviewedVersion: null })
                   }
                 />
               </div>
+            )}
+            {locationReview && template && (
+              <label className="flex min-h-11 items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={form.reviewedVersion === template.version}
+                  onChange={(event) => setForm({ ...form,
+                    reviewedVersion: event.target.checked ? template.version : null })}
+                />
+                <span>{locationReview} I checked the visit location and removed any conflicting directions.</span>
+              </label>
             )}
             <div>
               <Label htmlFor="delivery-review">Policy review reason</Label>
               <Textarea
                 id="delivery-review"
                 value={form.review}
-                maxLength={2000}
+                maxLength={locationReview ? 1999 - locationReview.length : 2000}
                 required
                 onChange={(e) => setForm({ ...form, review: e.target.value })}
               />

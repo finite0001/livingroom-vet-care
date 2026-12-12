@@ -1,3 +1,4 @@
+import { useProcedureVisit } from "../procedures/use-procedure-visit";
 import { DocumentSmsComposer } from "../document-links/DocumentSmsComposer";
 import { ReleaseEmailComposer } from "./ReleaseEmailComposer";
 import { mergeReleaseSelection, releaseFamilyLimit } from "./selection";
@@ -30,6 +31,9 @@ import {
 import { renderRecordRelease, type ReleasePreview, type ReleaseBundle, type ReleaseArtifact } from "./print";
 interface PatientRecordReleasesProps {
   petId: string;
+  clientId?: string;
+  visitEncounter?: string | null;
+  visitAppointment?: string | null;
   onDirtyChange?: (dirty: boolean) => void;
 }
 const kinds = Object.keys(sourceLabels) as SourceKind[];
@@ -54,8 +58,20 @@ export function PatientRecordReleases(props: PatientRecordReleasesProps) {
   const { user } = useAuth();
   return user ? <ReleaseWorkspace key={`${user.id}:${props.petId}`} {...props} /> : null;
 }
-function ReleaseWorkspace({ petId, onDirtyChange }: PatientRecordReleasesProps) {
+function ReleaseWorkspace({ petId, clientId, visitEncounter, visitAppointment, onDirtyChange }: PatientRecordReleasesProps) {
   const { user, profile } = useAuth();
+  const visitQuery = useProcedureVisit({
+    actorId: user?.id ?? "", appointmentId: visitEncounter && visitAppointment ? visitAppointment : "",
+    encounterId: visitEncounter ?? undefined, petId, clientId,
+  });
+  const visit = !visitQuery.isError && visitEncounter && visitAppointment ? visitQuery.data : null;
+  function fromVisit(kind: SourceKind, id: string) {
+    if (!visit) return false;
+    if (kind === "encounter_ids") return visit.encounter_id === id;
+    if (kind === "document_ids") return visit.documents.some(doc => doc.id === id && doc.visibility === "client_shareable");
+    if (kind === "native_prescription_ids") return visit.prescriptions.some(rx => rx.authorization_id === id && rx.status === "signed");
+    return false;
+  }
   const cache = useQueryClient();
   const [sourceEvidenceStale, setSourceEvidenceStale] = useState(false);
   useEffect(() => cache.getQueryCache().subscribe(event => {
@@ -644,6 +660,12 @@ function ReleaseWorkspace({ petId, onDirtyChange }: PatientRecordReleasesProps) 
       )}
       <div className="space-y-3 border-t pt-4">
         <h4 className="font-semibold">Prepare a reviewed package</h4>
+        {visitEncounter && visitAppointment && (visitQuery.isError ?
+          <p role="alert">We couldn’t verify the visit. Review each source and recipient before release.</p> :
+          visit ? <p className="rounded-lg border bg-muted p-3 text-sm">
+            Files, signed external prescriptions and the encounter from this visit are marked below when eligible.
+            Choose each item and verify the household recipient. A client record release does not send a prescription to a pharmacy.
+          </p> : <p role="status">Matching eligible records from this visit…</p>)}
         {sourceEvidenceStale && (selectedCount > 0 || !!preview || !!pending) && <p role="status">Patient sources changed. Your selection and original request are retained. Review a fresh package before a new confirmation; recover any uncertain confirmation first.</p>}
         {candidates.isLoading ? (
           <p role="status">Loading eligible sources…</p>
@@ -743,6 +765,7 @@ function ReleaseWorkspace({ petId, onDirtyChange }: PatientRecordReleasesProps) 
                                   : undefined
                               }
                             >
+                              {fromVisit(kind, item.id) && <strong className="mr-2 text-primary">From this visit</strong>}
                               {item.label} ·{" "}
                               {/^\d{4}-\d{2}-\d{2}$/.test(item.recorded_at)
                                 ? item.recorded_at

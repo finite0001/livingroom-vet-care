@@ -66,7 +66,7 @@ export async function materializePaymentDelivery(
     r.body_template.length > 100000 ||
     r.body_template.split("{{payment_link}}").length !== 2 ||
     typeof r.subject !== "string" || r.subject.includes("{{payment_link}}") ||
-    /(v1|p1|s1)\.[A-Za-z0-9_-]{43}/.test(r.body_template + r.subject)
+    /(v1|p1|s1|e1|pa1\.[A-Za-z0-9_-]{1,40})\.[A-Za-z0-9_-]{43}/.test(r.body_template + r.subject)
   ) unavailable();
   const access = await materializePaymentAccess(grant, config);
   if (
@@ -137,7 +137,7 @@ export async function materializePaymentDelivery(
       } catch {
         unavailable();
       }
-      if (/(v1|p1|s1)\.[A-Za-z0-9_-]{43}/.test(decoded)) unavailable();
+      if (/(v1|p1|s1|e1|pa1\.[A-Za-z0-9_-]{1,40})\.[A-Za-z0-9_-]{43}/.test(decoded)) unavailable();
     } else if (
       context.invoice_payload_text !== null || r.invoice_payload_hash !== null
     ) unavailable();

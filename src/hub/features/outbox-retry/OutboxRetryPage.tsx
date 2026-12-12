@@ -369,6 +369,9 @@ function ReviewSession({ actor, target }: SessionProps) {
               ? "eligible for this review"
               : "currently ineligible"}
           </p>
+          {review.source.family === "procedure_text" && (
+            <p>Return to the original estimate or visit forms to review the recipient and delivery history. Only the staff member who issued the link can queue it again.</p>
+          )}
           {review.source.source_id && (
             <p className="break-all text-sm">
               Source reference: {review.source.source_id}

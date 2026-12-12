@@ -131,6 +131,27 @@ test("email and SMS preview verifies actual materialized message and exact provi
     );
   }
 });
+test("CloudTalk review checks the saved JSON payload and rejects a Twilio hash for the same text", async () => {
+  const f = fixture("SMS");
+  const sender = { from: f.preview.sender.from, provider: "cloudtalk" };
+  const preview = { ...f.preview, sender };
+  const expected = digest(JSON.stringify({
+    recipient: preview.recipient,
+    message: preview.message,
+    sender: sender.from,
+  }));
+  const parse = (payload_hash: string) => parsePaymentDelivery({
+    ...f.raw,
+    capture: { ...f.raw.capture, sender_config: sender, payload_hash },
+  }, id(4), id(5), id(6))!;
+
+  const reviewed = await verifyDeliveryPreview(preview, parse(expected));
+  assert.equal(reviewed.payloadHash, expected);
+  assert.equal(reviewed.sender, sender.from);
+  await assert.rejects(verifyDeliveryPreview(preview, parse(f.raw.capture.payload_hash)));
+  await assert.rejects(verifyDeliveryPreview(f.preview, parse(expected)));
+});
+
 test("attachment preview checks original bytes as part of payload and renders correct UTF8", async () => {
   const f = fixture("EMAIL", true),
     parsed = parsePaymentDelivery(f.raw, id(4), id(5), id(6))!;

@@ -158,6 +158,8 @@ export async function bookingAction(
       (receipt.binding.resource?.id ?? null) !==
         action.values.resource_version_id ||
       receipt.appointment.pet_id !== action.values.pet_id ||
+      receipt.binding.related_appointment_id !== action.values.related_appointment_id ||
+      receipt.binding.related_appointment_version !== action.values.related_appointment_version ||
       (action.values.planned_procedures !== undefined &&
         JSON.stringify(receipt.binding.planned_procedures?.map(({ id, version }) => ({ id, version }))) !==
           JSON.stringify(action.values.planned_procedures.map(({ id, version }) => ({ id, version })))))

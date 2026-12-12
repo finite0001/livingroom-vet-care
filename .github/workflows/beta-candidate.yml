@@ -10,6 +10,17 @@ on:
       - 'supabase/migrations/**'
       - 'src/**'
       - 'tests/controlled-drugs/**'
+      - 'tests/procedure-operations/**'
+      - 'supabase/functions/procedure-authorization/**'
+      - 'supabase/functions/_shared/procedure-authorization-capability.ts'
+      - 'supabase/functions/_shared/procedure-text-delivery.ts'
+      - 'supabase/functions/_shared/payment-delivery-payload.ts'
+      - 'supabase/functions/_shared/outbox-dispatch.ts'
+      - 'supabase/functions/_shared/private-capability-redaction.ts'
+      - 'supabase/functions/_shared/inbound/document-capability-redaction.ts'
+      - 'supabase/functions/dispatch-outbox/index.ts'
+      - 'supabase/functions/twilio-inbound-sms/index.ts'
+      - 'supabase/config.toml'
       - 'tests/scheduling/planned-procedures-local.*'
       - 'tests/scheduling/encounter-appointment-plan-local.sql'
       - 'tests/scheduling/lab-order-provenance-local.sql'
@@ -61,6 +72,7 @@ jobs:
           node scripts/narcotics-log/frame-appointment-procedures.mjs --check
           node scripts/narcotics-log/frame-encounter-appointment-plan.mjs --check
           node scripts/narcotics-log/frame-lab-order-procedure-provenance.mjs --check
+          node scripts/narcotics-log/frame-procedure-operations.mjs --check
       - name: Verify finite successor, browser inverses and source controls
         run: |
           python3 -I -B scripts/narcotics-log/beta_time_clock_source.py --check-source

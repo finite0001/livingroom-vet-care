@@ -1,3 +1,5 @@
+import { parsePaymentState } from "./state.ts";
+
 export interface CollectionIntent {
   p_request_id: string;
   p_invoice_id: string;
@@ -43,6 +45,28 @@ function canonicalIntentExpiry(value: unknown): value is string {
     Number.isFinite(Date.parse(value)) &&
     new Date(value).toISOString() === value
   );
+}
+/** Validate the requested interval without comparing a staff device clock to PostgreSQL. */
+export function parseCollectionPreview(
+  value: unknown,
+  invoice: string,
+  client: string,
+  days: number,
+) {
+  if (
+    !object(value) ||
+    !Number.isInteger(days) ||
+    days < 1 ||
+    days > 7 ||
+    !canonicalIntentExpiry(value.as_of) ||
+    !canonicalIntentExpiry(value.expires_at) ||
+    Date.parse(value.expires_at) - Date.parse(value.as_of) !== days * 86_400_000
+  )
+    throw invalid();
+  return {
+    state: parsePaymentState(value.state, invoice, client),
+    expiresAt: value.expires_at,
+  };
 }
 /** PostgreSQL can emit six fractional digits; never round a different instant to milliseconds. */
 function matchesExpiry(saved: string, original: string): boolean {

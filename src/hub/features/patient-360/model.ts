@@ -411,7 +411,7 @@ export function deriveNextSteps(read: Read360): NextStep[] {
     steps.push({
       id: `appointment:${next.id}`, priority: "info", category: "schedule",
       title: `${petPrefix(scope, next.pet_name)}Next visit ${formatDateTime(next.scheduled_at)}`,
-      detail: [next.appointment_type, next.visit_type === "housecall" ? "House call" : next.visit_type === "clinic" ? "Clinic" : null].filter(Boolean).join(" · "),
+      detail: [next.appointment_type, next.visit_type === "housecall" ? "House call" : next.visit_type === "clinic" ? "Clinic" : next.visit_type === "teleconsult" ? "Teleconsult" : null].filter(Boolean).join(" · "),
       href: scheduleHref({ date }), actionLabel: "Open schedule",
     });
   } else if (!inactive && (s.vaccines_overdue.length > 0 || s.labs_overdue.length > 0)) {
@@ -573,9 +573,9 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
   const title = entry.title?.trim() || null;
   switch (entry.kind) {
     case "appointment":
-      return { ...base, icon: "calendar", label: "Appointment", title: title ?? "Appointment", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail, href: scheduleHref({ date: str("date") ?? denverDate(entry.at) }) };
+      return { ...base, icon: "calendar", label: "Appointment", title: title ?? "Appointment", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: scheduleHref({ date: str("date") ?? denverDate(entry.at) }) };
     case "encounter":
-      return { ...base, icon: "stethoscope", label: "Visit note", title: "Visit note (SOAP)", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail, href: pet("medical", "soap") };
+      return { ...base, icon: "stethoscope", label: "Visit note", title: "Visit note (SOAP)", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: pet("medical", "soap") };
     case "chart": {
       const chart = str("chart") ?? "";
       return { ...base, icon: "chart", label: CHART_LABEL[chart] ?? "Chart", title: title ?? CHART_LABEL[chart] ?? "Chart", detail: entry.detail, href: pet("medical", CHART_SECTION[chart] ?? "care-charts") };

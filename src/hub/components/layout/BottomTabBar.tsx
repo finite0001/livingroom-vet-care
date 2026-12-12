@@ -40,7 +40,8 @@ export function BottomTabBar() {
 
   const isActive = (item: NavItem) => isNavItemActive(item, location.pathname);
 
-  const isMoreActive = [...moreItems, ...(isAdmin ? adminItems : [])].some(isActive);
+  const visibleItems = isAdmin ? [...moreItems, ...adminItems] : moreItems;
+  const isMoreActive = visibleItems.some(isActive);
 
   return (
     <>
@@ -118,52 +119,35 @@ export function BottomTabBar() {
       </nav>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="rounded-t-3xl max-h-[70vh]">
-          <SheetHeader className="pb-2">
+        <SheetContent
+          side="bottom"
+          className="flex max-h-[85vh] flex-col gap-3 rounded-t-3xl px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 supports-[height:100dvh]:max-h-[85dvh]"
+        >
+          <SheetHeader className="shrink-0">
             <SheetTitle className="text-base">More</SheetTitle>
           </SheetHeader>
-          <div className="grid grid-cols-3 gap-2 pb-4">
-            {moreItems.map((item) => (
+          <div className="grid min-h-0 grid-cols-3 gap-x-1 gap-y-2 overflow-y-auto overscroll-contain p-1">
+            {visibleItems.map((item) => (
               <button
                 key={item.path}
+                type="button"
                 onClick={() => {
                   navigate(item.path);
                   setMoreOpen(false);
                 }}
                 className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-2xl p-3 transition-colors",
+                  "flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2 transition-colors sm:py-3",
                   isActive(item)
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-accent",
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                <span className="text-[11px] font-medium text-center leading-tight">
+                <span className="text-center text-[11px] font-medium leading-tight [overflow-wrap:anywhere]">
                   {item.mobileLabel ?? item.label}
                 </span>
               </button>
             ))}
-            {isAdmin &&
-              adminItems.map((item) => (
-                <button
-                  key={item.path}
-                  onClick={() => {
-                    navigate(item.path);
-                    setMoreOpen(false);
-                  }}
-                  className={cn(
-                    "flex flex-col items-center gap-1.5 rounded-2xl p-3 transition-colors",
-                    isActive(item)
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-accent",
-                  )}
-                >
-                  <item.icon className="h-5 w-5" />
-                  <span className="text-[11px] font-medium text-center leading-tight">
-                    {item.mobileLabel ?? item.label}
-                  </span>
-                </button>
-              ))}
           </div>
           <button
             type="button"
@@ -173,7 +157,7 @@ export function BottomTabBar() {
                 window.location.assign("/hub/login");
               });
             }}
-            className="guided-touch flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-border px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+            className="guided-touch flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-border px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign out

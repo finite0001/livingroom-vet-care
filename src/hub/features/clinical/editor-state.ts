@@ -1,8 +1,9 @@
 import { practiceAddress } from '../../../config/practice.ts';
+import { encounterVisitMode } from '../scheduling/visit-mode.ts';
 
 export interface EncounterDraft {
   visit_at: string;
-  visit_type: 'clinic' | 'housecall';
+  visit_type: 'clinic' | 'housecall' | 'teleconsult';
   location: string;
   subjective: string;
   objective: string;
@@ -32,7 +33,7 @@ export function newEncounter(): EncounterDraft {
 }
 
 export function encounterDraft(row: Omit<EncounterDraft, 'location' | 'visit_type'> & { location: string | null; visit_type: string }): EncounterDraft {
-  return { visit_at: denverDateTime(row.visit_at), visit_type: row.visit_type === 'housecall' ? 'housecall' : 'clinic', location: row.location ?? '', subjective: row.subjective, objective: row.objective, assessment: row.assessment, plan: row.plan };
+  return { visit_at: denverDateTime(row.visit_at), visit_type: encounterVisitMode(row.visit_type, row.location), location: row.location ?? '', subjective: row.subjective, objective: row.objective, assessment: row.assessment, plan: row.plan };
 }
 
 export function errorText(error: unknown): string {

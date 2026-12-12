@@ -3,15 +3,40 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { paymentRoute, validPaymentAccess } from "./shared/payment-client";
 import { bootstrapEstimateDecisionAccess } from "./shared/estimate-decision-public-api";
+import { bootstrapProcedureAuthorizationAccess } from "./shared/ProcedureAuthorizationAccess";
 
-// Strip private estimate access before importing a page, staff auth or marketing.
+// Strip private access before importing a page, staff auth or marketing.
+const authorizationAccess = bootstrapProcedureAuthorizationAccess(window);
 const estimateAccess = bootstrapEstimateDecisionAccess(window);
 
 const paymentAccess = paymentRoute(
   window.location.pathname,
   window.location.hash,
 );
-if (estimateAccess) {
+if (authorizationAccess) {
+  const referrer = document.createElement("meta");
+  referrer.name = "referrer";
+  referrer.content = "no-referrer";
+  document.head.appendChild(referrer);
+  const robots = document.createElement("meta");
+  robots.name = "robots";
+  robots.content = "noindex, nofollow, noarchive";
+  document.head.appendChild(robots);
+  document.title = "Visit forms · The Living Room Vet";
+  void import("./shared/ProcedureAuthorizationPage.tsx").then(
+    ({ default: ProcedureAuthorizationPage }) => {
+      createRoot(document.getElementById("root")!).render(
+        <ProcedureAuthorizationPage access={authorizationAccess} />,
+      );
+    },
+  ).catch(() => {
+    authorizationAccess.retire();
+    const message = document.createElement("p");
+    message.setAttribute("role", "alert");
+    message.textContent = "We couldn’t open your visit forms. Reopen the original link or contact the practice.";
+    document.getElementById("root")?.replaceChildren(message);
+  });
+} else if (estimateAccess) {
   const referrer = document.createElement("meta");
   referrer.name = "referrer";
   referrer.content = "no-referrer";

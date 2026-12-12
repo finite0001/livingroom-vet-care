@@ -21,6 +21,8 @@ import {
   type LabTemplate,
 } from "./model";
 import { createLabOrderFromProcedure, readLabProcedureLink, type PlannedLabDraft } from "./procedure-link";
+import { createMappedLabOrder, listMappings } from "./test-mapping";
+import { MappingSummary } from "./LabTestGuide";
 const db = supabase;
 
 interface PatientLabWorkProps {
@@ -45,6 +47,8 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
   const [baseline, setBaseline] = useState("");
   const [requestId, setRequestId] = useState("");
   const [activePlan, setActivePlan] = useState<PlannedLabDraft | null>(null);
+  const [mappingId, setMappingId] = useState("");
+  const [unmappedName, setUnmappedName] = useState("");
   const testInput = useRef<HTMLInputElement>(null);
   const focusPlannedDraft = useRef(false);
   const [reason, setReason] = useState("");
@@ -62,7 +66,7 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
   const templateId = useRef<string>(crypto.randomUUID());
   const [resultDirty, setResultDirty] = useState(false);
   const nativeDirty =
-    Boolean(form && JSON.stringify(form) !== baseline) ||
+    Boolean(mappingId || (form && JSON.stringify(form) !== baseline)) ||
     Boolean(reason.trim() || templateName || templateDays || reviewNote) ||
     busy;
   const dirty = nativeDirty || resultDirty;
@@ -137,6 +141,18 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
     },
   });
   const actorId = session?.user.id;
+  const testMappings = useQuery({
+    queryKey: ["lab-test-mappings", actorId, petId, record?.id ?? "available"],
+    queryFn: () => listMappings(actorId!, petId, record?.id),
+    enabled: Boolean(actorId && form), retry: false,
+  });
+  const choices = (testMappings.data ?? []).filter((mapping) => record || (mapping.active &&
+    (!activePlan || (mapping.procedure_id === activePlan.procedureId
+      && mapping.procedure_version === activePlan.procedureVersion))));
+  const selectedMapping = record ? choices[0] : choices.find((mapping) => mapping.id === mappingId);
+  const staleMapping = Boolean((mappingId && (!selectedMapping || testMappings.isError))
+    || (selectedMapping && selectedMapping.test_name !== form?.test_name));
+  const nameLocked = Boolean(mappingId || (record && (selectedMapping || !testMappings.isSuccess)));
   const recordedSource = useQuery({
     queryKey: ["lab-procedure-link", actorId, petId, record?.id],
     enabled: Boolean(actorId && record),
@@ -172,6 +188,8 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
     const values = row ? labValues(row) : emptyLab();
     setRecord(row);
     setForm(plan ? { ...values, test_name: plan.testName } : values);
+    setMappingId("");
+    setUnmappedName("");
     setBaseline(JSON.stringify(values));
     setRequestId(row?.id || crypto.randomUUID());
     setActivePlan(plan ?? null);
@@ -212,10 +230,14 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
     }
   }
   async function save() {
-    if (!form) return;
+    if (!form || staleMapping) return;
     await run(async () => {
       let saved: LabOrder;
-      if (activePlan) {
+      if (mappingId && selectedMapping && !record) {
+        saved = await createMappedLabOrder(actorId!, petId, requestId, selectedMapping, form, activePlan);
+        setActivePlan(null);
+        setMappingId("");
+      } else if (activePlan) {
         saved = await createLabOrderFromProcedure(actorId!, petId, requestId, activePlan, form);
         setActivePlan(null);
       } else {
@@ -382,11 +404,43 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
             {recordedSource.isError && <p role="alert">Could not load the planned procedure source.{" "}
               <Button variant="outline" onClick={() => void recordedSource.refetch()}>Retry procedure source</Button>
             </p>}
+            {!record && <div className="space-y-1">
+              <Label htmlFor="lab-mapping">Reviewed test mapping (optional)</Label>
+              <select id="lab-mapping" className={selectClass} value={mappingId}
+                onChange={(event) => {
+                  const next = choices.find((mapping) => mapping.id === event.target.value);
+                  if (!mappingId) setUnmappedName(form.test_name);
+                  setMappingId(next?.id ?? "");
+                  update("test_name", next?.test_name ?? unmappedName);
+                }}>
+                <option value="">Manual entry without a mapping</option>
+                {staleMapping && <option value={mappingId}>Mapping changed · review again</option>}
+                {choices.map((mapping) => <option key={mapping.id} value={mapping.id}>
+                  {mapping.route === "antech" ? "Antech" : "In-house"} · {mapping.code} · {mapping.test_name} · {mapping.species}
+                </option>)}
+              </select>
+              <p className="text-sm text-muted-foreground">Mappings are reviewed in Procedures. Save the manual order here and enter its accession when available.</p>
+              <a href="https://www.antechdiagnostics.com/test-guide/?post_type=test&test-country=united-states"
+                target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-primary underline">
+                Open Antech U.S. Test Guide
+              </a>
+            </div>}
+            {testMappings.isError && <p role="alert">Could not verify lab test mapping.{" "}
+              <Button type="button" variant="outline" onClick={() => void testMappings.refetch()}>Retry test review</Button>
+            </p>}
+            {staleMapping && <p role="alert">Choose the current reviewed test before saving.</p>}
+            {selectedMapping && <>
+              <MappingSummary mapping={selectedMapping} />
+              {record && <p className="text-sm text-muted-foreground">
+                This order keeps the reviewed test name and code. Create a separate order for a different test.
+              </p>}
+            </>}
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <Label htmlFor="lab-test">Test name</Label>
                 <Input
                   id="lab-test"
+                  readOnly={nameLocked}
                   ref={testInput}
                   value={form.test_name}
                   maxLength={160}
@@ -640,6 +694,7 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
               <Button
                 disabled={
                   !form.test_name.trim() ||
+                  staleMapping ||
                   form.test_name.length > 160 ||
                   Boolean(historical && !reason.trim())
                 }

@@ -21,6 +21,13 @@ import { EstimatePublicationWorkspace } from "./EstimatePublicationWorkspace";
 import { EstimateDecisionWorkspace } from "./EstimateDecisionWorkspace";
 import { useProcedureFinanceContext } from "../billing/use-procedure-finance-context";
 import { householdHref } from "../patient-360/model";
+import { ProcedureBillingOverview } from "../billing/ProcedureBillingOverview";
+import { ProcedureServicePicker } from "../billing/ProcedureServicePicker";
+import { billingRpc, useProcedureOrigins } from "../billing/use-procedure-billing";
+import {
+  procedureBillingHref, procedureInvoiceLive, procedureSource, serviceTotalCents,
+  type ProcedureEstimateSource, type ReviewedService,
+} from "../billing/procedure-billing";
 const errorText = (error: unknown, fallback: string) => error instanceof ZodError
   ? "Estimate data could not be verified. Refresh and review the draft fields before continuing."
   : error instanceof Error ? error.message : fallback;
@@ -67,6 +74,7 @@ interface Editor {
   estimateId: string;
   petId: string;
   fromProcedure?: boolean;
+  procedure?: ProcedureEstimateSource;
   expectedVersion: number | null;
   title: string;
   notes: string;
@@ -82,6 +90,13 @@ const dollars = (cents: string | number) => {
   const c = BigInt(cents);
   return `${c / 100n}.${String(c % 100n).padStart(2, "0")}`;
 };
+function procedureLine(service: ReviewedService, id = crypto.randomUUID() as string, quantity = "1"): EditorLine {
+  return {
+    id, product_id: service.id, product_version: service.version, description: service.name,
+    kind: "service", unit: service.unit, quantity, pricingKind: "unit",
+    dollars: dollars(service.unit_price_cents), pricing_reason: "",
+  };
+}
 function editorFromRequest(r: EstimateRequest): Editor {
   return {
     estimateId: r.estimate_id,
@@ -158,6 +173,32 @@ function safeLine(line: EditorLine) {
     return "Invalid quantity or price";
   }
 }
+interface EstimateListProps {
+  actor: string;
+  clientId: string;
+  drafts: EstimateDraft[];
+  disabled: boolean;
+  onOpen: (id: string) => void;
+}
+function HouseholdDraftList({ actor, clientId, drafts, disabled, onOpen }: EstimateListProps) {
+  const links = useProcedureOrigins(actor, clientId, drafts.map(d => d.id), []);
+  return drafts.map(d => {
+    const origin = !links.isError && links.data?.estimates.find(o => o.id === d.id && o.pet_id === d.pet_id);
+    const label = d.fields.title + " · revision " + d.version + " · " + money(d.total_cents);
+    if (origin && origin.retired) {
+      return <p key={d.id} className="text-sm text-muted-foreground">{label} · Retired proposal · {origin.name}</p>;
+    }
+    return origin && !disabled ? (
+      <Button key={d.id} variant="outline" className="h-auto min-h-11 whitespace-normal" asChild>
+        <Link to={procedureBillingHref(clientId, "estimates", origin)}>{label} · {origin.name}</Link>
+      </Button>
+    ) : (
+      <Button key={d.id} variant="outline" disabled={disabled || links.isFetching} onClick={() => onOpen(d.id)}>
+        {label}
+      </Button>
+    );
+  });
+}
 export function HouseholdEstimates(props: Props) {
   const { session } = useAuth();
   const procedureContext = useProcedureFinanceContext(props.clientId, "estimates");
@@ -199,9 +240,23 @@ export function EstimateDraftWorkspace({
     [catalogMore, setCatalogMore] = useState(false),
     [patientsMore, setPatientsMore] = useState(false),
     [selectedProduct, setSelectedProduct] = useState(""),
+    [caseService, setCaseService] = useState<ReviewedService | null>(null),
+    [retirement, setRetirement] = useState({ id: "", reason: "" }),
     [reviewed, setReviewed] = useState(false),
     [compareRequired, setCompareRequired] = useState(false),
     [comparison, setComparison] = useState<DraftComparison | null>(null);
+  const item = procedureContext?.item;
+  const visit = procedureContext?.visit;
+  const source = item && visit ? procedureSource(visit, item) : null;
+  const offer = source && item?.pricing?.decision === "case_specific" ? caseService : source && item?.pricing?.service;
+  const existing = item?.estimate;
+  const hasInvoice = procedureInvoiceLive(item?.invoice);
+  const retirementKey = existing ? existing.estimate_id + ":" + existing.draft_version : "";
+  const retirementReason = retirementKey === retirement.id ? retirement.reason : "";
+  const reviewing = Boolean(procedureContext?.isFetching || procedureContext?.billing.isFetching);
+  function refreshVisit() {
+    procedureContext?.refreshBilling();
+  }
   const alive = useRef(true),
     actionLock = useRef(false),
     editorRef = useRef(editor);
@@ -250,8 +305,9 @@ export function EstimateDraftWorkspace({
     actor,
     clientId,
     api,
-    onSaved: (r) => {
-      setEditor(editorFromDraft(r.result));
+    onSaved: (r, procedure) => {
+      setEditor({ ...editorFromDraft(r.result), procedure, fromProcedure: Boolean(procedure) });
+      if (procedure) refreshVisit();
       setDirty(false);
       setReviewed(false);
       setCompareRequired(false);
@@ -263,6 +319,7 @@ export function EstimateDraftWorkspace({
       );
     },
     onRejected: () => {
+      refreshVisit();
       setReviewed(false);
       setCompareRequired(true);
       setComparison(null);
@@ -290,7 +347,8 @@ export function EstimateDraftWorkspace({
   }, [loadList, loadChoices]);
   useEffect(() => {
     if (operation.pending && !editorRef.current) {
-      setEditor(editorFromRequest(operation.pending.payload));
+      setEditor({ ...editorFromRequest(operation.pending.payload), procedure: operation.pending.procedure,
+        fromProcedure: Boolean(operation.pending.procedure) });
       setDirty(true);
     }
   }, [operation.pending]);
@@ -329,18 +387,20 @@ export function EstimateDraftWorkspace({
   }
   function newDraft(fromProcedure = false) {
     if (locked || dirty) return;
-    const source = fromProcedure ? procedureContext?.data : undefined;
-    if (fromProcedure && (!source || procedureContext?.isFetching)) return;
+    const context = fromProcedure ? procedureContext?.data : undefined;
+    if (fromProcedure && (!context || reviewing || existing || hasInvoice)) return;
+    const fee = fromProcedure && offer ? procedureLine(offer) : undefined;
     setEditor({
       estimateId: crypto.randomUUID(),
-      petId: source?.pet.id ?? "",
+      petId: context?.pet.id ?? "",
+      procedure: fee && source ? { ...source, line_id: fee.id } : undefined,
       fromProcedure,
       expectedVersion: null,
-      title: source?.procedure.name ?? "",
+      title: context?.procedure.name ?? "",
       notes: "",
       terms: "",
       acceptBy: "",
-      lines: [],
+      lines: fee ? [fee] : [],
     });
     setDirty(true);
     setReviewed(false);
@@ -350,6 +410,15 @@ export function EstimateDraftWorkspace({
     setHistoryRows([]);
     setError("");
   }
+  function useCurrentFee() {
+    if (!source || !offer || !editor || !editor.fromProcedure || reviewing || hasInvoice) return;
+    const index = editor.lines.findIndex(l => l.id === editor.procedure?.line_id);
+    const fee = procedureLine(offer, editor.procedure?.line_id, editor.lines[index]?.quantity);
+    edit({
+      procedure: { ...source, line_id: fee.id },
+      lines: index < 0 ? [fee, ...editor.lines] : editor.lines.map((l, i) => i === index ? fee : l),
+    });
+  }
   async function open(id: string) {
     await run(async () => {
       const expectedPatient = procedureContext?.data?.pet.id;
@@ -358,8 +427,12 @@ export function EstimateDraftWorkspace({
       if (expectedPatient && r.pet_id !== expectedPatient) {
         throw new Error("This estimate belongs to another patient.");
       }
+      if (expectedPatient && (existing?.estimate_id !== id || existing.draft_version !== r.version)) {
+        refreshVisit();
+        throw new Error("The linked revision changed. Review the refreshed visit.");
+      }
       if (alive.current) {
-        setEditor(editorFromDraft(r));
+        setEditor({ ...editorFromDraft(r), procedure: existing?.source, fromProcedure: Boolean(existing) });
         setDirty(false);
         setReviewed(false);
         setCompareRequired(false);
@@ -376,12 +449,17 @@ export function EstimateDraftWorkspace({
       const saved = await api.read(estimateId);
       if (!saved) throw new Error("Saved draft unavailable. Refresh the draft list before publication review.");
       if (!alive.current) return;
+      if (editor.procedure && (saved.version !== editor.expectedVersion ||
+          saved.pet_id !== editor.petId || saved.id !== editor.estimateId)) {
+        refreshVisit();
+        throw new Error("The saved procedure estimate changed. Reopen the current revision.");
+      }
       // Mount locked until the child reports its restored recovery state. This
       // prevents closing over an unresolved publication before its first effect.
       setPublicationDirty(true);
       setDecisionDirty(true);
       setPublicationDraft(saved);
-      setEditor(editorFromDraft(saved));
+      setEditor({ ...editorFromDraft(saved), procedure: editor.procedure, fromProcedure: editor.fromProcedure });
       setReviewed(false);
       setHistory(null);
       setHistoryRows([]);
@@ -390,10 +468,15 @@ export function EstimateDraftWorkspace({
   function closePublication() {
     if (publicationDirty || decisionDirty || busy || !publicationDraft) return;
     setPublicationDraft(null);
+    refreshVisit();
   }
   function addLine() {
     const p = products.find((p) => p.id === selectedProduct);
     if (!p || !editor || editor.lines.length >= 100) return;
+    if (editor.lines.some(l => l.id === editor.procedure?.line_id && l.product_id === p.id)) {
+      setError("This procedure already includes that service. Review its quantity instead.");
+      return;
+    }
     edit({
       lines: [
         ...editor.lines,
@@ -452,10 +535,22 @@ export function EstimateDraftWorkspace({
     if (locked) return;
     try {
       const q = request();
+      if (editor?.fromProcedure) {
+        const line = q.fields.lines.find(l => l.id === editor.procedure?.line_id);
+        if (!source || !editor.procedure || reviewing || hasInvoice ||
+            source.review_id !== editor.procedure.review_id || source.appointment_id !== editor.procedure.appointment_id ||
+            source.encounter_id !== editor.procedure.encounter_id || source.procedure_id !== editor.procedure.procedure_id ||
+            visit?.pet_id !== editor.petId || (existing && existing.estimate_id !== editor.estimateId) || !line ||
+            (item?.pricing?.service && (item.pricing.service.id !== line.product_id ||
+              item.pricing.service.version !== line.product_version || !serviceTotalCents(item.pricing.service, line.quantity)))) {
+          throw new Error("Review the current procedure, fee and linked invoice before saving this draft.");
+        }
+      }
       api.parseOperation({
         id: crypto.randomUUID(),
         kind: "save_estimate_draft",
         payload: q,
+        ...(editor?.procedure && { procedure: editor.procedure }),
       });
       for (const l of q.fields.lines) {
         const p = products.find((p) => p.id === l.product_id);
@@ -513,13 +608,69 @@ export function EstimateDraftWorkspace({
                 Review the charges and terms before requesting the client’s estimate decision.
                 Clinical consent is handled separately.
               </p>
-              <Button
-                variant="outline"
-                disabled={locked || dirty || procedureContext.isFetching}
-                onClick={() => newDraft(true)}
-              >
-                Start estimate for planned procedure
-              </Button>
+              {item && visit ? (
+                <ProcedureBillingOverview item={item} petId={visit.pet_id} appointmentId={visit.appointment_id} />
+              ) : !reviewing && (
+                <p className="text-sm">No verified fee is available. You can prepare notes, but saving a linked draft requires a reviewed fee.</p>
+              )}
+              {existing && visit && item && !hasInvoice && (
+                existing.status === "draft" || existing.status === "withdrawn" ? (
+                  <details className="space-y-2 rounded-md border p-3 text-sm" key={retirementKey}>
+                    <summary className="min-h-11 cursor-pointer py-2">Retire estimate proposal</summary>
+                    <p>Keep this revision and its decisions in history. Review any required clinical consent again after retirement.</p>
+                    <label className="block">
+                      Reason for retiring this estimate
+                      <Input maxLength={1000} value={retirementReason} disabled={locked || dirty || reviewing}
+                        onChange={event => setRetirement({ id: retirementKey, reason: event.target.value })} />
+                    </label>
+                    <Button variant="outline" disabled={locked || dirty || reviewing || !retirementReason.trim()}
+                      onClick={() => void run(async () => {
+                        try {
+                          const retired = await billingRpc("retire_procedure_estimate", {
+                            p_actor_id: actor, p_client_id: clientId, p_pet_id: visit.pet_id,
+                            p_appointment_id: visit.appointment_id, p_procedure_id: item.procedure_id,
+                            p_estimate_id: existing.estimate_id, p_draft_version: existing.draft_version,
+                            p_reason: retirementReason.trim(),
+                          });
+                          if (retired !== existing.estimate_id) throw new Error("Review the latest estimate before continuing.");
+                          setEditor(null);
+                          setHistory(null);
+                          setHistoryRows([]);
+                          setRetirement({ id: "", reason: "" });
+                        } finally {
+                          refreshVisit();
+                        }
+                      })}>
+                      Confirm estimate retirement
+                    </Button>
+                  </details>
+                ) : (
+                  <p className="text-sm">To retire this proposal, open it and withdraw the current publication first.</p>
+                )
+              )}
+              {source && item?.pricing?.decision === "case_specific" && !hasInvoice && (
+                <ProcedureServicePicker selected={caseService} onSelect={setCaseService} />
+              )}
+              <div className="flex flex-wrap gap-2">
+                {existing ? (
+                  <Button variant="outline" disabled={locked || dirty || reviewing} onClick={() => void open(existing.estimate_id)}>
+                    Open linked estimate revision {existing.draft_version}
+                  </Button>
+                ) : !hasInvoice && (!source || offer) && (
+                  <Button variant="outline" disabled={locked || dirty || reviewing} onClick={() => newDraft(true)}>
+                    Start estimate for planned procedure
+                  </Button>
+                )}
+                {hasInvoice && <p className="text-sm">Resolve the linked invoice before changing the estimate.</p>}
+                <Button variant="outline" disabled={locked || reviewing} onClick={refreshVisit}>Refresh visit billing</Button>
+                {visit && item && (hasInvoice || existing?.status === "accepted") && !dirty && (
+                  <Button variant="outline" asChild>
+                    <Link to={procedureBillingHref(clientId, "invoices", { ...visit, procedure_id: item.procedure_id })}>
+                      {hasInvoice ? "Review linked invoice" : "Review accepted service for invoicing"}
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </>
           ) : (
             <p role="status" className="text-sm">Verifying planned procedure…</p>
@@ -540,14 +691,17 @@ export function EstimateDraftWorkspace({
         </p>
       )}
       {operation.notice && <p role="status">{operation.notice}</p>}
-      {(!procedureContext?.requested || procedureContext.data) && <div className="space-y-2">
+      {!procedureContext?.requested && <div className="space-y-2">
         <h3 className="font-medium">Saved drafts</h3>
         {page?.drafts.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No estimate drafts saved.
           </p>
         )}
-        {page?.drafts.filter((d) => !procedureContext?.data || d.pet_id === procedureContext.data.pet.id).map((d) => (
+        {procedureContext
+          ? <HouseholdDraftList actor={actor} clientId={clientId} drafts={page?.drafts ?? []}
+              disabled={locked || dirty} onOpen={id => void open(id)} />
+          : page?.drafts.map((d) => (
           <Button
             key={d.id}
             variant="outline"
@@ -587,7 +741,20 @@ export function EstimateDraftWorkspace({
           <p className="break-all text-xs text-muted-foreground">
             {editor.estimateId}
           </p>
-          <fieldset disabled={locked} className="space-y-4">
+          {editor.fromProcedure && (
+            <div className="space-y-2 text-sm">
+              <p>{editor.procedure
+                ? "This estimate is linked to the visit. The reviewed service uses the saved catalog unit and price."
+                : "Select a reviewed service for this procedure before saving."}</p>
+              {offer && source && !hasInvoice && (!editor.procedure || editor.procedure.review_id !== source.review_id ||
+                !editor.lines.some(l => l.id === editor.procedure?.line_id && l.product_id === offer.id && l.product_version === offer.version)) && (
+                <Button variant="outline" disabled={locked || reviewing} onClick={useCurrentFee}>
+                  Apply reviewed service · {offer.name} · {money(String(offer.unit_price_cents))}
+                </Button>
+              )}
+            </div>
+          )}
+          <fieldset disabled={locked || Boolean(editor.fromProcedure && hasInvoice)} className="space-y-4">
             <div className="grid gap-3 md:grid-cols-2">
               <label>
                 Estimate title
@@ -721,16 +888,17 @@ export function EstimateDraftWorkspace({
             </div>
             {editor.lines.map((l, index) => {
               const p = products.find((p) => p.id === l.product_id);
+              const linked = editor.procedure?.line_id === l.id;
               return (
                 <fieldset
                   key={l.id}
                   className="space-y-3 rounded-md border p-3"
                 >
-                  <legend className="px-1 font-medium">Line {index + 1}</legend>
+                  <legend className="px-1 font-medium">Line {index + 1}{linked && " · Planned procedure"}</legend>
                   <p className="text-sm text-muted-foreground">
                     {l.kind} · {l.unit} · catalog revision {l.product_version}
                   </p>
-                  {p && p.version !== l.product_version && (
+                  {!linked && p && p.version !== l.product_version && (
                     <div role="alert">
                       <p>
                         Current catalog revision is {p.version}, unit {p.unit},
@@ -755,6 +923,7 @@ export function EstimateDraftWorkspace({
                   <label className="block">
                     Description for line {index + 1}
                     <Input
+                      readOnly={linked}
                       value={l.description}
                       onChange={(e) =>
                         editLine(index, { description: e.target.value })
@@ -776,6 +945,7 @@ export function EstimateDraftWorkspace({
                       Pricing for line {index + 1}
                       <select
                         className="block w-full rounded-md border bg-background p-2"
+                        disabled={linked}
                         value={l.pricingKind}
                         onChange={(e) =>
                           editLine(index, {
@@ -797,6 +967,7 @@ export function EstimateDraftWorkspace({
                       in dollars for line {index + 1}
                       <Input
                         inputMode="decimal"
+                        readOnly={linked}
                         value={l.dollars}
                         onChange={(e) =>
                           editLine(index, { dollars: e.target.value })
@@ -807,6 +978,7 @@ export function EstimateDraftWorkspace({
                   <label className="block">
                     Pricing reason for line {index + 1}
                     <Textarea
+                      readOnly={linked}
                       value={l.pricing_reason}
                       onChange={(e) =>
                         editLine(index, { pricing_reason: e.target.value })
@@ -819,7 +991,7 @@ export function EstimateDraftWorkspace({
                     Allocated pricing preserves the actual quantity.
                   </p>
                   <p>Line total: {safeLine(l)}</p>
-                  <Button
+                  <Button disabled={linked}
                     variant="outline"
                     onClick={() =>
                       edit({
@@ -869,7 +1041,7 @@ export function EstimateDraftWorkspace({
           {!operation.pending && (
             <div className="flex flex-wrap gap-2">
               <Button
-                disabled={locked || !dirty || compareRequired}
+                disabled={locked || !dirty || compareRequired || Boolean(editor.fromProcedure && (!editor.procedure || hasInvoice || reviewing))}
                 onClick={validateReview}
               >
                 Review draft save
@@ -881,8 +1053,8 @@ export function EstimateDraftWorkspace({
                     lines for {safeTotal(editor.lines)} as a new draft revision.
                   </p>
                   <Button
-                    disabled={locked || compareRequired}
-                    onClick={() => void operation.save(request())}
+                    disabled={locked || compareRequired || Boolean(editor.fromProcedure && (!editor.procedure || hasInvoice || reviewing))}
+                    onClick={() => void operation.save(request(), editor.procedure)}
                   >
                     Save reviewed draft
                   </Button>

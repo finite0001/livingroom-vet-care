@@ -8,6 +8,10 @@ export function refreshScheduleFacts(
 ) {
   for (const queryKey of [
     ["schedule"],
+    ["care-appointment-reminders"],
+    ["related-pet-visits", actorId, clientId],
+    ["saved-appointment-reminders", actorId],
+    ["encounter-appointment-reminder-review", actorId],
     ["operational", actorId],
     ["hub-today"],
     ["next-visits"],
