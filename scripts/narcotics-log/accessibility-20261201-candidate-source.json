@@ -94,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 34408,
-      "sha256": "4924a6909af807ecd8fb46ce11cdb7bbb0339203db7ddc488fa0fcab0c4c2cdb"
+      "bytes": 34472,
+      "sha256": "bf88ecb75f5a57d89f89b36697beca4a57ba42b3ee16e94cab13808fcf3f0415"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -438,8 +438,8 @@
       "sha256": "6842bda5480d6bd0e455d3761c820d2fc3c06a16af47b82f12aaf3c764f14c8b"
     },
     "scripts/narcotics-log/prepare_historical_ci.py": {
-      "bytes": 3243,
-      "sha256": "d0d224d9f1dd1e2fcac687a618ba8e31df270597991f9130ac677787fee80278"
+      "bytes": 4669,
+      "sha256": "43ed23756c218dbb59edae7581580399ec1179a0e54bdf9fb12292e6b139d2a2"
     },
     "scripts/narcotics-log/procedures-catalog-migration215.json": {
       "bytes": 1446,
@@ -4700,6 +4700,10 @@
     "supabase/migrations/20261211020000_lab_order_procedure_provenance.sql": {
       "bytes": 7168,
       "sha256": "1e95321a7461be69c79ec98778632551ef1b46566155c3e4132f70902e789201"
+    },
+    "supabase/tests/appointment_catalog.test.sql": {
+      "bytes": 23603,
+      "sha256": "3796803851993987f3716c6b079c6c55bdf0264a8ec9702045328a2b419fe985"
     },
     "tests/controlled-drugs/CLINICAL-WORKSPACE-PROOF.md": {
       "bytes": 2469,

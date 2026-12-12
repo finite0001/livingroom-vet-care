@@ -56,6 +56,7 @@ def source_files():
                  "tests/scheduling/planned-procedures-local.py", "tests/scheduling/planned-procedures-local.sql",
                  "tests/scheduling/encounter-appointment-plan-local.sql",
                  "tests/scheduling/lab-order-provenance-local.sql",
+                 "supabase/tests/appointment_catalog.test.sql",
                  "tests/inventory/appointment-restock.test.ts", "tests/inventory/appointment_restock_http.py", "tests/restore/current-migration-guards.test.ts"):
         paths.add(ROOT / name)
     historical = installation.decode(installation.prefix.regular(ROOT / "tests/controlled-drugs/narcotics-finalize-browser-bindings.json"))
