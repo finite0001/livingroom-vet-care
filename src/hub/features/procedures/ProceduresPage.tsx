@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ProcedureBillingSettings } from "../billing/ProcedureBillingSettings";
+import { LabTestGuide } from "../lab-work/LabTestGuide";
+import { ProcedureTermsSettings } from "../procedure-authorizations";
 import {
   listProcedures,
   setProcedureProvided,
@@ -105,6 +108,13 @@ export function ProceduresPage() {
         </p>
       )}
 
+      {procedures.data && (
+        <section className="min-w-0 space-y-3" aria-label="Procedure settings">
+          <ProcedureBillingSettings procedures={procedures.data} />
+          <ProcedureTermsSettings />
+          <LabTestGuide procedures={procedures.data} />
+        </section>
+      )}
       <div className="grid gap-6">
         {grouped.map(({ category, items }) => {
           if (items.length === 0) return null;

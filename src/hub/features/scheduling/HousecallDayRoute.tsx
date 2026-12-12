@@ -27,7 +27,7 @@ export function HousecallDayRoute({ day, appointments, refreshing }: HousecallDa
   const stops = dayRouteAppointments(appointments, day, selected);
   const legs = routeLegs(stops);
   const timingByAppointment = new Map(routeTimings(stops).map(timing => [timing.appointment.id, timing]));
-  const missingAddress = stops.some(stop => !stop.address_snapshot.trim());
+  const missingAddress = stops.some(stop => stop.visit_type !== "teleconsult" && !stop.address_snapshot.trim());
   const unassigned = housecalls.filter(row => !row.assigned_dvm_id).length;
   const timingWarningCount = [...timingByAppointment.values()].filter(timing =>
     timing.plannedHoursIssue || (timing.gapAfterMinutes !== null && timing.gapAfterMinutes < 0)).length;
@@ -85,6 +85,7 @@ export function HousecallDayRoute({ day, appointments, refreshing }: HousecallDa
                       )}
                     </>
                   )}
+                  {leg.appointment?.visit_type === "teleconsult" ? <p>Remote visit · no travel</p> : <>
                   <p className="break-words">From: {leg.origin || "Address missing"}</p>
                   <p className="break-words">To: {leg.destination || "Address missing"}</p>
                   {!missingAddress && !refreshing && (leg.url
@@ -92,6 +93,7 @@ export function HousecallDayRoute({ day, appointments, refreshing }: HousecallDa
                       {leg.appointment ? `Directions to stop ${index + 1}` : "Directions back to clinic"}
                     </a>
                     : <p>These addresses exceed the directions-link limit. Enter the saved addresses in Maps manually.</p>)}
+                  </>}
                 </li>
               );
             })}

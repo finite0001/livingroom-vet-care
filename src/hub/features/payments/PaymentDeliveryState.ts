@@ -54,7 +54,7 @@ export interface DeliveryPreview {
 const uuid =
     /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i,
   hash = /^[a-f0-9]{64}$/,
-  capability = /(?:v1|p1|s1)\.[A-Za-z0-9_-]{43}/;
+  capability = /(?:v1|p1|s1|e1|pa1\.[A-Za-z0-9_-]{1,40})\.[A-Za-z0-9_-]{43}/;
 function invalid(): never {
   throw new Error("Payment delivery could not be verified.");
 }

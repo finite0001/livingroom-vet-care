@@ -25,6 +25,7 @@ import { vaccineProfileQueryKey } from "../vaccines/profile-display";
 import { suggestedDueDate } from "../vaccines/vaccine-status";
 import { householdHref } from "@/hub/features/patient-360/model";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { plannedTreatmentKind } from "../procedures/clinical-destination";
 import { usePlannedProcedure } from "../procedures/use-planned-procedures";
 interface PatientTreatmentsProps {
   petId: string;
@@ -103,13 +104,16 @@ export function PatientTreatments({
   const { user } = useAuth();
   const requestedPlan = Boolean(plannedProcedureId || plannedEncounterId);
   const plannedVisit = usePlannedProcedure(petId, requestedPlan ? plannedAppointmentId : null, plannedProcedureId, plannedEncounterId);
-  const plannedVaccine = plannedVisit.data?.category === "vaccines" ? plannedVisit.data.procedure : null;
+  const expectedKind = plannedVisit.data ? plannedTreatmentKind({
+    category: plannedVisit.data.category, name: plannedVisit.data.procedure.name,
+  }) : null;
+  const plannedTreatment = expectedKind ? plannedVisit.data?.procedure : null;
   const pendingLink = useRef<PlannedTreatmentLink | null>(null);
   const submitting = useRef(false);
   const [savedLinks, setSavedLinks] = useState<PlannedTreatmentLink[]>([]);
-  const suggestedLinks = !plannedVisit.isError && plannedVaccine ? savedLinks.filter((link) =>
+  const suggestedLinks = !plannedVisit.isError && plannedTreatment ? savedLinks.filter((link) =>
     link.actorId === user?.id && link.petId === petId && link.appointmentId === plannedAppointmentId &&
-    link.procedureId === plannedVaccine.id && link.encounterId === plannedEncounterId,
+    link.procedureId === plannedTreatment.id && link.encounterId === plannedEncounterId,
   ) : [];
   const [historical, setHistorical] = useState(false);
   const [lotSearch, setLotSearch] = useState("");
@@ -158,7 +162,8 @@ export function PatientTreatments({
     setPrefilledFrom(null);
   };
   const invoices = useQuery({
-    queryKey: ["billing", "drafts", clientId],
+    queryKey: ["billing", "drafts", clientId, user?.id],
+    enabled: Boolean(user?.id),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("billing_invoices")
@@ -263,13 +268,13 @@ export function PatientTreatments({
             }),
       };
       const treatmentId = crypto.randomUUID();
-      pendingLink.current = !historical && selectedLot?.kind === "vaccine" &&
-        plannedVaccine && !plannedVisit.isError && user && plannedAppointmentId && plannedEncounterId ? {
+      pendingLink.current = !historical && selectedLot?.kind === expectedKind &&
+        plannedTreatment && !plannedVisit.isError && user && plannedAppointmentId && plannedEncounterId ? {
           actorId: user.id,
           petId,
           treatmentId,
           appointmentId: plannedAppointmentId,
-          procedureId: plannedVaccine.id,
+          procedureId: plannedTreatment.id,
           encounterId: plannedEncounterId,
         } : null;
       if (
@@ -297,17 +302,21 @@ export function PatientTreatments({
         </CardHeader>
         <CardContent className="space-y-4">
           {requestedPlan && (
-            plannedVisit.isFetching && !plannedVaccine ? (
-              <p role="status">Loading the planned vaccination…</p>
-            ) : plannedVaccine && !plannedVisit.isError ? (
+            plannedVisit.isFetching && !plannedTreatment ? (
+              <p role="status">Loading the planned treatment…</p>
+            ) : plannedTreatment && !plannedVisit.isError ? (
               <div className="space-y-1 rounded-md border bg-card p-3 text-sm">
-                <h3 className="font-semibold">Planned vaccination</h3>
-                <p>{plannedVaccine.name}</p>
+                <h3 className="font-semibold">{expectedKind === "vaccine" ? "Planned vaccination" : "Planned administration"}</h3>
+                <p>{plannedTreatment.name}</p>
+                {expectedKind === "medication" && <p>
+                  Use this area only for an administration from a recorded lot. Document other care in the encounter.
+                  Write take-home orders in External pharmacy prescriptions.
+                </p>}
                 <p className="text-muted-foreground">Choose the product and lot actually administered. After recording, review the appointment link below.</p>
               </div>
             ) : (
               <p role="alert" className="text-destructive">
-                This planned vaccination could not be verified. Open Vaccinations &amp; medications from the patient’s encounter to try again.
+                This planned vaccination could not be verified. A planned medication also needs a current visit link. Open Vaccinations &amp; medications from the patient’s encounter to try again.
               </p>
             )
           )}

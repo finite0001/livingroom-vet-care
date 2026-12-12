@@ -134,6 +134,17 @@ try {
   sql(
     `insert into clients(id,first_name,last_name,full_name,primary_phone,primary_email,preferred_channel) values('${client}','Synthetic','Staff household','Synthetic Staff household','+12025550194','synthetic-staff-${randomUUID()}@example.test','EMAIL');insert into pets(id,client_id,name,species) values('${pet}','${client}','Synthetic Staff Dog','Dog');`,
   );
+  // The public app can lag a database upgrade. Keep the previous embeds
+  // unambiguous in PostgREST even with private teleconsult history installed.
+  for (const [table, fields] of [
+    ["appointments", "id,pets(name,species),clients(full_name)"],
+    ["pets", "id,clients(full_name)"],
+    ["appointment_reminders", "id,appointments!inner(version,pets(name))"],
+  ]) {
+    const { error } = await staff.db.from(table).select(fields).limit(1);
+    if (error) throw new Error(`Synthetic ${table} embed: ${error.message}`);
+    check(error, null);
+  }
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Denver",
     year: "numeric",
@@ -415,6 +426,9 @@ try {
   await page
     .getByRole("button", { name: "Schedule next visit", exact: true })
     .click();
+  check(await page.locator("#booking-type").inputValue(), "");
+  check(await page.locator("#booking-catalog-type").isDisabled(), true);
+  await page.locator("#booking-type").selectOption("clinic");
   await page.locator("#booking-reason").fill("Synthetic Staff follow-up");
   await page.locator("#booking-clinician").selectOption(dvm.id);
   await page.locator("#booking-time").fill("2035-01-04T09:00");
@@ -740,6 +754,7 @@ try {
   await page
     .getByRole("button", { name: "Schedule next visit", exact: true })
     .click();
+  await page.locator("#booking-type").selectOption("clinic");
   await page.locator("#booking-catalog-type").selectOption(pub.published!.id);
   await page.locator("#booking-clinician").selectOption(dvm.id);
   await page.locator("#booking-time").fill("2035-01-09T09:00");
@@ -782,6 +797,7 @@ try {
   await page
     .getByRole("button", { name: "Schedule next visit", exact: true })
     .click();
+  await page.locator("#booking-type").selectOption("clinic");
   await page
     .locator("#booking-reason")
     .fill("Synthetic refreshed patient follow-up");

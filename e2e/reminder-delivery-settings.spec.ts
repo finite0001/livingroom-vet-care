@@ -201,7 +201,7 @@ async function openEmailPolicy(page: Page) {
   await page.goto("/hub/tools/care-reminders");
   await page
     .getByRole("button", {
-      name: "Review appointments email policy",
+      name: "Review clinic appointments email policy",
       exact: true,
     })
     .click();
@@ -217,6 +217,7 @@ async function fillEmailPolicy(
     .getByLabel("Reminder email subject")
     .fill("Reviewed appointment reminder");
   await page.getByLabel("Enable this reviewed delivery policy").check();
+  await page.getByLabel(/I verified the wording for a clinic visit/).check();
   await page.getByLabel("Policy review reason").fill(reason);
 }
 const save = (page: Page) =>
@@ -262,7 +263,7 @@ test("admin selects only same-channel reviewed wording and saves exact template 
   await page.reload();
   await page
     .getByRole("button", {
-      name: "Review appointments email policy",
+      name: "Review clinic appointments email policy",
       exact: true,
     })
     .click();
@@ -299,6 +300,39 @@ test("lost save response retries unchanged UUID and expected version with one sa
   });
   expect(state.policies).toHaveLength(1);
   expect(state.policies[0].version).toBe(3);
+});
+
+test("house calls start off, require separate wording and reset review after a subject edit", async ({
+  page,
+  baseURL,
+}) => {
+  const state = await fixture(page, baseURL);
+  state.policies = [existingPolicy()];
+  const homeId = "77777777-7777-4777-8777-777777777777";
+  state.wording.push({ ...state.wording[0], id: homeId, name: "Home visit wording" });
+  await page.goto("/hub/tools/care-reminders");
+  await page.getByRole("button", { name: "Review house calls email policy" }).click();
+  await expect(page.getByLabel("Enable this reviewed delivery policy")).not.toBeChecked();
+  const select = page.getByLabel("Reviewed message wording");
+  await expect(select.locator(`option[value="${emailId}"]`)).toBeDisabled();
+  await select.selectOption(homeId);
+  await page.getByLabel("Reminder email subject").fill("Upcoming visit");
+  await page.getByLabel("Enable this reviewed delivery policy").check();
+  await page.getByLabel("Policy review reason").fill("Reviewed synthetic home appointment");
+  const acknowledgement = page.getByLabel(/I verified the wording for a house call/);
+  await acknowledgement.check();
+  await page.getByLabel("Reminder email subject").fill("Upcoming house call");
+  await expect(acknowledgement).not.toBeChecked();
+  await save(page);
+  await expect(page.getByText(/Confirm this wording is appropriate for a house call/)).toBeVisible();
+  expect(state.calls).toHaveLength(0);
+  await acknowledgement.check();
+  await save(page);
+  await expect(page.getByRole("status").filter({hasText:"Delivery policy saved"})).toBeVisible();
+  expect(state.calls).toHaveLength(1);
+  expect(state.calls[0].args).toMatchObject({p_source_kind:"housecall",p_message_template_id:homeId,
+    p_subject:"Upcoming house call",p_review_note:"I verified the wording for a house call. Reviewed synthetic home appointment"});
+  expect(state.policies.find((row) => row.source_kind === "appointment")).toEqual(existingPolicy());
 });
 
 test("retired wording can be disabled through the dedicated versioned RPC", async ({
@@ -373,6 +407,7 @@ test("version conflict retains local draft until explicit reload then uses curre
     "Remote reviewed subject",
   );
   await expect(page.getByLabel("Policy review reason")).toHaveValue("");
+  await page.getByLabel(/I verified the wording for a clinic visit/).check();
   await page
     .getByLabel("Policy review reason")
     .fill("Reviewed latest revision");
@@ -433,7 +468,7 @@ test("staff can read care dashboard without administrator policy controls", asyn
     page.getByRole("region", { name: "Reminder delivery policies" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Review appointments email policy/ }),
+    page.getByRole("button", { name: /Review clinic appointments email policy/ }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "New reviewed reminder wording" }),

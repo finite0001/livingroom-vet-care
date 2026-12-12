@@ -22,6 +22,8 @@ import { ReminderDeliverySettings } from "./ReminderDeliverySettings";
 import { CareReminderSettings } from "./CareReminderSettings";
 import { denverCalendarDay, addCareDays } from "./date-tools";
 import { patientHref } from "@/hub/features/patient-360/model";
+import { formatDenverTime } from "../scheduling/time";
+import { visitTypeLabel } from "../scheduling/visit-mode";
 
 // `QUEUED` (handed to the outbound delivery worker) is newer than the
 // generated enum types, so statuses are matched as plain strings.
@@ -186,13 +188,15 @@ export function CareRemindersPage() {
       const { data, error } = await supabase
         .from("appointment_reminders")
         .select(
-          "id,appointment_id,appointment_version,remind_at,channel,status",
+          "id,appointment_id,appointment_version,remind_at,channel,status,appointments!inner(version,scheduled_at,visit_type,pets!appointments_pet_id_fkey(name))",
         )
         .filter("status", "in", "(PENDING,QUEUED)")
+        .in("appointments.status", ["SCHEDULED", "CONFIRMED"])
+        .gt("appointments.scheduled_at", new Date().toISOString())
         .order("remind_at")
         .limit(30);
       if (error) throw error;
-      return data;
+      return data.filter((row) => row.appointments?.version === row.appointment_version);
     },
   });
   const jobIds = [
@@ -385,9 +389,8 @@ export function CareRemindersPage() {
             Existing appointment reminder queue
           </h2>
           <p className="text-sm text-muted-foreground">
-            Earliest 30 pending or queued appointment reminders, shown independently of
-            the care due-date filter. No duplicate appointment jobs are
-            generated here.
+            Up to 30 reminders for upcoming visits. Open an appointment to review its wording,
+            adjust the lead times or turn off reminders. Times are in Denver.
           </p>
           {appointments.isError && (
             <p role="alert">
@@ -397,14 +400,20 @@ export function CareRemindersPage() {
               </Button>
             </p>
           )}
-          {appointments.data?.map((a) => (
-            <p key={a.id} className="rounded-md border p-3 text-sm">
-              {denverCalendarDay(a.remind_at)} · {a.channel} ·{" "}
-              {APPOINTMENT_REMINDER_LABELS[a.status] ?? a.status} ·
-              appointment version {a.appointment_version} ·{" "}
-              {deliveryState("appointment", a.id)}
-            </p>
-          ))}
+          {appointments.isSuccess && !appointments.data.length && <p className="text-sm">No upcoming appointment reminders.</p>}
+          {appointments.data?.map((a) => {
+            const day = denverCalendarDay(a.appointments.scheduled_at);
+            return <div key={a.id} className="space-y-1 rounded-md border p-3 text-sm">
+              <Link className="inline-flex min-h-11 items-center font-medium text-primary underline"
+                to={`/hub/schedule?date=${day}#appointment-${a.appointment_id}`}>
+                {a.appointments.pets?.name ?? "Patient"} · {visitTypeLabel(a.appointments.visit_type)}
+                {" · "}{day} at {formatDenverTime(a.appointments.scheduled_at)}
+              </Link>
+              <p>{denverCalendarDay(a.remind_at)} at {formatDenverTime(a.remind_at)} · {a.channel} ·{" "}
+                {APPOINTMENT_REMINDER_LABELS[a.status] ?? a.status} · {deliveryState("appointment", a.id)}
+              </p>
+            </div>;
+          })}
           <Link className="text-primary underline" to="/hub/schedule">
             Open schedule
           </Link>

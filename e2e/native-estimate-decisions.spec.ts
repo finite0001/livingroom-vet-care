@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { publicationFixture, actor, client, pet, estimate, hash, id } from '../tests/estimates/publication-browser-fixture';
+import { simulateText } from './fixtures/procedure-text';
+import { publicationFixture, actor, client, pet, estimate, hash, id, time } from '../tests/estimates/publication-browser-fixture';
 import type { EstimateWitnessOperation, EstimateWitnessReceipt } from '../src/hub/features/estimates/decision-staff-api';
 
 // Real staff component, strict adapter and session state with synthetic RPC transport.
@@ -269,4 +270,51 @@ test('account change during token acquisition prevents dispatch under another st
   expect(w.state.writes).toHaveLength(0); expect(w.decisions).toHaveLength(0);
   expect(await saved(page)).toBe(original);
   await expect(region(page).getByText(confirmed, { exact: true })).toHaveCount(0);
+});
+
+test('a recovered estimate link queues only the reviewed recipient and leaves the decision open', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-09-17T12:00:00Z'));
+  const w = await witnessFixture(page);
+  const event = w.publication.events.at(-1)!;
+  const published = event.publication!;
+  const grantId = id(900);
+  const recipient = 'Synthetic Owner';
+  const request = {
+    binding: { target, publication_id: published.id, content_hash: published.content_hash, artifact_hash: published.artifact.sha256 },
+    expected_publication_head: {event_id: event.id, version: event.version, record_hash: event.record_hash},
+    expires_at: published.expires_at, recipient_label: recipient, purpose: 'Review the proposal', attest_recipient_authority: true,
+  };
+  const receipt = await simulateText(page, {actor, client, pet, family: 'estimate', grantId, recipient, at: time, expiresAt: request.expires_at});
+  const token = 'e1.' + 'A'.repeat(43);
+  const origin = test.info().project.use.baseURL!;
+  await page.route('**/rpc/read_native_estimate_decision_grants', route => route.fulfill({json: {
+    version: 1, target, items: [{id: grantId, grant_id: grantId, kind: 'issued', actor_id: actor, created_at: time, sequence: 1, request, eligibility: 'active'}],
+    next_before_sequence: null, has_more: false,
+  }}));
+  await page.route('**/functions/v1/recover-estimate-decision-grant', route => {
+    expect(route.request().postDataJSON()).toEqual({id: grantId, request});
+    const issue = {version: 1, id: grantId, actor_id: actor, request, request_hash: hash, created_at: time, capability: null,
+      capture: null, state: 'preparing', activation: null, revocation: null, head: {event_id: grantId, version: 1, record_hash: hash}};
+    const grant = {...issue, capability: {origin, key_version: 'v1', context_hash: hash}, capture: {captured_at: time},
+      head: {event_id: id(901), version: 3, record_hash: hash}, state: 'active', activation: {id: id(901), actor_id: actor, created_at: time}};
+    return route.fulfill({ json: {
+      version: 1, grant, link: {url: origin + '/estimate/' + grantId + '#' + token, expires_at: request.expires_at},
+      receipt: {version: 1, id: grantId, actor_id: actor, mutation: {kind: 'issue', request}, request_hash: hash, created_at: time, result: issue},
+    }});
+  });
+  const scope = page.getByRole('region', {name: 'Client estimate link', exact: true});
+  await scope.getByRole('button', {name: 'Recover client links'}).click();
+  await scope.getByRole('button', {name: 'Show link'}).click();
+  await scope.getByText('Text a secure link', {exact: true}).click();
+  await expect(scope.getByText('The Living Room Vet: Review your estimate securely. [private link]')).toBeVisible();
+  const queue = scope.getByRole('button', {name: 'Queue secure text'});
+  await expect(queue).toBeDisabled();
+  await scope.getByLabel('I verified this number belongs').check();
+  await queue.click();
+  await expect(scope.getByText(/Queued ·/)).toBeVisible();
+  await expect(queue).toHaveCount(0);
+  expect(receipt.count).toEqual(1);
+  expect(w.decisions).toEqual([]);
+  expect(w.state.writes).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage,localStorage]))).not.toContain(token);
 });

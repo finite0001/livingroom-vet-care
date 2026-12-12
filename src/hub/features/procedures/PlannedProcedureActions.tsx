@@ -2,11 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { plannedCareLinks } from "./clinical-destination";
 import { listProcedures } from "./api";
 import { ProcedureCareHandoff } from "./ProcedureCareHandoff";
 import { ProcedureFinanceHandoff } from "./ProcedureFinanceHandoff";
 
 interface PlannedProcedureActionsProps {
+  clinical?: boolean;
   petId: string;
   clientId?: string;
   appointmentId: string;
@@ -15,6 +17,7 @@ interface PlannedProcedureActionsProps {
 }
 
 export function PlannedProcedureActions({
+  clinical = true,
   petId,
   clientId,
   appointmentId,
@@ -25,31 +28,23 @@ export function PlannedProcedureActions({
   const catalog = useQuery({
     queryKey: ["procedures"],
     queryFn: listProcedures,
-    enabled: Boolean(user && procedures.length),
+    enabled: Boolean(clinical && user && procedures.length),
     retry: false,
   });
   const actions = procedures.flatMap((procedure) => {
     const entry = catalog.data?.find((candidate) => candidate.id === procedure.id);
-    const isVaccine = entry?.category === "vaccines";
-    const isLab = entry?.category === "diagnostics" && entry.subcategory === "laboratory";
-    if (!isVaccine && !isLab) return [];
-    const query = new URLSearchParams({
-      tab: "medical",
-      section: isVaccine ? "treatments" : "labs",
-      [isVaccine ? "usage_appointment" : "planned_appointment"]: appointmentId,
-      planned_encounter: encounterId,
-      planned_procedure: procedure.id,
-    });
-    return [{
-      id: procedure.id,
-      label: isVaccine ? `Open treatment for ${procedure.name}` : `Open lab work for ${procedure.name}`,
-      to: `/hub/patient/${petId}?${query}`,
-    }];
+    if (!entry || !clinical) return [];
+    return plannedCareLinks({ ...entry, name: procedure.name }, appointmentId, encounterId, procedure.id)
+      .map(({label, params}) => ({
+        id: procedure.id + "/" + params.get("section"),
+        label,
+        to: `/hub/patient/${petId}?${params}`,
+      }));
   });
 
   return (
     <div className="space-y-3">
-      {catalog.isError && <p role="alert" className="text-sm text-destructive">Lab and vaccine shortcuts could not load.</p>}
+      {clinical && catalog.isError && <p role="alert" className="text-sm text-destructive">Clinical shortcuts could not load.</p>}
       {actions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {actions.map((action) => (
@@ -59,7 +54,7 @@ export function PlannedProcedureActions({
           ))}
         </div>
       )}
-      <ProcedureCareHandoff petId={petId} appointmentId={appointmentId} encounterId={encounterId} />
+      {clinical && <ProcedureCareHandoff petId={petId} appointmentId={appointmentId} encounterId={encounterId} />}
       {clientId && (
         <details className="space-y-2">
           <summary className="cursor-pointer py-2 text-sm font-medium">Estimates and payment</summary>

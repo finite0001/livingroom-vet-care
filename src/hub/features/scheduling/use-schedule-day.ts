@@ -26,7 +26,7 @@ export function useScheduleDay(day: string, count = 1) {
       const { data, error, count: total } = await supabase
         .from("appointments")
         .select(
-          "*,pets(name,species),clients(full_name),profiles!appointments_assigned_dvm_id_fkey(full_name)",
+          "*,pets!appointments_pet_id_fkey(name,species),clients!appointments_client_id_fkey(full_name),profiles!appointments_assigned_dvm_id_fkey(full_name)",
           { count: "exact" },
         )
         .gte("scheduled_at", denverInstant(`${day}T00:00`))

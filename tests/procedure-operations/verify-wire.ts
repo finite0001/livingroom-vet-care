@@ -1,0 +1,62 @@
+// stdin is the private result of the owned synthetic clinical rehearsal.
+// No database credentials, raw capabilities, provider traffic or persisted fixture snapshots.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parseProcedureVisit, describeInvoice, outcomeNeedsReview } from "../../src/hub/features/procedures/visit-model.ts";
+import { parseTextReview, mayQueueText, type DecisionTextTarget } from "../../src/hub/features/procedures/decision-text.ts";
+import { parseProcedureBilling } from "../../src/hub/features/billing/procedure-billing.ts";
+import { parseAuthorizationVisit } from "../../src/hub/features/procedure-authorizations/model.ts";
+
+interface StaffSample {
+  target: { actorId: string; petId: string; clientId: string; appointmentId: string; encounterId: string };
+  chart: unknown;
+  schedule: unknown;
+  billing: unknown;
+  authorization: unknown;
+  messages: { target: DecisionTextTarget; review: unknown }[];
+}
+const samples: Record<string, StaffSample> = JSON.parse(readFileSync(0, "utf8"));
+assert.deepEqual(Object.keys(samples).sort(), ["communications", "payment", "prescriptions", "treatment", "visit"]);
+for (const [scenario, sample] of Object.entries(samples)) {
+  const { actorId, petId, clientId, appointmentId, encounterId } = sample.target;
+  const chart = parseProcedureVisit(sample.chart, sample.target);
+  const schedule = parseProcedureVisit(sample.schedule, { actorId, petId, clientId, appointmentId });
+  const billing = parseProcedureBilling(sample.billing, actorId, petId, encounterId);
+  const forms = parseAuthorizationVisit(sample.authorization, actorId, appointmentId, petId, clientId);
+  assert.equal(schedule.can_record, false);
+  assert.equal(billing.appointment_id, appointmentId);
+  assert.equal(billing.client_id, clientId);
+  assert.equal(chart.matching_plan, true);
+  assert.deepEqual(chart.procedures, schedule.procedures);
+  assert.deepEqual(chart.procedures.map(p => p.id).sort(), billing.procedures.map(p => p.procedure_id).sort());
+  assert.equal(chart.procedures.some(outcomeNeedsReview), false);
+  if (scenario === "communications") {
+    assert.equal(sample.messages.length, 2);
+    for (const message of sample.messages) {
+      const review = parseTextReview(message.review, actorId, message.target);
+      assert.equal(mayQueueText(review), false);
+      assert.equal(review.latest?.state, review.family === "estimate" ? "uncertain" : "accepted");
+    }
+    assert.equal(forms.history[0].status, "pending");
+    assert.equal(chart.procedures[0].consent_text, "accepted");
+    assert.equal(chart.procedures[0].estimate_text, "uncertain");
+  } else if (scenario === "payment") {
+    assert.equal(describeInvoice(chart.procedures[0]), "Settled");
+    assert.equal(chart.procedures[0].estimate, "accepted");
+    assert.equal(forms.history[0].status, "approved");
+  } else if (scenario === "treatment") {
+    assert.equal(chart.procedures.length, 2);
+    assert.equal(chart.vaccines[0].reminders, true);
+    assert.ok(chart.reminders.length);
+    assert.equal(chart.procedures.filter(p => p.invoice === "issued").length, 1);
+  } else if (scenario === "prescriptions") {
+    assert.equal(chart.prescriptions[0].release?.state, "source_changed");
+    assert.equal(chart.prescriptions[0].status, "cancelled");
+  } else if (scenario === "visit") {
+    assert.equal(chart.followup?.kind, "pending");
+    assert.equal(chart.can_record, false);
+    assert.equal(forms.history[0].status, "approved");
+    assert.equal(chart.procedures[0].history.length, 3);
+  }
+}
+process.stdout.write("verified\n");

@@ -2,7 +2,7 @@
 //
 // Recognition mirrors reject_persisted_document_capability, (v1|p1|s1)\.[A-Za-z0-9_-]{43}
 // (document-link-capability.ts, payment-access-capability.ts), plus the e1
-// estimate-decision shape (estimate-decision-capability.ts). When the token is a
+// estimate-decision shape and the versioned visit forms capability. When the token is a
 // URL fragment (/shared/:grantId#v1..., /pay/:grantId#p1..., /payment/return|cancel/
 // :grantId#s1..., /estimate/:grantId#e1...) the whole URL is replaced. SQL applies
 // the same rule in public.redact_private_capabilities
@@ -10,15 +10,21 @@
 
 const urlPrefix = String.raw`(?:https?:\/\/[^\s#]*#)?`;
 const token = String.raw`\.[A-Za-z0-9_-]{43}`;
+const visitRule = new RegExp(`${urlPrefix}pa1\\.[A-Za-z0-9_-]{1,40}${token}`, "g");
+const estimateRule = new RegExp(`${urlPrefix}e1${token}`, "g");
+
+export function redactDecisionLinks(text: string): string {
+  return text.replace(visitRule, "[secure visit forms]").replace(estimateRule, "[secure estimate link]");
+}
+
 const rules: ReadonlyArray<readonly [RegExp, string]> = [
   [new RegExp(`${urlPrefix}v1${token}`, "g"), "[secure document link]"],
   [new RegExp(`${urlPrefix}[ps]1${token}`, "g"), "[secure payment link]"],
-  [new RegExp(`${urlPrefix}e1${token}`, "g"), "[secure estimate link]"],
 ];
 const maxDepth = 32;
 
 export function redactPrivateCapabilities(text: string): string {
-  return rules.reduce((value, [pattern, placeholder]) => value.replace(pattern, placeholder), text);
+  return rules.reduce((value, [pattern, placeholder]) => value.replace(pattern, placeholder), redactDecisionLinks(text));
 }
 
 /** Returns a copy with every string value redacted. Keys are left as sent. */

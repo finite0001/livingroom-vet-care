@@ -1,4 +1,5 @@
 import { paymentAccessConfig } from "./payment-access-capability.ts";
+import { decisionTemplates, materializeDecisionText, type DecisionTextEnvironment } from "./procedure-text-delivery.ts";
 import {
   materializePaymentDelivery,
   type PaymentDeliveryContext,
@@ -45,7 +46,7 @@ export interface OutboxRow {
   lease_token: string;
   provider_config: Record<string, string> | null;
 }
-export interface OutboxEnvironment extends DeliveryPolicyEnvironment {
+export interface OutboxEnvironment extends DeliveryPolicyEnvironment, DecisionTextEnvironment {
   PAYMENT_DELIVERY_ENABLED?: string;
   PAYMENT_ACCESS_ORIGIN?: string;
   PAYMENT_ACCESS_ACTIVE_KEY_VERSION?: string;
@@ -197,7 +198,15 @@ export async function dispatchOne(
         metadata.payment_delivery_payload_hash = materialized.payload_hash;
       }
     }
-    if (!paymentPayload && row.channel === "SMS") {
+    if (row.channel === "SMS" && Object.values(decisionTemplates).includes(row.body)) {
+      if (paymentPayload) throw new Error("Conflicting SMS workflow");
+      const privateText = await materializeDecisionText(row, await call(db, "procedure_text_delivery_context", {
+        p_outbox_id: row.id,
+        p_lease_token: row.lease_token,
+      }), env);
+      materializedSms = privateText.body;
+      Object.assign(metadata, privateText.metadata);
+    } else if (!paymentPayload && row.channel === "SMS") {
       const link = (await call(db, "document_link_delivery_context", {
         p_outbox_id: row.id,
         p_lease_token: row.lease_token,

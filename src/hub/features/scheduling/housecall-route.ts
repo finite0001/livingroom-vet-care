@@ -72,12 +72,15 @@ export interface RouteTiming {
 
 export function routeLegs(appointments: readonly RouteAppointment[]): RouteLeg[] {
   if (!appointments.length) return [];
-  const stops = [...appointments.map(appointment => ({ appointment, address: appointment.address_snapshot })),
-    { appointment: null, address: practiceBaseAddress }];
-  return stops.map((stop, index) => {
-    const origin = index === 0 ? practiceBaseAddress : stops[index - 1].address;
-    return { origin, destination: stop.address, appointment: stop.appointment,
-      url: drivingDirections(origin, stop.address) };
+  let origin = practiceBaseAddress;
+  return [...appointments, null].map((appointment) => {
+    // Keep the busy time without turning a virtual visit into a map destination.
+    if (appointment?.visit_type === "teleconsult")
+      return { origin, destination: origin, appointment, url: null };
+    const destination = appointment?.address_snapshot ?? practiceBaseAddress;
+    const leg = { origin, destination, appointment, url: drivingDirections(origin, destination) };
+    origin = destination;
+    return leg;
   });
 }
 

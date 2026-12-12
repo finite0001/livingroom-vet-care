@@ -49,6 +49,7 @@ import {
 } from "./use-next-visit-review";
 import { reviewedActionError } from "./use-reviewed-action";
 import { AppointmentEditor } from "./AppointmentEditor";
+import { visitTypeLabel } from "./visit-mode";
 import { denverLocal, formatDenverDayLabel, formatDenverTime } from "./time";
 import {
   nextVisitCompletionReceiptSchema,
@@ -245,6 +246,7 @@ export function PendingNextVisitOutcomes({
                 <p className="text-xs text-muted-foreground">
                   Completed{" "}
                   {nextVisitDate(row.occurrence.snapshot.scheduled_at)}
+                  {row.occurrence.snapshot.visit_type && ` · ${visitTypeLabel(row.occurrence.snapshot.visit_type)}`}
                 </p>
               </div>
               <Button
@@ -478,7 +480,7 @@ export function NextVisitOutcomeDialog({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("appointments")
-        .select("id,status,scheduled_at,version,client_id,pet_id")
+        .select("id,status,scheduled_at,version,client_id,pet_id,visit_type")
         .eq("id", row.decision!.appointment_id!)
         .single();
       if (error) throw error;
@@ -589,7 +591,7 @@ export function NextVisitOutcomeDialog({
                     <StatusChip status={linked.data.status} />
                     <p>
                       {nextVisitDate(linked.data.scheduled_at)} ·{" "}
-                      {formatDenverTime(linked.data.scheduled_at)}
+                      {formatDenverTime(linked.data.scheduled_at)} · {visitTypeLabel(linked.data.visit_type)}
                     </p>
                     <Link
                       className="inline-flex min-h-11 items-center text-primary underline"
@@ -690,6 +692,7 @@ export function NextVisitOutcomeDialog({
                           <li key={item.id} className="rounded-xl border p-3">
                             <p className="text-sm break-words">
                               {item.appointment_type} ·{" "}
+                              {visitTypeLabel(item.visit_type)} ·{" "}
                               {nextVisitDate(item.scheduled_at)} ·{" "}
                               {formatDenverTime(item.scheduled_at)} ·{" "}
                               {item.assigned_dvm_id

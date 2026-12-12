@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { modeSchema } from "../../scheduling/visit-mode";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { appointmentDictationSchema, encounterAppointmentPlanSchema } from "./model";
@@ -8,7 +9,7 @@ interface AppointmentRpc {
 const uuid = z.string().guid();
 const encounterSchema = z.object({
   id: uuid, pet_id: uuid, visit_at: z.string().datetime({ offset: true }),
-  visit_type: z.enum(["clinic", "housecall"]), location: z.string(),
+  visit_type: modeSchema, location: z.string(),
   subjective: z.string(), objective: z.string(), assessment: z.string(), plan: z.string(),
   status: z.enum(["draft", "signed"]), version: z.number().int().positive(),
   created_by: uuid, updated_by: uuid, signed_by: uuid.nullable(), signed_at: z.string().nullable(),

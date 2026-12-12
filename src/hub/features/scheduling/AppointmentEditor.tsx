@@ -22,6 +22,11 @@ import { practiceBaseAddress } from "./housecall-route";
 import { appointmentBinding, catalogList } from "./catalog-api";
 import { listProcedures, type Procedure } from "../procedures/api";
 import { ProcedureChoices } from "./ProcedureChoices";
+import { additionalPetExam, remoteService, serviceReviewIssue } from "./procedure-services";
+import { ProcedureVisitPanel } from "@/hub/features/procedures/ProcedureVisitPanel";
+import { BookingReminders, SavedReminderPreview } from "../care-reminders/BookingReminders";
+import { TeleconsultJoiningInstructions } from "./TeleconsultJoiningInstructions";
+import { visitTypeLabel, type VisitMode } from "./visit-mode";
 import {
   matchesType,
   requiresTimeReview,
@@ -58,6 +63,8 @@ interface EditorProps {
   initialDay: string;
   initialClientId?: string;
   initialPetId?: string;
+  siblingVisit?: Appointment | null;
+  onAddPet?: (source: Appointment) => void;
   close: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   onCompleted?: (context: NextVisitContext) => void;
@@ -69,6 +76,8 @@ export function AppointmentEditor({
   initialDay,
   initialClientId,
   initialPetId,
+  siblingVisit,
+  onAddPet,
   close,
   onCompleted,
   onDirtyChange,
@@ -79,6 +88,8 @@ export function AppointmentEditor({
   const cache = useQueryClient();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [editingInstructions, setEditingInstructions] = useState(false);
+  const [relatedId, setRelatedId] = useState(siblingVisit?.id ?? "");
   const [error, setError] = useState("");
   const [householdSearch, setHouseholdSearch] = useState("");
   const [clientId, setClientId] = useState(
@@ -93,11 +104,11 @@ export function AppointmentEditor({
   const [clinician, setClinician] = useState(
     appointment?.assigned_dvm_id ?? "",
   );
-  const [visitType, setVisitType] = useState(
-    appointment?.visit_type ?? "clinic",
-  );
+  const priorMode = siblingVisit?.visit_type ?? followup?.occurrence.snapshot.visit_type;
+  const chooseLocation = Boolean(siblingVisit || followup);
+  const [visitType, setVisitType] = useState(appointment?.visit_type ?? (chooseLocation ? "" : "clinic"));
   const [address, setAddress] = useState(
-    appointment?.address_snapshot ?? baseAddress,
+    appointment?.address_snapshot ?? (chooseLocation ? "" : baseAddress),
   );
   const [local, setLocal] = useState(
     appointment
@@ -193,7 +204,7 @@ export function AppointmentEditor({
     queryFn: listProcedures,
     enabled: Boolean(definition?.procedure_ids?.length),
   });
-  const patientSpecies = lookups.data?.pets.find((pet) => pet.id === petId)?.species.trim().toLowerCase();
+  const patientSpecies = lookups.data?.pets.find((pet) => pet.id === petId)?.species?.trim().toLowerCase();
   const eligibleProcedures = procedures.data?.filter((procedure) =>
     procedure.provided && definition?.procedure_ids?.includes(procedure.id)
       && (patientSpecies === "dog" || patientSpecies === "cat")
@@ -204,6 +215,37 @@ export function AppointmentEditor({
     (procedure) => procedure.id === selection.id && procedure.version === selection.version,
   ));
   const frozen = Boolean(binding.data && !replacing);
+  const remote = visitType === "teleconsult";
+  const additional = planned.some((p) => p.name === additionalPetExam);
+  const reviewedReason = (selectedType || appointment?.appointment_type !== reason)
+    ? reason.trim().toLowerCase() : "";
+  const fixedRelatedId = frozen ? binding.data?.related_appointment_id : siblingVisit?.id;
+  const relatedAppointments = useQuery({
+    queryKey: ["related-pet-visits", session?.user.id, clientId, petId, appointment?.id, fixedRelatedId],
+    enabled: Boolean(session?.user.id && petId && (additional || (frozen && binding.data?.related_appointment_id))),
+    queryFn: async () => {
+      const query = supabase.from("appointments")
+        .select("id,pet_id,appointment_type,scheduled_at,status,version,visit_type")
+        .eq("client_id", clientId).neq("pet_id", petId)
+        .in("status", ["SCHEDULED", "CONFIRMED", "COMPLETED"])
+        .order("scheduled_at", { ascending: false }).limit(100);
+      const { data, error } = await (fixedRelatedId ? query.eq("id", fixedRelatedId) : query);
+      if (error) throw error;
+      return data.filter((row) => row.id !== appointment?.id && !!row.pet_id);
+    },
+  });
+  const relatedVisit = relatedAppointments.data?.find((row) =>
+    row.id === (frozen ? binding.data?.related_appointment_id : relatedId)
+    && (!frozen || row.pet_id === binding.data?.related_pet_id));
+  const serviceIssue = frozen ? null : serviceReviewIssue(planned, eligibleProcedures, remote)
+    ?? ((siblingVisit || reviewedReason === additionalPetExam.toLowerCase()) && !additional
+      ? "Add the Additional-Pet Exam service to this pet’s own reviewed booking." : null)
+    ?? (!remote && reviewedReason === remoteService.toLowerCase()
+      ? "Select Teleconsult as the location and choose a reviewed remote type." : null)
+    ?? (additional && (!relatedVisit || relatedAppointments.isError || relatedAppointments.isFetching)
+      ? "Select a separate visit for another pet in this household." : null)
+    ?? (additional && siblingVisit && relatedVisit?.version !== siblingVisit.version
+      ? "The other pet’s appointment changed. Reopen that appointment before booking this visit." : null);
   const staleResource = Boolean(
     resourceId &&
     !catalog.data?.resources.some(
@@ -274,10 +316,15 @@ export function AppointmentEditor({
     resourceId,
     reviewNote,
     replacing,
+    relatedId,
     planned,
   });
   const baseline = useRef(fields);
-  const dirty = !done && (fields !== baseline.current || blocked);
+  const changed = !done && (fields !== baseline.current || blocked);
+  const dirty = changed || editingInstructions;
+  const visit = appointment?.pet_id && session?.user.id ? {
+    appointmentId: appointment.id, actor: session.user.id, petId: appointment.pet_id, version: appointment.version,
+  } : null;
   const guard = (
     <NextVisitDraftGuard
       dirty={dirty}
@@ -303,6 +350,7 @@ export function AppointmentEditor({
       close();
   }
   function clearChoice() {
+    setRelatedId(siblingVisit?.id ?? "");
     if (typeId) {
       setTypeId("");
       setResourceId("");
@@ -388,7 +436,7 @@ export function AppointmentEditor({
       scheduled_at: denverInstant(local),
       duration_minutes: Number(duration),
       assigned_dvm_id: clinician,
-      visit_type: visitType as "clinic" | "housecall",
+      visit_type: visitType as VisitMode,
       address_snapshot: visitType === "clinic" ? baseAddress : address,
       travel_before_minutes: Number(before),
       travel_after_minutes: Number(after),
@@ -404,6 +452,8 @@ export function AppointmentEditor({
             resource_version_id: resourceId || null,
             status: nextStatus,
             override_note: reviewNote.trim(),
+            ...(additional && relatedVisit ? { related_appointment_id: relatedVisit.id,
+              related_appointment_version: relatedVisit.version } : {}),
             ...(planned.length || originalProcedures.length
               ? { planned_procedures: planned.map(({ id, version }) => ({ id, version })) }
               : {}),
@@ -423,6 +473,9 @@ export function AppointmentEditor({
     event.preventDefault();
     if (
       lock.current ||
+      editingInstructions ||
+      !visitType ||
+      serviceIssue ||
       blocked ||
       !session?.user.id ||
       staleResource ||
@@ -541,7 +594,7 @@ export function AppointmentEditor({
             <Label htmlFor="booking-search">Find household by name</Label>
             <Input
               id="booking-search"
-              disabled={blocked}
+              disabled={blocked || editingInstructions || Boolean(siblingVisit)}
               value={householdSearch}
               onChange={(event) => setHouseholdSearch(event.target.value)}
             />
@@ -570,7 +623,14 @@ export function AppointmentEditor({
             </div>
           ) : (
             <form onSubmit={save} className="space-y-4">
-              <fieldset disabled={blocked} className="space-y-4">
+              <fieldset disabled={blocked || editingInstructions} className="space-y-4">
+                {siblingVisit && <p className="rounded-md border bg-muted p-3 text-sm">
+                  Choose another pet, a reviewed visit type and a separate time. Each pet keeps its own chart, approvals and bill.
+                </p>}
+                {chooseLocation && <p className="text-sm text-muted-foreground">
+                  {priorMode && `${siblingVisit ? "Other pet’s visit" : "Completed visit"} · ${visitTypeLabel(priorMode)}. `}
+                  Choose the location for this new visit.
+                </p>}
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <Label htmlFor="booking-client">Household</Label>
@@ -579,7 +639,7 @@ export function AppointmentEditor({
                       required
                       className={selectClass}
                       value={clientId}
-                      disabled={frozen || Boolean(followup)}
+                      disabled={frozen || Boolean(followup) || Boolean(siblingVisit)}
                       onChange={(event) => {
                         clearChoice();
                         setClientId(event.target.value);
@@ -618,6 +678,7 @@ export function AppointmentEditor({
                         .filter(
                           (pet) =>
                             pet.client_id === clientId &&
+                            pet.id !== siblingVisit?.pet_id &&
                             ((!pet.archived_at && !pet.deceased_at) ||
                               pet.id === appointment?.pet_id),
                         )
@@ -678,11 +739,51 @@ export function AppointmentEditor({
                     )
                   ))}
                 <div>
+                  <Label htmlFor="booking-type">Location</Label>
+                  <select
+                    id="booking-type"
+                    required
+                    className={selectClass}
+                    value={visitType}
+                    onChange={(event) => {
+                      clearChoice();
+                      if (frozen) {
+                        setReplacing(true);
+                        setRoom("");
+                        setReason("");
+                        setNotice("Choose a reviewed type for the new location and confirm the planned services again.");
+                      }
+                      setVisitType(event.target.value);
+                      if (event.target.value === "teleconsult") {
+                        setAddress(remoteService);
+                        setRoom("");
+                        setResourceId("");
+                        setBefore("0");
+                        setAfter("0");
+                        return;
+                      }
+                      setAddress(
+                        event.target.value === "clinic"
+                          ? baseAddress
+                          : (lookups.data.clients.find(
+                              (c) => c.id === clientId,
+                            )?.housecall_address ?? ""),
+                      );
+                    }}
+                  >
+                    {!visitType && <option value="">Choose a location</option>}
+                    <option value="clinic">Clinic</option>
+                    <option value="housecall">Housecall</option>
+                    {!siblingVisit && <option value="teleconsult">Teleconsult</option>}
+                  </select>
+                </div>
+                <div>
                   <Label htmlFor="booking-catalog-type">
                     Reviewed appointment type
                   </Label>
                   <select
                     id="booking-catalog-type"
+                    disabled={!visitType}
                     className={selectClass}
                     value={typeId}
                     onChange={(event) => chooseType(event.target.value)}
@@ -772,6 +873,32 @@ export function AppointmentEditor({
                 ) : null}
                 {staleProcedures && (
                   <p role="alert">A planned procedure changed. Remove the stale choice and select its current version before saving.</p>
+                )}
+                {serviceIssue && <p role="status" className="text-sm text-muted-foreground">{serviceIssue}</p>}
+                {(frozen ? originalProcedures : planned).some((p) => p.name === "Second-Opinion Exam") && <p className="text-sm text-muted-foreground">
+                  Review outside records with the clinician. File them under this patient’s documents.
+                </p>}
+                {(additional || (frozen && binding.data?.related_appointment_id)) && (
+                  <div className="space-y-1">
+                    <Label htmlFor="related-pet-appointment">Other pet’s appointment</Label>
+                    <select className={selectClass} id="related-pet-appointment" disabled={frozen || Boolean(siblingVisit)}
+                      value={frozen ? binding.data?.related_appointment_id : relatedId}
+                      required onChange={(event) => setRelatedId(event.target.value)}>
+                      <option value="">Choose a separate visit</option>
+                      {relatedAppointments.data?.map((row) => (
+                        <option key={row.id} value={row.id}>
+                          {lookups.data.pets.find((pet) => pet.id === row.pet_id)?.name ?? "Other pet"}
+                          {" · "}{denverLocal(row.scheduled_at).replace("T", " ")} · {visitTypeLabel(row.visit_type)} · {row.appointment_type}
+                        </option>
+                      ))}
+                    </select>
+                    {relatedAppointments.isFetching ? <p role="status">Checking this household’s visits…</p>
+                      : relatedAppointments.isError || !relatedAppointments.data?.length || ((frozen || siblingVisit) && !relatedVisit)
+                        ? <p role="alert">No matching visit available. Check the other pet’s schedule.</p>
+                        : frozen && relatedVisit && relatedVisit.version !== binding.data?.related_appointment_version
+                          ? <p role="alert">The other pet’s appointment changed. Verify both visits before proceeding.</p>
+                        : <p className="text-sm text-muted-foreground">This booking has its own time, approvals, treatment record and bill.</p>}
+                  </div>
                 )}
                 {staleResource && (
                   <p role="alert">
@@ -878,30 +1005,7 @@ export function AppointmentEditor({
                       onChange={(event) => setDuration(event.target.value)}
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="booking-type">Location</Label>
-                    <select
-                      id="booking-type"
-                      className={selectClass}
-                      value={visitType}
-                      disabled={frozen}
-                      onChange={(event) => {
-                        clearChoice();
-                        setVisitType(event.target.value);
-                        setAddress(
-                          event.target.value === "clinic"
-                            ? baseAddress
-                            : (lookups.data.clients.find(
-                                (c) => c.id === clientId,
-                              )?.housecall_address ?? ""),
-                        );
-                      }}
-                    >
-                      <option value="clinic">Clinic</option>
-                      <option value="housecall">Housecall</option>
-                    </select>
-                  </div>
-                  <div>
+                  {visitType && !remote && <div>
                     <Label htmlFor="booking-room">
                       Shared room/resource (optional)
                     </Label>
@@ -960,8 +1064,12 @@ export function AppointmentEditor({
                         onChange={(event) => setRoom(event.target.value)}
                       />
                     )}
-                  </div>
+                  </div>}
                 </div>
+                {!visitType ? null : remote ? <p className="rounded-md border bg-muted p-3 text-sm">
+                  Use the reviewed teleconsult type above. After saving, open the appointment to record phone or secure video details.
+                  Keep joining instructions out of the visit reason and notes.
+                </p> : <>
                 <div>
                   <Label htmlFor="booking-address">Visit address</Label>
                   <Input
@@ -1021,6 +1129,7 @@ export function AppointmentEditor({
                     />
                   </div>
                 </div>
+                </>}
                 {selectedType && (
                   <div>
                     <Label htmlFor="booking-review">
@@ -1061,10 +1170,8 @@ export function AppointmentEditor({
                     value={offsets}
                     onChange={(event) => setOffsets(event.target.value)}
                   />
-                  <p className="text-sm text-muted-foreground">
-                    Default 48,24. Leave blank to disable. Delivery requires
-                    messaging setup.
-                  </p>
+                  <BookingReminders local={local} offsets={offsets} onOffsets={setOffsets}
+                    active={status === "SCHEDULED" || status === "CONFIRMED"} />
                 </div>
                 <div>
                   <Label htmlFor="booking-notes">
@@ -1090,6 +1197,8 @@ export function AppointmentEditor({
                     type="submit"
                     disabled={
                       !petId ||
+                      !visitType ||
+                      Boolean(serviceIssue) ||
                       alerts.isPending ||
                       alerts.isError ||
                       Boolean((typeId || replacing) && !selectedType) ||
@@ -1217,6 +1326,19 @@ export function AppointmentEditor({
               )}
             </form>
           )}
+          {visit && appointment && <>
+            {onAddPet && appointment.status !== "CANCELLED" && appointment.status !== "NO_SHOW"
+              && lookups.data?.pets.some((p) => p.id !== visit.petId && !p.archived_at && !p.deceased_at)
+              && <Button type="button" variant="outline" disabled={dirty} onClick={() => onAddPet(appointment)}>
+                Book another pet in this household
+              </Button>}
+            {appointment.visit_type === "teleconsult" && ["SCHEDULED", "CONFIRMED"].includes(appointment.status) && (
+              <TeleconsultJoiningInstructions visit={visit} disabled={changed} onEditing={setEditingInstructions} />
+            )}
+            <SavedReminderPreview visit={visit} disabled={dirty} />
+            <ProcedureVisitPanel appointmentId={visit.appointmentId} petId={visit.petId}
+              clientId={appointment.client_id} disabled={dirty || !binding.isSuccess || !lookups.isSuccess || !catalog.isSuccess} />
+          </>}
         </DialogContent>
       </Dialog>
       {guard}

@@ -1,3 +1,4 @@
+import { redactPrivateCapabilities } from "../_shared/private-capability-redaction.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -80,7 +81,7 @@ serve(async (req) => {
     const params = new URLSearchParams(rawBody);
     const from = safeString(params.get("From"), 64);
     const to = safeString(params.get("To"), 64);
-    const body = safeString(params.get("Body"), 1600);
+    const body = safeString(redactPrivateCapabilities(params.get("Body") ?? ""), 1600);
     const providerMessageId = safeString(params.get("MessageSid"), 256) ?? safeString(params.get("SmsMessageSid"), 256) ?? safeString(params.get("SmsSid"), 256);
 
     if (!from || !to || !body || !providerMessageId) {

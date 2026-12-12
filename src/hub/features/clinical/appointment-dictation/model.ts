@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { modeSchema } from "../../scheduling/visit-mode.ts";
 
 export const appointmentDictationSchema = z.object({
   actor_id: z.string().guid(), pet_id: z.string().guid(), appointment_id: z.string().guid(),
   version: z.number().int().positive(), patient_name: z.string(), species: z.string(),
   household_name: z.string(), scheduled_at: z.string().datetime({ offset: true }),
-  visit_type: z.enum(["clinic", "housecall"]), location: z.string().nullable(),
+  visit_type: modeSchema, location: z.string().nullable(),
   appointment_type: z.string(), status: z.enum(["SCHEDULED", "CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW"]),
   assigned_dvm_id: z.string().guid().nullable(), assigned_dvm_name: z.string().nullable(), eligible: z.boolean(), context_changed: z.boolean(),
   encounter_id: z.string().guid().nullable(), encounter_status: z.enum(["draft", "signed"]).nullable(),

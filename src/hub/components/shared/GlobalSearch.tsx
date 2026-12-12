@@ -77,7 +77,7 @@ export function GlobalSearch() {
           ? Promise.resolve({ data: [], error: null })
           : supabase
               .from("pets")
-              .select("id,name,species,archived_at,deceased_at,clients(full_name)")
+              .select("id,name,species,archived_at,deceased_at,clients!pets_client_id_fkey(full_name)")
               .ilike("name", likePattern(term))
               .order("name")
               .limit(8),

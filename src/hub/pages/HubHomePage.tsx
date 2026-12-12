@@ -46,6 +46,7 @@ import { useScheduleDay } from "@/hub/features/scheduling/use-schedule-day";
 import { useAppointmentStatus } from "@/hub/features/scheduling/use-appointment-status";
 import { cn } from "@/lib/utils";
 import { householdHref, patientHref } from "@/hub/features/patient-360/model";
+import { visitTypeLabel } from "@/hub/features/scheduling/visit-mode";
 
 const client = supabase;
 
@@ -56,10 +57,6 @@ function getGreeting() {
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function visitTypeLabel(visitType: string): string {
-  return visitType === "housecall" ? "House call" : "Clinic";
 }
 
 function useCount(
@@ -566,7 +563,7 @@ export default function HubHomePage() {
   ];
 
   // --- Right now hero ---
-  const heroAddress = hero ? visitAddress(hero.address_snapshot) : null;
+  const heroAddress = hero && hero.visit_type !== "teleconsult" ? visitAddress(hero.address_snapshot) : null;
   const heroDirections = heroAddress
     ? drivingDirections(practiceBaseAddress, heroAddress)
     : null;
@@ -783,7 +780,7 @@ export default function HubHomePage() {
             ) : (
               <ul className="mt-1 divide-y divide-border/70">
                 {restOfDay.map((visit) => {
-                  const address = visitAddress(visit.address_snapshot);
+                  const address = visit.visit_type === "teleconsult" ? null : visitAddress(visit.address_snapshot);
                   const clientName = visit.clients?.full_name;
                   const clientLink = clientName ? (
                     <Link

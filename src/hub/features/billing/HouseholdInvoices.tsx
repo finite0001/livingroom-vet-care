@@ -30,6 +30,9 @@ import { InvoiceEmailComposer } from "./InvoiceEmailComposer";
 import { InvoiceDocumentPreview } from "./InvoiceDocumentPreview";
 import { householdHref } from "../patient-360/model";
 import { useProcedureFinanceContext } from "./use-procedure-finance-context";
+import { ProcedureInvoicePanel } from "./ProcedureInvoicePanel";
+import { billingRpc, useProcedureOrigins } from "./use-procedure-billing";
+import { billingAmount, procedureBillingHref, procedureDraftReview, procedureInvoiceLive, type ProcedureInvoiceOrigin } from "./procedure-billing";
 
 interface HouseholdInvoicesProps {
   clientId: string;
@@ -61,6 +64,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
   const source = procedureContext.data;
   const cache = useQueryClient();
   const [childPending, setChildPending] = useState(false);
+  const [procedurePending, setProcedurePending] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [paymentReview, setPaymentReview] = useState<{ invoiceId: string; sourceKey: string } | null>(null);
   const [page, setPage] = useState(0);
@@ -68,7 +72,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const unconfirmed = busy || Boolean(createId.current) || childPending;
+  const unconfirmed = busy || Boolean(createId.current) || childPending || procedurePending;
   useEffect(() => { onDirtyChange?.(unconfirmed); return () => onDirtyChange?.(false); }, [onDirtyChange, unconfirmed]);
   useEffect(() => {
     if (!unconfirmed || externalNavigationGuard) return;
@@ -93,7 +97,10 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
       return data;
     },
   });
-  const issuedIds = invoices.data?.filter((invoice) => invoice.status === "issued").map((invoice) => invoice.id) ?? [];
+  const linked = procedureContext.item?.invoice;
+  const activeLink = procedureInvoiceLive(linked);
+  const origins = useProcedureOrigins(session?.user.id, clientId, [], invoices.data?.map(i => i.id) ?? []);
+  const issuedIds = invoices.data?.filter((invoice) => invoice.status === "issued" && !activeLink).map((invoice) => invoice.id) ?? [];
   const patientInvoices = useQuery({
     queryKey: ["issued-invoices-for-procedure-patient", session?.user.id, clientId, source?.pet.id, issuedIds],
     enabled: Boolean(source && issuedIds.length),
@@ -117,7 +124,11 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
     ? (invoices.data ?? []).filter((invoice) => patientInvoices.data?.some((match) => invoice.id === match.id))
     : invoices.data ?? [];
   const checkingInvoices = procedureContext.requested &&
-    (procedureContext.isFetching || patientInvoices.isFetching);
+    (procedureContext.isFetching || procedureContext.billing.isFetching || patientInvoices.isFetching);
+  function openInvoice(id: string) {
+    setSelected(id);
+    setPaymentReview(sourceKey ? { invoiceId: id, sourceKey } : null);
+  }
   async function create() {
     if (locked.current || !session?.user.id) return;
     locked.current = true;
@@ -170,9 +181,27 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
             ) : source ? (
               <>
                 <h3 className="font-medium">{source.pet.name} · {source.procedure.name}</h3>
+                {procedureContext.visit && procedureContext.item && session && (
+                  <ProcedureInvoicePanel
+                    key={session.user.id + ":" + sourceKey}
+                    actor={session.user.id}
+                    visit={procedureContext.visit}
+                    item={procedureContext.item}
+                    drafts={(invoices.data ?? []).filter(i => i.status === "draft" && i.client_id === clientId)}
+                    disabled={busy || childPending || checkingInvoices || invoices.isFetching || invoices.isError}
+                    onOpen={openInvoice}
+                    onPending={setProcedurePending}
+                  />
+                )}
+                {!procedureContext.item && !checkingInvoices && <p className="text-sm">
+                  Linked billing details unavailable. Only independently verified patient invoices can be reviewed.
+                </p>}
                 <p className="text-sm text-muted-foreground">
-                  Choose an issued invoice with a charge for this patient. Check all charges and the recipient before preparing a payment link.
+                  {activeLink ? "Use the linked invoice." : "Choose an issued invoice with a charge for this patient."} Check all charges and the recipient before preparing a payment link.
                 </p>
+                <Button variant="outline" disabled={unconfirmed || checkingInvoices} onClick={() => void procedureContext.billing.refetch()}>
+                  Refresh visit billing
+                </Button>
               </>
             ) : (
               <p role="status" className="text-sm">Verifying planned procedure…</p>
@@ -209,10 +238,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
                         ? "secondary"
                         : "outline"}
                       className="h-auto w-full justify-start whitespace-normal text-left"
-                      onClick={() => {
-                        setSelected(invoice.id);
-                        setPaymentReview(sourceKey ? { invoiceId: invoice.id, sourceKey } : null);
-                      }}
+                      onClick={() => openInvoice(invoice.id)}
                     >
                       {procedureContext.requested && "Review payment · "}{new Date(invoice.created_at).toLocaleDateString(
                         "en-US",
@@ -223,6 +249,11 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
                         ? "Draft charges"
                         : money(invoice.total_cents)} · {invoice.id.slice(0, 8)}
                     </Button>
+                    {!procedureContext.requested && origins.data?.invoices.filter(o => o.id === invoice.id).map(origin => (
+                      <p key={origin.item_id + ":" + origin.linked_version} className="text-sm text-muted-foreground">
+                        {origin.name} · {origin.retired ? "Link removed" : origin.treatment ? "Recorded treatment" : "Planned procedure"}
+                      </p>
+                    ))}
                   </li>
                 ))}
               </ul>
@@ -233,7 +264,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
                   <Button variant="outline" onClick={() => void patientInvoices.refetch()}>Retry invoice check</Button>
                 </p>
               )}
-              {!listedInvoices.length && !checkingInvoices && !patientInvoices.isError && (
+              {!activeLink && !listedInvoices.length && !checkingInvoices && !patientInvoices.isError && (
                 source ? <p>No issued invoices with this patient’s charges on this page.</p>
                   : !procedureContext.requested && <p>No invoices on this page.</p>
               )}
@@ -255,7 +286,8 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
               </div>
             </>
           )}
-        {selected && (
+        {selected && (!procedureContext.requested || (paymentReview?.invoiceId === selected &&
+          paymentReview.sourceKey === sourceKey && (!activeLink || linked?.invoice_id === selected))) && (
           <InvoiceEditor
             key={selected}
             invoiceId={selected}
@@ -269,6 +301,32 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
   );
 }
 
+interface RemoveProposalProps {
+  row: ProcedureInvoiceOrigin;
+  disabled: boolean;
+  onConfirm: (reason: string) => void;
+}
+function RemoveProposal({ row, disabled, onConfirm }: RemoveProposalProps) {
+  const [reason, setReason] = useState("");
+  return (
+    <details className="space-y-2 rounded-md border p-3 text-sm">
+      <summary className="min-h-11 cursor-pointer py-2">
+        {row.treatment ? "Correct treatment link" : "Remove proposed service"} · {row.description} · {billingAmount(row.amount_cents)}
+      </summary>
+      <p>{row.treatment
+        ? "A veterinarian or administrator can remove this association. The treatment charge, stock history and required consent checks remain."
+        : "Remove only this proposal. All other invoice items stay on the draft."}</p>
+      <label className="block">
+        Reason for removal
+        <Input value={reason} maxLength={1000} disabled={disabled} onChange={e => setReason(e.target.value)} />
+      </label>
+      <Button variant="outline" disabled={disabled || !reason.trim()} onClick={() => onConfirm(reason.trim())}>
+        {row.treatment ? "Remove association and keep charge" : "Confirm service removal"}
+      </Button>
+    </details>
+  );
+}
+
 interface InvoiceEditorProps {
   invoiceId: string;
   clientId: string;
@@ -278,6 +336,7 @@ interface InvoiceEditorProps {
 function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: InvoiceEditorProps) {
   const { session } = useAuth();
   const cache = useQueryClient();
+  const origins = useProcedureOrigins(session?.user.id, clientId, [], [invoiceId]);
   const [serviceSearch, setServiceSearch] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -369,8 +428,10 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
       return { items, credits };
     },
   });
+  const linkedOrigins = origins.isError ? [] : (origins.data?.invoices ?? []);
   const verifiesPaymentPatient = Boolean(plannedPaymentPetId &&
-    details.data?.items.some((item) => item.pet_id === plannedPaymentPetId));
+    (details.data?.items.some((item) => item.pet_id === plannedPaymentPetId) ||
+      (invoice.data?.status === "draft" && linkedOrigins.some(o => !o.retired && o.pet_id === plannedPaymentPetId))));
   const showPaymentReview = invoice.data?.status === "issued" && verifiesPaymentPatient;
   useEffect(() => {
     if (!showPaymentReview) return;
@@ -405,6 +466,10 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
     await Promise.all([
       cache.invalidateQueries({ queryKey: ["invoice", invoiceId] }),
       cache.invalidateQueries({ queryKey: ["invoice-details", invoiceId] }),
+      cache.invalidateQueries({ queryKey: ["procedure-billing", session?.user.id] }),
+      cache.invalidateQueries({ queryKey: ["procedure-visit", session?.user.id] }),
+      cache.invalidateQueries({ queryKey: ["billing", "drafts", clientId] }),
+      cache.invalidateQueries({ queryKey: ["procedure-billing-origins", session?.user.id, clientId] }),
       cache.invalidateQueries({ queryKey: ["household-invoices", clientId] }),
     ]);
   }
@@ -477,7 +542,7 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
       setError(messageOf(failure));
     }
   }
-  if (invoice.isPending || details.isPending) {
+  if (invoice.isPending || details.isPending || (plannedPaymentPetId && origins.isPending)) {
     return <p role="status">Loading invoice details…</p>;
   }
   if (!invoice.data || !details.data) {
@@ -488,14 +553,21 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
       </p>
     );
   }
+  if (plannedPaymentPetId && !verifiesPaymentPatient) {
+    return <p role="alert">This invoice has no verified charge for the selected patient.</p>;
+  }
   const record: Invoice = invoice.data;
-  const total = record.total_cents ??
-    details.data.items.reduce((sum, item) => sum + item.amount_cents, 0);
+  const { suggestions, reviewedItems, stale } = procedureDraftReview(record, details.data.items, linkedOrigins);
+  const total = record.total_cents ?? (details.data.items.reduce((sum, item) => sum + item.amount_cents, 0) +
+    suggestions.reduce((sum, item) => sum + Number(item.amount_cents), 0));
+  if (!Number.isSafeInteger(total)) {
+    return <p role="alert">The invoice total exceeds the supported display range. Review the proposed amounts.</p>;
+  }
   const credits = details.data.credits.reduce(
     (sum, item) => sum + item.amount_cents,
     0,
   );
-  const readFailed = invoice.isError || details.isError;
+  const readFailed = invoice.isError || details.isError || stale || Boolean(plannedPaymentPetId && origins.isError);
   const disabled = busy ||
     Boolean(pending) ||
     emailDirty ||
@@ -527,6 +599,13 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           {error}
         </p>
       )}
+      {linkedOrigins.map(o => (
+        <p key={o.item_id + ":" + o.linked_version} className="text-sm">
+          {o.retired ? o.treatment ? "Treatment link removed, charge retained" : "Service proposal removed"
+            : o.treatment ? "Recorded treatment" : "Planned procedure"} ·{" "}
+          <Link className="text-primary underline" to={procedureBillingHref(clientId, "invoices", o)}>{o.name}</Link>
+        </p>
+      ))}
       {notice && <p role="status">{notice}</p>}
       {readFailed && (
         <p role="alert">
@@ -566,6 +645,14 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
                 <td className="p-2">{item.quantity}</td>
                 <td className="p-2">{money(item.unit_price_cents)}</td>
                 <td className="p-2">{money(item.amount_cents)}</td>
+              </tr>
+            ))}
+            {suggestions.map(item => (
+              <tr key={item.item_id} className="border-t">
+                <td className="p-2">{item.description} · Proposed service</td>
+                <td className="p-2">{item.quantity}</td>
+                <td className="p-2">{billingAmount(item.unit_price_cents)}</td>
+                <td className="p-2">{billingAmount(item.amount_cents)}</td>
               </tr>
             ))}
           </tbody>
@@ -671,14 +758,24 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
             )}
           <p className="text-sm text-muted-foreground">
             Medication and vaccine charges are added with their patient
-            treatment. Issuing freezes these line items and their total.
+            treatment. Issuing posts the proposed services and freezes all charges and their total.
           </p>
           <Button
-            disabled={disabled || !details.data.items.length}
+            disabled={disabled || origins.isFetching || !(details.data.items.length || suggestions.length)}
             onClick={() =>
               void run({
                 label: "Invoice issuance",
-                run: rpc("issue_billing_invoice", {
+                run: reviewedItems.length ? async () => {
+                  const result = await billingRpc("issue_reviewed_procedure_invoice", {
+                    p_actor_id: session?.user.id, p_id: invoiceId, p_expected_version: record.version,
+                    p_expected_items: reviewedItems,
+                  });
+                  if (!result || typeof result !== "object" || !("id" in result) || result.id !== invoiceId ||
+                      !("status" in result) || result.status !== "issued" ||
+                      !("total_cents" in result) || result.total_cents !== total) {
+                    throw new Error("The issued invoice could not be confirmed. Refresh the current invoice.");
+                  }
+                } : rpc("issue_billing_invoice", {
                   p_id: invoiceId,
                   p_expected_version: record.version,
                 }),
@@ -686,6 +783,24 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           >
             Issue invoice for {money(total)}
           </Button>
+          {linkedOrigins.filter(o => !o.retired).map(row => (
+            <RemoveProposal key={row.item_id + ":" + row.linked_version} row={row}
+              disabled={disabled || origins.isFetching || !session?.user.id}
+              onConfirm={reason => void run({
+                label: row.treatment ? "Treatment link removal" : "Service proposal removal",
+                run: async () => {
+                  const result = await billingRpc("retire_procedure_invoice_draft", {
+                    p_actor_id: session?.user.id, p_client_id: clientId, p_invoice_id: invoiceId,
+                    p_expected_version: record.version, p_reason: reason, p_item_id: row.item_id,
+                  });
+                  if (!result || typeof result !== "object" || !("invoice_id" in result) ||
+                      result.invoice_id !== invoiceId || !("status" in result) || result.status !== "retired" ||
+                      !("item_id" in result) || result.item_id !== row.item_id) {
+                    throw new Error("Could not verify proposal removal. Retry this request.");
+                  }
+                },
+              })} />
+          ))}
         </>
       )}
       {record.status === "issued" && (

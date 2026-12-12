@@ -1,6 +1,8 @@
 # Living Room Vet procedure buildout
 
-**December 11, 2026 · For Dave and Dr. Susan**
+**December 11–12, 2026 · For Dave and Dr. Susan**
+
+The [staff walkthrough and release checklist](../../docs/procedure-operations.md) covers the current candidate through migration 223. Booking, chart review, clinical approvals, estimates, proposed charges, private decision texts, reminders and follow-up are ready for practice rehearsal. Prices, form wording, vendor mappings and delivery policies still need practice review.
 
 Dave approved this direction and the linked workflows below. The scope assumes take-home prescriptions are written for external pharmacy fulfillment, without medication stock holds, and that surgery uses ordinary appointment scheduling without a dedicated calendar block or resource reservation.
 
@@ -21,9 +23,9 @@ I checked the live staff checklist in production. Dr. Susan marked **99 of 101**
 | Laser | 4 | An individual visit or a treatment added to another visit. A package or series needs separate booking and billing rules |
 | End of life | 3 | Quality-of-life consultation and euthanasia as distinct booking choices |
 
-The live appointment catalog has no entries or published templates. The billing catalog has two inactive service entries and no active products. The checklist establishes intended offerings. Dr. Susan still needs to review which items can be booked in each location, who can staff them, what resources they need, and how they are priced.
+On December 11 the live appointment catalog had no entries or published templates. The billing catalog had two inactive service entries and no active products. The checklist establishes intended offerings. Dr. Susan still needs to review which items can be booked in each location, who can staff them, what resources they need, and how they are priced.
 
-## The three phases
+## The four phases
 
 | Phase | Deliverable | Exit condition |
 | --- | --- | --- |
@@ -34,6 +36,6 @@ The live appointment catalog has no entries or published templates. The billing 
 
 The [October scheduling worksheet](../2026-10-13-scheduling-tasks/susan-defaults.md) gives Dr. Susan proposed durations and staffing to edit. For the first review, confirm booking duration, eligible location, required role and resource, and which procedures are suggested or optional. The live role check shows Dr. Susan has Admin access. A booking that requires a DVM currently checks for the DVM role separately, so verify the actual clinician assignment before testing that rule.
 
-**First implementation slice:** the Appointment Catalog now offers draft starters for the three opening visit types. The reviewed booking transaction now saves selected procedure IDs, names and versions. After installation and template review in staging, walk through a canine wellness visit, a feline vaccine visit, and a sick visit with a diagnostic add-on.
+**Opening pilot** uses draft starters in the Appointment Catalog. The additional draft choices cover second opinions, additional pets, teleconsults, laboratory visits and nonsurgical procedures. The reviewed booking transaction now saves selected procedure IDs, names and versions. After installation and template review in staging, walk through a canine wellness visit, a feline vaccine visit, and a sick visit with a diagnostic add-on.
 
-Catalog and configuration reads were taken from production on December 11. Implementation references use current main at `7d44f764`. [Existing checklist design](../../docs/procedure-catalog.md) · [Appointment catalog design](../../docs/launch-evidence/2026-10-13-appointment-catalog-implementation.md).
+Catalog and configuration reads were taken from production on December 11. The initial review used `7d44f764`. The operating workflows build on the procedure handoffs merged in #330. [Existing checklist design](../../docs/procedure-catalog.md) · [Appointment catalog design](../../docs/launch-evidence/2026-10-13-appointment-catalog-implementation.md).

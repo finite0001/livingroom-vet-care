@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { PlannedProcedureActions } from "../../procedures/PlannedProcedureActions";
+import { ProcedureVisitPanel } from "../../procedures/ProcedureVisitPanel";
 import { readEncounterAppointmentPlan } from "./api";
 
 interface EncounterAppointmentPlanProps {
@@ -37,7 +38,15 @@ export function EncounterAppointmentPlan({ petId, clientId, encounterId, showAct
     <ul className="list-disc space-y-1 pl-5 text-sm">
       {plan.planned_procedures.map((procedure) => <li key={procedure.id}>{procedure.name}</li>)}
     </ul>
-    {showActions && !blocked && plan.actionable && <PlannedProcedureActions
+    <ProcedureVisitPanel
+      appointmentId={plan.appointment_id}
+      petId={petId}
+      clientId={clientId}
+      encounterId={encounterId}
+      disabled={blocked}
+    />
+    {!blocked && (plan.actionable || !showActions) && <PlannedProcedureActions
+      clinical={showActions && plan.actionable}
       petId={petId}
       clientId={clientId}
       encounterId={encounterId}

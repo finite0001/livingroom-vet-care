@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { readEncounterAppointmentPlan } from "../clinical/appointment-dictation/api";
+import { denverCalendarDay } from "./date-tools";
 
 interface AppointmentReminderReviewProps {
   petId: string;
@@ -42,7 +43,7 @@ export function AppointmentReminderReview({ petId, appointmentId, encounterId }:
       }
       const { data: appointment, error: appointmentError } = await supabase
         .from("appointments")
-        .select("id,version,reminder_offsets")
+        .select("id,version,scheduled_at,reminder_offsets")
         .eq("id", appointmentId)
         .eq("pet_id", petId)
         .in("status", ["SCHEDULED", "CONFIRMED", "COMPLETED"])
@@ -58,7 +59,7 @@ export function AppointmentReminderReview({ petId, appointmentId, encounterId }:
         .order("remind_at");
       if (jobsError) throw jobsError;
 
-      return { offsets: appointment.reminder_offsets, jobs };
+      return { offsets: appointment.reminder_offsets, jobs, scheduledAt: appointment.scheduled_at };
     },
   });
 
@@ -70,7 +71,10 @@ export function AppointmentReminderReview({ petId, appointmentId, encounterId }:
       {reminder.data.jobs.length ? <ul className="list-disc space-y-1 pl-5">
         {reminder.data.jobs.map((job) => <li key={job.id}>{reminderTime.format(new Date(job.remind_at))} (Denver) · {job.channel} · {reminderStatus[job.status]}</li>)}
       </ul> : <p>No reminder jobs for this appointment revision.</p>}
-      <p className="text-muted-foreground">These are reminder job states. Check the existing delivery review for outbox and provider outcomes.</p>
+      <p className="text-muted-foreground">Edit the saved appointment to preview wording, check consent and adjust lead times.</p>
+      {reminder.data.scheduledAt && <Button variant="outline" asChild>
+        <Link to={`/hub/schedule?date=${denverCalendarDay(reminder.data.scheduledAt)}#appointment-${appointmentId}`}>Find this appointment</Link>
+      </Button>}
     </>}
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={() => setOpen(false)}>Close reminder review</Button>

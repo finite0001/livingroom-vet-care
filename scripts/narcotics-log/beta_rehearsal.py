@@ -42,11 +42,18 @@ PROFILES = ("commission_all", "count_agreement", "browser_lost_finalize", "ordin
 def source_files():
     paths = set()
     for directory in ("src", "scripts/narcotics-log", "scripts/time-clock", "scripts/scheduling",
-                      "tests/controlled-drugs", "supabase/migrations"):
+                      "tests/controlled-drugs", "tests/procedure-operations", "supabase/migrations",
+                      "supabase/functions/procedure-authorization"):
         for path in (ROOT / directory).rglob("*"):
             if path.is_file() and "__pycache__" not in path.parts and path != MANIFEST:
                 paths.add(path)
-    for name in ("package.json", "package-lock.json", "scripts/owned_canonical_bootstrap.py",
+    for name in ("supabase/config.toml", "supabase/functions/_shared/procedure-text-delivery.ts",
+                 "supabase/functions/_shared/outbox-dispatch.ts", "supabase/functions/dispatch-outbox/index.ts",
+                 "supabase/functions/_shared/private-capability-redaction.ts",
+                 "supabase/functions/_shared/payment-delivery-payload.ts",
+                 "supabase/functions/_shared/inbound/document-capability-redaction.ts",
+                 "supabase/functions/twilio-inbound-sms/index.ts",
+                 "package.json", "package-lock.json", "scripts/owned_canonical_bootstrap.py",
                  "scripts/public-discovery.ts", "scripts/generate-sitemap.ts",
                  "tests/public-discovery/public-discovery.test.ts",
                  ".github/workflows/beta-candidate.yml", "docs/inventory/catalog-source.json",
@@ -198,7 +205,7 @@ def current_rest_defaults(runtime):
         return business.modules().rest.effective_defaults(runtime)
     expected = release.expected_ledger(target.operational_prefix_ledger,
         installation.decode(installation.prefix.regular(HERE / "operational-release.json")))
-    if len(actual) not in (209, 210, 211, 212, 213, 214, 215, 216, 217, 218):
+    if len(actual) not in (209, 210, 211, 212, 213, 214, 215, 216, 217, 218, *installation.prefix.PROCEDURE_STEPS):
         raise ValueError("Exact verified current source ledger required before REST validation")
     for count, read_manifest in ((210, installation.prefix.beta210), (211, installation.prefix.beta211),
                                  (212, installation.prefix.catalog212), (213, installation.prefix.appointment_restock213),
@@ -206,7 +213,9 @@ def current_rest_defaults(runtime):
                                  (215, installation.prefix.procedures215),
                                  (216, installation.prefix.appointment_procedures216),
                                  (217, installation.prefix.encounter_appointment_plan217),
-                                 (218, installation.prefix.lab_order_procedure_provenance218)):
+                                 (218, installation.prefix.lab_order_procedure_provenance218),
+                                 *((n, partial(installation.prefix.procedure_manifest, count=n))
+                                   for n in installation.prefix.PROCEDURE_STEPS)):
         if len(actual) >= count:
             manifest = read_manifest(ROOT)
             expected.append(dict(version=manifest["migration"][:14], name=manifest["migration"][15:-4],
@@ -347,7 +356,7 @@ def install211(runtime):
     target.project_sources()
 
 
-def install_additive_tail(runtime, count, label, manifest, frame, additions):
+def install_additive_tail(runtime, count, label, manifest, frame, additions, *, appended=None):
     """Apply a framed successor while preserving every existing row and sequence."""
     target = runtime.install
     installation.process.run(["node", str(HERE / frame), "--check"],
@@ -376,7 +385,7 @@ def install_additive_tail(runtime, count, label, manifest, frame, additions):
     runtime.verify_module(f"{label}-retained-controlled-properties")
     after = receiver_rehearsal.observe(runtime, f"{label}-after-complete-data")
     installation.preserve(before["relations"], after["relations"],
-        {"supabase_migrations.schema_migrations": 1},
+        {"supabase_migrations.schema_migrations": 1, **(appended or {})},
         additions)
     if before["sequences"] != after["sequences"]:
         raise ValueError(f"{label} changed an existing sequence")
@@ -422,6 +431,59 @@ def install218(runtime):
         {"public.lab_order_procedure_links": 0})
 
 
+def install_procedure_operations(runtime):
+    new_tables = {
+        219: ("teleconsult_joining_details", "lab_test_mapping_versions", "lab_order_test_mappings"),
+        220: ("procedure_billing_reviews", "procedure_estimate_links", "procedure_estimate_retirements", "procedure_invoice_links",
+              "procedure_invoice_closures"),
+        221: ("procedure_authorization_terms", "procedure_authorization_requests", "procedure_authorization_decisions",
+              "procedure_authorization_closures", "procedure_authorization_closeouts", "procedure_authorization_attempts"),
+        222: ("procedure_text_deliveries",),
+        223: ("procedure_visit_outcomes",),
+    }
+    for number, migration in installation.prefix.PROCEDURE_STEPS.items():
+        manifest = installation.prefix.procedure_manifest(ROOT, number)
+        install_additive_tail(runtime, number, migration[15:-4] + str(number), manifest,
+                              "frame-procedure-operations.mjs",
+                              {"public." + table: 0 for table in new_tables[number]},
+                              appended={"public.procedures": 7} if number == 219 else {})
+
+
+def exercise_procedure_operations(runtime):
+    """Only the owned synthetic project, after verifying all five real CLI receipts."""
+    tests = ROOT / "tests/procedure-operations"
+    cases = ("scheduling", "billing", "authorizations", "communications", "visit", "payment", "prescriptions", "treatment")
+    if not runtime.install.result.get("complete_source_derived223_ledger"):
+        raise ValueError("Procedure tests require the verified complete project")
+    samples = {}
+    wire = installation.prefix.regular(tests / "wire.sql").decode()
+    for name in cases:
+        sql = installation.prefix.regular(tests / (name + ".sql")).decode()
+        for fixture in ("fixture.sql", "estimate-fixture.sql"):
+            sql = sql.replace(r"\ir " + fixture, installation.prefix.regular(tests / fixture).decode())
+        if not sql.strip().endswith("rollback;") or "\\ir " in sql or "\nbegin;\n" not in sql:
+            raise ValueError("Rollback-only procedure fixture required")
+        observe = name in ("communications", "visit", "payment", "prescriptions", "treatment")
+        if observe:
+            sql = sql.strip().removesuffix("rollback;") + wire + "\nrollback;"
+        result = runtime.raw_query("procedure-" + name, sql.replace("\nbegin;\n",
+            "\nbegin;\nset local plpgsql.check_asserts=on;\nset local statement_timeout='20s';\n", 1))
+        if observe:
+            rows = [line.removeprefix("operations-wire ") for line in result.splitlines()
+                    if line.startswith("operations-wire ")]
+            if len(rows) != 1:
+                raise ValueError("Missing or duplicate staff response sample for " + name)
+            samples[name] = json.loads(rows[0])
+    verified = installation.process.run(
+        ["node", "--experimental-strip-types", str(tests / "verify-wire.ts")],
+        input=json.dumps(samples), cwd=ROOT, timeout=runtime.remaining(30), check=True)
+    if verified.stdout.strip() != "verified":
+        raise ValueError("Staff procedure responses were not verified")
+    runtime.install.result["procedure_staff_response_contracts"] = sorted(samples)
+    runtime.verify_module("procedure-tested-retained-controlled-properties")
+    runtime.install.result["procedure_rollback_scenarios"] = list(cases)
+
+
 class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryInstallation):
     def __init__(self, *args, profile, current_tail=True):
         self.current_tail = current_tail
@@ -444,7 +506,10 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install216(runtime)
             install217(runtime)
             install218(runtime)
-        self.result["kind"] = "livingroom-beta" + ("218" if self.current_tail else "209") + "-genuine-business-profile-v1"
+            install_procedure_operations(runtime)
+            if self.profile == "clinical":
+                exercise_procedure_operations(runtime)
+        self.result["kind"] = "livingroom-beta" + ("223" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)
@@ -512,6 +577,7 @@ def install_current_release(runtime):
     install216(runtime)
     install217(runtime)
     install218(runtime)
+    install_procedure_operations(runtime)
 
 
 class BetaReceiver(receiver_rehearsal.Receiver):

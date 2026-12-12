@@ -9,7 +9,7 @@ interface Options {
   actor: string;
   clientId: string;
   api: ReturnType<typeof createEstimateDraftApi>;
-  onSaved: (receipt: EstimateReceipt) => void;
+  onSaved: (receipt: EstimateReceipt, procedure?: EstimateOperation["procedure"]) => void;
   onRejected: () => void;
   onClosed: () => void;
 }
@@ -129,10 +129,10 @@ export function useEstimateDraftOperation({
         "The draft was saved but its browser recovery record could not be cleared. Do not create another save.",
       );
     }
-    onSaved(receipt);
+    onSaved(receipt, op.procedure);
     setNotice("The exact estimate draft revision was saved.");
   }
-  async function save(request: EstimateRequest) {
+  async function save(request: EstimateRequest, procedure?: EstimateOperation["procedure"]) {
     if (lock.current || blocked || current.current) return;
     let op: EstimateOperation;
     try {
@@ -140,6 +140,7 @@ export function useEstimateDraftOperation({
         id: crypto.randomUUID(),
         kind: "save_estimate_draft",
         payload: request,
+        ...(procedure && { procedure }),
       });
       persist(op);
     } catch (e) {

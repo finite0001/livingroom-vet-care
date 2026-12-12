@@ -1,3 +1,4 @@
+import { procedureVisit } from "./fixtures/procedure-visit";
 import { test, expect, type Page, type Request } from "@playwright/test";
 
 const staff = "11111111-1111-4111-8111-111111111111";
@@ -628,4 +629,90 @@ test("failed signed-image loading falls back and explicitly retries private acce
   await expect(page.getByRole("img",{name:"Luna",exact:true})).toHaveCount(0);
   unavailable=false;await page.getByRole("button",{name:"Retry photo",exact:true}).click();
   await expect(page.getByRole("img",{name:"Luna",exact:true}).first()).toBeVisible();
+});
+
+test("visit review keeps a deferred procedure separate from estimate acceptance and payment", async ({page}) => {
+  await fixture(page);
+  const encounter = "66666666-6666-4666-8666-666666666663";
+  const appointment = "66666666-6666-4666-8666-666666666664";
+  const procedure = "66666666-6666-4666-8666-666666666665";
+  const name = "Complete Blood Count (CBC)";
+  const api = "http://127.0.0.1:54321/rest/v1";
+  const visitAt = "2026-12-11T17:00:00Z";
+  const visit = procedureVisit({actor: staff, pet: luna, client, appointment, encounter, procedure, name,
+    item: { consent: "needed", estimate: "accepted", invoice: "issued", outstanding_cents: "9550",
+      estimate_text: "delivered", payment_text: "accepted" },
+  });
+  const note = "Deferred pending discussion with the owner.";
+  let writes = 0;
+  await page.route(`${api}/clinical_encounters?*`, (route) => route.fulfill({ json: [{
+    id: encounter, pet_id: luna, visit_at: visitAt, visit_type: "clinic", location: "Clinic",
+    subjective: "", objective: "", assessment: "", plan: "", status: "draft", version: 1,
+    created_by: staff, updated_by: staff, signed_by: null, signed_at: null, created_at: visitAt, updated_at: visitAt,
+  }] }));
+  await page.route(`${api}/rpc/read_encounter_appointment_plan`, route => route.fulfill({ json: {
+    actor_id: staff, pet_id: luna, encounter_id: encounter, appointment_id: appointment,
+    appointment_version: 1, actionable: true, planned_procedures: [{ id: procedure, name, version: 1 }],
+  }}));
+  await page.route(`${api}/rpc/read_procedure_authorizations`, (route) => route.fulfill({ json: {
+    actor_id: staff, pet_id: luna, client_id: client, appointment_id: appointment, patient_name: "Luna", owner_name: "Synthetic Owner",
+    has_primary: true, can_issue: false, planned: [], history: [],
+  }}));
+  await page.route(`${api}/rpc/read_procedure_visit`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      p_actor_id: staff, p_pet_id: luna, p_client_id: client, p_appointment_id: appointment, p_encounter_id: encounter,
+    });
+    return route.fulfill({ json: visit });
+  });
+  await page.route(`${api}/rpc/record_procedure_visit_outcome`, (route) => {
+    const request = route.request().postDataJSON();
+    expect(request).toEqual({
+      p_id: expect.stringMatching(/^[0-9a-f-]{36}$/), p_actor_id: staff, p_pet_id: luna, p_client_id: client,
+      p_appointment_id: appointment, p_appointment_version: 1, p_encounter_id: encounter, p_encounter_version: 1,
+      p_procedure_id: procedure, p_procedure_version: 1, p_confirm: true,
+      p_previous_id: null, p_authorization_id: null, p_source_id: null, p_source_type: "chart", p_outcome: "deferred", p_note: note,
+    });
+    writes++;
+    visit.procedures[0].history = [{
+      id: request.p_id, outcome: "deferred", current: true, operator: "Synthetic Staff", recorded_at: visitAt, note,
+      source_type: "chart", source_id: null, authorization_id: null,
+    }];
+    return route.fulfill({json: request.p_id});
+  });
+  await page.goto(`/hub/patient/${luna}?tab=medical&section=soap`);
+  const clinical = page.getByRole("region", { name: "Clinical records" });
+  await clinical.getByRole("button", {name: /Dec 11, 2026.*clinic.*draft/}).click();
+  await clinical.getByText("Visit review, consent and follow-up", {exact: true}).click();
+  await expect(clinical.getByText("Form required", {exact: true})).toBeVisible();
+  await expect(clinical.getByText("Accepted · Text delivered")).toBeVisible();
+  await expect(clinical.getByText("$95.50 outstanding · Text accepted by provider, delivery unconfirmed")).toBeVisible();
+  await clinical.getByRole("button", {name: "Record outcome"}).click();
+  const dialog = page.getByRole("dialog", {name});
+  await expect(dialog.getByRole("option", {name: "Performed"})).toHaveJSProperty("disabled", true);
+  await dialog.getByRole("combobox", {name: "Outcome"}).selectOption("deferred");
+  await dialog.getByLabel("Review note").fill(note);
+  const save = dialog.getByRole("button", {name: "Save outcome"});
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel("I verified the patient").check();
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(clinical.getByRole("button", {name: "Correct outcome"})).toBeVisible();
+  await clinical.getByText("Outcome history (1)").click();
+  await expect(clinical.getByText(note)).toBeVisible();
+  await expect(clinical.getByText("Form required", {exact:true})).toBeVisible();
+  const followup = clinical.getByRole("navigation", {name: "Follow-up actions"});
+  await expect(followup.getByRole("link", {name: "Record releases"})).toHaveAttribute("href",
+    `/hub/patient/${luna}?tab=documents&section=releases&visit_encounter=${encounter}&visit_appointment=${appointment}`);
+  await followup.getByRole("link", {name: "Attach instructions"}).click();
+  await expect(page.getByLabel("Related encounter")).toHaveValue("");
+  await page.getByRole("button", {name: "Use this encounter"}).click();
+  await expect(page.getByLabel("Related encounter")).toHaveValue(encounter);
+  await expect(page.getByLabel("Document visibility")).toHaveValue("internal");
+  await expect(page.getByText(/Files, signed external prescriptions and the encounter from this visit/)).toBeVisible();
+  expect(writes).toEqual(1);
+  await page.route(`${api}/rpc/read_procedure_visit`, route => route.fulfill({json: {...visit, client_id: staff}}));
+  await page.reload();
+  await expect(page.getByText(/The visit could not be matched to this patient/)).toBeVisible();
+  await expect(page.getByRole("button", {name: "Use this encounter"})).toHaveCount(0);
+  await expect(page.getByText(/We couldn’t verify the visit/)).toBeVisible();
 });

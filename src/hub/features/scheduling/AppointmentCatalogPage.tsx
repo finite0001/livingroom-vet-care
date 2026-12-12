@@ -18,6 +18,7 @@ import { useUnsavedChanges } from "../clinical/use-unsaved-changes";
 import { listProcedures } from "../procedures/api";
 import { catalogList } from "./catalog-api";
 import { ProcedureChoices } from "./ProcedureChoices";
+import { additionalPetExam, remoteService, starterProcedureIds } from "./procedure-services";
 import { useCatalogAction } from "./use-reviewed-action";
 import {
   typeDefinitionSchema,
@@ -33,6 +34,11 @@ const starterTypes: TypeDefinition[] = [
   { ...newTypeDefaults(), name: "Wellness visit", duration_minutes: 30 },
   { ...newTypeDefaults(), name: "Sick visit", category: "sick", duration_minutes: 40 },
   { ...newTypeDefaults(), name: "Vaccine / technician visit", duration_minutes: 15 },
+  { ...newTypeDefaults(), name: "Second-Opinion Exam" },
+  { ...newTypeDefaults(), name: additionalPetExam },
+  { ...newTypeDefaults(), name: remoteService, visit_types: ["teleconsult"] },
+  { ...newTypeDefaults(), name: "Laboratory visit", category: "procedure" },
+  { ...newTypeDefaults(), name: "Nonsurgical procedure", category: "procedure" },
 ];
 
 function newTypeDefaults(): TypeDefinition {
@@ -88,7 +94,18 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
     enabled: kind === "type",
   });
   const allowedIds = "species" in definition ? definition.procedure_ids ?? [] : [];
-  const offered = procedures.data?.filter((procedure) => procedure.provided) ?? [];
+  const remote = definition.visit_types.includes("teleconsult");
+  const offered = procedures.data?.filter((procedure) =>
+    procedure.provided && (procedure.name === remoteService) === remote) ?? [];
+  const invalidRemote = remote && (allowedIds.length !== 1 || allowedIds[0] !== offered[0]?.id);
+  const typeName = kind === "type" ? definition.name.trim().toLowerCase() : "";
+  const additional = typeName === additionalPetExam.toLowerCase();
+  const missingAdditional = additional && !offered.some((procedure) =>
+    procedure.name === additionalPetExam && allowedIds.includes(procedure.id));
+  const missingRemote = !remote && typeName === remoteService.toLowerCase();
+  const suggested = !remote && kind === "type"
+    ? starterProcedureIds(definition.name, offered).filter((id) => !allowedIds.includes(id))
+    : [];
   const baseline = useRef(
     JSON.stringify({
       definition: initial,
@@ -287,6 +304,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                         </Label>
                         <Input
                           id={field}
+                          disabled={remote}
                           type="number"
                           required
                           min={0}
@@ -345,13 +363,28 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                       onRemove={(id) => change({ procedure_ids: allowedIds.filter((item) => item !== id) })}
                     />
                   )}
+                  {remote && <p className="text-sm text-muted-foreground">
+                    Teleconsults use a separate reminder policy. Add only the Teleconsult service before publishing.
+                    Staff record private joining instructions after booking.
+                  </p>}
+                  {missingRemote && <p role="alert">Select Teleconsult under allowed locations before publishing.</p>}
+                  {additional && <p className="text-sm text-muted-foreground">
+                    Include the Additional-Pet Exam service before publishing. Each patient needs a separate appointment linked to the other pet’s visit.
+                  </p>}
+                  {suggested.length > 0 && <Button type="button" variant="outline"
+                    disabled={allowedIds.length + suggested.length > 50}
+                    onClick={() => change({ procedure_ids: [...allowedIds, ...suggested] })}>
+                    Add {suggested.length} suggested {suggested.length === 1 ? "procedure" : "procedures"} for review
+                  </Button>}
                 </>
               )}
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">
                   Allowed locations
                 </legend>
-                {(["clinic", "housecall"] as const).map((mode) => (
+                {(["clinic", "housecall", "teleconsult"] as const).filter(
+                  (mode) => kind === "type" || mode !== "teleconsult",
+                ).map((mode) => (
                   <label
                     key={mode}
                     className="flex min-h-11 items-center gap-2"
@@ -359,15 +392,20 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                     <input
                       type="checkbox"
                       checked={definition.visit_types.includes(mode)}
-                      onChange={(e) =>
-                        change({
-                          visit_types: e.target.checked
+                      onChange={(e) => {
+                        if (mode === "teleconsult" && e.target.checked) {
+                          change({ visit_types: [mode], travel_before_minutes: 0, travel_after_minutes: 0,
+                            resource_kind: null, procedure_ids: starterProcedureIds(remoteService, procedures.data ?? []) });
+                        } else if (remote) {
+                          change({ visit_types: mode === "teleconsult" ? [] : [mode], procedure_ids: [] });
+                        } else {
+                          change({ visit_types: e.target.checked
                             ? [...definition.visit_types, mode]
-                            : definition.visit_types.filter((v) => v !== mode),
-                        })
-                      }
+                            : definition.visit_types.filter((v) => v !== mode) });
+                        }
+                      }}
                     />
-                    {mode === "clinic" ? "Clinic" : "Housecall"}
+                    {mode === "clinic" ? "Clinic" : mode === "housecall" ? "Housecall" : "Teleconsult"}
                   </label>
                 ))}
               </fieldset>
@@ -377,6 +415,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                 </Label>
                 <select
                   id="catalog-resource-kind"
+                  disabled={remote}
                   className={selectClass}
                   value={definition.resource_kind ?? ""}
                   onChange={(e) =>
@@ -451,6 +490,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                   className="min-h-11"
                   disabled={
                     !unchanged ||
+                    invalidRemote || missingRemote || missingAdditional ||
                     !attest ||
                     entry?.current.state !== "draft" ||
                     !review.trim()
@@ -525,6 +565,11 @@ export default function AppointmentCatalogPage() {
     queryKey: ["appointment-catalog", kind],
     queryFn: () => catalogList(kind),
   });
+  const procedures = useQuery({
+    queryKey: ["procedures"],
+    queryFn: listProcedures,
+    enabled: reviewer && kind === "type",
+  });
   const availableStarters = starterTypes.filter(
     (starter) => !query.data?.some(
       (entry) => entry.current.definition.name.toLowerCase() === starter.name.toLowerCase()
@@ -590,7 +635,7 @@ export default function AppointmentCatalogPage() {
             <section aria-labelledby="catalog-starters" className="space-y-2 rounded-lg border bg-card p-4">
               <h2 id="catalog-starters" className="font-display text-lg">Opening visit types</h2>
               <p className="text-sm text-muted-foreground">
-                Start with a draft. Review the duration, location, staffing and resource before publishing.
+                Start with a draft. Review the suggested procedures, duration, location, staffing and resource before publishing.
               </p>
               <div className="flex flex-wrap gap-2">
                 {availableStarters.map((starter) => (
@@ -598,7 +643,11 @@ export default function AppointmentCatalogPage() {
                     key={starter.name}
                     variant="outline"
                     className="min-h-11"
-                    onClick={() => setEditing({ entry: null, kind: "type", starter })}
+                    onClick={() => {
+                      const suggest = ["Wellness visit", "Sick visit", "Vaccine / technician visit"].includes(starter.name);
+                      const ids = suggest ? [] : starterProcedureIds(starter.name, procedures.data ?? []);
+                      setEditing({ entry: null, kind: "type", starter: ids.length ? { ...starter, procedure_ids: ids } : starter });
+                    }}
                   >
                     Draft {starter.name.toLowerCase()}
                   </Button>

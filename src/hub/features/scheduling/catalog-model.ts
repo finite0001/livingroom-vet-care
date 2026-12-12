@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { modeSchema } from "./visit-mode.ts";
 
 export const kindSchema = z.enum(["type", "resource"]);
-export const modeSchema = z.enum(["clinic", "housecall"]);
+export { modeSchema };
 export const resourceKindSchema = z.enum([
   "exam",
   "procedure",
@@ -49,12 +50,15 @@ export const typeDefinitionSchema = z
     allow_override: z.boolean(),
     procedure_ids: z.array(uuid).max(50).refine(distinct).optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => !v.visit_types.includes("teleconsult") ||
+    (v.visit_types.length === 1 && v.travel_before_minutes === 0 && v.travel_after_minutes === 0 && v.resource_kind === null),
+    "Choose a dedicated remote visit without a resource or travel");
 export const resourceDefinitionSchema = z
   .object({
     name: text(150),
     resource_kind: resourceKindSchema,
-    visit_types: modes,
+    visit_types: modes.refine((v) => !v.includes("teleconsult")),
     aliases: z
       .array(text(150))
       .max(50)
@@ -145,12 +149,20 @@ export const bookingValuesSchema = z
       .max(5)
       .refine((v) => new Set(v).size === v.length),
     override_note: z.string().max(2000),
+    related_appointment_id: uuid.optional(),
+    related_appointment_version: z.number().int().positive().optional(),
     planned_procedures: z.array(z.object({
       id: uuid,
       version: z.number().int().min(1).max(2147483647),
     }).strict()).max(12).refine((rows) => distinct(rows.map((row) => row.id))).optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => Boolean(v.related_appointment_id) === Boolean(v.related_appointment_version),
+    "Review the other pet’s current appointment")
+  .refine((v) => v.visit_type !== "teleconsult" ||
+    (v.address_snapshot === "Teleconsult" && !v.resource_version_id && v.travel_before_minutes === 0
+      && v.travel_after_minutes === 0 && v.planned_procedures?.length === 1),
+    "Choose a reviewed teleconsult service");
 export interface BookingValues extends z.infer<typeof bookingValuesSchema> {}
 export const bindingSchema = z
   .object({
@@ -169,6 +181,9 @@ export const bindingSchema = z
       })
       .strict(),
     override_note: z.string().max(2000),
+    related_appointment_id: uuid.optional(),
+    related_pet_id: uuid.optional(),
+    related_appointment_version: z.number().int().positive().optional(),
     planned_procedures: z.array(z.object({
       id: uuid,
       name: text(200),
@@ -178,6 +193,9 @@ export const bindingSchema = z
   .strict()
   .superRefine((binding, ctx) => {
     if (
+      (Boolean(binding.related_appointment_id) !== Boolean(binding.related_pet_id)) ||
+      (Boolean(binding.related_appointment_id) !== Boolean(binding.related_appointment_version)) ||
+      binding.related_pet_id === binding.fields.pet_id ||
       !typeDefinitionSchema.safeParse(binding.type.definition).success ||
       binding.type.state !== "published" ||
       binding.fields.appointment_type !== binding.type.definition.name ||

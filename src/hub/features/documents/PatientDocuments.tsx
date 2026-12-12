@@ -22,8 +22,13 @@ import {
 import { documentCategories, validateDocumentFile } from "./file-validation";
 import type { Tables } from "@/integrations/supabase/types";
 
+import { useProcedureVisit } from "../procedures/use-procedure-visit";
+
 interface PatientDocumentsProps {
+  clientId?: string;
+  visitAppointment?: string | null;
   petId: string;
+  visitEncounter?: string | null;
 }
 type DocumentRow = Tables<"patient_documents">;
 const bucket = "patient-documents";
@@ -32,7 +37,7 @@ const selectClass =
 const practiceDate = (value: string) =>
   new Date(value).toLocaleDateString("en-US", { timeZone: "America/Denver" });
 const labelFor = (value: string) => value.replace(/_/g, " ");
-export function PatientDocuments({ petId }: PatientDocumentsProps) {
+export function PatientDocuments({ petId, clientId, visitEncounter, visitAppointment }: PatientDocumentsProps) {
   const { session } = useAuth();
   const cache = useQueryClient();
   const query = useQuery({
@@ -48,6 +53,14 @@ export function PatientDocuments({ petId }: PatientDocumentsProps) {
     },
   });
   const encounters = useClinicalEncounters(petId);
+  const origin = useProcedureVisit({
+    actorId: session?.user.id ?? "",
+    appointmentId: visitAppointment && visitEncounter ? visitAppointment : "",
+    encounterId: visitEncounter ?? undefined, petId, clientId,
+  });
+  const review = !origin.isError && !encounters.isError && origin.data?.encounter_id === visitEncounter
+    ? encounters.data?.find((row) => row.id === visitEncounter && row.pet_id === petId)
+    : undefined;
   const authors = useQuery({
     queryKey: ["document-authors"],
     queryFn: async () => {
@@ -77,6 +90,7 @@ export function PatientDocuments({ petId }: PatientDocumentsProps) {
   const refresh = () =>
     Promise.all([
       cache.invalidateQueries({ queryKey: ["patient-documents", petId] }),
+      cache.invalidateQueries({ queryKey: ["procedure-visit", session?.user.id] }),
       refreshPatientReleases(cache, petId),
     ]);
   async function action(work: () => Promise<void>) {
@@ -280,6 +294,17 @@ export function PatientDocuments({ petId }: PatientDocumentsProps) {
           retained; upload a new document for replacements. Marking a file
           eligible for sharing does not send it to a client.
         </p>
+        {(visitEncounter || visitAppointment) && (
+          visitAppointment && visitEncounter && (encounters.isPending || origin.isPending)
+            ? <p role="status">Matching the visit to this patient…</p>
+            : review ? <aside className="space-y-2 rounded-lg border bg-muted p-3 text-sm">
+            <h4 className="font-medium">Preparation or discharge instructions</h4>
+            <p>Use an approved patient handout for the {practiceDate(review.visit_at)} visit. Choose client sharing only after review. Release it separately in Record releases.</p>
+            {encounter === review.id ? <p role="status">This encounter is selected.</p> :
+              <Button type="button" variant="outline" disabled={busy || origin.isFetching || Boolean(uploadId.current)}
+                onClick={() => setEncounter(review.id)}>Use this encounter</Button>}
+          </aside> : <p role="alert">The visit could not be matched to this patient. Verify the encounter before attaching a file.</p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

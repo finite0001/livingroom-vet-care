@@ -152,6 +152,10 @@ verify_jwt = true
 [functions.estimate-decision]
 verify_jwt = false
 
+# Public access requires the private capability and verification code. Staff actions verify a session JWT.
+[functions.procedure-authorization]
+verify_jwt = false
+
 # Staff JWT is verified by the gateway and actual Auth before creator-scoped capture.
 [functions.prepare-estimate-decision-grant]
 verify_jwt = true

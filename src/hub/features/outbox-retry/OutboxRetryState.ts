@@ -117,6 +117,7 @@ const previewSchema = z.object({
       "release_email",
       "document_link",
       "payment_delivery",
+      "procedure_text",
     ]),
     source_id: id.nullable(),
     eligible: z.boolean(),
