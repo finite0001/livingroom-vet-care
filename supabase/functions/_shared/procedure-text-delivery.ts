@@ -1,5 +1,5 @@
 import { estimateDecisionConfig, materializeEstimateDecision, type EstimateDecisionCapabilityGrant } from "./estimate-decision-capability.ts";
-import { materializeProcedureAuthorization, procedureAuthorizationConfig } from "../procedure-authorization/capability.ts";
+import { materializeProcedureAuthorization, procedureAuthorizationConfig } from "./procedure-authorization-capability.ts";
 
 export interface DecisionTextEnvironment {
   PROCEDURE_TEXT_DELIVERY_ENABLED?: string;

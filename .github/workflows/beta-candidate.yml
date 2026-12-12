@@ -12,6 +12,7 @@ on:
       - 'tests/controlled-drugs/**'
       - 'tests/procedure-operations/**'
       - 'supabase/functions/procedure-authorization/**'
+      - 'supabase/functions/_shared/procedure-authorization-capability.ts'
       - 'supabase/functions/_shared/procedure-text-delivery.ts'
       - 'supabase/functions/_shared/payment-delivery-payload.ts'
       - 'supabase/functions/_shared/outbox-dispatch.ts'

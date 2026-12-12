@@ -1,6 +1,6 @@
 import { createEstimateDecisionLimiter } from "../_shared/estimate-decision-limiter.ts";
 import { estimatePublicationRuntime } from "../_shared/estimate-publication-runtime.ts";
-import { procedureAuthorizationConfig } from "./capability.ts";
+import { procedureAuthorizationConfig } from "../_shared/procedure-authorization-capability.ts";
 import { authorizationHandler, unavailable } from "./http.ts";
 
 function runtime() {

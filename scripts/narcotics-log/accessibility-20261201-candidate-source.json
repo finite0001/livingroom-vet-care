@@ -2,8 +2,8 @@
   "database_operations": 0,
   "files": {
     ".github/workflows/beta-candidate.yml": {
-      "bytes": 9060,
-      "sha256": "662c97d077e91a9c39825648e681186782748827b165d2e8e80eb39db010cb79"
+      "bytes": 9135,
+      "sha256": "2f781b80c9c25ee5fd34995f5e0ec4ad7f8075d1ab2f9775b7167c9d68af6702"
     },
     "docs/inventory/catalog-source.json": {
       "bytes": 68108,
@@ -94,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 38954,
-      "sha256": "1974a60981c4bbf8ef8c21cc55c22ac2f74515b1c54b1e52988030b377731b70"
+      "bytes": 39039,
+      "sha256": "82c00fb9aea22e3083b7f4756436b90fef82f1ccd338985bddcbeb673aa080e4"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -3985,17 +3985,17 @@
       "bytes": 2118,
       "sha256": "978c9a2cfcebf5af657e011b7ac914daebf4b2a9089eab424e3bee643c524e9f"
     },
+    "supabase/functions/_shared/procedure-authorization-capability.ts": {
+      "bytes": 4147,
+      "sha256": "cfa2d393959023f00f60b9139e7de1446ef3bde60cefaa927bc43c720f06a2ed"
+    },
     "supabase/functions/_shared/procedure-text-delivery.ts": {
-      "bytes": 3546,
-      "sha256": "32701cfd37bee93135dbbd4341ab00e57c2cc23caa67c19d186b8c89001d639e"
+      "bytes": 3545,
+      "sha256": "eabea1abdcf41ca94f5f2edc0c1ee8bb61223be717c97ea692c673eecff3c94f"
     },
     "supabase/functions/dispatch-outbox/index.ts": {
       "bytes": 2843,
       "sha256": "2f33bd951537756f1740f28e829867f5c74e85556b693bb0d88720d468a37206"
-    },
-    "supabase/functions/procedure-authorization/capability.ts": {
-      "bytes": 4156,
-      "sha256": "6ea2eb07adcf48d1bfd79ee6aead0da0196948dec73fd1b17203c0841afcfa35"
     },
     "supabase/functions/procedure-authorization/contract.ts": {
       "bytes": 5963,
@@ -4006,16 +4006,16 @@
       "sha256": "42035794617b9f834d335744e473ee109527ae7f2fa0854dd88ba4097a9f4996"
     },
     "supabase/functions/procedure-authorization/deno.lock": {
-      "bytes": 441,
-      "sha256": "a62bc0df4891736e7261de8bfdf6b5ae22c74a8b36a1054a018667af8d832ea4"
+      "bytes": 1943,
+      "sha256": "101fe276b00a689e835ab445f23f32ade7f34a3c66ffa5e76d5c2649b6c81a84"
     },
     "supabase/functions/procedure-authorization/http.ts": {
-      "bytes": 6453,
-      "sha256": "9fcb9341ca9f61179b03e463f1abf9a9a4d5bf3458c43a7e2c9a8fd69c42cbcd"
+      "bytes": 6486,
+      "sha256": "cc43091f89215144a86019225f8d9dc9e4235f3b06dd7eccc0f21242ca0ce108"
     },
     "supabase/functions/procedure-authorization/index.ts": {
-      "bytes": 618,
-      "sha256": "c9a56a5c4fba8f27da45b4b48a4e4299fc099e91ec1fd8b1750e70d6efcc4ee9"
+      "bytes": 651,
+      "sha256": "830b793f16f13e916d16a6c484b2434ab04680e6afb9953f8be9526ef5c0c7c7"
     },
     "supabase/functions/twilio-inbound-sms/index.ts": {
       "bytes": 4664,
@@ -6038,8 +6038,8 @@
       "sha256": "898e05c525d07806fc2a2112a840c20d788325020f382a20c0b36a03db720def"
     },
     "tests/procedure-operations/authorization.test.ts": {
-      "bytes": 9860,
-      "sha256": "c8ee2ccecb266213a92a2d5da3fc028f692107f3ae6df5a55b347b32ba476701"
+      "bytes": 9868,
+      "sha256": "ed311d8190dddde6bfce715bdfd9e6c95cb97e2e65b4fb4ba4f77c3a8584f543"
     },
     "tests/procedure-operations/authorizations.sql": {
       "bytes": 18862,
@@ -6058,8 +6058,8 @@
       "sha256": "64d9b00cc496cf16c5110bc751298325765ba74c7db6340bef37bc0ac366bcfe"
     },
     "tests/procedure-operations/dispatch.test.ts": {
-      "bytes": 8280,
-      "sha256": "4ca18759c5c05e4f12fde5b2a5cd5dc64d049174b4a73f23a5c03ce6ea8db4c1"
+      "bytes": 8288,
+      "sha256": "a9babcb3d4469ed9fada3917cb6b99b081a858c33f55f4d7d1dd9a5921bd2239"
     },
     "tests/procedure-operations/estimate-fixture.sql": {
       "bytes": 4521,

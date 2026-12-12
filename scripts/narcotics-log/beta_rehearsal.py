@@ -48,6 +48,7 @@ def source_files():
             if path.is_file() and "__pycache__" not in path.parts and path != MANIFEST:
                 paths.add(path)
     for name in ("supabase/config.toml", "supabase/functions/_shared/procedure-text-delivery.ts",
+                 "supabase/functions/_shared/procedure-authorization-capability.ts",
                  "supabase/functions/_shared/outbox-dispatch.ts", "supabase/functions/dispatch-outbox/index.ts",
                  "supabase/functions/_shared/private-capability-redaction.ts",
                  "supabase/functions/_shared/payment-delivery-payload.ts",

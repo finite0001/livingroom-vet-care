@@ -3,7 +3,7 @@ import type { EstimateDecisionConfig } from "../_shared/estimate-decision-capabi
 import {
   type AuthorizationContext, authorizationToken, materializeProcedureAuthorization,
   verificationCode, verifyAuthorizationAccess,
-} from "./capability.ts";
+} from "../_shared/procedure-authorization-capability.ts";
 import { handoffSchema, publicReceiptSchema, publicRequestSchema, readLimitedAuthorizationJson, staffSchema } from "./contract.ts";
 
 interface Dependencies extends EstimatePublicationDependencies {

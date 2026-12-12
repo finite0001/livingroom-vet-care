@@ -5,7 +5,7 @@ import { dispatchOne, type OutboxEnvironment } from "../../supabase/functions/_s
 import { decisionTemplates, materializeDecisionText } from "../../supabase/functions/_shared/procedure-text-delivery.ts";
 import { estimateDecisionConfig, materializeEstimateDecision } from "../../supabase/functions/_shared/estimate-decision-capability.ts";
 import { redactPrivateCapabilities, redactPrivateCapabilitiesDeep } from "../../supabase/functions/_shared/private-capability-redaction.ts";
-import { verificationCode, procedureAuthorizationConfig } from "../../supabase/functions/procedure-authorization/capability.ts";
+import { verificationCode, procedureAuthorizationConfig } from "../../supabase/functions/_shared/procedure-authorization-capability.ts";
 import { parseTextReview, mayQueueText } from "../../src/hub/features/procedures/decision-text.ts";
 
 const origin = "https://example.test";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   procedureAuthorizationConfig, materializeProcedureAuthorization, verificationCode, verifyAuthorizationAccess,
   type AuthorizationContext,
-} from "../../supabase/functions/procedure-authorization/capability.ts";
+} from "../../supabase/functions/_shared/procedure-authorization-capability.ts";
 import { authorizationHandler } from "../../supabase/functions/procedure-authorization/http.ts";
 import { bootstrapProcedureAuthorizationAccess, sendProcedureAuthorization } from "../../src/shared/ProcedureAuthorizationAccess.ts";
 

@@ -1,4 +1,4 @@
-import { estimateDecisionConfig, type EstimateDecisionConfig } from "../_shared/estimate-decision-capability.ts";
+import { estimateDecisionConfig, type EstimateDecisionConfig } from "./estimate-decision-capability.ts";
 
 export interface AuthorizationContext {
   id: string;
