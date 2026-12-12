@@ -20,6 +20,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import { denverInstant, denverLocal, reminderOffsets } from "./time";
 import { practiceBaseAddress } from "./housecall-route";
 import { appointmentBinding, catalogList } from "./catalog-api";
+import { listProcedures, type Procedure } from "../procedures/api";
+import { ProcedureChoices } from "./ProcedureChoices";
 import {
   matchesType,
   requiresTimeReview,
@@ -185,6 +187,22 @@ export function AppointmentEditor({
     (entry) => entry.published?.id === typeId,
   )?.published;
   const definition = selectedType?.definition as TypeDefinition | undefined;
+  const [planned, setPlanned] = useState<Pick<Procedure, "id" | "name" | "version">[]>([]);
+  const procedures = useQuery({
+    queryKey: ["procedures"],
+    queryFn: listProcedures,
+    enabled: Boolean(definition?.procedure_ids?.length),
+  });
+  const patientSpecies = lookups.data?.pets.find((pet) => pet.id === petId)?.species.trim().toLowerCase();
+  const eligibleProcedures = procedures.data?.filter((procedure) =>
+    procedure.provided && definition?.procedure_ids?.includes(procedure.id)
+      && (patientSpecies === "dog" || patientSpecies === "cat")
+      && (procedure.species === "both" || procedure.species === patientSpecies),
+  ) ?? [];
+  const originalProcedures = binding.data?.planned_procedures ?? [];
+  const staleProcedures = planned.some((selection) => !eligibleProcedures.some(
+    (procedure) => procedure.id === selection.id && procedure.version === selection.version,
+  ));
   const frozen = Boolean(binding.data && !replacing);
   const staleResource = Boolean(
     resourceId &&
@@ -256,6 +274,7 @@ export function AppointmentEditor({
     resourceId,
     reviewNote,
     replacing,
+    planned,
   });
   const baseline = useRef(fields);
   const dirty = !done && (fields !== baseline.current || blocked);
@@ -290,6 +309,7 @@ export function AppointmentEditor({
       setReason("");
       setRoom("");
       setReviewNote("");
+      setPlanned([]);
       setNotice(
         "The patient or location changed. Your entered times are retained; choose and review a matching appointment type.",
       );
@@ -303,6 +323,7 @@ export function AppointmentEditor({
     setReplacing(Boolean(id));
     setResourceId("");
     setReviewNote("");
+    setPlanned([]);
     setNotice("");
     if (!selected) {
       if (binding.data) {
@@ -383,6 +404,9 @@ export function AppointmentEditor({
             resource_version_id: resourceId || null,
             status: nextStatus,
             override_note: reviewNote.trim(),
+            ...(planned.length || originalProcedures.length
+              ? { planned_procedures: planned.map(({ id, version }) => ({ id, version })) }
+              : {}),
           },
         }
       : {
@@ -402,6 +426,7 @@ export function AppointmentEditor({
       blocked ||
       !session?.user.id ||
       staleResource ||
+      staleProcedures ||
       ((typeId || replacing) && !selectedType)
     )
       return;
@@ -441,27 +466,13 @@ export function AppointmentEditor({
     }
     if (selectedType) {
       try {
+        const reviewed = reviewedBooking(status);
+        if (reviewed.mode !== "catalog") throw new Error("Reviewed appointment type required");
         await completeManaged(
           await managed.save({
             id: appointment?.id ?? null,
             expectedVersion: appointment?.version ?? null,
-            values: {
-              type_version_id: selectedType.id,
-              resource_version_id: resourceId || null,
-              client_id: clientId,
-              pet_id: petId,
-              scheduled_at: denverInstant(local),
-              duration_minutes: Number(duration),
-              status,
-              assigned_dvm_id: clinician,
-              visit_type: visitType as "clinic" | "housecall",
-              address_snapshot: visitType === "clinic" ? baseAddress : address,
-              travel_before_minutes: Number(before),
-              travel_after_minutes: Number(after),
-              notes,
-              reminder_offsets: reminderOffsets(offsets),
-              override_note: reviewNote.trim(),
-            },
+            values: reviewed.values,
           }),
         );
       } catch {
@@ -721,6 +732,46 @@ export function AppointmentEditor({
                   >
                     Restore original reviewed settings
                   </Button>
+                )}
+                {frozen && originalProcedures.length > 0 && (
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-medium">Planned procedures</h3>
+                    <ul className="list-disc pl-5 text-sm">
+                      {originalProcedures.map((procedure) => (
+                        <li key={procedure.id}>{procedure.name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {selectedType && originalProcedures.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    This review replaces the previous list of planned procedures. Add the procedures you want to keep.
+                  </p>
+                )}
+                {definition?.procedure_ids?.length ? (
+                  procedures.isPending ? (
+                    <p role="status">Loading planned procedure options…</p>
+                  ) : procedures.isError ? (
+                    <div role="alert">
+                      Planned procedure options unavailable.{' '}
+                      <Button type="button" variant="outline" onClick={() => void procedures.refetch()}>Retry</Button>
+                    </div>
+                  ) : (
+                    <ProcedureChoices
+                      label="Planned procedures"
+                      options={eligibleProcedures}
+                      selected={planned}
+                      limit={12}
+                      onAdd={(id) => {
+                        const procedure = eligibleProcedures.find((option) => option.id === id);
+                        if (procedure) setPlanned([...planned, procedure]);
+                      }}
+                      onRemove={(id) => setPlanned(planned.filter((procedure) => procedure.id !== id))}
+                    />
+                  )
+                ) : null}
+                {staleProcedures && (
+                  <p role="alert">A planned procedure changed. Remove the stale choice and select its current version before saving.</p>
                 )}
                 {staleResource && (
                   <p role="alert">
@@ -1042,7 +1093,7 @@ export function AppointmentEditor({
                       alerts.isPending ||
                       alerts.isError ||
                       Boolean((typeId || replacing) && !selectedType) ||
-                      staleResource
+                      staleResource || staleProcedures
                     }
                   >
                     {busy || managed.busy || followupAction.busy

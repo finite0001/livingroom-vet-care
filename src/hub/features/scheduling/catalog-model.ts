@@ -47,6 +47,7 @@ export const typeDefinitionSchema = z
     resource_kind: resourceKindSchema.nullable(),
     staffing: z.enum(["dvm", "staff"]),
     allow_override: z.boolean(),
+    procedure_ids: z.array(uuid).max(50).refine(distinct).optional(),
   })
   .strict();
 export const resourceDefinitionSchema = z
@@ -144,6 +145,10 @@ export const bookingValuesSchema = z
       .max(5)
       .refine((v) => new Set(v).size === v.length),
     override_note: z.string().max(2000),
+    planned_procedures: z.array(z.object({
+      id: uuid,
+      version: z.number().int().min(1).max(2147483647),
+    }).strict()).max(12).refine((rows) => distinct(rows.map((row) => row.id))).optional(),
   })
   .strict();
 export interface BookingValues extends z.infer<typeof bookingValuesSchema> {}
@@ -164,6 +169,11 @@ export const bindingSchema = z
       })
       .strict(),
     override_note: z.string().max(2000),
+    planned_procedures: z.array(z.object({
+      id: uuid,
+      name: text(200),
+      version: z.number().int().min(1).max(2147483647),
+    }).strict()).max(12).refine((rows) => distinct(rows.map((row) => row.id))).optional(),
   })
   .strict()
   .superRefine((binding, ctx) => {

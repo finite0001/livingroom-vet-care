@@ -157,7 +157,10 @@ export async function bookingAction(
       receipt.binding.type.id !== action.values.type_version_id ||
       (receipt.binding.resource?.id ?? null) !==
         action.values.resource_version_id ||
-      receipt.appointment.pet_id !== action.values.pet_id)
+      receipt.appointment.pet_id !== action.values.pet_id ||
+      (action.values.planned_procedures !== undefined &&
+        JSON.stringify(receipt.binding.planned_procedures?.map(({ id, version }) => ({ id, version }))) !==
+          JSON.stringify(action.values.planned_procedures.map(({ id, version }) => ({ id, version })))))
   )
     throw new Error("Saved booking identity changed");
   return receipt;

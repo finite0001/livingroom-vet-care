@@ -5,7 +5,7 @@ import { PaymentCollectionPanel } from "../payments/PaymentCollectionPanel";
 import { InvoicePayments } from "../payments/InvoicePayments";
 import { DocumentSmsComposer } from "../document-links/DocumentSmsComposer";
 import { useEffect, useRef, useState } from "react";
-import { useBlocker } from "react-router-dom";
+import { Link, useBlocker } from "react-router-dom";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +28,8 @@ import type { Database, Tables } from "@/integrations/supabase/types";
 import { dollarsToCents, money } from "./money";
 import { InvoiceEmailComposer } from "./InvoiceEmailComposer";
 import { InvoiceDocumentPreview } from "./InvoiceDocumentPreview";
+import { householdHref } from "../patient-360/model";
+import { useProcedureFinanceContext } from "./use-procedure-finance-context";
 
 interface HouseholdInvoicesProps {
   clientId: string;
@@ -55,9 +57,12 @@ const knownRejection = (error: unknown) =>
 
 export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationGuard = false }: HouseholdInvoicesProps) {
   const { session } = useAuth();
+  const procedureContext = useProcedureFinanceContext(clientId, "invoices");
+  const source = procedureContext.data;
   const cache = useQueryClient();
   const [childPending, setChildPending] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [paymentReview, setPaymentReview] = useState<{ invoiceId: string; sourceKey: string } | null>(null);
   const [page, setPage] = useState(0);
   const createId = useRef<string | null>(null);
   const locked = useRef(false);
@@ -88,6 +93,31 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
       return data;
     },
   });
+  const issuedIds = invoices.data?.filter((invoice) => invoice.status === "issued").map((invoice) => invoice.id) ?? [];
+  const patientInvoices = useQuery({
+    queryKey: ["issued-invoices-for-procedure-patient", session?.user.id, clientId, source?.pet.id, issuedIds],
+    enabled: Boolean(source && issuedIds.length),
+    retry: false,
+    queryFn: async () => {
+      if (!source) throw new Error("A verified patient is required.");
+      const { data, error } = await supabase.from("billing_invoices")
+        .select("id,client_id,billing_invoice_items!inner(pet_id)")
+        .eq("client_id", clientId)
+        .eq("status", "issued")
+        .in("id", issuedIds)
+        .eq("billing_invoice_items.pet_id", source.pet.id)
+        .limit(1, { referencedTable: "billing_invoice_items" });
+      if (error) throw error;
+      return data.filter((invoice) => invoice.client_id === clientId &&
+        invoice.billing_invoice_items.some((item) => item.pet_id === source.pet.id));
+    },
+  });
+  const sourceKey = source ? `${source.encounterId}:${source.procedure.id}` : null;
+  const listedInvoices = procedureContext.requested
+    ? (invoices.data ?? []).filter((invoice) => patientInvoices.data?.some((match) => invoice.id === match.id))
+    : invoices.data ?? [];
+  const checkingInvoices = procedureContext.requested &&
+    (procedureContext.isFetching || patientInvoices.isFetching);
   async function create() {
     if (locked.current || !session?.user.id) return;
     locked.current = true;
@@ -118,13 +148,13 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
     <Card>
       <CardHeader className="flex flex-wrap gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle>Invoices</CardTitle>
-        <Button disabled={busy || childPending} onClick={() => void create()}>
+        {!procedureContext.requested && <Button disabled={busy || childPending} onClick={() => void create()}>
           {busy
             ? "Creating…"
             : createId.current
             ? "Retry creating invoice"
             : "New draft invoice"}
-        </Button>
+        </Button>}
       </CardHeader>
       <CardContent className="space-y-4">
         {!externalNavigationGuard && <InvoiceNavigationGuard dirty={unconfirmed} />}
@@ -133,6 +163,25 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
           payment options below. Invoice messages and unpaid reminders have
           separate delivery histories.
         </p>
+        {procedureContext.requested && (
+          <section aria-label="Payment review from planned procedure" className="space-y-2 rounded-md border p-3">
+            {procedureContext.isError ? (
+              <p role="alert" className="text-sm text-destructive">The planned procedure could not be verified for this household.</p>
+            ) : source ? (
+              <>
+                <h3 className="font-medium">{source.pet.name} · {source.procedure.name}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Choose an issued invoice with a charge for this patient. Check all charges and the recipient before preparing a payment link.
+                </p>
+              </>
+            ) : (
+              <p role="status" className="text-sm">Verifying planned procedure…</p>
+            )}
+            <Button asChild variant="outline">
+              <Link to={householdHref(clientId, "billing", "invoices")}>All household invoices</Link>
+            </Button>
+          </section>
+        )}
         {error && (
           <p role="alert" className="text-destructive">
             {error}
@@ -152,17 +201,20 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
           : (
             <>
               <ul className="space-y-2">
-                {invoices.data.map((invoice) => (
+                {listedInvoices.map((invoice) => (
                   <li key={invoice.id}>
                     <Button
-                      disabled={unconfirmed}
+                      disabled={unconfirmed || checkingInvoices || patientInvoices.isError && procedureContext.requested}
                       variant={selected === invoice.id
                         ? "secondary"
                         : "outline"}
                       className="h-auto w-full justify-start whitespace-normal text-left"
-                      onClick={() => setSelected(invoice.id)}
+                      onClick={() => {
+                        setSelected(invoice.id);
+                        setPaymentReview(sourceKey ? { invoiceId: invoice.id, sourceKey } : null);
+                      }}
                     >
-                      {new Date(invoice.created_at).toLocaleDateString(
+                      {procedureContext.requested && "Review payment · "}{new Date(invoice.created_at).toLocaleDateString(
                         "en-US",
                         {
                           timeZone: "America/Denver",
@@ -174,18 +226,28 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
                   </li>
                 ))}
               </ul>
-              {!invoices.data.length && <p>No invoices on this page.</p>}
+              {checkingInvoices && <p role="status">Checking issued invoices for this patient…</p>}
+              {source && patientInvoices.isError && (
+                <p role="alert">
+                  Issued invoices could not be checked.{" "}
+                  <Button variant="outline" onClick={() => void patientInvoices.refetch()}>Retry invoice check</Button>
+                </p>
+              )}
+              {!listedInvoices.length && !checkingInvoices && !patientInvoices.isError && (
+                source ? <p>No issued invoices with this patient’s charges on this page.</p>
+                  : !procedureContext.requested && <p>No invoices on this page.</p>
+              )}
               <div className="flex gap-2">
                 <Button
                   variant="outline"
-                  disabled={unconfirmed || !page}
+                  disabled={unconfirmed || checkingInvoices || !page}
                   onClick={() => setPage((value) => value - 1)}
                 >
                   Previous invoices
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={unconfirmed || invoices.data.length < 20}
+                  disabled={unconfirmed || checkingInvoices || invoices.data.length < 20}
                   onClick={() => setPage((value) => value + 1)}
                 >
                   More invoices
@@ -199,6 +261,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
             invoiceId={selected}
             clientId={clientId}
             onPending={setChildPending}
+            plannedPaymentPetId={paymentReview?.invoiceId === selected && paymentReview.sourceKey === sourceKey ? source?.pet.id : undefined}
           />
         )}
       </CardContent>
@@ -210,8 +273,9 @@ interface InvoiceEditorProps {
   invoiceId: string;
   clientId: string;
   onPending: (pending: boolean) => void;
+  plannedPaymentPetId?: string;
 }
-function InvoiceEditor({ invoiceId, clientId, onPending }: InvoiceEditorProps) {
+function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: InvoiceEditorProps) {
   const { session } = useAuth();
   const cache = useQueryClient();
   const [serviceSearch, setServiceSearch] = useState("");
@@ -232,6 +296,7 @@ function InvoiceEditor({ invoiceId, clientId, onPending }: InvoiceEditorProps) {
   const [collectionDirty, setCollectionDirty] = useState(false);
   const [deliveryDirty, setDeliveryDirty] = useState(false);
   const [reconciliationDirty, setReconciliationDirty] = useState(false);
+  const paymentReviewHeading = useRef<HTMLHeadingElement>(null);
   const [attachmentRequestId, setAttachmentRequestId] = useState<string | null>(
     null,
   );
@@ -304,6 +369,15 @@ function InvoiceEditor({ invoiceId, clientId, onPending }: InvoiceEditorProps) {
       return { items, credits };
     },
   });
+  const verifiesPaymentPatient = Boolean(plannedPaymentPetId &&
+    details.data?.items.some((item) => item.pet_id === plannedPaymentPetId));
+  const showPaymentReview = invoice.data?.status === "issued" && verifiesPaymentPatient;
+  useEffect(() => {
+    if (!showPaymentReview) return;
+    const heading = paymentReviewHeading.current;
+    heading?.scrollIntoView({ block: "start" });
+    heading?.focus({ preventScroll: true });
+  }, [showPaymentReview]);
   const options = useQuery({
     queryKey: ["invoice-options", clientId, serviceSearch],
     queryFn: async () => {
@@ -695,6 +769,11 @@ function InvoiceEditor({ invoiceId, clientId, onPending }: InvoiceEditorProps) {
             readFailed}
           onDirtyChange={setSmsDirty}
         />
+      )}
+      {showPaymentReview && (
+        <h4 ref={paymentReviewHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">
+          Review payment for this invoice
+        </h4>
       )}
       {(record.status === "issued" || record.status === "void") && (
         <InvoicePayments

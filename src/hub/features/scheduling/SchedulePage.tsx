@@ -27,7 +27,7 @@ import { householdHref, patientHref } from "@/hub/features/patient-360/model";
 import { AppointmentEditor } from "./AppointmentEditor";
 import { NextVisitWorkspace } from "./NextVisitWorkspace";
 import type { NextVisitContext } from "./next-visit-model";
-import { appointmentDictationHref } from "../clinical/appointment-dictation/model";
+import { appointmentDictationHref, appointmentEncounterHref } from "../clinical/appointment-dictation/model";
 type Appointment = Tables<"appointments">;
 function visitTypeLabel(visitType: string): string {
   return visitType === "housecall" ? "House call" : "Clinic";
@@ -148,7 +148,10 @@ function AppointmentCard({
       </div>
       <div className="flex flex-wrap items-center gap-2 md:justify-end">
         {row.pet_id && <Button asChild variant="outline" size="sm" className="relative min-h-11"><Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>Visit treatments</Link></Button>}
-        {row.pet_id && row.status !== "CANCELLED" && row.status !== "NO_SHOW" && <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentDictationHref(row.pet_id, row.id)}>Open dictation</Link></Button>}
+        {row.pet_id && row.status !== "CANCELLED" && row.status !== "NO_SHOW" && <>
+          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentEncounterHref(row.pet_id, row.id)}>Open encounter</Link></Button>
+          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentDictationHref(row.pet_id, row.id)}>Open dictation</Link></Button>
+        </>}
         {row.status === "SCHEDULED" && (
           <Button
             size="sm"
@@ -397,7 +400,10 @@ export default function SchedulePage() {
                               : "Unassigned")}
                         </p>
                         {row.pet_id && <Button asChild variant="outline" size="sm" className="relative mt-2 min-h-11"><Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>Visit treatments</Link></Button>}
-                        {row.pet_id && row.status !== "CANCELLED" && row.status !== "NO_SHOW" && <Button asChild variant="outline" size="sm" className="relative mt-2 min-h-11"><Link to={appointmentDictationHref(row.pet_id, row.id)}>Open dictation</Link></Button>}
+                        {row.pet_id && row.status !== "CANCELLED" && row.status !== "NO_SHOW" && <div className="relative mt-2 flex flex-wrap gap-2">
+                          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentEncounterHref(row.pet_id, row.id)}>Open encounter</Link></Button>
+                          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentDictationHref(row.pet_id, row.id)}>Open dictation</Link></Button>
+                        </div>}
                         <div className="pointer-events-none relative mt-1 flex items-center gap-2">
                           <StatusChip status={row.status} />
                           <span className="text-sm text-muted-foreground">

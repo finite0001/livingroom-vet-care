@@ -9,12 +9,13 @@ import { denverLocal } from "../../scheduling/time";
 import { practiceTimestamp, errorMessage } from "../../inventory/stock-policy";
 import { stockContextRpc } from "../../inventory/restocking/api";
 import { useContextMutation } from "../../inventory/useContextMutation";
-import { linkContextSchema, linkRequestSchema, eventSchema } from "./model";
+import { defaultTreatmentAppointment, linkContextSchema, linkRequestSchema, eventSchema } from "./model";
 interface TreatmentAppointmentProps {
   petId: string;
   treatmentId: string;
   administeredAt: string;
   defer?: boolean;
+  suggestedAppointmentId?: string;
 }
 export function TreatmentAppointment({
   defer = false,
@@ -38,6 +39,7 @@ function TreatmentAppointmentDetails({
   petId,
   treatmentId,
   administeredAt,
+  suggestedAppointmentId,
 }: TreatmentAppointmentProps) {
   const { session } = useAuth();
   const [day, setDay] = useState(() =>
@@ -89,6 +91,7 @@ function TreatmentAppointmentDetails({
   );
   const current = query.data?.current;
   const visit = current?.appointment_snapshot;
+  const defaultVisit = defaultTreatmentAppointment(query.data, suggestedAppointmentId);
   return (
     <div className="mt-3 space-y-2 border-t pt-3">
       <h4 className="font-medium">Appointment</h4>
@@ -127,7 +130,7 @@ function TreatmentAppointmentDetails({
             No appointment linked.
           </p>
         ))}
-      <details>
+      <details open={suggestedAppointmentId && !current ? true : undefined}>
         <summary className="cursor-pointer text-sm font-medium">
           {visit
             ? "Change appointment link"
@@ -182,6 +185,13 @@ function TreatmentAppointmentDetails({
             Choose this patient's visit. This links the saved treatment without
             changing stock or billing.
           </p>
+          {suggestedAppointmentId && !current && query.isSuccess && (
+            <p className="text-sm text-muted-foreground">
+              {defaultVisit
+                ? "Review the suggested appointment and give a reason before saving the link."
+                : "The planned appointment is unavailable for this date. Review the visit date and choose an appointment."}
+            </p>
+          )}
           <fieldset
             disabled={state.busy || state.uncertain}
             className="space-y-2"
@@ -196,16 +206,10 @@ function TreatmentAppointmentDetails({
             />
             <Label htmlFor={`${id}-visit`}>Appointment on this date</Label>
             <select
-              key={`${day}:${current?.version ?? 0}`}
+              key={`${day}:${current?.version ?? 0}:${defaultVisit}`}
               id={`${id}-visit`}
               name="appointment"
-              defaultValue={
-                query.data?.appointments.some(
-                  (a) => a.id === current?.appointment_id,
-                )
-                  ? (current?.appointment_id ?? "")
-                  : ""
-              }
+              defaultValue={defaultVisit}
               className="min-h-11 w-full rounded-md border bg-background px-3"
               disabled={!query.isSuccess}
             >

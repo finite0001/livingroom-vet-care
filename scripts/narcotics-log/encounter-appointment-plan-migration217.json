@@ -1,0 +1,21 @@
+{
+  "kind": "encounter-appointment-plan-cli217-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 216,
+  "migration_count": 217,
+  "migration": "20261211010000_encounter_appointment_plan.sql",
+  "framing": {
+    "bytes": 2340,
+    "sha256": "e9aea6d935ae6a65a7057a39297e40bcae925304d46d382c526e8669cb40c303",
+    "statement_count": 3,
+    "compact_array_sha256": "dbf81b1456cdd6a6756342878c4e6d27ef32dd4345c3c8c71326adbd40c7e29c",
+    "postgres_array_sha256": "bd95986c64e0d596fdcb752ddb4b254d21105c35ba28d581e213c1123a508fbb",
+    "postgres_array_bytes": 2395,
+    "statement_sha256s": [
+      "171a609210c22cfdcbcf20f33950018eccc31c0fdf07a8f938866b334a07aaef",
+      "ea989e48be26fe1b577efee70c63d376010cdc0f814074ea5e22429cb06dc61f",
+      "63d394c0edb046873d4faeb6c5fcc0f1e9bb4373134db7a79fad277581d11d7a"
+    ]
+  },
+  "database_operations": 0
+}

@@ -40,4 +40,13 @@ export const linkRequestSchema = z.object({
   p_expected_version: z.number().int().nonnegative(),
   p_reason: z.string().trim().min(1).max(2000),
 });
+export function defaultTreatmentAppointment(
+  context: z.infer<typeof linkContextSchema> | undefined,
+  suggestedId: string | undefined,
+): string {
+  const requested = context?.current ? context.current.appointment_id : suggestedId;
+  return context?.appointments.find((visit) =>
+    visit.id === requested && visit.status !== "CANCELLED" && visit.status !== "NO_SHOW",
+  )?.id ?? "";
+}
 export { eventSchema };

@@ -234,19 +234,25 @@ jobs:
           deno-version: 2.9.6
           cache: true
       - name: Check and cache payment HTTP roundtrip dependencies
-        run: deno check --frozen tests/payment-access/local-server.ts
+        run: |
+          deno check --frozen tests/payment-access/local-server.ts
+          deno cache --frozen tests/payment-access/local-server.ts
       - name: Verify actual payment capability HTTP and ledger roundtrip
         run: node --experimental-strip-types tests/payment-access/local-roundtrip.ts
         env:
           PAYMENT_TEST_PROJECT: ${{ env.LRV_HISTORICAL_PROJECT }}
       - name: Check and cache reconciliation HTTP roundtrip dependencies
-        run: deno check --frozen tests/payment-reconciliation/local-server.ts
+        run: |
+          deno check --frozen tests/payment-reconciliation/local-server.ts
+          deno cache --frozen tests/payment-reconciliation/local-server.ts
       - name: Verify actual administrator reconciliation HTTP and proof capture
         run: node --experimental-strip-types tests/payment-reconciliation/local-roundtrip.ts
         env:
           PAYMENT_TEST_PROJECT: ${{ env.LRV_HISTORICAL_PROJECT }}
       - name: Check and cache payment delivery HTTP dependencies
-        run: deno check --frozen tests/payment-access/delivery-local-server.ts
+        run: |
+          deno check --frozen tests/payment-access/delivery-local-server.ts
+          deno cache --frozen tests/payment-access/delivery-local-server.ts
       - name: Verify actual payment delivery HTTP, queue and worker roundtrip
         run: node --experimental-strip-types tests/payment-access/delivery-local-roundtrip.ts
         env:
@@ -270,7 +276,9 @@ jobs:
         env:
           RUN_ISOLATED_STORAGE_TEST: '1'
       - name: Check and cache private lab report HTTP dependencies
-        run: deno check --frozen tests/lab-reports/local-server.ts
+        run: |
+          deno check --frozen tests/lab-reports/local-server.ts
+          deno cache --frozen tests/lab-reports/local-server.ts
       - name: Verify actual lab report HTTP and private Storage byte capture
         run: node --experimental-strip-types tests/lab-reports/local-roundtrip.ts
         env:
@@ -284,7 +292,9 @@ jobs:
         env:
           PAYMENT_TEST_PROJECT: ${{ env.LRV_HISTORICAL_PROJECT }}
       - name: Check and cache external record HTTP dependencies
-        run: deno check --frozen tests/external-records/local-server.ts
+        run: |
+          deno check --frozen tests/external-records/local-server.ts
+          deno cache --frozen tests/external-records/local-server.ts
       - name: Verify actual external record HTTP and private file capture
         run: node --experimental-strip-types tests/external-records/local-roundtrip.ts
         env:

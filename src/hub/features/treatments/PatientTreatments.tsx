@@ -1,7 +1,7 @@
 import { TreatmentAppointment } from "./appointment-links/TreatmentAppointment";
 import { alertAcknowledgmentMatches } from "../clinical/alert-review-policy";
 import { usePatientAlertReview } from "../clinical/alert-review";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { denverInstant } from "../scheduling/time";
 import { useQuery } from "@tanstack/react-query";
@@ -24,9 +24,22 @@ import { readVaccineProfiles } from "../vaccines/api";
 import { vaccineProfileQueryKey } from "../vaccines/profile-display";
 import { suggestedDueDate } from "../vaccines/vaccine-status";
 import { householdHref } from "@/hub/features/patient-360/model";
+import { useAuth } from "@/hub/contexts/auth-context";
+import { usePlannedProcedure } from "../procedures/use-planned-procedures";
 interface PatientTreatmentsProps {
   petId: string;
   clientId: string;
+  plannedAppointmentId?: string | null;
+  plannedProcedureId?: string | null;
+  plannedEncounterId?: string | null;
+}
+interface PlannedTreatmentLink {
+  actorId: string;
+  petId: string;
+  treatmentId: string;
+  appointmentId: string;
+  procedureId: string;
+  encounterId: string;
 }
 const selectClass =
   "h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm";
@@ -80,7 +93,24 @@ function CorrectionForm({ record }: { record: Tables<"patient_treatments"> }) {
     </details>
   );
 }
-export function PatientTreatments({ petId, clientId }: PatientTreatmentsProps) {
+export function PatientTreatments({
+  petId,
+  clientId,
+  plannedAppointmentId,
+  plannedProcedureId,
+  plannedEncounterId,
+}: PatientTreatmentsProps) {
+  const { user } = useAuth();
+  const requestedPlan = Boolean(plannedProcedureId || plannedEncounterId);
+  const plannedVisit = usePlannedProcedure(petId, requestedPlan ? plannedAppointmentId : null, plannedProcedureId, plannedEncounterId);
+  const plannedVaccine = plannedVisit.data?.category === "vaccines" ? plannedVisit.data.procedure : null;
+  const pendingLink = useRef<PlannedTreatmentLink | null>(null);
+  const submitting = useRef(false);
+  const [savedLinks, setSavedLinks] = useState<PlannedTreatmentLink[]>([]);
+  const suggestedLinks = !plannedVisit.isError && plannedVaccine ? savedLinks.filter((link) =>
+    link.actorId === user?.id && link.petId === petId && link.appointmentId === plannedAppointmentId &&
+    link.procedureId === plannedVaccine.id && link.encounterId === plannedEncounterId,
+  ) : [];
   const [historical, setHistorical] = useState(false);
   const [lotSearch, setLotSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -177,21 +207,26 @@ export function PatientTreatments({ petId, clientId }: PatientTreatmentsProps) {
     history.data?.records ?? [],
     correctedIds,
   ).filter((r) => r.next_due_on);
+  function treatmentSaved(form: HTMLFormElement) {
+    const link = pendingLink.current;
+    if (link) setSavedLinks((previous) => [...previous, link]);
+    pendingLink.current = null;
+    form.reset();
+    resetControlled();
+    setAcknowledgedHash(null);
+  }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     setValidation("");
-    if (state.uncertain) {
-      const form = e.currentTarget;
-      if (await state.retry()) {
-        form.reset();
-        resetControlled();
-        setAcknowledgedHash(null);
-      }
-      return;
-    }
     const form = e.currentTarget;
-    const v = new FormData(form);
     try {
+      if (state.uncertain) {
+        if (await state.retry()) treatmentSaved(form);
+        return;
+      }
+      const v = new FormData(form);
       if (!historical && (alertsUnavailable || !acknowledged))
         throw new Error(
           "Review the patient's important alerts before recording treatment. Reload if alerts could not load.",
@@ -227,21 +262,31 @@ export function PatientTreatments({ petId, clientId }: PatientTreatmentsProps) {
               invoice_id: String(v.get("invoice_id")),
             }),
       };
+      const treatmentId = crypto.randomUUID();
+      pendingLink.current = !historical && selectedLot?.kind === "vaccine" &&
+        plannedVaccine && !plannedVisit.isError && user && plannedAppointmentId && plannedEncounterId ? {
+          actorId: user.id,
+          petId,
+          treatmentId,
+          appointmentId: plannedAppointmentId,
+          procedureId: plannedVaccine.id,
+          encounterId: plannedEncounterId,
+        } : null;
       if (
         await state.run("record_patient_treatment", {
-          p_id: crypto.randomUUID(),
+          p_id: treatmentId,
           p_request: request,
         })
       ) {
-        form.reset();
-        resetControlled();
-        setAcknowledgedHash(null);
+        treatmentSaved(form);
       } else if (!historical) {
         setAcknowledgedHash(null);
         void alerts.refetch();
       }
     } catch (error) {
       setValidation(errorMessage(error));
+    } finally {
+      submitting.current = false;
     }
   }
   return (
@@ -251,6 +296,21 @@ export function PatientTreatments({ petId, clientId }: PatientTreatmentsProps) {
           <CardTitle>Vaccinations & medications</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {requestedPlan && (
+            plannedVisit.isFetching && !plannedVaccine ? (
+              <p role="status">Loading the planned vaccination…</p>
+            ) : plannedVaccine && !plannedVisit.isError ? (
+              <div className="space-y-1 rounded-md border bg-card p-3 text-sm">
+                <h3 className="font-semibold">Planned vaccination</h3>
+                <p>{plannedVaccine.name}</p>
+                <p className="text-muted-foreground">Choose the product and lot actually administered. After recording, review the appointment link below.</p>
+              </div>
+            ) : (
+              <p role="alert" className="text-destructive">
+                This planned vaccination could not be verified. Open Vaccinations &amp; medications from the patient’s encounter to try again.
+              </p>
+            )
+          )}
           {alerts.isPending && <p role="status">Loading important alerts…</p>}
           {!alerts.error && (
             <Button
@@ -580,6 +640,7 @@ export function PatientTreatments({ petId, clientId }: PatientTreatmentsProps) {
             const correction = history.data.corrections.find(
               (c) => c.treatment_id === r.id,
             );
+            const suggestion = correction ? undefined : suggestedLinks.find((link) => link.treatmentId === r.id);
             return (
               <article key={r.id} className="rounded-md border p-4">
                 <h3 className="font-semibold">
@@ -603,7 +664,16 @@ export function PatientTreatments({ petId, clientId }: PatientTreatmentsProps) {
                 <p className="text-xs text-muted-foreground">
                   Source: {r.source} · Record ID: {r.id}
                 </p>
-                {!r.historical && <TreatmentAppointment defer petId={petId} treatmentId={r.id} administeredAt={r.administered_at} />}
+                {!r.historical && (
+                  <TreatmentAppointment
+                    key={`${r.id}:${suggestion?.appointmentId ?? ""}`}
+                    defer={!suggestion}
+                    petId={petId}
+                    treatmentId={r.id}
+                    administeredAt={r.administered_at}
+                    suggestedAppointmentId={suggestion?.appointmentId}
+                  />
+                )}
                 {correction ? (
                   <p className="mt-2 text-sm font-medium text-clinical-alert">
                     Corrected: {correction.reason}
