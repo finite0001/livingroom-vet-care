@@ -12,7 +12,7 @@ export function DestinationSummary({ destination: d }: { destination: Destinatio
   return (
     <div className="space-y-1 text-sm [overflow-wrap:anywhere]">
       <p className="font-semibold">
-        {d.name || providerLabel(d.provider)} · {methods[d.method]}
+        {d.provider === "owner" ? providerLabel(d.provider) : (d.name || providerLabel(d.provider)) + " · " + methods[d.method]}
       </p>
       {d.service && <p>{d.service}</p>}
       {d.address && <p className="whitespace-pre-wrap">{d.address}</p>}
@@ -31,7 +31,7 @@ interface DestinationEditorProps {
 const manualMethods: Method[] = ["external_erx", "phone", "fax", "paper"];
 
 export function DestinationEditor({ fields: f, onChange, previous, settings }: DestinationEditorProps) {
-  const choices: Provider[] = [...portals.filter(p => settings[p].enabled), "cvs", "walgreens", "other"];
+  const choices: Provider[] = ["owner", ...portals.filter(p => settings[p].enabled), "cvs", "walgreens", "other"];
   const update = (values: Partial<PharmacyFields>) => onChange({ ...f, ...values });
   return (
     <div className="space-y-4">
@@ -43,13 +43,14 @@ export function DestinationEditor({ fields: f, onChange, previous, settings }: D
         </div>
       )}
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Client’s choice of pharmacy</legend>
+        <legend className="mb-2 text-sm font-medium">How will the owner get the prescription?</legend>
         <div className="grid grid-cols-2 gap-2">
           {choices.map(brand => (
             <Button key={brand} type="button" variant={f.provider === brand ? "default" : "outline"}
               className="h-auto min-h-11 whitespace-normal px-2" aria-pressed={f.provider === brand}
               onClick={() => {
-                if (brand !== f.provider) onChange({ ...initialFields(), provider: brand, method: isPortal(brand) ? "portal" : "" });
+                if (brand !== f.provider) onChange({ ...initialFields(), provider: brand,
+                  method: brand === "owner" ? "paper" : isPortal(brand) ? "portal" : "" });
               }}>
               {providerLabel(brand)}
             </Button>
@@ -59,7 +60,10 @@ export function DestinationEditor({ fields: f, onChange, previous, settings }: D
       {isPortal(f.provider) && (
         <p className="text-sm">The signing veterinarian can open {providerLabel(f.provider)} after review. Match the client, pet and medication in the practice portal.</p>
       )}
-      {f.provider && !isPortal(f.provider) && (
+      {f.provider === "owner" && <p className="text-sm">
+        The signing veterinarian can print and sign one original for the owner to take or mail to a pharmacy. The owner can choose the pharmacy later.
+      </p>}
+      {f.provider && f.provider !== "owner" && !isPortal(f.provider) && (
         <>
           <div className="space-y-2 text-sm">
             {(f.provider === "cvs" || f.provider === "walgreens") &&

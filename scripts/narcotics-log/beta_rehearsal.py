@@ -445,6 +445,7 @@ def install_procedure_operations(runtime):
         225: ("procedure_form_sections", "procedure_form_section_versions", "procedure_form_section_approvals",
               "procedure_form_bindings"),
         226: ("external_pharmacy_events", "external_pharmacy_portal_changes"),
+        227: (),
     }
     for number, migration in installation.prefix.PROCEDURE_STEPS.items():
         manifest = installation.prefix.procedure_manifest(ROOT, number)
@@ -455,11 +456,11 @@ def install_procedure_operations(runtime):
 
 
 def exercise_procedure_operations(runtime):
-    """Only the owned synthetic project, after verifying all eight real CLI receipts."""
+    """Only the owned synthetic project, after verifying all nine real CLI receipts."""
     tests = ROOT / "tests/procedure-operations"
     cases = ("scheduling", "billing", "authorizations", "communications", "visit", "payment", "prescriptions", "treatment",
              "forms", "form-delivery", "pharmacy")
-    if not runtime.install.result.get("complete_source_derived226_ledger"):
+    if not runtime.install.result.get("complete_source_derived227_ledger"):
         raise ValueError("Procedure tests require the verified complete project")
     samples = {}
     wire = installation.prefix.regular(tests / "wire.sql").decode()
@@ -490,6 +491,39 @@ def exercise_procedure_operations(runtime):
     runtime.install.result["procedure_rollback_scenarios"] = list(cases)
 
 
+def check_stock_prescription_report(runtime, profile, context):
+    """Observe completed native HTTP workflows without changing the stock writer or its call schedule."""
+    if not runtime.install.result.get("complete_source_derived227_ledger"):
+        raise ValueError("The stock report requires the verified complete project")
+    reviewer = context["users"][0]
+    actor = business.http_module_uuid(reviewer["id"])
+    session = business.http_module_uuid(reviewer["session_id"])
+    authorization = business.http_module_uuid(context["writer_domain"]["authorization"])
+    # The same synthetic staff context as the rollback fixtures, read only.
+    # Check the report just after dispensing as well as the final state.
+    reports = runtime.selected_query("practice-stock-report", f"""
+        begin read only;
+        set local statement_timeout='8s';
+        set local lock_timeout='5s';
+        set local role authenticated;
+        set local request.jwt.claims='{{"role":"authenticated","sub":"{actor}","session_id":"{session}"}}';
+        with final as materialized (
+          select public.search_prescription_report(auth.uid(),'','','','practice_stock',null,null,null,null) result
+        )
+        select jsonb_build_object('current',result,'dispensed',public.search_prescription_report(
+          auth.uid(),'','','','practice_stock',null,null,(result#>>'{{items,0,last_dispensed_at}}')::timestamptz,null))
+          from final;
+        rollback;
+        """)
+    verified = installation.process.run(
+        ["node", "--experimental-strip-types", str(ROOT / "tests/procedure-operations/verify-stock-report.ts")],
+        input=json.dumps(dict(actor=actor, authorization=authorization, profile=profile, reports=reports)),
+        cwd=ROOT, timeout=runtime.remaining(30), check=True)
+    if verified.stdout.strip() != "verified":
+        raise ValueError("The staff report did not match the native stock workflow")
+    runtime.install.result["practice_stock_prescription_report_verified"] = profile
+
+
 class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryInstallation):
     def __init__(self, *args, profile, current_tail=True):
         self.current_tail = current_tail
@@ -515,10 +549,12 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install_procedure_operations(runtime)
             if self.profile == "clinical":
                 exercise_procedure_operations(runtime)
-        self.result["kind"] = "livingroom-beta" + ("226" if self.current_tail else "209") + "-genuine-business-profile-v1"
+        self.result["kind"] = "livingroom-beta" + ("227" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)
+        if self.profile in ("native_pickup_annotation", "native_return_v1", "native_return_v2_discrepancy"):
+            check_stock_prescription_report(runtime, self.profile, context)
 
     cleanup = operational_browser.OperationalBrowser.cleanup
 

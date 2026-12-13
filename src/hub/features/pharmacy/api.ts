@@ -69,14 +69,19 @@ export async function checkHandoff(route: PharmacyRoute) {
 
 // Use the chart's existing status-aware copy. Printing has no event or
 // dispensing side effect and a printout alone cannot confirm delivery.
-export async function readOrderCopy(route: PharmacyRoute) {
+export async function readHandoffPrint(route: PharmacyRoute) {
   const api = createPrescriptionApi(supabase, route.actor_id, route.pet_id);
   const order = await api.readAuthorization(route.authorization_id);
   if (!order || order.client_id !== route.client_id || order.authorization_hash !== route.authorization_hash
     || order.artifact.fulfillment_mode !== "external_pharmacy") throw new Error("Order changed.");
   const bundle = await api.readPrint(order);
-  await checkHandoff(route);
+  const verified = await checkHandoff(route);
   if (bundle.status.state !== "active") throw new Error("Order no longer active.");
+  return { verified, bundle };
+}
+
+export async function readOrderCopy(route: PharmacyRoute) {
+  const { bundle } = await readHandoffPrint(route);
   return renderReviewedPrescriptionCopy(bundle, {
     patientId: route.pet_id, authorizationId: route.authorization_id, dispenseId: null,
   });

@@ -31,6 +31,7 @@ function OrderRow({ row }: OrderRowProps) {
           <span className="text-base">{row.pet_name}</span> · {row.client_name}
         </h3>
         <p>{row.medication} · {row.strength}</p>
+        <p className="text-xs text-muted-foreground">Order reference {row.authorization_id.slice(0, 8)}</p>
         <p className="text-xs text-muted-foreground">
           Signed <time dateTime={row.signed_at}>{formatDay(row.signed_at)}</time> by {row.signer}
         </p>
@@ -39,7 +40,7 @@ function OrderRow({ row }: OrderRowProps) {
         <p className="font-medium">{destination}</p>
         <div className="flex flex-wrap items-center gap-2">
           <span>{row.state === "active" && row.recheck_destination && row.stage === "prepared"
-            ? "Choose an available pharmacy" : stageLabel(row.stage)}</span>
+            ? "Choose an available pharmacy" : stageLabel(row.stage, row.provider)}</span>
           {row.follow_up && <span className="status-chip tone-warning">Follow-up</span>}
         </div>
         {row.state === "active"
@@ -100,12 +101,14 @@ export function PharmacyQueue({ actor }: PharmacyQueueProps) {
         </div>
         <div className="relative min-w-0 flex-[1_1_16rem]">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground" />
-          <Input type="search" aria-label="Search pharmacy orders" placeholder="Patient, client, drug or pharmacy"
+          <Input type="search" aria-label="Search pharmacy orders" placeholder="Order reference, pet, client, drug or pharmacy"
             autoComplete="off" maxLength={80} className="h-11 pl-9" value={input}
             onChange={event => setInput(event.target.value)} />
         </div>
       </div>
-      <p className="guided-only text-sm text-muted-foreground">Open an order to review the signed prescription, destination and history.</p>
+      <p className="text-sm text-muted-foreground">
+        For a verification call, choose All to include cancelled orders. Search the first eight characters of the reference, then check the full order and its current status.
+      </p>
       {queue.isPaused ? <p role="status">Reconnect to refresh pharmacy orders.</p>
         : searching || queue.isPending ? <p role="status">Loading pharmacy orders…</p>
         : <>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ClipboardCheck, Printer } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { checkHandoff, readOrderCopy } from "./api";
+import { checkHandoff, readHandoffPrint, readOrderCopy } from "./api";
 import { formatPhone, isPortal, providerLabel, resources, type Destination, type PharmacyRoute } from "./model";
 
 function instructions(d: Destination) {
@@ -10,7 +10,7 @@ function instructions(d: Destination) {
     case "external_erx": return "Open " + d.service + " separately. Match this exact pharmacy, confirm that it accepts veterinary orders and complete the prescription there.";
     case "phone": return "Call the verified pharmacy at " + formatPhone(d.phone!) + ". Confirm the patient and repeat the order back before recording the handoff.";
     case "fax": return "Check the pharmacy fax number again. Use the clinic’s separate fax service and retain its confirmation.";
-    case "paper": return "Use an original that meets the pharmacy’s requirements. Record when it was handed to the client. Confirm pharmacy receipt separately.";
+    case "paper": return "Print one original, check every field and sign it by hand. The owner can take or mail the signed original to a pharmacy. Record who received it and when.";
   }
 }
 
@@ -22,6 +22,7 @@ export function PharmacyHandoff({ route }: HandoffProps) {
   const [current, setCurrent] = useState<PharmacyRoute | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [paperReady, setPaperReady] = useState(false);
   const alive = useRef(true);
   const review = useRef(0);
   const popup = useRef<Window | null>(null);
@@ -52,6 +53,7 @@ export function PharmacyHandoff({ route }: HandoffProps) {
 
   async function open() {
     if (busy) return;
+    setPaperReady(false);
     setBusy(true);
     setError("");
     const attempt = ++review.current;
@@ -92,6 +94,46 @@ export function PharmacyHandoff({ route }: HandoffProps) {
       if (alive.current) setError("Could not verify portal access. Refresh the order before continuing.");
     } finally {
       pendingPortal.current = null;
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  async function downloadOriginal() {
+    if (busy || !current || dest.method !== "paper") return;
+    const attempt = ++review.current;
+    setBusy(true);
+    setError("");
+    setPaperReady(false);
+    let message = "Could not verify the current order. Refresh before creating a paper prescription.";
+    try {
+      // Load the PDF writer locally and only on the paper path. Never upload
+      // the signed instructions to an external conversion or storage service.
+      const { createPaperPrescription, PaperFormatError } = await import("./paper-prescription");
+      const { verified, bundle } = await readHandoffPrint(current);
+      const bytes = await createPaperPrescription(verified, bundle).catch(failure => {
+        if (failure instanceof PaperFormatError) message = failure.message;
+        throw failure;
+      });
+      if (!alive.current || attempt !== review.current || document.hidden) return;
+      await checkHandoff(verified);
+      if (!alive.current || attempt !== review.current || document.hidden) return;
+      const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
+      try {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "prescription-to-sign.pdf";
+        link.click();
+        setCurrent(null);
+        setPaperReady(true);
+      } finally {
+        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      }
+    } catch {
+      if (alive.current) {
+        setCurrent(null);
+        setError(message);
+      }
+    } finally {
       if (alive.current) setBusy(false);
     }
   }
@@ -157,7 +199,15 @@ export function PharmacyHandoff({ route }: HandoffProps) {
             <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy} onClick={() => void openPortal()}>
               Open {providerLabel(dest.provider)} <ArrowUpRight aria-hidden="true" />
             </Button>}
-          {(dest.method === "fax" || dest.method === "paper") && (
+          {dest.method === "paper" && (
+            <>
+              <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy} onClick={() => void downloadOriginal()}>
+                <Download aria-hidden="true" /> Download PDF to sign
+              </Button>
+              <p>Save only on a private practice device. The PDF needs your handwritten signature. Check the receiving pharmacy’s requirements before handing it over.</p>
+            </>
+          )}
+          {dest.method === "fax" && (
             <>
               <Button type="button" variant="outline" disabled={busy} onClick={() => void print()}>
                 <Printer aria-hidden="true" /> Print order copy
@@ -168,6 +218,7 @@ export function PharmacyHandoff({ route }: HandoffProps) {
           <p className="text-xs text-muted-foreground">The practice must complete the handoff separately. Nothing on this page transmits an order.</p>
         </>
       )}
+      {paperReady && <p role="status">PDF prepared. Sign one printed original by hand. Record the owner handoff only after delivery. Delete the local file when finished.</p>}
       {error && <p role="alert" className="text-clinical-alert">{error}</p>}
     </section>
   );

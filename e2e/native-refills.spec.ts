@@ -7,9 +7,9 @@ async function fixture(page:Page,options:{lostCreate?:boolean;failQueue?:boolean
  const user={id:actor,aud:"authenticated",role:"authenticated",email:"synthetic@example.test",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:time},exp=Math.floor(Date.now()/1000)+3600;
  const session={access_token:`eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({sub:actor,exp,role:"authenticated",aud:"authenticated"})).toString("base64url")}.synthetic`,refresh_token:"synthetic",token_type:"bearer",expires_in:3600,expires_at:exp,user};
  await page.addInitScript(s=>localStorage.setItem("sb-127-auth-token",JSON.stringify(s)),session);
- const state={refill:null as Row|null,events:[] as Row[],calls:[] as Row[],receipts:new Map<string,Row>(),lostCreate:!!options.lostCreate,wrongRecovery:false,failQueue:!!options.failQueue,stale:false,householdMoved:false,authorizationState:"active",legacyMore:false,legacyCalls:[] as Row[]};
+ const state={usage:null as Row|null,refill:null as Row|null,events:[] as Row[],calls:[] as Row[],receipts:new Map<string,Row>(),lostCreate:!!options.lostCreate,wrongRecovery:false,failQueue:!!options.failQueue,stale:false,householdMoved:false,authorizationState:"active",legacyMore:false,legacyCalls:[] as Row[]};
  const usage={version:1,native_fill_accounting:"not_implemented",dispensed_quantity:null,used_fill_slots:null,remaining_quantity:null,external_fulfillment:"unknown"};
- const disclosure=()=>({version:1,refill:state.refill,head_id:state.events[0]?.id,current_household_id:state.householdMoved?actor:client,household_matches:!state.householdMoved,authorization_status:state.refill?.authorization_id?{authorization_id:authId,authorization_hash:hash,checked_at:time,state:state.authorizationState,reason:state.authorizationState==="active"?null:"DVM reviewed replacement",replacement_id:state.authorizationState==="replaced"?draftId:null}:null,authorization_usage:state.refill?.authorization_id?usage:null,operational_only:true});
+ const disclosure=()=>({version:1,refill:state.refill,head_id:state.events[0]?.id,current_household_id:state.householdMoved?actor:client,household_matches:!state.householdMoved,authorization_status:state.refill?.authorization_id?{authorization_id:authId,authorization_hash:hash,checked_at:time,state:state.authorizationState,reason:state.authorizationState==="active"?null:"DVM reviewed replacement",replacement_id:state.authorizationState==="replaced"?draftId:null}:null,authorization_usage:state.refill?.authorization_id?state.usage??usage:null,operational_only:true});
  const linkContext=()=>({version:1,refill_id:state.refill!.id,refill_version:state.refill!.version,pet_id:pet,client_id:client,patient_version:1,authorization_id:authId,authorization_hash:hash,authorization_head_id:null,authorization_head_version:0,authorization_state:state.authorizationState});
  const legacy=(id:string,created=time)=>({record:{id,client_id:client,pet_id:pet,conversation_id:null,medication_name:"Historic requested medication",original_message:"Historic caller message",status:"APPROVED",assigned_to_id:null,notes:"Unverified original note",requested_at:created,approved_at:created,ready_at:null,picked_up_at:null,created_at:created,updated_at:created},client_name:"Synthetic Household",pet_name:"Juniper",assigned_to_name:null,read_only:true,clinical_authority:"unverified"});
  await page.route("**/*",r=>new URL(r.request().url()).origin===test.info().project.use.baseURL!?r.continue():r.abort());
@@ -47,3 +47,36 @@ test('native query failure is explicit and retry does not claim an empty queue',
 test('stale operational write retains reason and household change permits closing but not linking',async({page})=>{const state=await fixture(page);await intake(page);await action(page,'Assign request','Retain this explanation');state.stale=true;await commitAction(page);await expect(page.getByText(/The server rejected this operation/)).toBeVisible();await expect(page.getByLabel('Reason for this operational action',{exact:true})).toHaveValue('Retain this explanation');await page.getByRole('button',{name:'Discard operational review',exact:true}).click();state.stale=false;state.householdMoved=true;await page.getByRole('button',{name:'Refresh request evidence',exact:true}).click();await expect(page.getByRole('button',{name:'Assign request',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Link exact signed order',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Close operational request',exact:true})).toBeEnabled();});
 
 test('neutral client draft makes no status claim and blocks competing intake',async({page})=>{await fixture(page);await intake(page);await expect(page.getByRole('button',{name:'Compose neutral client update',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Compose neutral client update',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await expect(page.locator('button').filter({hasText:/^New refill intake$/})).toBeDisabled();const body=page.getByRole('dialog').locator('textarea');await expect(body).toHaveValue('We are following up on your medication request. Please reply if you have additional information for the practice team.');});
+
+test("linked stock quantities are distinct from unknown legacy and outside use", async ({ page }) => {
+  const state = await fixture(page);
+  await intake(page);
+  await action(page, "Link exact signed order", "Associate exact existing order for review");
+  await page.getByRole("button", { name: "Load signed order choices" }).click();
+  await page.getByLabel("Exact signed authorization", { exact: true }).selectOption(authId);
+  await page.getByRole("button", { name: "Review operational action" }).click();
+  await page.getByRole("checkbox", { name: /I reviewed the exact patient/ }).check();
+  await page.getByRole("button", { name: "Save reviewed operational action" }).click();
+  const workspace = page.getByRole("region", { name: "Refill request workspace" });
+  await expect(workspace).toContainText("Native fill accounting is unavailable");
+  state.usage = {
+    version: 2, native_fill_accounting: "implemented", allowance_basis: "native_practice_stock",
+    dispensed_quantity: "2.500", used_fill_slots: 1, forfeited_quantity: "0.000",
+    unopened_fill_slots: 1, remaining_quantity: "5.500",
+    open_slot: { id: draftId, index: 0, version: 1, remaining_quantity: "1.500" },
+    fulfillment_head: { event_id: authId, version: 1 }, external_fulfillment: "unknown",
+  };
+  const refresh = workspace.getByRole("button", { name: "Refresh request evidence" });
+  await refresh.click();
+  await expect(workspace).toContainText("Native dispensed quantity: 2.500");
+  await expect(workspace).toContainText("open fill remainder: 1.500");
+  await expect(workspace).not.toContainText("accounting is unavailable");
+  state.usage = {
+    ...state.usage, allowance_basis: "external_unknown", dispensed_quantity: "0.000",
+    used_fill_slots: 0, unopened_fill_slots: null, remaining_quantity: null, open_slot: null,
+    fulfillment_head: { event_id: null, version: 0 },
+  };
+  await refresh.click();
+  await expect(workspace).toContainText("External use and remaining allowance are unknown");
+  await expect(workspace).not.toContainText("remaining mathematical allowance");
+});

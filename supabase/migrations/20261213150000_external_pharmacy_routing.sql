@@ -109,6 +109,7 @@ returns boolean language sql immutable set search_path=public,pg_temp as $$
   select coalesce(case when d->>'provider' in ('vetsource','vetcove') then
     d->>'method'='portal' and settings->(d->>'provider')->'enabled'='true'::jsonb
       and settings->(d->>'provider')->'revision'=d->'portal_revision'
+    when d->>'provider'='owner' then d->>'method'='paper'
     else d->>'provider' in ('cvs','walgreens','other') end,false)
 $$;
 
@@ -122,6 +123,12 @@ declare
 begin
   brand:=public.native_rx_text(d->'provider',15);
   method:=public.native_rx_text(d->'method',15);
+  -- The client may take the signed original to their pharmacy of choice.
+  -- There is no network, retailer, or destination override on this path.
+  if d=jsonb_build_object('provider','owner','method','paper',
+      'name',null,'address',null,'phone',null,'fax',null,'service',null) then
+    return d;
+  end if;
   if brand in ('vetsource','vetcove') and public.native_rx_revision(d->'portal_revision') is not null
       and d=jsonb_build_object('provider',brand,'method','portal','portal_revision',d->'portal_revision',
         'name',null,'address',null,'phone',null,'fax',null,'service',null) then
@@ -253,6 +260,7 @@ begin
         order by e.event_version desc limit 1) h on true
       where a.pet_id=p_pet_id and a.client_id=p_client_id and a.id<>p_authorization_id
         and h.stage in ('submitted','received')
+        and h.destination->>'provider'<>'owner'
         and public.external_pharmacy_destination_current(h.destination,review->'portals')
         and not exists(select 1 from public.native_prescription_authorization_events t where t.authorization_id=a.id)
       order by h.created_at desc,h.id desc limit 1;
@@ -421,7 +429,9 @@ begin
   ), page as materialized (
     select * from flagged
     where (p_filter='all' or follow_up or (p_filter='open' and state in ('active','future') and stage is distinct from 'received'))
-      and (p_search='' or strpos(lower(concat_ws(' ',pet_name,client_name,medication,strength,provider,pharmacy_name,signer)),lower(p_search))>0)
+      and (p_search='' or strpos(lower(concat_ws(' ',pet_name,client_name,medication,strength,provider,pharmacy_name,signer)),lower(p_search))>0
+        or (replace(p_search,'-','') ~ '^[a-fA-F0-9]{8,32}$'
+          and starts_with(replace(authorization_id::text,'-',''),lower(replace(p_search,'-','')))))
     order by signed_at desc,authorization_id desc limit 26
   ), visible as (select * from page order by signed_at desc,authorization_id desc limit 25)
   select jsonb_build_object('version',1,'actor_id',actor,

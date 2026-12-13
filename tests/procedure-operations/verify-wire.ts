@@ -19,12 +19,27 @@ interface StaffSample {
   messages: { target: DecisionTextTarget; review: unknown }[];
 }
 import { parsePage, parseRoute, parseReceipt } from "../../src/hub/features/pharmacy/model.ts";
+import { parsePrescriptionReport } from "../../src/hub/features/whogot/prescription-report.ts";
 
 const { "form-delivery": librarySample, pharmacy, ...samples } = JSON.parse(readFileSync(0, "utf8")) as Record<string, StaffSample> & {
-  pharmacy: { actor: string; id: string; pet: string; client: string; queue: unknown; route: unknown; receipt: unknown };
+  pharmacy: { actor: string; id: string; pet: string; client: string; queue: unknown; route: unknown; receipt: unknown; report: unknown };
   "form-delivery": { actor: string; day: string; library: unknown; queue: unknown; history: unknown };
 };
 const queue = parsePage(pharmacy.queue, pharmacy.actor, null);
+const report = parsePrescriptionReport(pharmacy.report, pharmacy.actor);
+const practice = report.items.find(r => r.fulfillment_mode === "practice_stock");
+assert.deepEqual([practice?.dispense_count, practice?.pickup_count, practice?.correction_count, practice?.return_count], [0, 0, 0, 0]);
+assert.equal(practice?.prepared_by, "Synthetic colleague");
+assert.ok(report.items.some(r => r.pharmacy_provider === "owner" && r.pharmacy_stage === "submitted" && !r.dispense_count));
+const reported = report.items.find(r => r.authorization_id === pharmacy.id);
+assert.equal(reported?.state, "cancelled");
+assert.equal(reported?.pharmacy_stage, "resolved");
+assert.equal(reported?.pharmacy_by, "Synthetic reviewer");
+assert.ok(reported?.handoff_by.includes("Synthetic colleague"));
+assert.ok(reported?.handoff_by.includes("Synthetic technician"));
+assert.deepEqual(reported?.status_by, ["Synthetic reviewer"]);
+assert.equal(reported?.dispense_count, 0);
+assert.equal(reported?.pickup_count, 0);
 assert.equal(queue.items.find(o => o.authorization_id === pharmacy.id)?.stage, "received");
 const route = parseRoute(pharmacy.route, pharmacy.actor, {
   authorization_id: pharmacy.id, pet_id: pharmacy.pet, client_id: pharmacy.client,

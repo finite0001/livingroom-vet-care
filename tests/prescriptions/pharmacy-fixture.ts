@@ -7,6 +7,9 @@ export const vetsource: Destination = {
   provider: "vetsource", method: "portal", portal_revision: 1, name: null, address: null, phone: null, fax: null, service: null,
 };
 export const vetcove: Destination = { ...vetsource, provider: "vetcove" };
+export const ownerPaper: Destination = {
+  provider: "owner", method: "paper", name: null, address: null, phone: null, fax: null, service: null,
+};
 export const cvs: Destination = {
   provider: "cvs", method: "fax", name: null, address: "101 Test St, Boulder, CO 80302",
   phone: "3035550100", fax: "3035550101", service: null,
@@ -19,6 +22,11 @@ export function signedExternal() {
   doc.context.draft.fields.fulfillment_mode = doc.artifact.fulfillment_mode = "external_pharmacy";
   doc.context.patient.name = doc.artifact.patient.name = "Pepper";
   doc.context.household.name = doc.artifact.household.name = "Taylor Example";
+  const practice = doc.context.prescriber.configuration.fields;
+  practice.practice_phone = doc.artifact.prescriber.practice_phone = "303-555-0186";
+  practice.practice_name = doc.artifact.prescriber.practice_name = "Example Animal Clinic";
+  practice.practice_address = doc.artifact.prescriber.practice_address = "100 Sample Street, Boulder, CO 80302";
+  practice.license_number = doc.artifact.prescriber.license_number = "TEST-ONLY";
   doc.context.draft.fields.medication.name = doc.artifact.medication.name = "Synthetic medication";
   doc.context.draft.fields.expires_on = doc.artifact.expires_on = "2027-09-30";
   return parsePrescriptionAuthorization(doc, pet, doc.id);

@@ -16,6 +16,7 @@ const sources = [
   [224, "20261212223200_payment_collection_preview.sql"],
   [225, "20261213034735_procedure_form_library.sql"],
   [226, "20261213150000_external_pharmacy_routing.sql"],
+  [227, "20261213160000_prescription_report.sql"],
 ];
 const args = process.argv.slice(2);
 assert(args.length === 1 && ["--check", "--write-candidate"].includes(args[0]));

@@ -98,7 +98,7 @@ function Order({ actor, target }: { actor: string; target: Target }) {
       </section>
       <section aria-label="Pharmacy handoff" className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm md:p-5">
         <h2 className="font-display text-xl">
-          {r.state !== "active" ? "Order " + r.state : needsChoice ? "Choose an available pharmacy" : stageLabel(latest?.stage ?? null)}
+          {r.state !== "active" ? "Order " + r.state : needsChoice ? "Choose an available pharmacy" : stageLabel(latest?.stage ?? null, latest?.destination.provider)}
         </h2>
         {saved && <p role="status" className="text-sm font-medium">Practice record updated.</p>}
         {latest && <DestinationSummary destination={latest.destination} />}
@@ -115,7 +115,7 @@ function Order({ actor, target }: { actor: string; target: Target }) {
             {r.events.map((event, index) =>
               <li key={event.id} className="grid min-w-0 gap-2 p-4 md:grid-cols-2">
                 <div className="space-y-1">
-                  <p className="font-medium">{stageLabel(event.stage)}</p>
+                  <p className="font-medium">{stageLabel(event.stage, event.destination.provider)}</p>
                   <p className="text-xs text-muted-foreground">{event.actor_name ?? event.actor_id} · {formatDateTime(event.created_at)}</p>
                   {event.note && <p className="whitespace-pre-wrap">{event.note}</p>}
                   {event.stage === "submitted" && r.events[index + 1]?.stage === "prepared" && <p>Prior submission recorded. Veterinarian verified a noncontrolled medication.</p>}
@@ -158,6 +158,9 @@ function RouteNotice({ route: r }: { route: PharmacyRoute }) {
     </p>;
   }
   if (stage === "received") return <p className="text-sm">The pharmacy acknowledged receipt. Check with the pharmacy for fill status.</p>;
+  if (stage === "submitted" && r.events[0].destination.provider === "owner") return (
+    <p className="text-sm">The owner has the signed original. Pharmacy receipt and filling are unconfirmed. Check before issuing anything else.</p>
+  );
   if (stage === "submitted") return <p className="text-sm">Check the pharmacy’s reply before recording receipt or refusal. Do not resubmit.</p>;
   if (stage === "declined") return <p className="text-sm">Confirm the next pharmacy with the client. Medication changes require a new signed order.</p>;
   if (stage === "in_progress" && r.signer_eligible) return null;

@@ -1,15 +1,20 @@
--- Synthetic external orders and handoff records only. No provider or delivery calls.
+-- Synthetic pharmacy orders, handoffs and prescription report. No provider or delivery calls.
 begin;
+set local statement_timeout='8s';
+set local lock_timeout='5s';
 \ir fixture.sql
 
-insert into proc_fixture(label) select unnest(array['staff','staff_session','other_dvm','other_dvm_session']);
+insert into proc_fixture(label) select unnest(array['staff','staff_session','other_dvm','other_dvm_session','tech','tech_session']);
 insert into auth.users(id,email,raw_user_meta_data)
-  select id,label||'-'||id||'@example.test','{}' from proc_fixture where label in ('staff','other_dvm');
+  select id,label||'-'||id||'@example.test','{}' from proc_fixture where label in ('staff','other_dvm','tech');
 insert into auth.sessions(id,user_id,created_at,updated_at)
-  select pg_temp.proc_id(label||'_session'),id,now(),now() from proc_fixture where label in ('staff','other_dvm');
-update public.profiles set is_active=true,full_name='Synthetic colleague'
-  where id in (pg_temp.proc_id('staff'),pg_temp.proc_id('other_dvm'));
-insert into public.user_roles(user_id,role) values(pg_temp.proc_id('staff'),'STAFF'),(pg_temp.proc_id('other_dvm'),'DVM');
+  select pg_temp.proc_id(label||'_session'),id,now(),now() from proc_fixture where label in ('staff','other_dvm','tech');
+update public.profiles set is_active=true,full_name=case id
+  when pg_temp.proc_id('other_dvm') then 'Synthetic dispenser'
+  when pg_temp.proc_id('tech') then 'Synthetic technician' else 'Synthetic colleague' end
+  where id in (pg_temp.proc_id('staff'),pg_temp.proc_id('other_dvm'),pg_temp.proc_id('tech'));
+insert into public.user_roles(user_id,role) values
+  (pg_temp.proc_id('staff'),'STAFF'),(pg_temp.proc_id('other_dvm'),'DVM'),(pg_temp.proc_id('tech'),'TECH');
 update public.clients set mailing_address='Synthetic address' where id=pg_temp.proc_id('client');
 
 create temp view pharmacy_effects as select
@@ -26,6 +31,13 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.proc_id(who),
     'session_id',pg_temp.proc_id(case when who='actor' then 'session' else who||'_session' end))::text,true);
 end $$;
+
+create function pg_temp.rx_report(
+  medication text default '',household text default '',staff text default '',mode text default 'all',
+  first_day date default null,last_day date default null,cutoff timestamptz default null,after_id uuid default null
+) returns jsonb language sql as $$
+  select public.search_prescription_report(auth.uid(),medication,household,staff,mode,first_day,last_day,cutoff,after_id)
+$$;
 
 create function pg_temp.rx_signer(who uuid,active boolean,prior integer) returns void language plpgsql as $$
 begin
@@ -206,6 +218,7 @@ begin
     end loop;
   end loop;
   foreach item in array array['public.read_external_pharmacy_route(uuid,uuid,uuid,uuid)',
+    'public.search_prescription_report(uuid,text,text,text,text,date,date,timestamptz,uuid)',
     'public.read_external_pharmacy_event(uuid,uuid)',
     'public.read_external_pharmacy_portals(uuid)','public.set_external_pharmacy_portal(uuid,uuid,text,boolean,integer)',
     'public.list_external_pharmacy_work(uuid,text,text,uuid)','public.record_external_pharmacy_event(uuid,uuid,jsonb)'] loop
@@ -230,6 +243,7 @@ declare
   field text;
   cvs jsonb:='{"provider":"cvs","method":"fax","name":null,"address":"Synthetic store","phone":"3035550100","fax":"3035550101","service":null}';
   walgreens jsonb:=cvs||'{"provider":"walgreens","method":"phone","fax":null}';
+  paper jsonb:='{"provider":"owner","method":"paper","name":null,"address":null,"phone":null,"fax":null,"service":null}';
   local_store jsonb:=walgreens||'{"provider":"other","name":"Synthetic pharmacy","method":"external_erx","service":"Synthetic service"}';
   doc jsonb;
   future_doc jsonb;
@@ -242,6 +256,7 @@ declare
   bad jsonb;
   route jsonb;
   queue jsonb;
+  received_report jsonb;
   review jsonb;
 begin
   perform pg_temp.rx_signer(signer,true,null);
@@ -352,6 +367,7 @@ begin
   perform pg_temp.rx_user('staff');
   perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',cvs),'PT409');
   head:=pg_temp.rx_step(doc,head,'declined',null,'Synthetic store declined');
+  perform pg_temp.rx_user('tech');
   head:=pg_temp.rx_step(doc,head,'prepared',local_store);
   perform pg_temp.rx_user('actor');
   head:=pg_temp.rx_step(doc,head,'in_progress');
@@ -363,6 +379,10 @@ begin
   assert jsonb_array_length(route->'events')=12 and route#>'{events,0}'=head and route#>'{events,11}'=first_event;
   assert route#>'{events,0,destination}'=local_store and route#>'{events,9,destination}'=cvs;
   assert public.read_native_prescription_status(rx,pet)#>>'{usage,external_fulfillment}'='unknown';
+  received_report:=pg_temp.rx_report('MEDIC','PATIENT','colleague','external_pharmacy');
+  assert received_report->'items' @> jsonb_build_array(jsonb_build_object(
+    'authorization_id',rx,'state','active','pharmacy_stage','received','pharmacy_provider','other',
+    'pharmacy_by','Synthetic colleague','dispense_count',0,'pickup_count',0));
   assert not (public.list_external_pharmacy_work(staff,'open','',null)->'items'
     @> jsonb_build_array(jsonb_build_object('authorization_id',rx)));
 
@@ -390,6 +410,21 @@ begin
   perform pg_temp.rx_user('actor');
   perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'resolved'),'23514');
   head:=pg_temp.rx_step(doc,head,'resolved',null,'Synthetic pharmacy acknowledged cancellation');
+  perform pg_temp.rx_user('staff');
+  -- A phone call referencing a paper order must also find withdrawn orders.
+  queue:=public.list_external_pharmacy_work(staff,'all',upper(rx::text),null);
+  assert jsonb_array_length(queue->'items')=1 and queue#>>'{items,0,state}'='cancelled';
+  assert public.list_external_pharmacy_work(staff,'all',left(rx::text,8),null)->'items'
+    @> jsonb_build_array(jsonb_build_object('authorization_id',rx,'state','cancelled'));
+  assert pg_temp.rx_report('MEDIC','PATIENT','colleague','external_pharmacy',
+    cutoff=>(received_report->>'as_of')::timestamptz)=received_report;
+  -- A veterinarian's resolution must not erase prior staff from an audit.
+  assert pg_temp.rx_report(staff=>'colleague')->'items' @> jsonb_build_array(jsonb_build_object(
+    'authorization_id',rx,'state','cancelled','pharmacy_by','Synthetic reviewer',
+    'handoff_by',jsonb_build_array('Synthetic colleague','Synthetic reviewer','Synthetic technician'),
+    'status_by',jsonb_build_array('Synthetic reviewer')));
+  assert pg_temp.rx_report(staff=>'technician')->'items' @> jsonb_build_array(jsonb_build_object('authorization_id',rx));
+  perform pg_temp.rx_user('actor');
   assert not (public.list_external_pharmacy_work(signer,'follow_up','',null)->'items'
     @> jsonb_build_array(jsonb_build_object('authorization_id',rx)));
   perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',cvs),'PT409');
@@ -408,7 +443,21 @@ begin
   head:=pg_temp.rx_step(replacement,head,'received',null,'Synthetic confirmation');
   perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'prepared',cvs),'PT409');
   head:=pg_temp.rx_step(replacement,head,'declined',null,'Confirmed no fill and no future fill');
-  perform pg_temp.rx_step(replacement,head,'prepared',cvs||'{"method":"paper","fax":null}');
+  head:=pg_temp.rx_step(replacement,head,'prepared',cvs||'{"method":"paper","fax":null}');
+  -- The owner may choose a store later. A paper handoff never accepts a
+  -- contact override, portal or network. A signed original is not a fill.
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'prepared',paper||'{"name":"Unreviewed"}'),'23514');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'prepared',paper||'{"method":"portal"}'),'23514');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'prepared',paper||'{"portal_revision":1}'),'23514');
+  head:=pg_temp.rx_step(replacement,head,'prepared',paper);
+  perform pg_temp.rx_user('staff');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'in_progress'),'42501');
+  perform pg_temp.rx_user('actor');
+  head:=pg_temp.rx_step(replacement,head,'in_progress');
+  head:=pg_temp.rx_step(replacement,head,'submitted',null,'Original signed and handed to test owner');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'prepared',paper),'PT409');
+  assert pg_temp.rx_report()->'items' @> jsonb_build_array(jsonb_build_object('authorization_id',replacement->>'id',
+      'pharmacy_provider','owner','pharmacy_stage','submitted','dispense_count',0,'pickup_count',0));
 
   -- Replacement is independently signed but blocked until the old order is reconciled.
   doc:=next_doc;
@@ -445,5 +494,99 @@ do $effects$
 begin
   assert (select to_jsonb(a)=to_jsonb(b) from pharmacy_before a cross join pharmacy_effects b);
 end $effects$;
+
+-- Sign a stock order without dispensing. Authenticated pickup and return
+-- profiles test the report against actual stock operations in separate runs.
+set constraints all deferred;
+set local role authenticated;
+do $report$
+declare
+  signer uuid:=pg_temp.proc_id('actor');
+  pet uuid:=pg_temp.proc_id('pet');
+  client uuid:=pg_temp.proc_id('client');
+  today date:=(now() at time zone 'America/Denver')::date;
+  draft uuid:=gen_random_uuid();
+  rx uuid:=gen_random_uuid();
+  product public.catalog_products;
+  sample jsonb:=current_setting('lrv_procedure_test.pharmacy')::jsonb;
+  review jsonb;
+  initial_count integer;
+  report jsonb;
+  item jsonb;
+  cutoff timestamptz;
+  name_part text;
+begin
+  perform pg_temp.rx_signer(signer,true,2);
+  product:=public.save_catalog_product(null,null,'Synthetic stock 5%_trial','medication','','tablet',100,true);
+  perform pg_temp.rx_user('staff');
+  perform public.save_native_prescription_draft(gen_random_uuid(),jsonb_build_object(
+    'draft_id',draft,'pet_id',pet,'client_id',client,'expected_version',null,'fields',jsonb_build_object(
+      'encounter_id',null,'product_id',product.id,'fulfillment_mode','practice_stock',
+      'medication',jsonb_build_object('name',product.name,'strength','Synthetic strength',
+        'form','Synthetic form','directions','Fixture only','route','Synthetic route'),
+      'quantity_per_fill','2','unit',product.unit,'refills_authorized',1,'starts_on',today,'expires_on',today+30)));
+  assert pg_temp.rx_report(mode=>'practice_stock')->'items'='[]', 'Draft excluded';
+  perform pg_temp.rx_user('actor');
+  review:=public.preview_native_prescription_sign(draft,1);
+  perform public.sign_native_prescription(rx,jsonb_build_object(
+    'draft_id',draft,'pet_id',pet,'expected_version',1,'attest_review',true,
+    'expected_context_hash',review->'context_hash','signature_name',review#>'{context,prescriber,name}'));
+  assert pg_temp.rx_report(mode=>'practice_stock')#>'{items,0}' @> '{"dispense_count":0,"pickup_count":0}';
+
+  perform pg_temp.rx_user('staff');
+  report:=pg_temp.rx_report();
+  cutoff:=(report->>'as_of')::timestamptz;
+  initial_count:=jsonb_array_length(report->'items');
+  assert report @> jsonb_build_object('version',1,'actor_id',auth.uid(),'next_after',null);
+  assert report->'items' @> jsonb_build_array(
+    jsonb_build_object('authorization_id',sample->'id','state','cancelled','pharmacy_stage','resolved',
+      'pharmacy_provider','other','pharmacy_by','Synthetic reviewer','dispense_count',0,'pickup_count',0),
+    jsonb_build_object('state','replaced'),jsonb_build_object('state','future'));
+  item:=report#>'{items,0}';
+  assert item @> jsonb_build_object('authorization_id',rx,'pet_id',pet,'client_id',client,'medication',product.name,
+    'state','active','fulfillment_mode','practice_stock','quantity_per_fill','2.000','refills_authorized',1);
+  assert item @> '{"signer":"Synthetic reviewer","prepared_by":"Synthetic colleague",
+    "dispense_count":0,"pickup_count":0,"correction_count":0,"return_count":0,
+    "dispensed_by":[],"pickup_by":[],"corrected_by":[],"return_by":[],"handoff_by":[],"status_by":[],
+    "last_dispensed_at":null,"last_pickup_at":null,"pharmacy_stage":null,"pharmacy_provider":null,"pharmacy_by":null}';
+  foreach name_part in array array['REVIEW','league'] loop
+    assert pg_temp.rx_report('5%_tr','OwNeR',name_part,'practice_stock',today,today)->'items'=jsonb_build_array(item);
+  end loop;
+  assert pg_temp.rx_report('%_')->'items'=jsonb_build_array(item);
+  assert pg_temp.rx_report('stock','unknown')->'items'='[]';
+  assert pg_temp.rx_report('stock','patient','technician')->'items'='[]', 'Other orders excluded';
+  assert pg_temp.rx_report('stock',mode=>'external_pharmacy')->'items'='[]';
+  assert pg_temp.rx_report(first_day=>today+1)->'items'='[]' and pg_temp.rx_report(last_day=>today-1)->'items'='[]';
+  perform set_config('lrv_procedure_test.pharmacy',(sample||jsonb_build_object('report',report))::text,true);
+
+  begin
+    perform public.search_prescription_report(signer,'','','','all',null,null,null,null);
+    assert false,'Another staff identity accepted';
+  exception when insufficient_privilege then null; end;
+  begin perform pg_temp.rx_report(repeat('x',201)); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.rx_report(mode=>'draft'); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.rx_report(first_day=>today,last_day=>today-1); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.rx_report(cutoff=>'infinity'); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.rx_report(after_id=>rx); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.rx_report(cutoff=>cutoff,after_id=>draft); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.rx_report(mode=>'external_pharmacy',cutoff=>cutoff,after_id=>rx);
+    assert false,'Cursor from another filter accepted';
+  exception when check_violation then null; end;
+
+  -- Cross the actual page boundary, then replay and export the earlier cutoff.
+  perform pg_temp.rx_user('actor');
+  for i in 1..101 loop perform pg_temp.rx_sign(today); end loop;
+  perform pg_temp.rx_user('staff');
+  assert pg_temp.rx_report(cutoff=>cutoff)=report;
+  report:=pg_temp.rx_report();
+  assert jsonb_array_length(report->'items')=100 and report->'next_after'=report#>'{items,99,authorization_id}';
+  review:=pg_temp.rx_report(cutoff=>(report->>'as_of')::timestamptz,after_id=>(report->>'next_after')::uuid);
+  assert review->'as_of'=report->'as_of' and review->'next_after'='null';
+  assert review#>'{items,1}'=item and jsonb_array_length(review->'items')=initial_count+1;
+  assert not exists(select from jsonb_array_elements(report->'items') a join jsonb_array_elements(review->'items') b
+    on a.value->'authorization_id'=b.value->'authorization_id');
+end $report$;
+reset role;
+set constraints all immediate;
 select 'operations-wire '||current_setting('lrv_procedure_test.pharmacy');
 rollback;

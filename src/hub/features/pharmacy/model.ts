@@ -10,7 +10,7 @@ export type Portal = (typeof portals)[number];
 export function isPortal(value: string): value is Portal {
   return value === "vetsource" || value === "vetcove";
 }
-const provider = z.enum([...portals, "cvs", "walgreens", "other"]);
+const provider = z.enum([...portals, "cvs", "walgreens", "other", "owner"]);
 const method = z.enum(["portal", "phone", "fax", "paper", "external_erx"]);
 const portalState = z.object({ enabled: z.boolean(), revision: z.number().int().min(0) }).strict()
   .refine(value => !value.enabled || value.revision > 0);
@@ -22,6 +22,7 @@ export function parsePortals(data: unknown, actor: string): PortalSettings {
   return result.portals;
 }
 const stage = z.enum(["prepared", "in_progress", "submitted", "received", "declined", "not_sent", "resolved"]);
+export { provider as pharmacyProviderSchema, stage as pharmacyStageSchema };
 const state = z.enum(["active", "future", "expired", "cancelled", "replaced", "inactive"]);
 const phone = z.string().regex(/^[2-9]\d{2}[2-9]\d{6}$/);
 const plainText = (max: number) => z.string().min(1).refine(v =>
@@ -49,7 +50,7 @@ export function parseTarget(params: URLSearchParams): Target | null {
 }
 
 const providers: Record<Provider, string> = {
-  vetsource: "Vetsource", vetcove: "Vetcove", cvs: "CVS", walgreens: "Walgreens", other: "Other pharmacy",
+  vetsource: "Vetsource", vetcove: "Vetcove", cvs: "CVS", walgreens: "Walgreens", other: "Other pharmacy", owner: "Paper for owner",
 };
 export const providerLabel = (value: Provider) => providers[value];
 export const methods: Record<Method, string> = {
@@ -60,7 +61,10 @@ const stages: Record<Stage, string> = {
   prepared: "Ready for veterinarian review", in_progress: "Handoff in progress", submitted: "Awaiting pharmacy reply",
   received: "Pharmacy receipt confirmed", declined: "Pharmacy declined", not_sent: "Confirmed unsent", resolved: "Follow-up closed",
 };
-export const stageLabel = (value: Stage | null) => value ? stages[value] : "Choose a pharmacy";
+export function stageLabel(value: Stage | null, destination?: Provider | null) {
+  if (destination === "owner" && value === "submitted") return "Original given to owner";
+  return value ? stages[value] : "Choose a pharmacy";
+}
 
 // These are the only off-site destinations. Never append chart data, a
 // location, a reference or a session identifier to a provider link.
@@ -81,15 +85,19 @@ export const destinationSchema = z.object({
   provider, method, name: plainText(120).nullable(), address: plainText(300).nullable(),
   phone: phone.nullable(), fax: phone.nullable(), service: plainText(100).nullable(),
   portal_revision: z.number().int().positive().optional(),
-}).strict().refine(d => isPortal(d.provider)
-  ? d.method === "portal" && !!d.portal_revision && !d.name && !d.address && !d.phone && !d.fax && !d.service
-  : d.method !== "portal" && d.portal_revision === undefined && Boolean(d.address && d.phone)
+}).strict().refine(d => {
+  const noContact = !d.name && !d.address && !d.phone && !d.fax && !d.service;
+  if (isPortal(d.provider)) return d.method === "portal" && !!d.portal_revision && noContact;
+  if (d.provider === "owner") return d.method === "paper" && d.portal_revision === undefined && noContact;
+  return d.method !== "portal" && d.portal_revision === undefined && Boolean(d.address && d.phone)
     && ![d.name, d.address, d.service].some(reservedName)
     && (d.provider === "other") === !!d.name && (d.method === "fax") === !!d.fax
-    && (d.method === "external_erx") === !!d.service);
+    && (d.method === "external_erx") === !!d.service;
+});
 export interface Destination extends z.infer<typeof destinationSchema> {}
 
 export function destinationCurrent(d: Destination, settings: PortalSettings) {
+  if (d.provider === "owner") return d.method === "paper";
   if (!isPortal(d.provider)) return d.method !== "portal";
   const setting = settings[d.provider];
   return setting.enabled && d.portal_revision === setting.revision;
@@ -120,6 +128,11 @@ export function initialFields(saved?: Destination | null): PharmacyFields {
 }
 
 export function validateFields(f: PharmacyFields, settings: PortalSettings) {
+  if (f.provider === "owner") {
+    return destinationSchema.safeParse({
+      provider: f.provider, method: f.method, name: null, address: null, phone: null, fax: null, service: null,
+    });
+  }
   if (isPortal(f.provider)) {
     const setting = settings[f.provider];
     return destinationSchema.safeParse({
@@ -197,7 +210,8 @@ export function parseRoute(value: unknown, actor: string, expected: Target) {
     }
     ids.add(event.id);
   });
-  if (r.previous_destination && !destinationCurrent(r.previous_destination, r.portals)) r.previous_destination = null;
+  if (r.previous_destination && (r.previous_destination.provider === "owner"
+    || !destinationCurrent(r.previous_destination, r.portals))) r.previous_destination = null;
   return r;
 }
 

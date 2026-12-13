@@ -22,12 +22,12 @@
       "sha256": "9b425c695bef09ea46b4a62f3a46420d671f78bcbb64d83fb2607cc64d8f95a5"
     },
     "package-lock.json": {
-      "bytes": 332451,
-      "sha256": "89e5ec7bd74d1fe33a93fa1915fee1bbe9d134fd9befa502a901ed01892d6d33"
+      "bytes": 334236,
+      "sha256": "a38bacff5dce77fd83ab2150f86a67c82a831b10df54a86f5120f7556319b6d0"
     },
     "package.json": {
-      "bytes": 4851,
-      "sha256": "7fbe7a688b37e94f97e2d9cd3279d9666d1c778197f31a100391482f3e52019e"
+      "bytes": 4876,
+      "sha256": "72af1b7f948c90d9d0f41bebcd7ebe17762a1a79f5eb6b7464bd4f37971442cd"
     },
     "scripts/generate-sitemap.ts": {
       "bytes": 223,
@@ -94,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 39382,
-      "sha256": "ba1adc32ed34f1b2413fa06da535afa4b5eae63d6ef787e30e341b38f706ef63"
+      "bytes": 41595,
+      "sha256": "8934d8d46c8c032f2479ff660c0e30f0f74f14d7eb5e911d839da3503f4b0e6e"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -183,7 +183,7 @@
     },
     "scripts/narcotics-log/external-pharmacy-routing-migration226.json": {
       "bytes": 2718,
-      "sha256": "6a50b84d88ccb643264273ea2d36a5706afd76c5ee151e4aa1c65c06a2180215"
+      "sha256": "28f97b4782f36f699418924e9e515d216e99b0433aa267a4421f3b0b1aac8569"
     },
     "scripts/narcotics-log/frame-appointment-procedures.mjs": {
       "bytes": 1437,
@@ -234,8 +234,8 @@
       "sha256": "4457cdb48cf66d0038c1c4f2cf9f4bd3ca512d281bda02522171db0a0787f7a9"
     },
     "scripts/narcotics-log/frame-procedure-operations.mjs": {
-      "bytes": 1953,
-      "sha256": "2a6c745b97194f6e97af2b21739727532e84663c84dc9e51e5743bdd8be0594d"
+      "bytes": 2004,
+      "sha256": "0ce29be5e9d00dae9287c8c43a5de9c0fdfeb0995a2135af91eae5e642254165"
     },
     "scripts/narcotics-log/frame-procedures.mjs": {
       "bytes": 1409,
@@ -438,8 +438,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 16877,
-      "sha256": "1266adeaa6981c72ebb181c3eb75fc399b746deecebd453a93cdb4d8f4fad176"
+      "bytes": 16928,
+      "sha256": "2e8b6945a319746acb5fb3800ba553b2a199e41181d15b456e4368a69a811985"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -452,6 +452,10 @@
     "scripts/narcotics-log/prepare_historical_ci.py": {
       "bytes": 4669,
       "sha256": "43ed23756c218dbb59edae7581580399ec1179a0e54bdf9fb12292e6b139d2a2"
+    },
+    "scripts/narcotics-log/prescription-report-migration227.json": {
+      "bytes": 853,
+      "sha256": "f3e3bc56b7d13ad8d5a685c881d7c7f6ced297ca59d4dae1499ba3a55726aa56"
     },
     "scripts/narcotics-log/procedure-authorizations-migration221.json": {
       "bytes": 2938,
@@ -3246,8 +3250,8 @@
       "sha256": "556f7bfff50cc9c8f06cab191204e30de4d0e920f2610c9856341b192a47f50d"
     },
     "src/hub/features/patients/PatientPage.tsx": {
-      "bytes": 23975,
-      "sha256": "d6c008ac920cf9f60b27d0a5e8bf4508cef5fea7cddd533efc3b2b1debeef4a8"
+      "bytes": 24471,
+      "sha256": "1a5ecff4b32c32acf8c8c0e0d8a6fd7fe305c4b25562e93e3fd5d34986c5f13c"
     },
     "src/hub/features/patients/WeightHistory.tsx": {
       "bytes": 9254,
@@ -3314,36 +3318,40 @@
       "sha256": "6e3acb9028567fa8f401121288c36df6b6192996dc87538685e5c968666f6f23"
     },
     "src/hub/features/pharmacy/PharmacyActions.tsx": {
-      "bytes": 9172,
-      "sha256": "fefa33ac2b26c9968928340364d007d6e6ad1f7a8d53f1b09f41fd9cdb31db4d"
+      "bytes": 9757,
+      "sha256": "895ddd98d4ba5d13662594e5e303167c3eed9e125b8ff220c17a4469323667d7"
     },
     "src/hub/features/pharmacy/PharmacyDestination.tsx": {
-      "bytes": 6141,
-      "sha256": "16354a71e2bbde3b2cdf153053a28313629735000f23936ce4a7f7e1ee7bda0b"
+      "bytes": 6516,
+      "sha256": "4f0857cc8515b6bfa60fb7797c2fd8798725dd90cb62165cb8f58f02e4c3527c"
     },
     "src/hub/features/pharmacy/PharmacyHandoff.tsx": {
-      "bytes": 8021,
-      "sha256": "02793c1645ee9101363d50ed86650857ac74badd62e85000976f73015fdb1181"
+      "bytes": 10399,
+      "sha256": "4ee3b08409d984d46a0cb8622aeb8f42e528b9b311ed877344e675f553daae18"
     },
     "src/hub/features/pharmacy/PharmacyPage.tsx": {
-      "bytes": 9807,
-      "sha256": "5ea8232e9ace171e4d987bb9485aa34df7a6f3bbe0df1c9a0c44e0afc2a87e3d"
+      "bytes": 10104,
+      "sha256": "b398c64d58a6f7000e6b9a66360bd45668ebba81babb922015998cbfad6eb90b"
     },
     "src/hub/features/pharmacy/PharmacyPortalSettings.tsx": {
       "bytes": 8827,
       "sha256": "bad6c607be410628f37936173780334d4f009014f9afab5a2db551a69e0e57ab"
     },
     "src/hub/features/pharmacy/PharmacyQueue.tsx": {
-      "bytes": 7132,
-      "sha256": "0ca830e49982652da01ff0ca0db6dce7ceb8214bde6ff69eee1471b96fe73780"
+      "bytes": 7364,
+      "sha256": "abe6e498313d2aa891669d9c26ed14d52a5db8c2737230cfb99595969f13b5fc"
     },
     "src/hub/features/pharmacy/api.ts": {
-      "bytes": 4185,
-      "sha256": "48fca45c763c86fea8152aebd6d8c95f0c43325bc1a74276efea2224791edf49"
+      "bytes": 4351,
+      "sha256": "26cd0e1a7f2f148f4ec211fc3207687971d7cd3c29e78d0b4a2cac5bcc74f88b"
     },
     "src/hub/features/pharmacy/model.ts": {
-      "bytes": 14340,
-      "sha256": "e03f271759bf53831fc5a4b47aca5a5c3cfd06835fa41365a494348f473e576b"
+      "bytes": 15051,
+      "sha256": "4f16e8bad253ae34cb4262383319fbe3496e5f5c57b0fd91311cb04900ea32c9"
+    },
+    "src/hub/features/pharmacy/paper-prescription.ts": {
+      "bytes": 7167,
+      "sha256": "788af3ff64d7fdef9d6a32a0fda9ab3c4ffd40d66347a45ad209c231869af4e1"
     },
     "src/hub/features/prescriptions/NativeDispenseFinance.tsx": {
       "bytes": 17604,
@@ -3358,16 +3366,16 @@
       "sha256": "a594845bb08ae28455d0f8b673473560898f994ddf10a9747d3e00c21e9c1204"
     },
     "src/hub/features/prescriptions/PatientPrescriptions.tsx": {
-      "bytes": 23088,
-      "sha256": "33696aa2dbe2b21a1b522ec023492c160515c4caa93108d734b98b361b0ee3e5"
+      "bytes": 27053,
+      "sha256": "ed256b559909a4cd909fb545de307f9b9f22817b5e92950445f9e86910e66172"
     },
     "src/hub/features/prescriptions/PrescriptionAuthorizationReview.tsx": {
-      "bytes": 20975,
-      "sha256": "ba33e1c033d1cba2629dc9bc6610176baa05629352c5456b008ea3a74a8b24df"
+      "bytes": 21260,
+      "sha256": "b56e580d376526f52c9d2cf78900d55dcece3f53a84b0d3af5866d79a1de63c8"
     },
     "src/hub/features/prescriptions/PrescriptionEditor.tsx": {
-      "bytes": 5835,
-      "sha256": "16a47f83f501b942bbce4d52420ece33c2f4bdb1ac6816727b5441a1d5169663"
+      "bytes": 6010,
+      "sha256": "6add958014f8eec412b9c86de19f95bf17891dfa3013f4a73f9b24842da02ea0"
     },
     "src/hub/features/prescriptions/PrescriptionFulfillment.tsx": {
       "bytes": 41914,
@@ -3570,8 +3578,8 @@
       "sha256": "0635027167ccbc086e3114296fd7d21ade94d60849514d200fbc4d0503b68aac"
     },
     "src/hub/features/refills/NativeRefillEditor.tsx": {
-      "bytes": 19161,
-      "sha256": "0749d40d901b874a15387e3025a9c6611ad2d54c928d7eba224558155c3e821a"
+      "bytes": 19235,
+      "sha256": "d7f56e241055b9dfa7f58bc9961f15725798ae74099e187b86257868a0bf410c"
     },
     "src/hub/features/refills/refill-api.ts": {
       "bytes": 16050,
@@ -3682,8 +3690,8 @@
       "sha256": "23f5144c55f8e94cca6b196adb8a300cb88bf83c9d49b18264591c896edffbc1"
     },
     "src/hub/features/treatments/PatientTreatments.tsx": {
-      "bytes": 28676,
-      "sha256": "9d1cc69eb5a444342b1a53eb5572239a0a6a7aefe84c976f095c9d8fc0a48c58"
+      "bytes": 28883,
+      "sha256": "8d8fe63796767206b822a749a39a003243f26346ac52b6b19b6e3ccd2d1ce547"
     },
     "src/hub/features/treatments/appointment-links/AppointmentTreatmentUsage.tsx": {
       "bytes": 2480,
@@ -3721,21 +3729,29 @@
       "bytes": 17563,
       "sha256": "d21317fbd86d8cfc1c08bbec837f4d7acad068935c1fc9fe171a484e5aa6e27d"
     },
+    "src/hub/features/whogot/PrescriptionReport.tsx": {
+      "bytes": 14581,
+      "sha256": "5b66e206f21f810fb7f7b07abd8e2a10be70c5c05965e7c8206b84e3c1d2877f"
+    },
     "src/hub/features/whogot/WhogotPage.tsx": {
-      "bytes": 17605,
-      "sha256": "7d8b2f6b89baf8b5ab283ad729e950ee76313f424681a2d08545aa0f16d447c5"
+      "bytes": 20104,
+      "sha256": "25466fc73a9a355212209772a459ffab2f1964cd05127b489b76c02e0385e3da"
     },
     "src/hub/features/whogot/WhogotSourcePage.tsx": {
       "bytes": 8313,
       "sha256": "c1d71339bd811df3240867b4976f7c5544422cd56e093caecd8696d3930dc361"
     },
     "src/hub/features/whogot/api.ts": {
-      "bytes": 3063,
-      "sha256": "aad44a0f29faee7367ad8e881e910118c106b42a86b463787fb00ed30c129adb"
+      "bytes": 3748,
+      "sha256": "469373e8c8b165baf396062eca9974d859746e0f8d4cdcfd31ab50bab7983a19"
     },
     "src/hub/features/whogot/model.ts": {
       "bytes": 4471,
       "sha256": "14ae20c1554e41efc288fd46650df06126221267a3c374eec6961c01ca68e455"
+    },
+    "src/hub/features/whogot/prescription-report.ts": {
+      "bytes": 8531,
+      "sha256": "7449d43a89c70fbe9d51e20720f57d8c7278d39f147ee3f0794c6b3797a5e8bc"
     },
     "src/hub/hooks/use-admin-metrics.ts": {
       "bytes": 9285,
@@ -5030,8 +5046,12 @@
       "sha256": "684a79628d64d9c9f98d4d1165ad60a7e66fcb79b660a1af0961356ba876bbf5"
     },
     "supabase/migrations/20261213150000_external_pharmacy_routing.sql": {
-      "bytes": 26756,
-      "sha256": "d8581655dff6132493552dbf805128c813dc17b66fd6fc5a80b2dc72cfe5ff1f"
+      "bytes": 27335,
+      "sha256": "ae281599806e630e7805eb213c7205e69008ef21dbd9940f364dd7ef94b22d5c"
+    },
+    "supabase/migrations/20261213160000_prescription_report.sql": {
+      "bytes": 8626,
+      "sha256": "fc33fca43b0ee9f93685d5ff47bb707c4c57dff60430da7818dcea1f7f61a5a4"
     },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
@@ -6206,8 +6226,8 @@
       "sha256": "488e9817cddbba07a0627bf93747e22aa915afb5208eb5ce32341a343e2adc22"
     },
     "tests/procedure-operations/pharmacy.sql": {
-      "bytes": 27689,
-      "sha256": "6c4b2ba2e4c8bde0ab076a192a7e34b996b2781ed056f2dc5a77539e18aa8792"
+      "bytes": 37399,
+      "sha256": "2983d034d393c8e61c52a0f66ef65e44d6cacd2c0e0445799484b77a86dbab16"
     },
     "tests/procedure-operations/prescriptions.sql": {
       "bytes": 6688,
@@ -6221,9 +6241,13 @@
       "bytes": 6414,
       "sha256": "ba8c0c6205f5fc3745794ab808335d6bbcea1ed9b49e776ecf2652b0321a4201"
     },
+    "tests/procedure-operations/verify-stock-report.ts": {
+      "bytes": 1653,
+      "sha256": "6ce1a02dabcab5df7ffc184cc3256b8346c8eeb7e0895f0ce3e7c171185e082d"
+    },
     "tests/procedure-operations/verify-wire.ts": {
-      "bytes": 5343,
-      "sha256": "49072b3886f29c876bc855ee5c611d7f028ee784080b6c572c714e160359eb0f"
+      "bytes": 6442,
+      "sha256": "2bad0c189ff3f958dd7d776f520c049404082001e1a460e22fd2fbc7a8f1e7fe"
     },
     "tests/procedure-operations/visit.sql": {
       "bytes": 9087,
@@ -6242,8 +6266,8 @@
       "sha256": "10c1fa1a5f7ea2c67a61e109bfac6de9a5cc8ca2b5eeb308b46ccf829fa130f3"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24242,
-      "sha256": "2235bea4492170cd49423c6faa1a7848bbd7f1aa8bc1fce2b72b43b28faee3b4"
+      "bytes": 24288,
+      "sha256": "5cf6a2f0158a8748864beefb0740b824999c151e50a1939f1e48a368e948cc95"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,
@@ -6270,8 +6294,8 @@
       "sha256": "63d5ceb1529c20aff2d2aa574925442322cf46838b4d4488b67419fd2763c28d"
     },
     "vite.config.ts": {
-      "bytes": 938,
-      "sha256": "312f426e23695de6cb8b9a6795c3fb8336496204f909296f7c2aaedc3f56f80d"
+      "bytes": 1016,
+      "sha256": "61bc4dc5fe41048be0bd129f0210f13eb5ec4e2523161ec389b6349f980753f8"
     }
   },
   "kind": "livingroom-beta-current-source-v1",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { parsePrescriptionReport, reportFilters, type ReportFilters } from "./prescription-report";
 import {
   filtersSchema,
   cursorSchema,
@@ -19,6 +20,7 @@ const db = supabase as unknown as WhogotRpc;
 export async function whogotRpc(
   name:
     | "search_whogot"
+    | "search_prescription_report"
     | "search_whogot_products"
     | "read_whogot_source"
     | "list_service_clinicians"
@@ -96,4 +98,25 @@ export async function exportWhogot(
     cursor = page.next;
   } while (cursor);
   return rows;
+}
+
+export async function searchPrescriptionReport(
+  actorId: string,
+  filters: ReportFilters,
+  asOf: string | null,
+  after: string | null,
+) {
+  const f = reportFilters.parse(filters);
+  const data = await whogotRpc("search_prescription_report", {
+    p_actor_id: actorId,
+    p_medication: f.medication,
+    p_household: f.household,
+    p_staff: f.staff,
+    p_mode: f.mode,
+    p_from: f.from || null,
+    p_through: f.through || null,
+    p_as_of: asOf,
+    p_after: after,
+  });
+  return parsePrescriptionReport(data, actorId, asOf, after);
 }

@@ -60,8 +60,15 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
   const usable = latest && destinationCurrent(latest.destination, route.portals);
   const needsClassification = action && requiresClassification(route, action);
   const confirmed = reviewed && (!needsClassification || routine);
+  const paper = latest?.destination.method === "paper";
+  const confirmation = action === "submitted" && paper
+    ? "I signed the paper original and gave it to the owner or their representative."
+    : action === "prepared" && fields.provider === "owner"
+      ? "I confirmed the owner wants a paper prescription to take or mail to a pharmacy."
+      : action && confirmations[action];
 
   function actionLabel(stage: Stage) {
+    if (stage === "submitted" && paper) return latest?.stage === "prepared" ? "Record earlier paper handoff" : "Record owner handoff";
     if (stage === "submitted" && (latest?.stage === "prepared" || !usable)) return "Record earlier submission";
     if (stage === "declined" && latest?.stage === "received") return "Record refusal after receipt";
     return labels[stage];
@@ -125,7 +132,7 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
             }} />}
           {noteLabels[action] &&
             <div className="space-y-1">
-              <Label htmlFor="pharmacy-note">{noteLabels[action]}</Label>
+              <Label htmlFor="pharmacy-note">{paper && action === "submitted" ? "Who received the signed original and when?" : noteLabels[action]}</Label>
               <Textarea id="pharmacy-note" maxLength={500} rows={3} value={note}
                 onChange={e => { setNote(e.target.value); setReviewed(false); setValidation(""); }} />
               <p className="text-xs text-muted-foreground">Omit passwords, links and email addresses. This entry stays in the history.</p>
@@ -138,7 +145,7 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
           )}
           <label className="flex items-start gap-2 text-sm">
             <input className="mt-1 size-4 shrink-0" type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} />
-            <span>{confirmations[action]}</span>
+            <span>{confirmation}</span>
           </label>
           {validation && <p role="alert" className="text-sm text-clinical-alert">{validation}</p>}
           <div className="flex flex-wrap gap-2">
@@ -153,7 +160,7 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
           {action === "prepared" && prepared.success && <DestinationSummary destination={prepared.data} />}
           {note.trim() && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{note.trim()}</p>}
           {action === "in_progress" && <p>Verified noncontrolled. Starting a handoff reserves this order for you to complete separately.</p>}
-          <p>{confirmations[action]}</p>
+          <p>{confirmation}</p>
           <p className="text-xs text-muted-foreground">Saving updates only the practice record. Nothing is sent to the pharmacy.</p>
         </div>
       )}
