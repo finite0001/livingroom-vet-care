@@ -18,9 +18,22 @@ interface StaffSample {
   authorization: unknown;
   messages: { target: DecisionTextTarget; review: unknown }[];
 }
-const { "form-delivery": librarySample, ...samples } = JSON.parse(readFileSync(0, "utf8")) as Record<string, StaffSample> & {
+import { parsePage, parseRoute, parseReceipt } from "../../src/hub/features/pharmacy/model.ts";
+
+const { "form-delivery": librarySample, pharmacy, ...samples } = JSON.parse(readFileSync(0, "utf8")) as Record<string, StaffSample> & {
+  pharmacy: { actor: string; id: string; pet: string; client: string; queue: unknown; route: unknown; receipt: unknown };
   "form-delivery": { actor: string; day: string; library: unknown; queue: unknown; history: unknown };
 };
+const queue = parsePage(pharmacy.queue, pharmacy.actor, null);
+assert.equal(queue.items.find(o => o.authorization_id === pharmacy.id)?.stage, "received");
+const route = parseRoute(pharmacy.route, pharmacy.actor, {
+  authorization_id: pharmacy.id, pet_id: pharmacy.pet, client_id: pharmacy.client,
+});
+const [reply, ...priorEvents] = route.events;
+assert.equal(reply.stage, "received");
+assert.deepEqual(parseReceipt(pharmacy.receipt, { ...route, events: priorEvents }, {
+  id: reply.id, kind: "received", payload: { expected_event_id: priorEvents[0].id, note: "Synthetic confirmation" },
+}), reply);
 const { actor, day } = librarySample;
 const library = parseLibrary(librarySample.library, actor);
 const visits = parseFormVisits(librarySample.queue, actor, day, day);

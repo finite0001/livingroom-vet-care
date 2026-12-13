@@ -1,0 +1,68 @@
+import { supabase } from "@/integrations/supabase/client";
+import { createPrescriptionApi } from "../prescriptions/prescription-api.ts";
+import { renderReviewedPrescriptionCopy } from "../prescriptions/prescription-print.ts";
+import type { PrescriptionOperation } from "../prescriptions/prescription-state.ts";
+import { parsePage, parseReceipt, parseRoute, type PharmacyRoute, type Target } from "./model.ts";
+
+interface PharmacyDatabase {
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
+}
+
+async function rpc(name: string, actor: string, args: Record<string, unknown>) {
+  const db = supabase as unknown as PharmacyDatabase;
+  const { data, error } = await db.rpc(name, { ...args, p_actor_id: actor });
+  if (error) throw error;
+  return data;
+}
+
+export async function listPharmacyWork(actor: string, filter: "open" | "follow_up" | "all",
+  search: string, after: string | null) {
+  return parsePage(await rpc("list_external_pharmacy_work", actor, {
+    p_filter: filter, p_search: search.trim(), p_after: after,
+  }), actor, after);
+}
+
+export async function readRoute(actor: string, target: Target) {
+  return parseRoute(await rpc("read_external_pharmacy_route", actor, {
+    p_authorization_id: target.authorization_id, p_pet_id: target.pet_id, p_client_id: target.client_id,
+  }), actor, target);
+}
+
+export async function recordEvent(route: PharmacyRoute, operation: Readonly<PrescriptionOperation>) {
+  const data = await rpc("record_external_pharmacy_event", route.actor_id, {
+    p_id: operation.id, p_request: operation.payload,
+  });
+  return parseReceipt(data, route, operation);
+}
+
+export async function recoverEvent(route: PharmacyRoute, operation: Readonly<PrescriptionOperation>) {
+  const data = await rpc("read_external_pharmacy_event", route.actor_id, { p_id: operation.id });
+  return data === null ? null : parseReceipt(data, route, operation);
+}
+
+// Always check with the server before showing the handoff again. A tab may
+// have been left open across cancellation, replacement or a change in access.
+export async function checkHandoff(route: PharmacyRoute) {
+  const current = await readRoute(route.actor_id, route);
+  if (!current.signer_eligible || current.state !== "active" || current.blocked_by
+    || current.authorization_hash !== route.authorization_hash || current.events[0]?.stage !== "in_progress"
+    || current.events[0].id !== route.events[0]?.id) {
+    throw new Error("The handoff changed. Refresh the order.");
+  }
+  return current;
+}
+
+// Use the chart's existing status-aware copy. Printing has no event or
+// dispensing side effect and a printout alone cannot confirm delivery.
+export async function readOrderCopy(route: PharmacyRoute) {
+  const api = createPrescriptionApi(supabase, route.actor_id, route.pet_id);
+  const order = await api.readAuthorization(route.authorization_id);
+  if (!order || order.client_id !== route.client_id || order.authorization_hash !== route.authorization_hash
+    || order.artifact.fulfillment_mode !== "external_pharmacy") throw new Error("Order changed.");
+  const bundle = await api.readPrint(order);
+  await checkHandoff(route);
+  if (bundle.status.state !== "active") throw new Error("Order no longer active.");
+  return renderReviewedPrescriptionCopy(bundle, {
+    patientId: route.pet_id, authorizationId: route.authorization_id, dispenseId: null,
+  });
+}

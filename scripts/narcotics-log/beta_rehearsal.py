@@ -444,6 +444,7 @@ def install_procedure_operations(runtime):
         224: (),
         225: ("procedure_form_sections", "procedure_form_section_versions", "procedure_form_section_approvals",
               "procedure_form_bindings"),
+        226: ("external_pharmacy_events",),
     }
     for number, migration in installation.prefix.PROCEDURE_STEPS.items():
         manifest = installation.prefix.procedure_manifest(ROOT, number)
@@ -454,11 +455,11 @@ def install_procedure_operations(runtime):
 
 
 def exercise_procedure_operations(runtime):
-    """Only the owned synthetic project, after verifying all seven real CLI receipts."""
+    """Only the owned synthetic project, after verifying all eight real CLI receipts."""
     tests = ROOT / "tests/procedure-operations"
     cases = ("scheduling", "billing", "authorizations", "communications", "visit", "payment", "prescriptions", "treatment",
-             "forms", "form-delivery")
-    if not runtime.install.result.get("complete_source_derived225_ledger"):
+             "forms", "form-delivery", "pharmacy")
+    if not runtime.install.result.get("complete_source_derived226_ledger"):
         raise ValueError("Procedure tests require the verified complete project")
     samples = {}
     wire = installation.prefix.regular(tests / "wire.sql").decode()
@@ -473,7 +474,7 @@ def exercise_procedure_operations(runtime):
             sql = sql.strip().removesuffix("rollback;") + wire + "\nrollback;"
         result = runtime.raw_query("procedure-" + name, sql.replace("\nbegin;\n",
             "\nbegin;\nset local plpgsql.check_asserts=on;\nset local statement_timeout='20s';\n", 1))
-        if observe or name == "form-delivery":
+        if observe or name in ("form-delivery", "pharmacy"):
             rows = [line.removeprefix("operations-wire ") for line in result.splitlines()
                     if line.startswith("operations-wire ")]
             if len(rows) != 1:
@@ -514,7 +515,7 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install_procedure_operations(runtime)
             if self.profile == "clinical":
                 exercise_procedure_operations(runtime)
-        self.result["kind"] = "livingroom-beta" + ("225" if self.current_tail else "209") + "-genuine-business-profile-v1"
+        self.result["kind"] = "livingroom-beta" + ("226" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)

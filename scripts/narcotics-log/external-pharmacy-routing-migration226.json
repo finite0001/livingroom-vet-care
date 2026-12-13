@@ -1,0 +1,37 @@
+{
+  "kind": "external-pharmacy-routing-cli226-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 225,
+  "migration_count": 226,
+  "migration": "20261213150000_external_pharmacy_routing.sql",
+  "framing": {
+    "bytes": 20755,
+    "sha256": "25afd63f0bd9e8d6bf31e0a71446693f5ee0589f60eec7dc3d1890a88a8f2275",
+    "statement_count": 19,
+    "compact_array_sha256": "322b01e3aa3706a12dee498fe7e9a1473151fb61191549d7c2c912a5055e1706",
+    "postgres_array_sha256": "92fb1b198ddb6e85bd11537614c143adb60b072f8753a317454313af09264312",
+    "postgres_array_bytes": 21106,
+    "statement_sha256s": [
+      "d5debf08c55d3b338cd441ae699ccbd24ca23833dc557826c0bf4b64abcdc422",
+      "b6cc7eabebc8e409a9bfefa93e8b4fc7fcb4304d9f261def2d23d30e8eff7eff",
+      "48d6b9d3e184ea4728112aed05f508e5e0fb2d9952038d5a7d41972cb3e5fd09",
+      "92f4a66182f113a5044bcc11eb72d9096709859e61f62582311b5329ef1ced57",
+      "dc8575b869bd072edf2460634883f2a44256092122eb84e58fb67f541df2974d",
+      "a59bdbf0316e116c94d63a1020106d85a6065f7128cc0bee0f81cbdd7c214293",
+      "aa273b23eadc697457582d7abd8b11ce14f4c08a84ff217ed017dbd752eef3d3",
+      "48229f2c8e10a9a0fa0c580829a0740c253cccd51c77d49c5b4d8c61cf552ed4",
+      "3354f9e632cf1d0320f6c290edd84e4056c94c25592aa06f0d28f021feec2ac0",
+      "1bce8cdc76c7601af2497d066ae2ae475b0c38f42b2d2d0aa1c481d239c5d6d1",
+      "c44c692bde2788b64ca0e16cfde12e294bb97b87b161db75622df1dbea348bdf",
+      "f4c5a38db973ce0071908730953b7072ccf9f3908a1ebf6d8eeb983c15037bd9",
+      "7f9a1ae4075c438b97c9fa9d107434af726b7be056a7a5b0e2eec9e277f66059",
+      "ccc0c001ade3d030a966616d3887163bc7f4e4524f19b799382a56f745ddd3cd",
+      "1a22707e1497fdb56d34ab6c12b577d6d20117ecc374a9cf9fea17f75f71fe3c",
+      "ed5d7d9b4a0a3dc94bd89af5e309329fc936e1a036c878ec913307fa9e320ba5",
+      "aa2aa8fdad8efb2c4b3806f8ecaeb1554f3d2ef120cdc5d41f8f3ee86863bfb3",
+      "091393d53ada8914846b307c7f8c299cbde87a7493224a99cbe01c8e0076abdc",
+      "03ec30466ad17e2387450a5d286284f2873b8769a5c7f5de7998fc616d36287c"
+    ]
+  },
+  "database_operations": 0
+}

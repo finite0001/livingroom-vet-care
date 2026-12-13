@@ -1,0 +1,318 @@
+-- Synthetic external orders and handoff records only. No provider or delivery calls.
+begin;
+\ir fixture.sql
+
+insert into proc_fixture(label) select unnest(array['staff','staff_session','other_dvm','other_dvm_session']);
+insert into auth.users(id,email,raw_user_meta_data)
+  select id,label||'-'||id||'@example.test','{}' from proc_fixture where label in ('staff','other_dvm');
+insert into auth.sessions(id,user_id,created_at,updated_at)
+  select pg_temp.proc_id(label||'_session'),id,now(),now() from proc_fixture where label in ('staff','other_dvm');
+update public.profiles set is_active=true,full_name='Synthetic colleague'
+  where id in (pg_temp.proc_id('staff'),pg_temp.proc_id('other_dvm'));
+insert into public.user_roles(user_id,role) values(pg_temp.proc_id('staff'),'STAFF'),(pg_temp.proc_id('other_dvm'),'DVM');
+update public.clients set mailing_address='Synthetic address' where id=pg_temp.proc_id('client');
+
+create temp view pharmacy_effects as select
+  (select count(*) from public.inventory_lots) lots, (select count(*) from public.inventory_movements) movements,
+  (select count(*) from public.native_fill_slots) fills, (select count(*) from public.native_dispense_allocations) allocations,
+  (select count(*) from public.native_dispenses) dispenses, (select count(*) from public.native_fulfillment_events) fulfillment,
+  (select count(*) from public.billing_invoices) invoices, (select count(*) from public.billing_invoice_items) charges,
+  (select count(*) from public.record_releases) releases, (select count(*) from public.communication_outbox) messages,
+  (select count(*) from public.outbound_deliveries) deliveries;
+create temp table pharmacy_before as table pharmacy_effects;
+
+create function pg_temp.rx_user(who text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.proc_id(who),
+    'session_id',pg_temp.proc_id(case when who='actor' then 'session' else who||'_session' end))::text,true);
+end $$;
+
+create function pg_temp.rx_signer(who uuid,active boolean,prior integer) returns void language plpgsql as $$
+begin
+  perform public.configure_native_prescriber(gen_random_uuid(),jsonb_build_object(
+    'user_id',who,'expected_version',prior,'attest_review',true,'fields',jsonb_build_object(
+      'active',active,'license_number','SYNTHETIC-'||who,'license_state','CO',
+      'license_expires_on',(now() at time zone 'America/Denver')::date+365,
+      'practice_name','Synthetic practice','practice_address','Synthetic location','practice_phone',null,
+      'clinical_review_note','Synthetic fixture configuration only.')));
+end $$;
+
+-- Return the authoritative signed document, including its independent authorization hash.
+create function pg_temp.rx_sign(starts date,replaces uuid default null) returns jsonb language plpgsql as $$
+declare
+  draft uuid:=gen_random_uuid();
+  pet uuid:=pg_temp.proc_id('pet');
+  review jsonb;
+  request jsonb;
+begin
+  perform public.save_native_prescription_draft(gen_random_uuid(),jsonb_build_object('draft_id',draft,'pet_id',pet,
+    'client_id',pg_temp.proc_id('client'),'expected_version',null,'fields',jsonb_build_object(
+      'encounter_id',pg_temp.proc_id('encounter'),'product_id',null,'fulfillment_mode','external_pharmacy',
+      'medication',jsonb_build_object('name','Synthetic medication','strength','Synthetic strength',
+        'form','Synthetic form','directions','Fixture only','route','Synthetic route'),
+      'quantity_per_fill','1','unit','synthetic units','refills_authorized',0,'starts_on',starts,'expires_on',starts+30)));
+  request:=jsonb_build_object('draft_id',draft,'pet_id',pet,'expected_version',1,'attest_review',true);
+  if replaces is null then
+    review:=public.preview_native_prescription_sign(draft,1);
+    return public.sign_native_prescription(gen_random_uuid(),request||jsonb_build_object(
+      'expected_context_hash',review->'context_hash','signature_name',review#>'{context,prescriber,name}'))->'result';
+  end if;
+  review:=public.preview_native_prescription_replacement(replaces,pet,draft,1);
+  return public.replace_native_prescription(gen_random_uuid(),request||jsonb_build_object(
+    'authorization_id',replaces,'expected_event_id',review#>'{context,prior,head,id}',
+    'expected_context_hash',review->'context_hash','signature_name',review#>'{context,new_sign,prescriber,name}',
+    'reason','Synthetic replacement','reconciliation',jsonb_build_object('native_use_note','No stock used',
+      'external_use_status','reconciled','external_use_note','Synthetic use review',
+      'remaining_allowance_note','No refills','attest_review',true)))#>'{result,authorization}';
+end $$;
+
+create function pg_temp.rx_route(doc jsonb) returns jsonb language sql as $$
+  select public.read_external_pharmacy_route(auth.uid(),(doc->>'id')::uuid,pg_temp.proc_id('pet'),pg_temp.proc_id('client'))
+$$;
+create function pg_temp.rx_request(doc jsonb,head jsonb,stage text,dest jsonb default null,note text default null)
+returns jsonb language sql as $$
+  select jsonb_build_object('authorization_id',doc->'id','pet_id',doc->'pet_id','client_id',doc->'client_id',
+    'authorization_hash',doc->'authorization_hash','expected_event_id',head->'id','stage',stage,
+    'destination',dest,'note',note,'attest_review',true,'attest_noncontrolled',stage='in_progress')
+$$;
+
+-- Each event keeps the destination reviewed at preparation and can be replayed exactly.
+create function pg_temp.rx_step(doc jsonb,head jsonb,stage text,dest jsonb default null,note text default null)
+returns jsonb language plpgsql as $$
+declare
+  key uuid:=gen_random_uuid();
+  request jsonb:=pg_temp.rx_request(doc,head,stage,dest,note);
+  result jsonb:=public.record_external_pharmacy_event(auth.uid(),key,request);
+begin
+  assert result @> jsonb_build_object('id',key,'actor_id',auth.uid(),'authorization_id',doc->'id',
+    'authorization_hash',doc->'authorization_hash','prior_event_id',head->'id',
+    'stage',stage,'note',note,'event_version',coalesce((head->>'event_version')::integer,0)+1);
+  assert result->>'created_at' is not null and result->'destination'=coalesce(dest,head->'destination');
+  assert not (result ?| array['session_id','request']);
+  assert public.read_external_pharmacy_event(auth.uid(),key)=result;
+  assert public.record_external_pharmacy_event(auth.uid(),key,request)=result;
+  return result;
+end $$;
+
+create function pg_temp.rx_refuse(request jsonb,expected text,key uuid default gen_random_uuid(),actor uuid default auth.uid())
+returns void language plpgsql as $$
+begin
+  begin
+    perform public.record_external_pharmacy_event(actor,key,request);
+  exception when check_violation or unique_violation or insufficient_privilege or sqlstate 'PT409' then
+    if sqlstate<>expected then raise; end if;
+    return;
+  end;
+  raise exception 'Unexpectedly accepted pharmacy stage % (expected %)',request->>'stage',expected;
+end $$;
+
+do $access$
+declare item text;
+begin
+  assert (select relrowsecurity from pg_class where oid='public.external_pharmacy_events'::regclass);
+  foreach item in array array['anon','authenticated','service_role'] loop
+    assert not has_table_privilege(item,'public.external_pharmacy_events','SELECT,INSERT,UPDATE,DELETE');
+  end loop;
+  foreach item in array array['public.read_external_pharmacy_route(uuid,uuid,uuid,uuid)',
+    'public.read_external_pharmacy_event(uuid,uuid)',
+    'public.list_external_pharmacy_work(uuid,text,text,uuid)','public.record_external_pharmacy_event(uuid,uuid,jsonb)'] loop
+    assert has_function_privilege('authenticated',item,'EXECUTE');
+    assert not has_function_privilege('anon',item,'EXECUTE') and not has_function_privilege('service_role',item,'EXECUTE');
+  end loop;
+end $access$;
+
+set local role authenticated;
+do $routing$
+declare
+  signer uuid:=pg_temp.proc_id('actor');
+  staff uuid:=pg_temp.proc_id('staff');
+  pet uuid:=pg_temp.proc_id('pet');
+  client uuid:=pg_temp.proc_id('client');
+  today date:=(now() at time zone 'America/Denver')::date;
+  chewy jsonb:='{"provider":"chewy","method":"practicehub","name":null,"address":null,"phone":null,"fax":null,"service":null}';
+  cvs jsonb:='{"provider":"cvs","method":"fax","name":null,"address":"Synthetic store","phone":"3035550100","fax":"3035550101","service":null}';
+  walgreens jsonb:=cvs||'{"provider":"walgreens","method":"phone","fax":null}';
+  local_store jsonb:=walgreens||'{"provider":"other","name":"Synthetic pharmacy","method":"external_erx","service":"Synthetic service"}';
+  doc jsonb;
+  future_doc jsonb;
+  next_doc jsonb;
+  replacement jsonb;
+  rx uuid;
+  first_event jsonb;
+  head jsonb;
+  request jsonb;
+  bad jsonb;
+  route jsonb;
+  queue jsonb;
+  review jsonb;
+begin
+  perform pg_temp.rx_signer(signer,true,null);
+  perform pg_temp.rx_signer(pg_temp.proc_id('other_dvm'),true,null);
+  doc:=pg_temp.rx_sign(today);
+  rx:=(doc->>'id')::uuid;
+  future_doc:=pg_temp.rx_sign(today+2);
+  route:=pg_temp.rx_route(doc);
+  assert route @> '{"state":"active","signer_eligible":true,"blocked_by":null,"previous_destination":null,"events":[]}';
+  assert route->'authorization_hash'=doc->'authorization_hash' and route->'artifact'=doc->'artifact';
+  assert pg_temp.rx_route(future_doc)->>'state'='future';
+  perform pg_temp.rx_refuse(pg_temp.rx_request(future_doc,null,'prepared',chewy),'PT409');
+  queue:=public.list_external_pharmacy_work(signer,'open','Synthetic',null);
+  assert queue->>'actor_id'=signer::text and queue ?& array['version','next_after'];
+  assert queue->'items' @> jsonb_build_array(jsonb_build_object('authorization_id',rx,'state','active','stage',null));
+  assert queue->'items' @> jsonb_build_array(jsonb_build_object('authorization_id',future_doc->'id','state','future'));
+  queue:=public.list_external_pharmacy_work(signer,'all','Synthetic',(future_doc->>'id')::uuid);
+  assert queue#>>'{items,0,authorization_id}'=rx::text;
+  assert public.list_external_pharmacy_work(signer,'all','NoMatchingPharmacyFixture',null)->'items'='[]';
+
+  perform pg_temp.rx_user('staff');
+  begin
+    perform public.read_external_pharmacy_route(signer,rx,pet,client);
+    raise exception 'Read as the prescriber';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.list_external_pharmacy_work(signer,'all','',null);
+    raise exception 'Listed work as another actor';
+  exception when insufficient_privilege then null; end;
+  request:=pg_temp.rx_request(doc,null,'prepared',chewy);
+  perform pg_temp.rx_refuse(request,'42501',gen_random_uuid(),signer);
+  -- The actor is correct, but this session belongs to the prescriber.
+  perform set_config('request.jwt.claims',(auth.jwt()||jsonb_build_object('session_id',pg_temp.proc_id('session')))::text,true);
+  perform pg_temp.rx_refuse(request,'42501');
+  perform pg_temp.rx_user('staff');
+  perform pg_temp.rx_refuse(request||jsonb_build_object('authorization_hash',repeat('0',64)),'PT409');
+  perform pg_temp.rx_refuse(request||jsonb_build_object('client_id',gen_random_uuid()),'23514');
+  perform pg_temp.rx_refuse(request||jsonb_build_object('pet_id',gen_random_uuid()),'23514');
+  perform pg_temp.rx_refuse(request||'{"attest_review":false}','23514');
+  perform pg_temp.rx_refuse(request||'{"attest_noncontrolled":true}','23514');
+  perform pg_temp.rx_refuse(request||'{"send":true}','23514');
+  foreach bad in array array[chewy-'name',chewy||'{"method":"fax"}',chewy||'{"phone":"3035550100"}',
+    cvs||'{"fax":null}',cvs||'{"phone":"555"}',walgreens||'{"fax":"3035550101"}',
+    local_store||'{"name":null}',local_store||'{"service":null}',local_store||'{"service":"https://example.test"}'] loop
+    perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',bad),'23514');
+  end loop;
+  first_event:=pg_temp.rx_step(doc,null,'prepared',chewy);
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',cvs),'23505',(first_event->>'id')::uuid);
+  perform pg_temp.rx_refuse(request,'PT409');
+  head:=pg_temp.rx_step(doc,first_event,'prepared',cvs);
+  assert public.record_external_pharmacy_event(staff,(first_event->>'id')::uuid,request)=first_event;
+  request:=pg_temp.rx_request(doc,head,'in_progress');
+  perform pg_temp.rx_refuse(request,'42501');
+  perform pg_temp.rx_user('other_dvm');
+  assert public.read_external_pharmacy_event(auth.uid(),(first_event->>'id')::uuid) is null;
+  assert pg_temp.rx_route(doc)->'signer_eligible'='false';
+  perform pg_temp.rx_refuse(request,'42501');
+  perform pg_temp.rx_user('actor');
+  perform pg_temp.rx_refuse(request||'{"attest_noncontrolled":false}','23514');
+  perform pg_temp.rx_refuse(request||jsonb_build_object('destination',chewy),'23514');
+  head:=pg_temp.rx_step(doc,head,'in_progress');
+  perform pg_temp.rx_refuse(request,'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',chewy),'PT409');
+  head:=pg_temp.rx_step(doc,head,'not_sent',null,'Confirmed no delivery');
+
+  -- A failed attempt can be re-prepared. Submitted work cannot be sent a second time.
+  perform pg_temp.rx_user('staff');
+  head:=pg_temp.rx_step(doc,head,'prepared',walgreens);
+  perform pg_temp.rx_user('actor');
+  head:=pg_temp.rx_step(doc,head,'in_progress');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted'),'23514');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'https://example.test'),'23514');
+  perform pg_temp.rx_user('other_dvm');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'Wrong signer'),'42501');
+  perform pg_temp.rx_user('actor');
+  head:=pg_temp.rx_step(doc,head,'submitted',null,'Synthetic phone handoff');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'Duplicate'),'PT409');
+  perform pg_temp.rx_user('staff');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',cvs),'PT409');
+  head:=pg_temp.rx_step(doc,head,'declined',null,'Synthetic store declined');
+  head:=pg_temp.rx_step(doc,head,'prepared',local_store);
+  perform pg_temp.rx_user('actor');
+  head:=pg_temp.rx_step(doc,head,'in_progress');
+  head:=pg_temp.rx_step(doc,head,'submitted',null,'Synthetic external receipt');
+  perform pg_temp.rx_user('staff');
+  head:=pg_temp.rx_step(doc,head,'received',null,'Synthetic confirmation');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',chewy),'PT409');
+  route:=pg_temp.rx_route(doc);
+  assert jsonb_array_length(route->'events')=12 and route#>'{events,0}'=head and route#>'{events,11}'=first_event;
+  assert route#>'{events,0,destination}'=local_store and route#>'{events,9,destination}'=cvs;
+  assert public.read_native_prescription_status(rx,pet)#>>'{usage,external_fulfillment}'='unknown';
+  assert not (public.list_external_pharmacy_work(staff,'open','',null)->'items'
+    @> jsonb_build_array(jsonb_build_object('authorization_id',rx)));
+
+  -- Consume this actual queue, receipt and history in the staff app parsers.
+  perform set_config('lrv_procedure_test.pharmacy', jsonb_build_object(
+    'actor',staff,'id',rx,'pet',pet,'client',doc->'client_id','route',route,
+    'queue',public.list_external_pharmacy_work(staff,'all','',null),
+    'receipt',public.read_external_pharmacy_event(staff,(head->>'id')::uuid))::text,true);
+
+  -- Cancellation does not withdraw an earlier handoff. Require documented DVM follow-up.
+  perform pg_temp.rx_user('actor');
+  next_doc:=pg_temp.rx_sign(today);
+  assert pg_temp.rx_route(next_doc)->'previous_destination'=local_store;
+  assert pg_temp.rx_route(next_doc)->'events'='[]';
+  review:=public.preview_native_prescription_cancel(rx,pet);
+  perform public.cancel_native_prescription(gen_random_uuid(),jsonb_build_object(
+    'authorization_id',rx,'pet_id',pet,'expected_event_id',review#>'{context,head,id}',
+    'expected_context_hash',review->'context_hash','reason','Synthetic cancellation','attest_review',true));
+  assert pg_temp.rx_route(doc)->>'state'='cancelled';
+  assert pg_temp.rx_route(next_doc)->'previous_destination'='null';
+  perform pg_temp.rx_user('staff');
+  queue:=public.list_external_pharmacy_work(staff,'follow_up','',null);
+  assert queue->'items' @> jsonb_build_array(jsonb_build_object('authorization_id',rx,'state','cancelled','stage','received'));
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'resolved',null,'Staff follow-up'),'42501');
+  perform pg_temp.rx_user('actor');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'resolved'),'23514');
+  head:=pg_temp.rx_step(doc,head,'resolved',null,'Synthetic pharmacy acknowledged cancellation');
+  assert not (public.list_external_pharmacy_work(signer,'follow_up','',null)->'items'
+    @> jsonb_build_array(jsonb_build_object('authorization_id',rx)));
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',cvs),'PT409');
+
+  -- An order already submitted outside this workflow must not be sent again.
+  -- Both the prescriber's verification and the original reference are needed.
+  replacement:=pg_temp.rx_sign(today);
+  head:=pg_temp.rx_step(replacement,null,'prepared',walgreens);
+  request:=pg_temp.rx_request(replacement,head,'submitted',null,'Existing outside reference');
+  perform pg_temp.rx_refuse(request,'23514');
+  request:=request||'{"attest_noncontrolled":true}';
+  perform pg_temp.rx_user('other_dvm');
+  perform pg_temp.rx_refuse(request,'42501');
+  perform pg_temp.rx_user('actor');
+  head:=public.record_external_pharmacy_event(signer,gen_random_uuid(),request);
+  head:=pg_temp.rx_step(replacement,head,'received',null,'Synthetic confirmation');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'prepared',cvs),'PT409');
+  head:=pg_temp.rx_step(replacement,head,'declined',null,'Confirmed no fill and no future fill');
+  perform pg_temp.rx_step(replacement,head,'prepared',cvs||'{"method":"paper","fax":null}');
+
+  -- Replacement is independently signed but blocked until the old order is reconciled.
+  doc:=next_doc;
+  rx:=(doc->>'id')::uuid;
+  head:=pg_temp.rx_step(doc,null,'prepared',chewy);
+  head:=pg_temp.rx_step(doc,head,'in_progress');
+  head:=pg_temp.rx_step(doc,head,'submitted',null,'Synthetic portal confirmation');
+  replacement:=pg_temp.rx_sign(today,rx);
+  assert pg_temp.rx_route(doc)->>'state'='replaced';
+  assert pg_temp.rx_route(replacement)->>'blocked_by'=rx::text;
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,null,'prepared',cvs),'PT409');
+  replacement:=pg_temp.rx_sign(today,(replacement->>'id')::uuid);
+  assert pg_temp.rx_route(replacement)->>'blocked_by'=rx::text;
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,null,'prepared',cvs),'PT409');
+  -- A covering DVM can document a stop if the original signer is no longer eligible.
+  perform pg_temp.rx_signer(signer,false,1);
+  assert pg_temp.rx_route(doc)->'can_resolve'='false';
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'resolved',null,'Signer deactivated'),'42501');
+  perform pg_temp.rx_user('other_dvm');
+  assert pg_temp.rx_route(doc) @> '{"signer_eligible":false,"can_resolve":true}';
+  perform pg_temp.rx_step(doc,head,'resolved',null,'Synthetic prior order closed');
+  perform pg_temp.rx_user('actor');
+  assert pg_temp.rx_route(replacement)->'blocked_by'='null';
+  head:=pg_temp.rx_step(replacement,null,'prepared',cvs);
+  assert pg_temp.rx_route(replacement)->'signer_eligible'='false';
+  perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,head,'in_progress'),'42501');
+end $routing$;
+reset role;
+set constraints all immediate;
+do $effects$
+begin
+  assert (select to_jsonb(a)=to_jsonb(b) from pharmacy_before a cross join pharmacy_effects b);
+end $effects$;
+select 'operations-wire '||current_setting('lrv_procedure_test.pharmacy');
+rollback;

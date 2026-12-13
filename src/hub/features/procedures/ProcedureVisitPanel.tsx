@@ -6,6 +6,7 @@ import { StatusChip } from "@/hub/components/shared/StatusChip";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { VisitFormDelivery } from "./VisitFormDelivery";
 import { householdHref, patientHref } from "../patient-360/model";
+import { pharmacyPath } from "../pharmacy/model";
 import { ProcedureOutcomeReview } from "./ProcedureOutcomeReview";
 import {
   describeInvoice, describeRelease, describeText, humanize, outcomeNeedsReview,
@@ -80,7 +81,13 @@ function Followup({ visit }: { visit: ProcedureVisit }) {
     {visit.encounter_id && <>
       <h5 className="pt-2 font-medium">External prescriptions and instructions</h5>
       {visit.prescriptions.length === 0 && <p className="text-muted-foreground">No external prescription for this encounter.</p>}
-      {visit.prescriptions.map(rx => <p key={rx.id}>{rx.medication} · {humanize(rx.status)} · {describeRelease(rx.release)}</p>)}
+      {visit.prescriptions.map(rx => <p key={rx.id} className="flex flex-wrap items-center gap-x-3">
+        <span>{rx.medication} · {humanize(rx.status)} · {describeRelease(rx.release)}</span>
+        {rx.authorization_id &&
+          <Link className={action} to={pharmacyPath(rx.authorization_id, visit.pet_id, visit.client_id)}>
+            Review pharmacy order<span className="sr-only"> for {rx.medication}</span>
+          </Link>}
+      </p>)}
       {visit.encounter_release && <p>Encounter · {describeRelease(visit.encounter_release)}</p>}
       {visit.documents.map(doc => <p key={doc.id} className="break-words">
         {doc.file} · {doc.visibility === "internal" ? "Internal only" : describeRelease(doc.release)}

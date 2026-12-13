@@ -78,6 +78,7 @@ const MyTimePage = lazy(() => import("@/hub/pages/MyTimePage"));
 const TicketsPage = lazy(() => import("@/hub/pages/TicketsPage"));
 const TicketDetailPage = lazy(() => import("@/hub/pages/TicketDetailPage"));
 const RefillsPage = lazy(() => import("@/hub/pages/RefillsPage"));
+const PharmacyPage = lazy(() => import("./hub/features/pharmacy/PharmacyPage"));
 const WhogotSourcePage = lazy(() => import("@/hub/features/whogot/WhogotSourcePage"));
 const WhogotPage = lazy(() => import("@/hub/features/whogot/WhogotPage"));
 const PatientsPage = lazy(() => import("@/hub/pages/PatientsPage"));
@@ -174,6 +175,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="/hub/tools/surveys" element={<UnavailableToolPage />} />
                   <Route path="/hub/tools/alerts" element={<UnavailableToolPage />} />
                   <Route path="/hub/tools/refills" element={<RefillsPage />} />
+                  <Route path="/hub/tools/pharmacies" element={<PharmacyPage />} />
                   {/* Unknown hub URL: keep the staff session and the shell, so a stale
                       bookmark never lands on the public marketing 404. */}
                   <Route path="/hub/*" element={<HubNotFoundPage />} />

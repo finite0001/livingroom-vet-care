@@ -1,0 +1,51 @@
+import { actor, client, hash, id, pet, signed, time } from "./fulfillment-fixture.ts";
+import { parsePrescriptionAuthorization } from "../../src/hub/features/prescriptions/prescription-api.ts";
+import type { Destination, PharmacyEvent, PharmacyRoute, PharmacyRow, Stage } from "../../src/hub/features/pharmacy/model.ts";
+
+export const chewy: Destination = {
+  provider: "chewy", method: "practicehub", name: null, address: null, phone: null, fax: null, service: null,
+};
+export const cvs: Destination = {
+  provider: "cvs", method: "fax", name: null, address: "101 Test St, Boulder, CO 80302",
+  phone: "3035550100", fax: "3035550101", service: null,
+};
+
+export function signedExternal() {
+  const doc = signed();
+  doc.context.product = null;
+  doc.context.draft.fields.product_id = null;
+  doc.context.draft.fields.fulfillment_mode = doc.artifact.fulfillment_mode = "external_pharmacy";
+  doc.context.patient.name = doc.artifact.patient.name = "Pepper";
+  doc.context.household.name = doc.artifact.household.name = "Taylor Example";
+  doc.context.draft.fields.medication.name = doc.artifact.medication.name = "Synthetic medication";
+  doc.context.draft.fields.expires_on = doc.artifact.expires_on = "2027-09-30";
+  return parsePrescriptionAuthorization(doc, pet, doc.id);
+}
+export function orderFixture(isSigner = true): PharmacyRoute {
+  const { artifact } = signedExternal();
+  return {
+    version: 1, actor_id: isSigner ? actor : id(58), pet_id: pet, client_id: client, state: "active",
+    authorization_id: artifact.authorization_id, authorization_hash: hash, artifact, events: [],
+    previous_destination: null, signer_eligible: isSigner, can_resolve: false, blocked_by: null, replacement_id: null,
+  };
+}
+export function addEvent(r: PharmacyRoute, stage: Stage, destination = chewy, note: string | null = null): PharmacyEvent {
+  const event: PharmacyEvent = {
+    id: id(r.events.length + 1), actor_id: r.actor_id, actor_name: r.signer_eligible ? "Dr. Test" : "Test staff",
+    stage, destination, note, event_version: r.events.length + 1, created_at: time,
+    authorization_id: r.authorization_id, authorization_hash: r.authorization_hash, prior_event_id: r.events[0]?.id ?? null,
+  };
+  r.events.unshift(event);
+  return event;
+}
+
+export function rowFixture(r: PharmacyRoute): PharmacyRow {
+  const latest = r.events[0];
+  return {
+    authorization_id: r.authorization_id, pet_id: pet, client_id: client, signed_at: time, updated_at: time,
+    pet_name: r.artifact.patient.name, client_name: r.artifact.household.name, signer: r.artifact.signature_name,
+    medication: r.artifact.medication.name, strength: r.artifact.medication.strength, state: r.state,
+    stage: latest?.stage ?? null, provider: latest?.destination.provider ?? null, pharmacy_name: latest?.destination.name ?? null,
+    follow_up: ["in_progress", "submitted", "declined"].includes(latest?.stage), expires_on: r.artifact.expires_on,
+  };
+}
