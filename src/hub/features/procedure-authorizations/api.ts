@@ -25,22 +25,6 @@ export async function readTerms(actor: string, procedureId: string) {
   return rows;
 }
 
-export interface TermsDraft {
-  consent: string;
-  waiver: string;
-  liability: string;
-  note: string;
-  revision: number;
-}
-export async function publishTerms(actor: string, procedureId: string, procedureVersion: number, draft: TermsDraft) {
-  const revision = await rpc("publish_procedure_authorization_terms", actor, {
-    p_procedure_id: procedureId, p_procedure_version: procedureVersion, p_expected_revision: draft.revision,
-    p_consent: draft.consent.trim(), p_waiver: draft.waiver.trim() || null,
-    p_liability: draft.liability.trim() || null, p_review_note: draft.note.trim(), p_confirmed: true,
-  });
-  if (revision !== draft.revision + 1) throw new Error("Review saved versions.");
-}
-
 export async function readVisit(actor: string, appointmentId: string, petId: string, clientId?: string) {
   const value = await rpc("read_procedure_authorizations", actor, {
     p_appointment_id: appointmentId, p_pet_id: petId,

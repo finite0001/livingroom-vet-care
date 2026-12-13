@@ -596,6 +596,9 @@ export default function AppointmentCatalogPage() {
         >
           Procedure checklist
         </Link>
+        <Link className="ml-4 inline-flex min-h-11 items-center text-primary underline" to="/hub/tools/form-library">
+          Forms &amp; waivers
+        </Link>
       </header>
       <div className="flex flex-wrap gap-2">
         <Button

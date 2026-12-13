@@ -213,6 +213,10 @@ export default function TicketDetailPage() {
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-base">Workflow</CardTitle></CardHeader>
               <CardContent className="space-y-1">
+                <p className="mb-2 text-sm text-muted-foreground">
+                  Check the signed decision in the visit. Marking a form sent here only tracks the task.{" "}
+                  <Link target="_blank" rel="noopener noreferrer" to="/hub/tools/form-library" className="text-primary underline">Forms &amp; waivers</Link>
+                </p>
                 {CHECKLIST.map(({ key, label }) => (
                   <div key={key} className="flex items-center justify-between py-1.5">
                     <span className="text-sm">{label}</span>

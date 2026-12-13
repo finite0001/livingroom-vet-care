@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { formVisitsPath } from "@/hub/features/form-library/links";
 import {
   useRetryOutboundDelivery,
   useCancelOutboundDelivery,
@@ -299,10 +300,15 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
             Scheduled reminders, outgoing messages and delivery outcomes.
           </p>
         </div>
-        <Button variant="outline" onClick={refresh} disabled={list.isFetching}>
-          <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link to={formVisitsPath}>Send &amp; track forms</Link>
+          </Button>
+          <Button variant="outline" onClick={refresh} disabled={list.isFetching}>
+            <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
       </header>
       <form
         onSubmit={apply}

@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProcedureBillingSettings } from "../billing/ProcedureBillingSettings";
 import { LabTestGuide } from "../lab-work/LabTestGuide";
-import { ProcedureTermsSettings } from "../procedure-authorizations";
+import { formForProcedure, formLibraryPath } from "../form-library/links";
 import {
   listProcedures,
   setProcedureProvided,
@@ -63,6 +63,7 @@ export function ProceduresPage() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      queryClient.invalidateQueries({ queryKey: ["procedure-form-library"] });
     },
   });
 
@@ -111,7 +112,12 @@ export function ProceduresPage() {
       {procedures.data && (
         <section className="min-w-0 space-y-3" aria-label="Procedure settings">
           <ProcedureBillingSettings procedures={procedures.data} />
-          <ProcedureTermsSettings />
+          <div className="rounded-xl border bg-card px-4 py-2 text-sm shadow-sm">
+            <Link className="inline-flex min-h-11 items-center font-medium text-primary underline" to={formLibraryPath}>
+              Forms &amp; waivers
+            </Link>
+            <p className="mb-2 text-muted-foreground">Review reusable consent, waivers and liability wording, then choose which procedures need signatures.</p>
+          </div>
           <LabTestGuide procedures={procedures.data} />
         </section>
       )}
@@ -171,6 +177,8 @@ export function ProceduresPage() {
                           </span>
                         )}
                       </label>
+                      {p.provided && <Link className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline"
+                        to={formForProcedure(p.id)} aria-label={`Review form for ${p.name}`}>Form</Link>}
                     </li>
                   ))}
                 </ul>

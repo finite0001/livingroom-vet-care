@@ -37,7 +37,7 @@ async function fixture(page: Page, primaryConfirmed = false) {
     species: "Dog", visit_type: "clinic", scheduled_at: new Date(Date.now() + 3600000).toISOString(), procedure_name: name,
     procedure_version: 1, revision: 1, estimate: null, terms,
   };
-  const state = { writes: [] as string[], views: 0, published: false, current: "", revoked: false };
+  const state = { writes: [] as string[], views: 0, current: "", revoked: false };
   const history = () => state.current ? [{
     id: state.current, actor_id: actor, scope, scope_hash: "a".repeat(64), relationship: "authorized_agent",
     recipient_name: "Synthetic Agent", primary_confirmed: primaryConfirmed, authority_note: "Synthetic authority", issuer: clinician.full_name,
@@ -75,15 +75,6 @@ async function fixture(page: Page, primaryConfirmed = false) {
       case "read_patient_treatment_alerts": return send({ source_hash: "a".repeat(64), snapshot: {
         schema_version: 1, pet_id: pet, patient_version: 1, important_problems: [], legacy_allergies: { text: null, provenance: "Synthetic record" },
       } });
-      case "read_procedure_authorization_terms": return send(state.published ? [{
-        ...terms, revision: 1, procedure_id: procedure, procedure_version: 1, reviewer: clinician.full_name,
-        reviewed_by: actor, reviewed_at: date, review_note: "Synthetic review",
-      }] : []);
-      case "publish_procedure_authorization_terms":
-        expect(args).toMatchObject({ p_actor_id: actor, p_procedure_id: procedure, p_expected_revision: 0,
-          p_confirmed: true, p_consent: terms.consent, p_waiver: terms.waiver, p_liability: terms.liability });
-        state.published = true;
-        return send(1);
       case "read_procedure_visit":
         state.views++;
         return send(procedureVisit({ ...ids, item: {
@@ -112,24 +103,61 @@ async function fixture(page: Page, primaryConfirmed = false) {
   return state;
 }
 
-test("administrator previews approved wording before publishing a required form", async ({ page }) => {
+test("the checklist opens the central form for the selected procedure without publishing", async ({ page }) => {
   const state = await fixture(page);
   await page.goto("/hub/procedures");
-  await page.getByText("Procedure consent, waivers and liability", { exact: true }).click();
-  await page.getByRole("combobox", { name: "Offered procedure", exact: true }).selectOption(procedure);
-  await page.getByRole("button", { name: "Add approved wording" }).click();
-  await page.getByLabel("Procedure consent", { exact: true }).fill(terms.consent);
-  await page.getByLabel("Waiver (optional)").fill(terms.waiver);
-  await page.getByLabel("Liability acknowledgment (optional)").fill(terms.liability);
-  await page.getByLabel("Internal review note or approval reference").fill("Synthetic review");
-  await page.getByRole("button", { name: "Preview wording" }).click();
-  const publish = page.getByRole("button", { name: "Publish approved form" });
-  await expect(publish).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Forms & waivers", exact: true })).toHaveAttribute("href", "/hub/tools/form-library");
+  await expect(page.getByRole("link", { name: "Review form for Annual Wellness Exam" }))
+    .toHaveAttribute("href", "/hub/tools/form-library?procedure=" + procedure);
+  await expect(page.getByRole("button", { name: "Add approved wording" })).toHaveCount(0);
   expect(state.writes).toEqual([]);
-  await page.getByLabel("I verified clinic approval").check();
-  await publish.click();
-  await expect(page.getByText("Published form v1 for Annual Wellness Exam.")).toBeVisible();
-  expect(state.writes).toEqual(["publish_procedure_authorization_terms"]);
+});
+
+test("Send & track checks the signed-in staff member, visit and SMS permission before queuing a link", async ({ page }) => {
+  const state = await fixture(page, true);
+  await page.setViewportSize({ width: 375, height: 820 });
+  const base = "http://127.0.0.1:54321/rest/v1/rpc/";
+  await page.route(base + "read_procedure_form_library", route =>
+    route.fulfill({ json: { actor_id: actor, can_manage: true, sections: [], procedures: [] } }));
+  await page.route(base + "read_procedure_form_visits", route => {
+    const query = route.request().postDataJSON();
+    expect(query.p_actor_id).toBe(actor);
+    const scheduled_at = query.p_from + "T16:00:00Z";
+    return route.fulfill({ json: { actor_id: actor, visits: [{
+      appointment_id: appointment, pet_id: pet, client_id: client, scheduled_at,
+      patient_name: "Synthetic Patient", owner_name: "Synthetic Owner",
+      procedures: [{ id: procedure, name, revision: 1, status: state.current ? "pending" : "needed" }],
+    }] } });
+  });
+  await page.goto("/hub/tools/form-library?tab=visits");
+  await page.getByLabel("Signature status").selectOption("needed");
+  await page.getByLabel("Find a visit").fill("Wellness");
+  await page.getByRole("button", { name: /Open visit for Synthetic Patient/ }).click();
+  await page.getByRole("button", { name: "Review and issue" }).click();
+  await expect(page.getByText(terms.liability, { exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Authorized signer", exact: true }).selectOption("authorized_agent");
+  await page.getByLabel("Agent’s full name").fill("Synthetic Agent");
+  await page.getByLabel("How did you verify identity and authority?").fill("Synthetic authority");
+  await page.getByLabel(/I verified the household/).check();
+  await page.getByLabel(/I verified the signer’s authority/).check();
+  await page.getByRole("button", { name: "Issue private link" }).click();
+  await expect(page.getByRole("button", { name: "Show separate code" })).toBeVisible();
+  expect(state.current).toBeTruthy();
+  const receipt = await simulateText(page, { actor, client, pet, family: "authorization", grantId: state.current, recipient: "Synthetic Agent" });
+  await page.getByText("Text a secure link", { exact: true }).click();
+  const queue = page.getByRole("button", { name: "Queue secure text" });
+  await expect(queue).toBeDisabled();
+  expect(receipt.count).toBe(0);
+  await page.getByLabel("I verified this number belongs").check();
+  await queue.click();
+  await expect(page.getByText(/Queued ·/)).toBeVisible();
+  expect(receipt.count).toBe(1);
+  expect(state.writes).toEqual(["procedure-authorization"]);
+  await page.getByRole("button", { name: "Back to visits" }).click();
+  await page.getByLabel("Signature status").selectOption("pending");
+  await expect(page.getByText("Awaiting signature", { exact: true }).last()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(token);
 });
 
 test("schedule staff issue, separately verify and revoke an agent link before the encounter", async ({ page }) => {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { formForProcedure } from "../form-library/links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -179,6 +181,8 @@ function Visit({ appointmentId, petId, clientId, actor, renderDelivery }: VisitP
     await Promise.all([
       query.refetch(),
       cache.invalidateQueries({ queryKey: ["procedure-visit", actor, appointmentId] }),
+      cache.invalidateQueries({ queryKey: ["procedure-form-visits", actor] }),
+      cache.invalidateQueries({ queryKey: ["procedure-form-library", actor] }),
       cache.invalidateQueries({ queryKey: ["procedure-billing", actor] }),
     ]);
   }
@@ -224,7 +228,11 @@ function Visit({ appointmentId, petId, clientId, actor, renderDelivery }: VisitP
       return <div key={item.id} className="space-y-2 border-t pt-3">
         <p className="break-words"><span className="font-medium">{item.name}</span> · {current ?
           <AuthorizationStatus status={current.status} /> : item.required ? "Signature required" : "No form configured"}</p>
-        {!item.required && <p className="text-muted-foreground">If consent is needed, publish the clinic’s approved form in Procedures.</p>}
+        {!item.required && <p className="text-muted-foreground">There is no automatic signature requirement for this procedure.</p>}
+        {current?.status === "changed" && item.required && visit.can_issue &&
+          <p>Review the current form and visit before requesting a new signature. The previous link no longer applies.</p>}
+        <Link className="inline-flex min-h-11 items-center text-primary underline" target="_blank" rel="noopener noreferrer"
+          to={formForProcedure(item.id)} aria-label={`Review form for ${item.name} in a new tab`}>Forms &amp; waivers</Link>
         {item.required && visit.can_issue && !item.scope && <p>Check the procedure version, approved form and any linked estimate publication before issuing.</p>}
         {current && <p className="break-words text-muted-foreground">
           {current.recipient_name} · Form v{current.scope.revision} · {current.decision ?

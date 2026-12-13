@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { formVisitsPath } from "@/hub/features/form-library/links";
 import { Plus, Pencil, Trash2, FileText, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +87,11 @@ export default function TemplatesPage() {
       </header>
 
       <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          For procedure consent and waivers, use{" "}
+          <Link className="font-medium text-primary underline" to={formVisitsPath}>Send &amp; track forms</Link>.
+          Keep signing links and form wording out of reusable messages.
+        </p>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search templates…" className="pl-9" />
