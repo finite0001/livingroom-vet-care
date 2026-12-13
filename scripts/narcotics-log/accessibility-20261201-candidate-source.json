@@ -94,8 +94,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 39055,
-      "sha256": "026971dd4f1d32f9e6b95fb3bd60d6f640abca7eab88ba586f0d156983e3013c"
+      "bytes": 39277,
+      "sha256": "6cfc00f6093ee7d07f324075d2770f243e659189ec6fb89a6d17647b7fd5c52c"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -230,8 +230,8 @@
       "sha256": "4457cdb48cf66d0038c1c4f2cf9f4bd3ca512d281bda02522171db0a0787f7a9"
     },
     "scripts/narcotics-log/frame-procedure-operations.mjs": {
-      "bytes": 1842,
-      "sha256": "52ebd5943b05d9845f4c2a65aff67f20eb21a3e7890f00af45de2eee225a1513"
+      "bytes": 1896,
+      "sha256": "6c52071a3ae7637aa53bcadf5fdeecd154e070feed9d0e5539bae97ec27e25b9"
     },
     "scripts/narcotics-log/frame-procedures.mjs": {
       "bytes": 1409,
@@ -434,8 +434,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 16766,
-      "sha256": "d30bdd249f30521b857e3fac8f8cc3cd92bb867fffa5f24b47c8bff52960e67d"
+      "bytes": 16820,
+      "sha256": "e6f672c7307381795284697973dabb83b2b703f6057df55ac90141f24622c955"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -460,6 +460,10 @@
     "scripts/narcotics-log/procedure-communications-migration222.json": {
       "bytes": 3530,
       "sha256": "9421800b137f4e03102f179022e0fbc398588aa499f9d9773be7dbafd25cda27"
+    },
+    "scripts/narcotics-log/procedure-form-library-migration225.json": {
+      "bytes": 2194,
+      "sha256": "f93770402b3a1041f4616ab00323dee1e6d27ff09478cf6472403eba0fe7fe60"
     },
     "scripts/narcotics-log/procedure-services-and-reminders-migration219.json": {
       "bytes": 4138,
@@ -858,8 +862,8 @@
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
     "src/App.tsx": {
-      "bytes": 15607,
-      "sha256": "a606767a450355343c288a196e7e480c25211964c9ae53bc8079bb9312477a68"
+      "bytes": 15841,
+      "sha256": "b2d271300aeba7a41a0a6af7b0948b7c07212cbfd8e5a7ef937ade66ff9453a5"
     },
     "src/assets/about-practice.jpg": {
       "bytes": 101482,
@@ -1322,8 +1326,8 @@
       "sha256": "333c1ec6609aed172095e743a4f57b9aab7c61b66503d3b77f19af9ff9f3c925"
     },
     "src/hub/components/layout/nav-items.ts": {
-      "bytes": 5226,
-      "sha256": "5b4f599dc3108ac249cdec00eaf56b9cb544a5b12f5eca5e4f11365555e96af7"
+      "bytes": 5347,
+      "sha256": "bec914b399cb431e787f79421f97bf58d68cb0de3be40993067cc49e6dd89540"
     },
     "src/hub/components/shared/EmptyState.tsx": {
       "bytes": 1193,
@@ -2633,6 +2637,70 @@
       "bytes": 32281,
       "sha256": "282b7c63c0bb6944cd5bfff064d91bd58faf553e04e4e4eb1ce66b959f67f541"
     },
+    "src/hub/features/form-library/AssignmentChoices.tsx": {
+      "bytes": 7371,
+      "sha256": "b107289f774360577729629e7df4470540b73a6978b4167b17111ee62cc0d45d"
+    },
+    "src/hub/features/form-library/AssignmentHistory.tsx": {
+      "bytes": 3408,
+      "sha256": "58748d3bf93b197b8723cca90bf1c20fbb76b2e3b9e63a37124dee5428b271e4"
+    },
+    "src/hub/features/form-library/FormLibraryPage.tsx": {
+      "bytes": 11028,
+      "sha256": "5a654f1fe22f85c05c12fe729977cfc28cedf37941c45a91035a7d7503714514"
+    },
+    "src/hub/features/form-library/FormVisits.tsx": {
+      "bytes": 7083,
+      "sha256": "8d67003d4c9a9be7ff091051393ca04a97d588811ebb2dc3152ab9f7f80c69ce"
+    },
+    "src/hub/features/form-library/FormsByProcedure.tsx": {
+      "bytes": 9646,
+      "sha256": "65ea7f797d7a212e4f7979cabb2f4f43ec9a03566b4c7851f109446e0ac81ef9"
+    },
+    "src/hub/features/form-library/ReviewForms.tsx": {
+      "bytes": 2955,
+      "sha256": "d958d26374668bb782db40c2ae2de2e4dc4ee93067eb861bd6b4feaa5a7b86a2"
+    },
+    "src/hub/features/form-library/SectionDraft.tsx": {
+      "bytes": 7004,
+      "sha256": "b3317a734875bf9ed0a98d2665ce6e5e6a40d8ba485365d69dfb9d345403eb26"
+    },
+    "src/hub/features/form-library/SectionEditor.tsx": {
+      "bytes": 5512,
+      "sha256": "ce3dc8217b1312cbfc3fdf336d5408385927420f1410fa47ecdd1f07834978d3"
+    },
+    "src/hub/features/form-library/SectionHistory.tsx": {
+      "bytes": 2969,
+      "sha256": "9b47dbf0ddf1b08f3713133b02340fa34c75c09e93732ee0cd7e01dfc3e10deb"
+    },
+    "src/hub/features/form-library/SectionReview.tsx": {
+      "bytes": 5061,
+      "sha256": "ca7f6581725bdbff72955003f4de42573f61e4c1292930734d8e43540aa7a4c3"
+    },
+    "src/hub/features/form-library/api.ts": {
+      "bytes": 3360,
+      "sha256": "97b2ca76d343030b0f856d760f994197a703fde7249b9b6cf07ed53193c90707"
+    },
+    "src/hub/features/form-library/helpers.ts": {
+      "bytes": 3368,
+      "sha256": "4ee92e5fd4af3f9f5c2572474cdd11ee494c3bd0ea67a76cca3a65b3eb2ad9ad"
+    },
+    "src/hub/features/form-library/links.ts": {
+      "bytes": 238,
+      "sha256": "130193cae48cc1471318bdf405b6512ca9be55b30701f553b8db09ed604d0b79"
+    },
+    "src/hub/features/form-library/model.ts": {
+      "bytes": 3788,
+      "sha256": "85d5560d0c5f5ed79e928b64f4fd61c9e53b5cda787d828496d06974c655d2d2"
+    },
+    "src/hub/features/form-library/starters.ts": {
+      "bytes": 3638,
+      "sha256": "aa95ed5b928dca18750ad54a346e5cc41c2887970da415494a2fcda2e05c908b"
+    },
+    "src/hub/features/form-library/visits.ts": {
+      "bytes": 2588,
+      "sha256": "c55585b5dc089ab7684c92f762ace7d171b6b0ba2a1a376339eafcfa3461543f"
+    },
     "src/hub/features/imaging/PatientImaging.tsx": {
       "bytes": 27575,
       "sha256": "b1e43f01fde30ceb1bc9ab032790aecdb3809f290dc50405bb06451078e53976"
@@ -3330,20 +3398,16 @@
       "sha256": "b806930736f9b9f1273a25dc7cee009c2a7a49ff0acd1ff8e0d070945ec85f72"
     },
     "src/hub/features/procedure-authorizations/ProcedureAuthorizations.tsx": {
-      "bytes": 15046,
-      "sha256": "3674742f04580ea405821f723972a577b4d2488e63f4977b6249b91386857a12"
-    },
-    "src/hub/features/procedure-authorizations/ProcedureTermsSettings.tsx": {
-      "bytes": 7986,
-      "sha256": "0f657dcd11ce5920f59219c4a108e16d73c4c388d9fd3ee33d4430a8582ce8cf"
+      "bytes": 15746,
+      "sha256": "0f5d52fdfd5afb8ea77cc18bb365456d65069f22625ed2cb20d87d426ac7975d"
     },
     "src/hub/features/procedure-authorizations/api.ts": {
-      "bytes": 4200,
-      "sha256": "7ccb5a90c7061c94bfeb503283cca250eb32954b59ec7a41498ab41a4f7e26cc"
+      "bytes": 3499,
+      "sha256": "c8eee92fcfa90befc4502163d14d612afe5ee040588211ffb4d473d561d2fb34"
     },
     "src/hub/features/procedure-authorizations/index.ts": {
-      "bytes": 166,
-      "sha256": "db5ea2dcd3702b4e4b4396563da4872a0f8490351421427be900f5c7de7ed6df"
+      "bytes": 99,
+      "sha256": "2882fdacf029494950db85a65bcc75f469c2f1adff8c22a8b33a8e87040332d7"
     },
     "src/hub/features/procedure-authorizations/model.ts": {
       "bytes": 2528,
@@ -3370,12 +3434,16 @@
       "sha256": "a5602b7c1d2eafcae12d7acdf91faf018aee93ba40ee2645395c9ee664425f79"
     },
     "src/hub/features/procedures/ProcedureVisitPanel.tsx": {
-      "bytes": 9525,
-      "sha256": "863d746291dcd2ea90a6f079d5a218c1376ec6cbcbdf05b6dafc300f35f5d31c"
+      "bytes": 9224,
+      "sha256": "cc61146a712274a9ec78cf95737a92f0ddaac25c19f11816d5d4569f088047e9"
     },
     "src/hub/features/procedures/ProceduresPage.tsx": {
-      "bytes": 6596,
-      "sha256": "a9d1c7bcc4932d5343bd286077d7debfac6bc6ef45c51dad350ae43257e8188d"
+      "bytes": 7308,
+      "sha256": "1d350aacdd981218fefe9a60ad910a423739b8147c40673c8f0ba1d7de76a27e"
+    },
+    "src/hub/features/procedures/VisitFormDelivery.tsx": {
+      "bytes": 631,
+      "sha256": "84c815de80be92f7dcb0244a70ecd5f499b12759bb58c65d96e8d267b3a495e6"
     },
     "src/hub/features/procedures/api.ts": {
       "bytes": 2480,
@@ -3474,8 +3542,8 @@
       "sha256": "5e2c55a67f68bc83f1c5e3a99626f4cf1bae25d01211891fdcb3407c1293ed01"
     },
     "src/hub/features/scheduling/AppointmentCatalogPage.tsx": {
-      "bytes": 28243,
-      "sha256": "64801819691af6f72e35df429cb4cb49e9c20bb2a76fa3775bcbc6b5e888fa3c"
+      "bytes": 28407,
+      "sha256": "b6c899853cae6c03322b2b2be56761ee61c0d6a9f27edc33f2395eaf31ad3ce7"
     },
     "src/hub/features/scheduling/AppointmentEditor.tsx": {
       "bytes": 54565,
@@ -3774,8 +3842,8 @@
       "sha256": "55ef927c79ecc5d365f6bcf3cbce64979c7327bde1b56fff1d7be089eaffef0f"
     },
     "src/hub/pages/DeliveriesPage.tsx": {
-      "bytes": 15116,
-      "sha256": "c05066f8ff029e64a0ff917b057c9a241a8536b2b5edafc270169af1444d1ff3"
+      "bytes": 15400,
+      "sha256": "b94a5013b2bf012463e5823db74e0c6293aa756e8a24d3eea36c947d2dbcb7ee"
     },
     "src/hub/pages/HubHomePage.tsx": {
       "bytes": 34886,
@@ -3810,12 +3878,12 @@
       "sha256": "30ebe64f121f84adb6d9740fac12e37bedddf6f099c847e4926710bd46a6cd57"
     },
     "src/hub/pages/TemplatesPage.tsx": {
-      "bytes": 10107,
-      "sha256": "bf2680df2a2049a290f4e836d2549f63dbcaa5e0e616356e19dd26188cfd0c86"
+      "bytes": 10539,
+      "sha256": "6445a30519b0a482068774e8e6fa08de4ecbae7b5d87bcf51800e807c88f3d42"
     },
     "src/hub/pages/TicketDetailPage.tsx": {
-      "bytes": 13709,
-      "sha256": "4874c44f87956972d145379d2f74e571ec453ae7d82439f9df8d53c08c428d31"
+      "bytes": 14064,
+      "sha256": "6934d050650760604373e46171e7f50d5138a362ce40eab0e9e06c3ff6b6b0b3"
     },
     "src/hub/pages/TicketsPage.tsx": {
       "bytes": 7809,
@@ -4920,6 +4988,10 @@
     "supabase/migrations/20261212223200_payment_collection_preview.sql": {
       "bytes": 1078,
       "sha256": "793a4d97b99db768cb284155da6391333a5a926dea3dd9cac3439fdea73b3fc0"
+    },
+    "supabase/migrations/20261213034735_procedure_form_library.sql": {
+      "bytes": 22483,
+      "sha256": "684a79628d64d9c9f98d4d1165ad60a7e66fcb79b660a1af0961356ba876bbf5"
     },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
@@ -6077,6 +6149,18 @@
       "bytes": 5008,
       "sha256": "52e60e1e20f1b67cbb21b4e193118d8a77a5a4cf9eaab2e83048e324df9d4953"
     },
+    "tests/procedure-operations/form-delivery.sql": {
+      "bytes": 6924,
+      "sha256": "75658654a4367e7ae9cb6b121b04f9076a960f819acaff56b8215188abb42f64"
+    },
+    "tests/procedure-operations/form-library.test.ts": {
+      "bytes": 6410,
+      "sha256": "9e93d9e4fc2c3aec3eeb56e90941cfa6c2978e8ef226521bf28e87aaf60d813e"
+    },
+    "tests/procedure-operations/forms.sql": {
+      "bytes": 20822,
+      "sha256": "e77a85029ed77af9facb920ff1df5244a8068cd0c180d8bb28a0ebd218baf995"
+    },
     "tests/procedure-operations/payment.sql": {
       "bytes": 13284,
       "sha256": "488e9817cddbba07a0627bf93747e22aa915afb5208eb5ce32341a343e2adc22"
@@ -6094,8 +6178,8 @@
       "sha256": "ba8c0c6205f5fc3745794ab808335d6bbcea1ed9b49e776ecf2652b0321a4201"
     },
     "tests/procedure-operations/verify-wire.ts": {
-      "bytes": 3594,
-      "sha256": "26fb0e042c9235193c9bd8f6793306956a97c7938a906c396a2b1b1dccdcf019"
+      "bytes": 4514,
+      "sha256": "58d1fc6bfde08698f582254b4ff5a3354734fdb833cd855c2affa5ceeb67ec96"
     },
     "tests/procedure-operations/visit.sql": {
       "bytes": 9087,
@@ -6114,8 +6198,8 @@
       "sha256": "10c1fa1a5f7ea2c67a61e109bfac6de9a5cc8ca2b5eeb308b46ccf829fa130f3"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24141,
-      "sha256": "eb83146924eb6430f76e0fbff683ce3ed7c09fba11146ad40483b7acdccee036"
+      "bytes": 24190,
+      "sha256": "a580d0186720491ed8ed27adef3fd6e141d6c46eae0664b31a992825d9a8ec80"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

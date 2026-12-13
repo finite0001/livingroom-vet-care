@@ -4,9 +4,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/hub/components/shared/StatusChip";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { ProcedureAuthorizations } from "../procedure-authorizations";
+import { VisitFormDelivery } from "./VisitFormDelivery";
 import { householdHref, patientHref } from "../patient-360/model";
-import { DecisionTextDelivery } from "./DecisionTextDelivery";
 import { ProcedureOutcomeReview } from "./ProcedureOutcomeReview";
 import {
   describeInvoice, describeRelease, describeText, humanize, outcomeNeedsReview,
@@ -120,9 +119,7 @@ function VisitReview(target: VisitTarget & {disabled?: boolean}) {
     {!visit.matching_plan && <p role="alert">The booking and the encounter now have different procedure lists. Check the latest booking in Schedule.</p>}
     <ul>{visit.procedures.map(item =>
       <ProcedureRow key={item.id} visit={visit} item={item} actor={actorId} readonly={Boolean(disabled)} />)}</ul>
-    {!disabled && (!encounterId || visit.matching_plan) && <ProcedureAuthorizations appointmentId={appointmentId} petId={petId} clientId={visit.client_id}
-      renderDelivery={(request) => <DecisionTextDelivery key={request.id} family="authorization" grantId={request.id}
-        petId={request.petId} clientId={request.clientId} recipientName={request.recipientName} />} />}
+    {!disabled && (!encounterId || visit.matching_plan) && <VisitFormDelivery appointmentId={appointmentId} petId={petId} clientId={visit.client_id} />}
     <Followup visit={visit} />
   </div>;
 }

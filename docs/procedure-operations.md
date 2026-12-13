@@ -9,12 +9,23 @@ Start with the [opening selection](../plans/2026-12-11-procedure-workflows/selec
 | Where | What to review | What the system keeps |
 | --- | --- | --- |
 | Procedures → Procedure billing | Choose an active service and approved fee, an included component, case-specific pricing, or an eligible existing treatment charge. Record the reason. | Procedure revision, decision, reviewer and service version. The budget’s $50 technician visit remains a planning suggestion. Approve the actual unit and fee in the service catalog. |
-| Procedures → Procedure consent, waivers and liability | A DVM or admin enters practice-approved consent wording and any required waiver or liability acknowledgment. Preview the full document and confirm approval. | Versioned text, reviewer, date and review note. Each included section needs its own answer. A new version requires fresh approval for affected open visits. |
+| Tools → Forms & waivers | A veterinarian or administrator reviews the wording once and chooses the procedures that use each section. Staff can read published wording and check signatures. | Each published section, complete procedure form, reviewer, date, review note and client decision. Each included section needs its own answer. |
 | Procedures → Laboratory test guide · Antech and in-house | Review the exact test, route, species, provider code, specimen reference, turnaround, included components and billing note. | The mapping version on the manual order. Retire superseded choices. Earlier orders retain their evidence. |
 | Appointment catalog → Opening visit types | Review a draft, available procedures, species, duration, staffing and location. Publish only reviewed appointment types. | The published type and the exact selected procedures on each saved appointment. |
 | Reminder delivery policies | Review the message and channel separately for clinic visits, house calls and teleconsults. Use a different active template for each mode. Include `{{care_name}}`. | Policy and template versions. House-call and teleconsult delivery require their own enabled policies. Existing house-call jobs need review before cutover. |
 
-The application supplies no default form wording or approved fee schedule. An unconfigured procedure has no automated signature requirement. Decide which procedures need consent before offering them. Keep forms, fees and templates under practice review. A clinician’s approval of wording is distinct from the client’s signature.
+The application starts without active form wording or approved fees. An unconfigured procedure has no automated signature requirement. Decide which procedures need consent before offering them. A clinician’s approval of wording is distinct from the client’s signature.
+
+## Manage consent, waivers and liability in one place
+
+Use **Tools → Forms & waivers**. For example, blood testing and urinalysis can each have their own consent and share a single acknowledgment of risks. Revising that acknowledgment once updates both forms when you publish it. Neither procedure loses its own consent.
+
+1. **Wording.** Choose **New section** to start blank or use one of nine optional writing examples. Adapt it to the practice. Use a short title for staff and put everything the client should read in **Client wording**. Save the draft. Only veterinarians and administrators see drafts. Review the clinical language with Dr. Susan and have Colorado counsel review waivers and liability wording before publication.
+2. **Review & publish.** Check the exact wording, the affected procedures and the count of open requests. Expand a procedure to compare the previous and proposed forms. Record the reason for approval and confirm. A new section stays unassigned until you choose procedures. Revising a shared section updates every linked, currently offered procedure together. If someone else changed a form, refresh and review again.
+3. **By procedure.** Filter by category, name or form status. Select one procedure or all matching procedures. Selections persist across filters, so check the full selection before applying. Every form needs consent. Add, keep, replace or remove an optional waiver or liability acknowledgment as appropriate. Preview and confirm. Check **Needs review** before reusing a previously disabled procedure. Use history to see earlier versions.
+4. **Send & track.** Find a scheduled visit by Mountain date, pet, owner, procedure or signature status. Open the visit to verify the signer, share the private link or review delivery and the client’s decision. **Daily communications** and **Message Templates** also lead here. The same form is available from the appointment and chart. The signing page and printable record use the exact version issued for that visit.
+
+**Publishing sends no messages.** Review affected open visits under **Changed since issue** or **Needs review**. Earlier links cannot authorize the revised form. Verify the new request and recipient before sending another link. Completed care retains the original signed wording. A signed form does not grant texting permission, approve an estimate or authorize a payment. Keep form wording, private links and verification codes out of reusable messages and appointment reminders.
 
 ## Work through a visit
 
@@ -43,7 +54,7 @@ The application supplies no default form wording or approved fee schedule. An un
 
 The [local rehearsal record](launch-evidence/2026-12-12-procedure-operations.md) covers the signed visit, invoice, simulated payment, reminder replacement and separate-pet booking.
 
-Follow the [release runbook](deployment-runbook.md). Verify the target project, current ordered prefix, backup and recovery access, code revision and provider gates before any hosted write. The candidate expects the four procedure foundations through migration 218, then applies the following six migrations in order.
+Follow the [release runbook](deployment-runbook.md). Verify the target project, current ordered prefix, backup and recovery access, code revision and provider gates before any hosted write. The procedure foundations run through migration 218. Check the installed migrations below and apply only the missing suffix in order.
 
 | Position | Migration | Adds |
 | ---: | --- | --- |
@@ -53,6 +64,9 @@ Follow the [release runbook](deployment-runbook.md). Verify the target project, 
 | 222 | `20261212200514_procedure_communications.sql` | Consent-aware decision messages, delivery checks and redaction |
 | 223 | `20261212201937_procedure_visit_review.sql` | Shared visit summaries, supporting records and outcome history |
 | 224 | `20261212223200_payment_collection_preview.sql` | Staff-only preview of the current invoice balance and payment expiry using database time |
+| 225 | `20261213034735_procedure_form_library.sql` | Central sections, approvals, procedure assignments, history and visit signature queue |
+
+For an installation already at 224, coordinate 225 with the new staff screens. It retires the old staff publication entry point. The latest approved form for each procedure is linked to its own sections without changing its revision or assuming that identical phrases should be managed together. Prior signatures and older versions stay in place. Verify the existing forms, then explicitly assign shared sections wherever appropriate. No example is installed as approved wording. The library reuses the existing authorization and messaging functions.
 
 Keep delivery disabled while staging the complete sequence and matching function bundles. Add `procedure-authorization`. Rebuild `dispatch-outbox`, `prepare-payment-delivery`, `cloudtalk-webhook`, `twilio-inbound-sms`, `agentmail-inbound-webhook`, `capture-inbound-attachment`, `process-inbound` and `resend-delivery-webhook` for the affected imports. Preserve each function’s gateway setting from [config.toml](../supabase/config.toml). The private client endpoint validates the capability and verification code internally. Its staff actions validate the caller with Auth and use that caller’s permissions.
 

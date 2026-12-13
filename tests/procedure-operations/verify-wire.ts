@@ -7,6 +7,9 @@ import { parseTextReview, mayQueueText, type DecisionTextTarget } from "../../sr
 import { parseProcedureBilling } from "../../src/hub/features/billing/procedure-billing.ts";
 import { parseAuthorizationVisit } from "../../src/hub/features/procedure-authorizations/model.ts";
 
+import { approvalSchema, parseLibrary } from "../../src/hub/features/form-library/model.ts";
+import { parseFormVisits } from "../../src/hub/features/form-library/visits.ts";
+
 interface StaffSample {
   target: { actorId: string; petId: string; clientId: string; appointmentId: string; encounterId: string };
   chart: unknown;
@@ -15,7 +18,19 @@ interface StaffSample {
   authorization: unknown;
   messages: { target: DecisionTextTarget; review: unknown }[];
 }
-const samples: Record<string, StaffSample> = JSON.parse(readFileSync(0, "utf8"));
+const { "form-delivery": librarySample, ...samples } = JSON.parse(readFileSync(0, "utf8")) as Record<string, StaffSample> & {
+  "form-delivery": { actor: string; day: string; library: unknown; queue: unknown; history: unknown };
+};
+const { actor, day } = librarySample;
+const library = parseLibrary(librarySample.library, actor);
+const visits = parseFormVisits(librarySample.queue, actor, day, day);
+assert.equal(visits.length, 1);
+assert.equal(visits[0].procedures[0].status, "changed");
+const target = library.procedures.find(p => p.id === visits[0].procedures[0].id);
+assert.equal(target?.liability?.version, 3);
+assert.equal(target?.consent?.version, 1);
+assert.equal(target?.revision, visits[0].procedures[0].revision);
+assert.deepEqual(approvalSchema.array().parse(librarySample.history).map(r => r.version), [3, 2, 1]);
 assert.deepEqual(Object.keys(samples).sort(), ["communications", "payment", "prescriptions", "treatment", "visit"]);
 for (const [scenario, sample] of Object.entries(samples)) {
   const { actorId, petId, clientId, appointmentId, encounterId } = sample.target;

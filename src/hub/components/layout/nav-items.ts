@@ -6,6 +6,7 @@ import {
   Clock,
   ClipboardList,
   DatabaseZap,
+  FileSignature,
   FileText,
   FolderOpen,
   History,
@@ -71,6 +72,7 @@ export const navItems: NavItem[] = [
   // Tools
   { path: "/hub/tools/task-templates", label: "Operational templates", icon: ClipboardList, section: "tools" },
   { path: "/hub/tools/appointment-catalog", label: "Appointment catalog", icon: CalendarRange, section: "tools" },
+  { path: "/hub/tools/form-library", label: "Forms & waivers", icon: FileSignature, section: "tools" },
   { path: "/hub/tools/record-requests", label: "Records requests", icon: FolderOpen, section: "tools" },
   { path: "/hub/tools/care-reminders", label: "Care reminders", icon: BellRing, section: "tools" },
   { path: "/hub/deliveries", label: "Daily communications", mobileLabel: "Daily communications", icon: Send, section: "tools" },
