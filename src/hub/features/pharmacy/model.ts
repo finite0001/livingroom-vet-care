@@ -5,8 +5,22 @@ import type { PrescriptionOperation } from "../prescriptions/prescription-state.
 const id = z.string().guid();
 const instant = z.string().datetime({ offset: true });
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
-const provider = z.enum(["chewy", "cvs", "walgreens", "other"]);
-const method = z.enum(["practicehub", "phone", "fax", "paper", "external_erx"]);
+export const portals = ["vetsource", "vetcove"] as const;
+export type Portal = (typeof portals)[number];
+export function isPortal(value: string): value is Portal {
+  return value === "vetsource" || value === "vetcove";
+}
+const provider = z.enum([...portals, "cvs", "walgreens", "other"]);
+const method = z.enum(["portal", "phone", "fax", "paper", "external_erx"]);
+const portalState = z.object({ enabled: z.boolean(), revision: z.number().int().min(0) }).strict()
+  .refine(value => !value.enabled || value.revision > 0);
+const portalSettings = z.object({ vetsource: portalState, vetcove: portalState }).strict();
+export interface PortalSettings extends z.infer<typeof portalSettings> {}
+export function parsePortals(data: unknown, actor: string): PortalSettings {
+  const result = z.object({ version: z.literal(1), actor_id: id, portals: portalSettings }).strict().parse(data);
+  if (result.actor_id !== actor) throw new Error("Current administrator required.");
+  return result.portals;
+}
 const stage = z.enum(["prepared", "in_progress", "submitted", "received", "declined", "not_sent", "resolved"]);
 const state = z.enum(["active", "future", "expired", "cancelled", "replaced", "inactive"]);
 const phone = z.string().regex(/^[2-9]\d{2}[2-9]\d{6}$/);
@@ -34,10 +48,12 @@ export function parseTarget(params: URLSearchParams): Target | null {
   return result.success ? result.data : null;
 }
 
-const providers: Record<Provider, string> = { chewy: "Chewy", cvs: "CVS", walgreens: "Walgreens", other: "Other pharmacy" };
+const providers: Record<Provider, string> = {
+  vetsource: "Vetsource", vetcove: "Vetcove", cvs: "CVS", walgreens: "Walgreens", other: "Other pharmacy",
+};
 export const providerLabel = (value: Provider) => providers[value];
 export const methods: Record<Method, string> = {
-  practicehub: "Chewy PracticeHub", external_erx: "Separate e-prescribing service",
+  portal: "Practice portal", external_erx: "Separate e-prescribing service",
   phone: "Phone", fax: "Fax", paper: "Paper original",
 };
 const stages: Record<Stage, string> = {
@@ -49,21 +65,35 @@ export const stageLabel = (value: Stage | null) => value ? stages[value] : "Choo
 // These are the only off-site destinations. Never append chart data, a
 // location, a reference or a session identifier to a provider link.
 export const resources = {
-  chewy: "https://www.chewy.com/health/practicehub",
-  practicehub: "https://www.chewyhealth.com/practicehub/app/authentication/",
+  vetsource: "https://practice.securevetsource.com/login",
+  vetcove: "https://pharmacy.vetcove.com/clinic",
   cvs: "https://www.cvs.com/store-locator/landing",
   walgreens: "https://www.walgreens.com/storelocator/find.jsp",
 } as const;
 
+// Reserved services must never be reintroduced through a free-text pharmacy
+// or service name. Apply the same rule as the server, only to destination fields.
+export function reservedName(value: string | null) {
+  return /(chewy|practicehub|vetsource|vetcove)/.test((value ?? "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, ""));
+}
+
 export const destinationSchema = z.object({
   provider, method, name: plainText(120).nullable(), address: plainText(300).nullable(),
   phone: phone.nullable(), fax: phone.nullable(), service: plainText(100).nullable(),
-}).strict().refine(d => d.provider === "chewy"
-  ? d.method === "practicehub" && !d.name && !d.address && !d.phone && !d.fax && !d.service
-  : d.method !== "practicehub" && Boolean(d.address && d.phone)
+  portal_revision: z.number().int().positive().optional(),
+}).strict().refine(d => isPortal(d.provider)
+  ? d.method === "portal" && !!d.portal_revision && !d.name && !d.address && !d.phone && !d.fax && !d.service
+  : d.method !== "portal" && d.portal_revision === undefined && Boolean(d.address && d.phone)
+    && ![d.name, d.address, d.service].some(reservedName)
     && (d.provider === "other") === !!d.name && (d.method === "fax") === !!d.fax
     && (d.method === "external_erx") === !!d.service);
 export interface Destination extends z.infer<typeof destinationSchema> {}
+
+export function destinationCurrent(d: Destination, settings: PortalSettings) {
+  if (!isPortal(d.provider)) return d.method !== "portal";
+  const setting = settings[d.provider];
+  return setting.enabled && d.portal_revision === setting.revision;
+}
 
 export function normalizePhone(value: string) {
   if (!/^\+?[\d.\s()-]+$/.test(value.trim())) return "";
@@ -89,12 +119,19 @@ export function initialFields(saved?: Destination | null): PharmacyFields {
   };
 }
 
-export function validateFields(f: PharmacyFields) {
+export function validateFields(f: PharmacyFields, settings: PortalSettings) {
+  if (isPortal(f.provider)) {
+    const setting = settings[f.provider];
+    return destinationSchema.safeParse({
+      provider: f.provider, method: f.method, name: null, address: null, phone: null, fax: null, service: null,
+      portal_revision: setting.enabled ? setting.revision : undefined,
+    });
+  }
   return destinationSchema.safeParse({
     provider: f.provider, method: f.method,
     name: f.provider === "other" ? f.name.trim() : null,
-    address: f.provider === "chewy" ? null : f.address.trim(),
-    phone: f.provider === "chewy" ? null : normalizePhone(f.phone),
+    address: f.address.trim(),
+    phone: normalizePhone(f.phone),
     fax: f.method === "fax" ? normalizePhone(f.fax) : null,
     service: f.method === "external_erx" ? f.service.trim() : null,
   });
@@ -110,13 +147,13 @@ export interface PharmacyEvent extends z.infer<typeof eventSchema> {}
 const routeSchema = target.extend({
   version: z.literal(1), actor_id: id, authorization_hash: hash, state, signer_eligible: z.boolean(), can_resolve: z.boolean(),
   blocked_by: id.nullable(), replacement_id: id.nullable(), previous_destination: destinationSchema.nullable(),
-  artifact: nativePrescriptionArtifactSchema, events: z.array(eventSchema),
+  artifact: nativePrescriptionArtifactSchema, events: z.array(eventSchema), portals: portalSettings,
 });
 export interface PharmacyRoute extends z.infer<typeof routeSchema> {}
 const rowSchema = target.extend({
   pet_name: z.string(), client_name: z.string(), medication: z.string(), strength: z.string(), signer: z.string(),
   signed_at: instant, expires_on: z.string().date(), state, stage: stage.nullable(), provider: provider.nullable(),
-  pharmacy_name: z.string().nullable(), follow_up: z.boolean(), updated_at: instant,
+  pharmacy_name: z.string().nullable(), follow_up: z.boolean(), recheck_destination: z.boolean(), updated_at: instant,
 }).refine(row => (row.stage === null) === (row.provider === null) && (row.provider === "other") === !!row.pharmacy_name);
 export interface PharmacyRow extends z.infer<typeof rowSchema> {}
 const pageSchema = z.object({
@@ -135,7 +172,7 @@ export function parsePage(value: unknown, actor: string, after: string | null) {
 
 export function sameDestination(a: Destination, b: Destination) {
   return a.provider === b.provider && a.method === b.method && a.name === b.name && a.phone === b.phone
-    && a.fax === b.fax && a.address === b.address && a.service === b.service;
+    && a.fax === b.fax && a.address === b.address && a.service === b.service && a.portal_revision === b.portal_revision;
 }
 
 export function parseRoute(value: unknown, actor: string, expected: Target) {
@@ -160,6 +197,7 @@ export function parseRoute(value: unknown, actor: string, expected: Target) {
     }
     ids.add(event.id);
   });
+  if (r.previous_destination && !destinationCurrent(r.previous_destination, r.portals)) r.previous_destination = null;
   return r;
 }
 
@@ -167,6 +205,7 @@ const signerActions: Stage[] = ["in_progress", "submitted", "not_sent"];
 export function followUpRequired(r: PharmacyRoute) {
   const latest = r.events[0]?.stage;
   return latest === "in_progress" || latest === "submitted"
+    || (latest === "prepared" && r.state === "active" && !destinationCurrent(r.events[0].destination, r.portals))
     || (latest === "received" && ["cancelled", "replaced", "inactive"].includes(r.state))
     || (latest === "declined" && r.state === "active");
 }
@@ -190,6 +229,8 @@ export function requiresClassification(r: PharmacyRoute, action: Stage) {
 export function availableActions(r: PharmacyRoute): Stage[] {
   if (r.state !== "active") return r.can_resolve && r.state !== "future" && followUpRequired(r) ? ["resolved"] : [];
   if (r.blocked_by) return [];
+  const latest = r.events[0];
+  if (latest?.stage === "prepared" && !destinationCurrent(latest.destination, r.portals)) return ["prepared"];
   return nextStages(r.events[0]?.stage)
     .filter(action => action !== "resolved" && (r.signer_eligible || !signerActions.includes(action)));
 }
@@ -197,7 +238,8 @@ export function availableActions(r: PharmacyRoute): Stage[] {
 export function pharmacyAction(r: PharmacyRoute, action: Stage, destination: Destination | null,
   note: string, reviewed: boolean, noncontrolled: boolean): PrescriptionOperation {
   if (!availableActions(r).includes(action) || !reviewed || requiresClassification(r, action) !== noncontrolled
-    || (action === "prepared") !== !!destination || ["prepared", "in_progress"].includes(action) !== !note.trim()) {
+    || (action === "prepared") !== !!destination || (destination && !destinationCurrent(destination, r.portals))
+    || ["prepared", "in_progress"].includes(action) !== !note.trim()) {
     throw new Error("Check the selected action, details and confirmation.");
   }
   return {

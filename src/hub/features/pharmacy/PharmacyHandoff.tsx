@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ClipboardCheck, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { checkHandoff, readOrderCopy } from "./api";
-import { formatPhone, resources, type Destination, type PharmacyRoute } from "./model";
+import { formatPhone, isPortal, providerLabel, resources, type Destination, type PharmacyRoute } from "./model";
 
 function instructions(d: Destination) {
   switch (d.method) {
-    case "practicehub": return "Match the household, patient and medication in PracticeHub. Complete the request there, then record its reference here.";
+    case "portal": return "Sign in to " + providerLabel(d.provider) + " with your practice account. Match the household, patient and medication there, then record the reference here.";
     case "external_erx": return "Open " + d.service + " separately. Match this exact pharmacy, confirm that it accepts veterinary orders and complete the prescription there.";
     case "phone": return "Call the verified pharmacy at " + formatPhone(d.phone!) + ". Confirm the patient and repeat the order back before recording the handoff.";
     case "fax": return "Check the pharmacy fax number again. Use the clinic’s separate fax service and retain its confirmation.";
@@ -25,6 +25,7 @@ export function PharmacyHandoff({ route }: HandoffProps) {
   const alive = useRef(true);
   const review = useRef(0);
   const popup = useRef<Window | null>(null);
+  const pendingPortal = useRef<Window | null>(null);
   useEffect(() => {
     alive.current = true;
     function hide() {
@@ -39,6 +40,7 @@ export function PharmacyHandoff({ route }: HandoffProps) {
       window.removeEventListener("blur", hide);
       document.removeEventListener("visibilitychange", hide);
       popup.current?.close();
+      pendingPortal.current?.close();
     };
   }, []);
   useEffect(() => {
@@ -59,6 +61,37 @@ export function PharmacyHandoff({ route }: HandoffProps) {
     } catch {
       if (alive.current) setError("The current handoff could not be verified. Refresh the order before continuing.");
     } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  // Open a blank window while the click is active. Do not expose a reusable
+  // link from a stale tab. Only navigate after a new, authorized server read.
+  async function openPortal() {
+    if (busy || pendingPortal.current || !current || !isPortal(dest.provider)) return;
+    const tab = window.open("", "_blank");
+    if (!tab) { setError("Allow pop-ups for this site to open the pharmacy portal."); return; }
+    tab.opener = null;
+    pendingPortal.current = tab;
+    setBusy(true);
+    setCurrent(null);
+    setError("");
+    try {
+      const verified = await checkHandoff(current);
+      if (!alive.current || tab.closed) return;
+      const provider = verified.events[0].destination.provider;
+      if (!isPortal(provider)) throw new Error("Select an available portal.");
+      const link = tab.document.createElement("a");
+      link.href = resources[provider];
+      link.rel = "noopener noreferrer";
+      link.referrerPolicy = "no-referrer";
+      tab.document.body.appendChild(link);
+      link.click();
+    } catch {
+      tab.close();
+      if (alive.current) setError("Could not verify portal access. Refresh the order before continuing.");
+    } finally {
+      pendingPortal.current = null;
       if (alive.current) setBusy(false);
     }
   }
@@ -120,11 +153,9 @@ export function PharmacyHandoff({ route }: HandoffProps) {
               <p>{a.prescriber.practice_phone || "Verify the practice phone before submission."}</p>
             </div>
           </div>
-          {dest.method === "practicehub" &&
-            <Button asChild className="h-auto min-h-11 whitespace-normal">
-              <a href={resources.practicehub} target="_blank" rel="noopener noreferrer">
-                Open Chewy PracticeHub <ArrowUpRight aria-hidden="true" />
-              </a>
+          {dest.method === "portal" &&
+            <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy} onClick={() => void openPortal()}>
+              Open {providerLabel(dest.provider)} <ArrowUpRight aria-hidden="true" />
             </Button>}
           {(dest.method === "fax" || dest.method === "paper") && (
             <>

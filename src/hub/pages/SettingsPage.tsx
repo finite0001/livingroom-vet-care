@@ -1,4 +1,5 @@
 import { NativeReturnPolicySettings } from "@/hub/features/prescriptions/NativeReturnPolicySettings";
+import { PharmacyPortalSettings } from "@/hub/features/pharmacy/PharmacyPortalSettings";
 import { PracticeReminderSettings } from "@/hub/features/billing/reminders/PracticeReminderSettings";
 import { useUnsavedChanges } from "@/hub/features/clinical/use-unsaved-changes";
 import { Link } from "react-router-dom";
@@ -28,11 +29,12 @@ import {
 
 export default function SettingsPage() {
   usePageTitle("Settings");
-  const { hasRole } = useAuth();
+  const { session, hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
   const [returnPolicyDirty, setReturnPolicyDirty] = useState(false);
   const [reminderDirty, setReminderDirty] = useState(false);
-  const guard = useUnsavedChanges(returnPolicyDirty || reminderDirty,
+  const [portalDirty, setPortalDirty] = useState(false);
+  const guard = useUnsavedChanges(returnPolicyDirty || reminderDirty || portalDirty,
     "Practice settings have unsaved or unconfirmed changes. Keep editing to save or recover them before leaving.");
 
   return (
@@ -43,6 +45,9 @@ export default function SettingsPage() {
       </header>
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
         <SignatureSection />
+        {isAdmin && session && (
+          <PharmacyPortalSettings key={session.user.id} actor={session.user.id} onDirtyChange={setPortalDirty} />
+        )}
         <NativeReturnPolicySettings onDirtyChange={setReturnPolicyDirty} />
         <PracticeReminderSettings onDirtyChange={setReminderDirty} />
         {isAdmin ? (

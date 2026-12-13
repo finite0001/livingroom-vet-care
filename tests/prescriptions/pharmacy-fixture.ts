@@ -1,10 +1,12 @@
 import { actor, client, hash, id, pet, signed, time } from "./fulfillment-fixture.ts";
 import { parsePrescriptionAuthorization } from "../../src/hub/features/prescriptions/prescription-api.ts";
-import type { Destination, PharmacyEvent, PharmacyRoute, PharmacyRow, Stage } from "../../src/hub/features/pharmacy/model.ts";
+import { destinationCurrent, followUpRequired, type Destination, type PharmacyEvent, type PharmacyRoute,
+  type PharmacyRow, type Stage } from "../../src/hub/features/pharmacy/model.ts";
 
-export const chewy: Destination = {
-  provider: "chewy", method: "practicehub", name: null, address: null, phone: null, fax: null, service: null,
+export const vetsource: Destination = {
+  provider: "vetsource", method: "portal", portal_revision: 1, name: null, address: null, phone: null, fax: null, service: null,
 };
+export const vetcove: Destination = { ...vetsource, provider: "vetcove" };
 export const cvs: Destination = {
   provider: "cvs", method: "fax", name: null, address: "101 Test St, Boulder, CO 80302",
   phone: "3035550100", fax: "3035550101", service: null,
@@ -26,10 +28,11 @@ export function orderFixture(isSigner = true): PharmacyRoute {
   return {
     version: 1, actor_id: isSigner ? actor : id(58), pet_id: pet, client_id: client, state: "active",
     authorization_id: artifact.authorization_id, authorization_hash: hash, artifact, events: [],
+    portals: { vetsource: { enabled: false, revision: 0 }, vetcove: { enabled: false, revision: 0 } },
     previous_destination: null, signer_eligible: isSigner, can_resolve: false, blocked_by: null, replacement_id: null,
   };
 }
-export function addEvent(r: PharmacyRoute, stage: Stage, destination = chewy, note: string | null = null): PharmacyEvent {
+export function addEvent(r: PharmacyRoute, stage: Stage, destination = vetsource, note: string | null = null): PharmacyEvent {
   const event: PharmacyEvent = {
     id: id(r.events.length + 1), actor_id: r.actor_id, actor_name: r.signer_eligible ? "Dr. Test" : "Test staff",
     stage, destination, note, event_version: r.events.length + 1, created_at: time,
@@ -46,6 +49,8 @@ export function rowFixture(r: PharmacyRoute): PharmacyRow {
     pet_name: r.artifact.patient.name, client_name: r.artifact.household.name, signer: r.artifact.signature_name,
     medication: r.artifact.medication.name, strength: r.artifact.medication.strength, state: r.state,
     stage: latest?.stage ?? null, provider: latest?.destination.provider ?? null, pharmacy_name: latest?.destination.name ?? null,
-    follow_up: ["in_progress", "submitted", "declined"].includes(latest?.stage), expires_on: r.artifact.expires_on,
+    recheck_destination: (latest?.stage === "prepared" || latest?.stage === "in_progress")
+      && !destinationCurrent(latest.destination, r.portals),
+    follow_up: followUpRequired(r), expires_on: r.artifact.expires_on,
   };
 }

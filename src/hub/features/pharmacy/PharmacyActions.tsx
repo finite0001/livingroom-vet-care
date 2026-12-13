@@ -8,7 +8,10 @@ import { PrescriptionOperationControls } from "../prescriptions/PrescriptionOper
 import { DestinationEditor, DestinationSummary } from "./PharmacyDestination";
 import { PharmacyHandoff } from "./PharmacyHandoff";
 import { recordEvent, recoverEvent } from "./api";
-import { availableActions, initialFields, pharmacyAction, requiresClassification, sameDestination, validateFields, type PharmacyRoute, type Stage } from "./model";
+import {
+  availableActions, destinationCurrent, initialFields, pharmacyAction, requiresClassification, reservedName,
+  sameDestination, validateFields, type PharmacyRoute, type Stage,
+} from "./model";
 
 interface ActionProps {
   route: PharmacyRoute;
@@ -53,19 +56,20 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
   const dirty = action !== null || operation.dirty;
   const guard = useUnsavedChanges(dirty,
     "Leaving discards your pharmacy edits. If a save was interrupted, check the order history before trying again.", true);
-  const prepared = validateFields(fields);
+  const prepared = validateFields(fields, route.portals);
+  const usable = latest && destinationCurrent(latest.destination, route.portals);
   const needsClassification = action && requiresClassification(route, action);
   const confirmed = reviewed && (!needsClassification || routine);
 
   function actionLabel(stage: Stage) {
-    if (stage === "submitted" && latest?.stage === "prepared") return "Record earlier submission";
+    if (stage === "submitted" && (latest?.stage === "prepared" || !usable)) return "Record earlier submission";
     if (stage === "declined" && latest?.stage === "received") return "Record refusal after receipt";
     return labels[stage];
   }
 
   function edit(next: Stage | null) {
     setAction(next);
-    setFields(initialFields(next === "prepared" && latest?.stage === "prepared" ? latest.destination : null));
+    setFields(initialFields(next === "prepared" && latest?.stage === "prepared" && usable ? latest.destination : null));
     setNote("");
     setReviewed(false);
     setRoutine(false);
@@ -76,7 +80,9 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
     if (!action) return;
     if (action === "prepared") {
       if (!prepared.success) {
-        setValidation("Check the pharmacy, method and required details. Use 10-digit US numbers and omit links and email addresses.");
+        setValidation([fields.name, fields.address, fields.service].some(reservedName)
+          ? "This provider cannot be entered manually. Choose an available pharmacy above."
+          : "Check the pharmacy, method and required details. Use 10-digit US numbers and omit links and email addresses.");
         return;
       }
       if (latest?.stage === "prepared" && sameDestination(latest.destination, prepared.data)) {
@@ -97,7 +103,7 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
     <div className="space-y-4">
       {guard}
       {!action && <>
-        {latest?.stage === "in_progress" && options.includes("submitted") && <PharmacyHandoff route={route} />}
+        {latest?.stage === "in_progress" && usable && options.includes("submitted") && <PharmacyHandoff route={route} />}
         {options.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {options.map((next, index) => (
@@ -114,7 +120,7 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
         <div className="space-y-4 rounded-xl border p-3 md:p-4">
           <h3 className="font-semibold">{actionLabel(action)}</h3>
           {action === "prepared" &&
-            <DestinationEditor fields={fields} previous={route.previous_destination} onChange={values => {
+            <DestinationEditor fields={fields} previous={route.previous_destination} settings={route.portals} onChange={values => {
               setFields(values); setReviewed(false); setValidation("");
             }} />}
           {noteLabels[action] &&

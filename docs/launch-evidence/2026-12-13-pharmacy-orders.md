@@ -1,14 +1,14 @@
 # Outside pharmacy workflow · local verification
 
-On December 13, 2026, the pharmacy candidate based on `f48872f1` was rehearsed on synthetic records. Migration 226, `20261213150000_external_pharmacy_routing.sql`, had SHA-256 `25afd63f0bd9e8d6bf31e0a71446693f5ee0589f60eec7dc3d1890a88a8f2275`.
+On December 13, 2026, the revised pharmacy candidate with independent portal settings based on `f48872f1` was rehearsed on synthetic records. Migration 226, `20261213150000_external_pharmacy_routing.sql`, had SHA-256 `d8581655dff6132493552dbf805128c813dc17b66fd6fc5a80b2dc72cfe5ff1f`.
 
 | Check | Result |
 | --- | --- |
-| Restore and source checks | All 11 restore checks passed. The pinned CLI recognized 19 statements. The clinical rehearsal verified the complete 226-migration ledger, preserved controlled records and sequences, and cleaned up its database. |
+| Restore and source checks | All 11 restore checks passed. The pinned CLI recognized 28 statements. The clinical rehearsal verified the complete 226-migration ledger, preserved controlled records and sequences, and cleaned up its database. |
 | Clinical rehearsal | All 11 rollback scenarios completed. The staff response parsers accepted actual database responses for seven workflows, including the pharmacy worklist, event receipt and order history. The pharmacy fixture left inventory, dispensing, billing, releases and outbound messages unchanged. The rehearsal made zero provider requests. |
-| Simultaneous actions | Eight two-session checks on a separate local PostgreSQL 17.11 instance used reduced clinical and booking fixtures. A retry returned the same receipt. Competing updates to one revision yielded a single new event. A cancellation that committed first prevented handoff. A handoff that committed first stayed visible for cancellation follow-up. The scratch instance was removed. |
-| Application | The production build, type checks and all 2,853 Node tests passed. Lint reported seven warnings in unchanged files. |
-| Browser | 674 tests passed. The existing CloudTalk case was skipped with its provider disabled. Six pharmacy cases covered portal review, save recovery, different destinations, earlier submissions, stale and cancelled orders, and fresh print copies. Separate layout checks covered widths of 320, 390, 1024 and 1440 pixels. |
+| Simultaneous actions | Nineteen two-session checks on a separate local PostgreSQL 17.11 instance used reduced clinical and booking fixtures. A retry returned the same receipt. Competing updates to one revision yielded a single new event. A cancellation that committed first prevented handoff. A handoff that committed first stayed visible for cancellation follow-up. Disabling one portal left the other available. A change to a portal blocked stale selections, including after reactivation. The scratch instance was removed. |
+| Application | The production build, type checks and all 2,856 Node tests passed. Lint reported seven warnings in unchanged files. |
+| Browser | 679 tests passed. The existing CloudTalk case was skipped with its provider disabled. Eleven pharmacy cases covered independent switches, administrator restrictions, rejection of excluded providers, both sign-in destinations without patient data or referrers, save recovery, other destinations, earlier submissions, stale and cancelled orders and fresh print copies. Synthetic browser checks intercepted each provider request. |
 
 ## Reproduction
 

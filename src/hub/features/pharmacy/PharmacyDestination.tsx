@@ -4,15 +4,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
-  formatPhone, initialFields, methods, providerLabel, resources, type PharmacyFields,
-  type Destination, type Method, type Provider,
+  formatPhone, initialFields, isPortal, methods, portals, providerLabel, resources, type PharmacyFields,
+  type Destination, type Method, type PortalSettings, type Provider,
 } from "./model";
 
 export function DestinationSummary({ destination: d }: { destination: Destination }) {
   return (
     <div className="space-y-1 text-sm [overflow-wrap:anywhere]">
       <p className="font-semibold">
-        {d.provider === "chewy" ? methods.practicehub : (d.name || providerLabel(d.provider)) + " · " + methods[d.method]}
+        {d.name || providerLabel(d.provider)} · {methods[d.method]}
       </p>
       {d.service && <p>{d.service}</p>}
       {d.address && <p className="whitespace-pre-wrap">{d.address}</p>}
@@ -26,11 +26,12 @@ interface DestinationEditorProps {
   fields: PharmacyFields;
   onChange: (fields: PharmacyFields) => void;
   previous: Destination | null;
+  settings: PortalSettings;
 }
-const choices: Provider[] = ["chewy", "cvs", "walgreens", "other"];
 const manualMethods: Method[] = ["external_erx", "phone", "fax", "paper"];
 
-export function DestinationEditor({ fields: f, onChange, previous }: DestinationEditorProps) {
+export function DestinationEditor({ fields: f, onChange, previous, settings }: DestinationEditorProps) {
+  const choices: Provider[] = [...portals.filter(p => settings[p].enabled), "cvs", "walgreens", "other"];
   const update = (values: Partial<PharmacyFields>) => onChange({ ...f, ...values });
   return (
     <div className="space-y-4">
@@ -48,21 +49,17 @@ export function DestinationEditor({ fields: f, onChange, previous }: Destination
             <Button key={brand} type="button" variant={f.provider === brand ? "default" : "outline"}
               className="h-auto min-h-11 whitespace-normal px-2" aria-pressed={f.provider === brand}
               onClick={() => {
-                if (brand !== f.provider) onChange({ ...initialFields(), provider: brand, method: brand === "chewy" ? "practicehub" : "" });
+                if (brand !== f.provider) onChange({ ...initialFields(), provider: brand, method: isPortal(brand) ? "portal" : "" });
               }}>
               {providerLabel(brand)}
             </Button>
           ))}
         </div>
       </fieldset>
-      {f.provider === "chewy" && (
-        <div className="space-y-2 text-sm">
-          <p>The signing veterinarian can open PracticeHub from this order. Match the client, pet and request there before approval.</p>
-          <a className="inline-flex items-center gap-1 font-medium underline underline-offset-4" href={resources.chewy}
-            target="_blank" rel="noopener noreferrer">About PracticeHub <ExternalLink className="size-4" aria-hidden="true" /></a>
-        </div>
+      {isPortal(f.provider) && (
+        <p className="text-sm">The signing veterinarian can open {providerLabel(f.provider)} after review. Match the client, pet and medication in the practice portal.</p>
       )}
-      {f.provider && f.provider !== "chewy" && (
+      {f.provider && !isPortal(f.provider) && (
         <>
           <div className="space-y-2 text-sm">
             {(f.provider === "cvs" || f.provider === "walgreens") &&

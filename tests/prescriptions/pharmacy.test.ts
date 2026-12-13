@@ -2,25 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   availableActions, destinationSchema, followUpRequired, initialFields, parsePage, parseReceipt, parseRoute,
-  parseTarget, pharmacyAction, pharmacyPath, requiresClassification, validateFields,
+  parsePortals, parseTarget, pharmacyAction, pharmacyPath, requiresClassification, validateFields,
 } from "../../src/hub/features/pharmacy/model.ts";
-import { addEvent, chewy, cvs, orderFixture, rowFixture } from "./pharmacy-fixture.ts";
+import { addEvent, vetsource, vetcove, cvs, orderFixture, rowFixture } from "./pharmacy-fixture.ts";
 import { actor, client, id, pet } from "./fulfillment-fixture.ts";
 
 test("a retail destination must be specific, method-matched and free of unreviewed addresses", () => {
-  for (const value of [chewy, cvs, { ...cvs, method: "paper", fax: null }, { ...cvs, provider: "walgreens" },
+  const { portals } = orderFixture();
+  portals.vetsource = { enabled: true, revision: 1 };
+  for (const value of [vetsource, vetcove, cvs, { ...cvs, method: "paper", fax: null }, { ...cvs, provider: "walgreens" },
     { ...cvs, provider: "other", name: "Test pharmacy", method: "external_erx", service: "Test service", fax: null }]) {
     assert.deepEqual(destinationSchema.parse(value), value);
   }
   for (const bad of [{ ...cvs, address: null }, { ...cvs, phone: "123" }, { ...cvs, method: "phone" },
     { ...cvs, fax: null }, { ...cvs, provider: "other" }, { ...cvs, method: "external_erx", fax: null },
-    { ...chewy, method: "fax" }, { ...chewy, service: "https://example.test" }, { ...chewy, url: "" },
+    { ...vetsource, method: "fax" }, { ...vetsource, service: "https://example.test" }, { ...vetsource, url: "" },
     { ...cvs, address: "copy@example.test" }, { ...cvs, method: "practicehub", fax: null }]) {
     assert.throws(() => destinationSchema.parse(bad));
   }
-  assert.deepEqual(validateFields({ ...initialFields(cvs), phone: "+1 (303) 555-0100", fax: "303.555.0101" }).data, cvs);
-  assert.equal(validateFields({ ...initialFields(cvs), phone: "call3035550100" }).success, false);
-  assert.deepEqual(validateFields({ ...initialFields(cvs), provider: "chewy", method: "practicehub" }).data, chewy);
+  assert.deepEqual(validateFields({ ...initialFields(cvs), phone: "+1 (303) 555-0100", fax: "303.555.0101" }, portals).data, cvs);
+  assert.equal(validateFields({ ...initialFields(cvs), phone: "call3035550100" }, portals).success, false);
+  assert.deepEqual(validateFields({ ...initialFields(cvs), provider: "vetsource", method: "portal" }, portals).data, vetsource);
 });
 
 test("deep links, signed artifacts, queue pages and review context are bound to exact identities", () => {
@@ -47,11 +49,13 @@ test("deep links, signed artifacts, queue pages and review context are bound to 
 test("only a reviewed, noncontrolled, original-signer handoff can advance to delivery tracking", () => {
   const r = orderFixture();
   assert.deepEqual(availableActions(r), ["prepared"]);
+  r.portals.vetsource = { enabled: true, revision: 1 };
   const staff = orderFixture(false);
+  staff.portals.vetsource = { enabled: true, revision: 1 };
   addEvent(staff, "prepared");
   assert.deepEqual(availableActions(staff), ["prepared"]);
   assert.throws(() => pharmacyAction(staff, "in_progress", null, "", true, true));
-  assert.throws(() => pharmacyAction(r, "prepared", chewy, "", false, false));
+  assert.throws(() => pharmacyAction(r, "prepared", vetsource, "", false, false));
   addEvent(r, "prepared");
   assert.throws(() => pharmacyAction(r, "in_progress", null, "", true, false));
   assert.throws(() => pharmacyAction(r, "submitted", null, "Earlier handoff", true, false));
@@ -65,12 +69,12 @@ test("only a reviewed, noncontrolled, original-signer handoff can advance to del
   assert.throws(() => pharmacyAction(r, "submitted", null, "", true, false));
   assert.throws(() => pharmacyAction(r, "submitted", null, "https://example.test", true, false));
   assert.deepEqual(parseRoute(r, actor, r), r);
-  addEvent(r, "submitted", chewy, "Portal receipt");
+  addEvent(r, "submitted", vetsource, "Portal receipt");
   assert.deepEqual(availableActions(r), ["received", "declined"]);
-  addEvent(r, "received", chewy, "Confirmed");
+  addEvent(r, "received", vetsource, "Confirmed");
   assert.deepEqual(availableActions(r), ["declined"]);
   assert.equal(followUpRequired(r), false);
-  addEvent(r, "declined", chewy, "Pharmacy confirmed no fill");
+  addEvent(r, "declined", vetsource, "Pharmacy confirmed no fill");
   assert.deepEqual(availableActions(r), ["prepared"]);
   assert.deepEqual(parseRoute(r, actor, r), r);
 });
@@ -102,11 +106,72 @@ test("a recovered save must match the frozen action and immutable pharmacy histo
   event.id = op.id;
   assert.deepEqual(parseReceipt(event, r, op), event);
   assert.deepEqual(parseRoute(next, actor, r), next);
-  for (const change of [{ id: id(99) }, { event_version: 4 }, { destination: chewy }, { actor_id: id(73) },
+  for (const change of [{ id: id(99) }, { event_version: 4 }, { destination: vetsource }, { actor_id: id(73) },
     { prior_event_id: null }, { stage: "received", note: "Unverified" }, { authorization_id: id(66) }]) {
     const bad = { ...event, ...change };
     assert.throws(() => parseReceipt(bad, r, op));
     if (!("id" in change)) assert.throws(() => parseRoute({ ...next, events: [bad, prepared] }, actor, r));
   }
   assert.throws(() => parseRoute({ ...next, events: [event] }, actor, r));
+});
+
+test("portal settings are scoped to the administrator and reject unknown services", () => {
+  const r = orderFixture();
+  const data = { version: 1, actor_id: actor, portals: r.portals };
+  assert.deepEqual(parsePortals(data, actor), r.portals);
+  assert.throws(() => parsePortals(data, id(80)));
+  assert.throws(() => parsePortals({ ...data, portals: { ...r.portals, chewy: { enabled: true, revision: 1 } } }, actor));
+  assert.throws(() => parsePortals({ ...data, portals: { ...r.portals, vetcove: { enabled: true, revision: 0 } } }, actor));
+  assert.throws(() => parseRoute({ ...r, portals: undefined }, actor, r));
+});
+
+test("the retired portal and manual aliases cannot be selected even when both approved portals are on", () => {
+  const r = orderFixture();
+  r.portals.vetsource = { enabled: true, revision: 1 };
+  r.portals.vetcove = { enabled: true, revision: 1 };
+  const old = { provider: "chewy", method: "practicehub", name: null, address: null, phone: null, fax: null, service: null };
+  assert.throws(() => destinationSchema.parse(old));
+  assert.throws(() => destinationSchema.parse({ ...vetsource, provider: "chewy" }));
+  assert.throws(() => parseRoute({ ...r, previous_destination: old }, actor, r));
+  for (const name of ["Chewy", "CHEWY Pharmacy", "Chew-y Health", "Practice Hub", "VET SOURCE", "Vetcove", "Ｃｈｅｗｙ"]) {
+    assert.throws(() => destinationSchema.parse({ ...cvs, provider: "other", name }));
+    assert.throws(() => destinationSchema.parse({ ...cvs, address: name }));
+    assert.throws(() => destinationSchema.parse({ ...cvs, method: "external_erx", fax: null, service: name }));
+  }
+  // The block applies to the pharmacy, never to an animal's name.
+  r.artifact.patient.name = "Chewy";
+  assert.equal(parseRoute(r, actor, r).artifact.patient.name, "Chewy");
+});
+
+test("portals are independent, off by default and require a fresh choice after reactivation", () => {
+  const r = orderFixture();
+  assert.equal(validateFields(initialFields(vetsource), r.portals).success, false);
+  assert.equal(validateFields(initialFields(vetcove), r.portals).success, false);
+  assert.throws(() => pharmacyAction(r, "prepared", vetcove, "", true, false));
+  assert.ok(pharmacyAction(r, "prepared", cvs, "", true, false));
+  r.portals.vetcove = { enabled: true, revision: 1 };
+  assert.ok(pharmacyAction(r, "prepared", vetcove, "", true, false));
+  assert.throws(() => pharmacyAction(r, "prepared", vetsource, "", true, false));
+  addEvent(r, "prepared", vetcove);
+  assert.ok(availableActions(r).includes("in_progress"));
+  r.previous_destination = vetcove;
+  r.portals.vetcove = { enabled: false, revision: 2 };
+  assert.equal(followUpRequired(r), true);
+  assert.equal(followUpRequired({ ...r, state: "cancelled" }), false);
+  assert.deepEqual(availableActions(r), ["prepared"]);
+  assert.equal(parseRoute(r, actor, r).previous_destination, null);
+  r.portals.vetcove = { enabled: true, revision: 3 };
+  assert.equal(followUpRequired(r), true);
+  assert.deepEqual(availableActions(r), ["prepared"]);
+  assert.throws(() => pharmacyAction(r, "prepared", vetcove, "", true, false));
+  const fresh = { ...vetcove, portal_revision: 3 };
+  assert.deepEqual(validateFields(initialFields(vetcove), r.portals).data, fresh);
+  assert.ok(pharmacyAction(r, "prepared", fresh, "", true, false));
+  addEvent(r, "prepared", fresh);
+  assert.equal(followUpRequired(r), false);
+  assert.ok(availableActions(r).includes("in_progress"));
+  addEvent(r, "in_progress", fresh);
+  r.portals.vetcove = { enabled: false, revision: 4 };
+  assert.deepEqual(availableActions(r), ["submitted", "not_sent"]);
+  assert.deepEqual(parseRoute(r, actor, r).events, r.events);
 });

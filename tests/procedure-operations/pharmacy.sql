@@ -106,19 +106,113 @@ begin
   raise exception 'Unexpectedly accepted pharmacy stage % (expected %)',request->>'stage',expected;
 end $$;
 
-do $access$
-declare item text;
+create function pg_temp.portal(provider text,revision integer) returns jsonb language sql as $$
+  select jsonb_build_object('provider',provider,'method','portal','portal_revision',revision,
+    'name',null,'address',null,'phone',null,'fax',null,'service',null)
+$$;
+create function pg_temp.switch_portal(provider text,enabled boolean,prior integer,key uuid default gen_random_uuid())
+returns void language plpgsql as $$
+declare rev integer:=public.set_external_pharmacy_portal(auth.uid(),key,provider,enabled,prior);
 begin
-  assert (select relrowsecurity from pg_class where oid='public.external_pharmacy_events'::regclass);
-  foreach item in array array['anon','authenticated','service_role'] loop
-    assert not has_table_privilege(item,'public.external_pharmacy_events','SELECT,INSERT,UPDATE,DELETE');
+  assert rev=prior+1;
+  assert public.set_external_pharmacy_portal(auth.uid(),key,provider,enabled,prior)=rev;
+end $$;
+create function pg_temp.refuse_switch(provider text,enabled boolean,prior integer,expected text,key uuid default gen_random_uuid())
+returns void language plpgsql as $$
+begin
+  begin
+    perform public.set_external_pharmacy_portal(auth.uid(),key,provider,enabled,prior);
+  exception when check_violation or unique_violation or insufficient_privilege or sqlstate 'PT409' then
+    if sqlstate<>expected then raise; end if;
+    return;
+  end;
+  raise exception 'Unexpectedly accepted a change to % (expected %)',provider,expected;
+end $$;
+
+-- An old selection cannot authorize new work after the portal is disabled or re-enabled.
+-- Keep the original destination for documenting the outcome of a handoff already started.
+create function pg_temp.exercise_portals(today date,retail jsonb) returns void language plpgsql as $$
+declare
+  source1 jsonb:=pg_temp.portal('vetsource',1);
+  cove1 jsonb:=pg_temp.portal('vetcove',1);
+  prior_doc jsonb:=pg_temp.rx_sign(today);
+  pending_doc jsonb:=pg_temp.rx_sign(today);
+  started_doc jsonb:=pg_temp.rx_sign(today);
+  other_doc jsonb:=pg_temp.rx_sign(today);
+  prior_event jsonb;
+  pending jsonb;
+  started jsonb;
+  other_event jsonb;
+  direct jsonb;
+  settings jsonb;
+  queue jsonb;
+begin
+  prior_event:=pg_temp.rx_step(prior_doc,null,'prepared',source1);
+  prior_event:=pg_temp.rx_step(prior_doc,prior_event,'in_progress');
+  perform pg_temp.rx_step(prior_doc,prior_event,'submitted',null,'Synthetic portal receipt');
+  assert pg_temp.rx_route(pending_doc)->'previous_destination'=source1;
+  pending:=pg_temp.rx_step(pending_doc,null,'prepared',source1);
+  direct:=pg_temp.rx_request(pending_doc,pending,'submitted',null,'Previous reference')||'{"attest_noncontrolled":true}';
+  started:=pg_temp.rx_step(started_doc,null,'prepared',source1);
+  started:=pg_temp.rx_step(started_doc,started,'in_progress');
+
+  perform pg_temp.switch_portal('vetcove',true,0);
+  perform pg_temp.switch_portal('vetsource',false,1);
+  settings:=public.read_external_pharmacy_portals(auth.uid())->'portals';
+  assert settings='{"vetsource":{"enabled":false,"revision":2},"vetcove":{"enabled":true,"revision":1}}'::jsonb;
+  queue:=public.list_external_pharmacy_work(auth.uid(),'follow_up','',null)->'items';
+  assert queue @> jsonb_build_array(
+    jsonb_build_object('authorization_id',pending_doc->'id','stage','prepared','recheck_destination',true,'follow_up',true),
+    jsonb_build_object('authorization_id',started_doc->'id','stage','in_progress','recheck_destination',true,'follow_up',true),
+    jsonb_build_object('authorization_id',prior_doc->'id','stage','submitted','recheck_destination',false));
+  assert pg_temp.rx_route(pending_doc)->'previous_destination'='null';
+  perform pg_temp.rx_refuse(pg_temp.rx_request(pending_doc,pending,'in_progress'),'PT409');
+  perform pg_temp.rx_refuse(direct,'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(other_doc,null,'prepared',pg_temp.portal('vetsource',2)),'PT409');
+  started:=pg_temp.rx_step(started_doc,started,'submitted',null,'Submitted before the portal was disabled');
+  perform pg_temp.rx_user('staff');
+  assert pg_temp.rx_route(started_doc)->'portals'=settings;
+  perform pg_temp.rx_step(started_doc,started,'received',null,'Synthetic confirmation after disable');
+  other_event:=pg_temp.rx_step(other_doc,null,'prepared',cove1);
+  perform pg_temp.rx_user('actor');
+  other_event:=pg_temp.rx_step(other_doc,other_event,'in_progress');
+
+  perform pg_temp.switch_portal('vetsource',true,2);
+  assert pg_temp.rx_route(pending_doc)->'previous_destination'='null';
+  queue:=public.list_external_pharmacy_work(auth.uid(),'follow_up','',null)->'items';
+  assert queue @> jsonb_build_array(jsonb_build_object('authorization_id',pending_doc->'id','recheck_destination',true));
+  perform pg_temp.rx_refuse(pg_temp.rx_request(pending_doc,pending,'in_progress'),'PT409');
+  perform pg_temp.rx_refuse(direct,'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(pending_doc,pending,'prepared',source1),'PT409');
+  pending:=pg_temp.rx_step(pending_doc,pending,'prepared',pg_temp.portal('vetsource',3));
+  queue:=public.list_external_pharmacy_work(auth.uid(),'open','',null)->'items';
+  assert queue @> jsonb_build_array(jsonb_build_object('authorization_id',pending_doc->'id',
+    'stage','prepared','recheck_destination',false,'follow_up',false));
+  perform pg_temp.switch_portal('vetcove',false,1);
+  other_event:=pg_temp.rx_step(other_doc,other_event,'not_sent',null,'Confirmed no delivery');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(other_doc,other_event,'prepared',cove1),'PT409');
+  perform pg_temp.rx_step(other_doc,other_event,'prepared',retail);
+  perform pg_temp.rx_step(pending_doc,pending,'in_progress');
+  assert pg_temp.rx_route(pending_doc)#>'{events,2,destination}'=source1;
+end $$;
+
+do $access$
+declare item text; relation text;
+begin
+  foreach relation in array array['public.external_pharmacy_events','public.external_pharmacy_portal_changes'] loop
+    assert (select relrowsecurity from pg_class where oid=relation::regclass);
+    foreach item in array array['anon','authenticated','service_role'] loop
+      assert not has_table_privilege(item,relation,'SELECT,INSERT,UPDATE,DELETE');
+    end loop;
   end loop;
   foreach item in array array['public.read_external_pharmacy_route(uuid,uuid,uuid,uuid)',
     'public.read_external_pharmacy_event(uuid,uuid)',
+    'public.read_external_pharmacy_portals(uuid)','public.set_external_pharmacy_portal(uuid,uuid,text,boolean,integer)',
     'public.list_external_pharmacy_work(uuid,text,text,uuid)','public.record_external_pharmacy_event(uuid,uuid,jsonb)'] loop
     assert has_function_privilege('authenticated',item,'EXECUTE');
     assert not has_function_privilege('anon',item,'EXECUTE') and not has_function_privilege('service_role',item,'EXECUTE');
   end loop;
+  assert not has_function_privilege('authenticated','public.external_pharmacy_portals()','EXECUTE');
 end $access$;
 
 set local role authenticated;
@@ -129,7 +223,11 @@ declare
   pet uuid:=pg_temp.proc_id('pet');
   client uuid:=pg_temp.proc_id('client');
   today date:=(now() at time zone 'America/Denver')::date;
-  chewy jsonb:='{"provider":"chewy","method":"practicehub","name":null,"address":null,"phone":null,"fax":null,"service":null}';
+  disabled jsonb:='{"vetsource":{"enabled":false,"revision":0},"vetcove":{"enabled":false,"revision":0}}';
+  change_id uuid:=gen_random_uuid();
+  source1 jsonb:=pg_temp.portal('vetsource',1);
+  reserved text;
+  field text;
   cvs jsonb:='{"provider":"cvs","method":"fax","name":null,"address":"Synthetic store","phone":"3035550100","fax":"3035550101","service":null}';
   walgreens jsonb:=cvs||'{"provider":"walgreens","method":"phone","fax":null}';
   local_store jsonb:=walgreens||'{"provider":"other","name":"Synthetic pharmacy","method":"external_erx","service":"Synthetic service"}';
@@ -154,8 +252,21 @@ begin
   route:=pg_temp.rx_route(doc);
   assert route @> '{"state":"active","signer_eligible":true,"blocked_by":null,"previous_destination":null,"events":[]}';
   assert route->'authorization_hash'=doc->'authorization_hash' and route->'artifact'=doc->'artifact';
+  assert route->'portals'=disabled;
+  assert public.read_external_pharmacy_portals(signer)=jsonb_build_object('version',1,'actor_id',signer,'portals',disabled);
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',source1),'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',pg_temp.portal('vetcove',1)),'PT409');
+  perform pg_temp.refuse_switch('chewy',true,0,'23514');
+  perform pg_temp.refuse_switch('vetsource',false,0,'23514');
+  perform pg_temp.rx_user('other_dvm');
+  perform pg_temp.refuse_switch('vetsource',true,0,'42501');
+  perform pg_temp.rx_user('actor');
+  perform pg_temp.switch_portal('vetsource',true,0,change_id);
+  perform pg_temp.refuse_switch('vetcove',true,0,'23505',change_id);
+  perform pg_temp.refuse_switch('vetsource',false,0,'PT409');
+  perform pg_temp.refuse_switch('vetsource',true,1,'23514');
   assert pg_temp.rx_route(future_doc)->>'state'='future';
-  perform pg_temp.rx_refuse(pg_temp.rx_request(future_doc,null,'prepared',chewy),'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(future_doc,null,'prepared',source1),'PT409');
   queue:=public.list_external_pharmacy_work(signer,'open','Synthetic',null);
   assert queue->>'actor_id'=signer::text and queue ?& array['version','next_after'];
   assert queue->'items' @> jsonb_build_array(jsonb_build_object('authorization_id',rx,'state','active','stage',null));
@@ -165,6 +276,13 @@ begin
   assert public.list_external_pharmacy_work(signer,'all','NoMatchingPharmacyFixture',null)->'items'='[]';
 
   perform pg_temp.rx_user('staff');
+  assert pg_temp.rx_route(doc)->'portals'='{"vetsource":{"enabled":true,"revision":1},"vetcove":{"enabled":false,"revision":0}}'::jsonb;
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',pg_temp.portal('vetcove',1)),'PT409');
+  perform pg_temp.refuse_switch('vetcove',true,0,'42501');
+  begin
+    perform public.read_external_pharmacy_portals(staff);
+    raise exception 'Non-admin accessed portal settings';
+  exception when insufficient_privilege then null; end;
   begin
     perform public.read_external_pharmacy_route(signer,rx,pet,client);
     raise exception 'Read as the prescriber';
@@ -173,7 +291,7 @@ begin
     perform public.list_external_pharmacy_work(signer,'all','',null);
     raise exception 'Listed work as another actor';
   exception when insufficient_privilege then null; end;
-  request:=pg_temp.rx_request(doc,null,'prepared',chewy);
+  request:=pg_temp.rx_request(doc,null,'prepared',source1);
   perform pg_temp.rx_refuse(request,'42501',gen_random_uuid(),signer);
   -- The actor is correct, but this session belongs to the prescriber.
   perform set_config('request.jwt.claims',(auth.jwt()||jsonb_build_object('session_id',pg_temp.proc_id('session')))::text,true);
@@ -185,12 +303,22 @@ begin
   perform pg_temp.rx_refuse(request||'{"attest_review":false}','23514');
   perform pg_temp.rx_refuse(request||'{"attest_noncontrolled":true}','23514');
   perform pg_temp.rx_refuse(request||'{"send":true}','23514');
-  foreach bad in array array[chewy-'name',chewy||'{"method":"fax"}',chewy||'{"phone":"3035550100"}',
+  foreach bad in array array[
+    (source1-'portal_revision')||'{"provider":"chewy","method":"practicehub"}',source1||'{"provider":"chewy"}',
+    source1-'name',source1-'portal_revision',source1||'{"portal_revision":null}',source1||'{"portal_revision":0}',
+    source1||'{"portal_revision":"1"}',source1||'{"portal_revision":1.5}',source1||'{"portal_revision":2147483648}',
+    source1||'{"method":"fax"}',source1||'{"phone":"3035550100"}',cvs||'{"portal_revision":1}',
     cvs||'{"fax":null}',cvs||'{"phone":"555"}',walgreens||'{"fax":"3035550101"}',
-    local_store||'{"name":null}',local_store||'{"service":null}',local_store||'{"service":"https://example.test"}'] loop
+    local_store||'{"name":null}',local_store||'{"service":null}',local_store||'{"service":"store@example.test"}'] loop
     perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',bad),'23514');
   end loop;
-  first_event:=pg_temp.rx_step(doc,null,'prepared',chewy);
+  foreach reserved in array array['Chewy','PracticeHub','vet-source','Vet Cove'] loop
+    foreach field in array array['name','address','service'] loop
+      bad:=local_store||jsonb_build_object(field,reserved);
+      perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',bad),'23514');
+    end loop;
+  end loop;
+  first_event:=pg_temp.rx_step(doc,null,'prepared',source1);
   perform pg_temp.rx_refuse(pg_temp.rx_request(doc,null,'prepared',cvs),'23505',(first_event->>'id')::uuid);
   perform pg_temp.rx_refuse(request,'PT409');
   head:=pg_temp.rx_step(doc,first_event,'prepared',cvs);
@@ -203,10 +331,10 @@ begin
   perform pg_temp.rx_refuse(request,'42501');
   perform pg_temp.rx_user('actor');
   perform pg_temp.rx_refuse(request||'{"attest_noncontrolled":false}','23514');
-  perform pg_temp.rx_refuse(request||jsonb_build_object('destination',chewy),'23514');
+  perform pg_temp.rx_refuse(request||jsonb_build_object('destination',source1),'23514');
   head:=pg_temp.rx_step(doc,head,'in_progress');
   perform pg_temp.rx_refuse(request,'PT409');
-  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',chewy),'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',source1),'PT409');
   head:=pg_temp.rx_step(doc,head,'not_sent',null,'Confirmed no delivery');
 
   -- A failed attempt can be re-prepared. Submitted work cannot be sent a second time.
@@ -215,7 +343,7 @@ begin
   perform pg_temp.rx_user('actor');
   head:=pg_temp.rx_step(doc,head,'in_progress');
   perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted'),'23514');
-  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'https://example.test'),'23514');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'store@example.test'),'23514');
   perform pg_temp.rx_user('other_dvm');
   perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'Wrong signer'),'42501');
   perform pg_temp.rx_user('actor');
@@ -230,7 +358,7 @@ begin
   head:=pg_temp.rx_step(doc,head,'submitted',null,'Synthetic external receipt');
   perform pg_temp.rx_user('staff');
   head:=pg_temp.rx_step(doc,head,'received',null,'Synthetic confirmation');
-  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',chewy),'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'prepared',source1),'PT409');
   route:=pg_temp.rx_route(doc);
   assert jsonb_array_length(route->'events')=12 and route#>'{events,0}'=head and route#>'{events,11}'=first_event;
   assert route#>'{events,0,destination}'=local_store and route#>'{events,9,destination}'=cvs;
@@ -285,7 +413,7 @@ begin
   -- Replacement is independently signed but blocked until the old order is reconciled.
   doc:=next_doc;
   rx:=(doc->>'id')::uuid;
-  head:=pg_temp.rx_step(doc,null,'prepared',chewy);
+  head:=pg_temp.rx_step(doc,null,'prepared',source1);
   head:=pg_temp.rx_step(doc,head,'in_progress');
   head:=pg_temp.rx_step(doc,head,'submitted',null,'Synthetic portal confirmation');
   replacement:=pg_temp.rx_sign(today,rx);
@@ -295,6 +423,9 @@ begin
   replacement:=pg_temp.rx_sign(today,(replacement->>'id')::uuid);
   assert pg_temp.rx_route(replacement)->>'blocked_by'=rx::text;
   perform pg_temp.rx_refuse(pg_temp.rx_request(replacement,null,'prepared',cvs),'PT409');
+  perform pg_temp.exercise_portals(today,cvs);
+  assert public.set_external_pharmacy_portal(signer,change_id,'vetsource',true,0)=1;
+  assert public.read_external_pharmacy_portals(signer)#>'{portals,vetsource,revision}'='3';
   -- A covering DVM can document a stop if the original signer is no longer eligible.
   perform pg_temp.rx_signer(signer,false,1);
   assert pg_temp.rx_route(doc)->'can_resolve'='false';

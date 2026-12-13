@@ -444,7 +444,7 @@ def install_procedure_operations(runtime):
         224: (),
         225: ("procedure_form_sections", "procedure_form_section_versions", "procedure_form_section_approvals",
               "procedure_form_bindings"),
-        226: ("external_pharmacy_events",),
+        226: ("external_pharmacy_events", "external_pharmacy_portal_changes"),
     }
     for number, migration in installation.prefix.PROCEDURE_STEPS.items():
         manifest = installation.prefix.procedure_manifest(ROOT, number)

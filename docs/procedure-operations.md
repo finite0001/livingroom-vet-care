@@ -65,9 +65,9 @@ Follow the [release runbook](deployment-runbook.md). Verify the target project, 
 | 223 | `20261212201937_procedure_visit_review.sql` | Shared visit summaries, supporting records and outcome history |
 | 224 | `20261212223200_payment_collection_preview.sql` | Staff-only preview of the current invoice balance and payment expiry using database time |
 | 225 | `20261213034735_procedure_form_library.sql` | Central sections, approvals, procedure assignments, history and visit signature queue |
-| 226 | `20261213150000_external_pharmacy_routing.sql` | Signed external order worklist, pharmacy history, controlled access and cancellation follow-up |
+| 226 | `20261213150000_external_pharmacy_routing.sql` | Signed external order worklist, pharmacy history, optional Vetsource and Vetcove portals and cancellation follow-up |
 
-For an installation already at 225, apply only 226 and publish the matching staff screens through the release process. It adds no provider connection or Edge deployment. Verify staff preparation, signer-only handoff, confirmation, refusal and cancellation with synthetic records. Keep direct electronic transmission off.
+For an installation already at 225, apply only 226 and publish the matching staff screens through the release process. It adds no provider connection or Edge deployment. Verify that both switches in **Settings → Pharmacy portals** start off. Verify staff preparation, signer-only handoff, confirmation, refusal, access changes and cancellation with synthetic records. Leave both portals and direct transmission off at release.
 
 For an installation already at 224, coordinate 225 with the new staff screens. It retires the old staff publication entry point. The latest approved form for each procedure is linked to its own sections without changing its revision or assuming that identical phrases should be managed together. Prior signatures and older versions stay in place. Verify the existing forms, then explicitly assign shared sections wherever appropriate. No example is installed as approved wording. The library reuses the existing authorization and messaging functions.
 

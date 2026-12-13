@@ -2,7 +2,15 @@
 
 Use **Hub → Tools → Pharmacy orders** for signed, noncontrolled prescriptions filled outside the practice. Start in the patient's chart, from the signed prescription in visit follow-up, or from a linked refill. Staff can also search by patient, client, medication or pharmacy.
 
-**Direct transmission is off.** The worklist records actions taken by the practice. It has no live connection to Chewy, a chain pharmacy, a fax service or a prescription network. Use the existing prescribing and record-release controls for signatures and client copies. A client text or document link cannot substitute for pharmacy delivery.
+**Direct transmission is off.** The worklist records actions taken by the practice. Opening a pharmacy website does not transmit an order. Use the existing prescribing and record-release controls for signatures and client copies. A client text or document link cannot substitute for pharmacy delivery.
+
+## Choose a practice portal
+
+An administrator can go to **Settings → Pharmacy portals** or use **Pharmacy settings** on the worklist. Vetsource and Vetcove both start off. When the practice has an account, choose **Enable** for that provider, confirm and check its saved state. Each setting applies to the practice and works independently. Enabling a portal adds it to the pharmacy choices. It never creates an account, grants prescribing privileges or enrolls the practice in an automatic service.
+
+To stop using a portal, choose **Disable** and confirm. Check **Follow-up** for orders prepared there. Reselect the pharmacy even if the portal has since been turned back on. An attempt already underway must be reconciled before changing destinations. History stays in the chart. Turning a portal off cannot close a provider session already open elsewhere.
+
+Chewy is excluded. Staff cannot enter it or either managed portal as a custom pharmacy or separate prescribing service.
 
 ## A new order
 
@@ -14,7 +22,8 @@ Use **Hub → Tools → Pharmacy orders** for signed, noncontrolled prescription
 
 | Destination | How to proceed |
 | --- | --- |
-| [Chewy PracticeHub](https://www.chewy.com/health/practicehub) | An enrolled practice can sign in through **Open Chewy PracticeHub**. Match the client, animal and request in Chewy. Opening the portal passes no order data and records no submission. |
+| [Vetsource](https://vetsource.com/log-in/) | After review, choose **Open Vetsource**. Sign in with the practice account and match the client, animal and order in Prescription Management. |
+| [Vetcove](https://pharmacy.vetcove.com/clinic) | After review, choose **Open Vetcove**. Sign in to the clinic's Home Delivery portal and verify the client, animal and order. |
 | [CVS](https://www.cvs.com/content/pharmacy/pet-meds) | Confirm the [specific location](https://www.cvs.com/store-locator/landing). Verify availability and whether the veterinarian should call, fax or provide a paper original. |
 | [Walgreens](https://www.walgreens.com/storelocator/find.jsp) or another pharmacy | Check the exact location and method directly with the pharmacy. Confirm a separate fax number for fax orders. |
 | Separate e-prescribing service | Choose this only if the practice already has an authorized service and has verified support for this location and veterinary orders. Record the service name and its submission reference. |
@@ -28,13 +37,8 @@ For fax and paper, the order-copy button obtains fresh signed evidence. Check th
 - **Cancelled or replaced** — Check **Follow-up**. A chart change cannot withdraw an order from a pharmacy. Contact the pharmacy when the prior order may have gone out. A currently authorized veterinarian can close that follow-up after documenting the outcome. A replacement's outside handoff stays blocked while an earlier handoff in the chain is unresolved. Check prior outside use separately before any change to practice stock.
 - **Interrupted save** — Recover the original action. If no receipt appears, check again or retry the identical entry. A database retry never submits a prescription to a pharmacy.
 
-## Preparing a direct network connection
+## Before direct transmission
 
-No vendor has been selected. [FDB Vela](https://veladocview.fdbhealth.com/fdb-vela-connectivity-guide/working-version/v2026/fdb-velatm-network-connectivity) is one candidate with a published veterinary endpoint. The following items require partner confirmation and separate authorization before any live transmission.
+The practice has not selected a direct connection. Confirm provider access, cost, practice and signer registration, drug coding, and the capabilities of the exact receiving location. Review [Vetsource Prescription Management](https://vetsource.com/products/prescription-management/) or the [Vetcove integration guide](https://integration.vetcove.com/redoc/) for the selected service. For Vetcove, confirm Home Delivery permissions separately from purchasing.
 
-1. [Ask FDB](https://www.fdbhealth.com/about-us/contact-us) about single-practice eligibility, pricing, an implementation agreement, the PetMed specification, test access and onboarding timelines. Ask which Chewy destinations and individual CVS and Walgreens stores accept veterinary orders. Confirm Chewy portal enrollment independently.
-2. Match the licensed veterinarian and practice to the [partner's registered provider identity](https://veladocview.fdbhealth.com/fdb-vela-directories-guide/working-version/v2026/provider-prescriber-directory-registration-bulk-upload). Never invent a human NPI for a veterinarian.
-3. Match an active [pharmacy directory record](https://veladocview.fdbhealth.com/fdb-vela-directories-guide/working-version/v2026/pharmacy-directory-download) to the verified store, participant and location IDs. Confirm veterinary support and new-prescription capability at that location. Check cancellation support separately. A chain name, phone number or existing pharmacy event cannot authorize a network send.
-4. Obtain and validate the partner's coding requirements with the signing veterinarian. The current prescription is manually authored. The [NewRx documentation](https://veladocview.fdbhealth.com/fdb-vela-prescription-routing-implementation-guide-v2-0/working-version/v2026/newrx-message) describes representative drug codes. Never infer them, drug schedules or unit conversions from free text.
-5. Keep any future connector on the server. Bind a newly authorized submission to the signed order hash, reviewed destination and an immutable request ID. Preserve network acknowledgement, pharmacy reply, fill, change and cancellation as distinct events. Reconcile an unknown result before retry. Never drain the manual history into a live sender.
-6. Use only synthetic records during [partner testing](https://veladocview.fdbhealth.com/fdb-vela-connectivity-guide/working-version/v2026/fdb-velatm-connectivity-overview). Verify delivery, rejection, duplicate and delayed responses, cancellation, replacement and downtime. Obtain practice and provider sign-off before activation.
+Use a new, explicit authorization for every future electronic transmission. Keep credentials on the server and bind the submission to the signed order, verified destination and unique request ID. Never feed the manual history to a sender. Test acknowledgement, rejection, duplication, cancellation, replacement and downtime with synthetic data before practice and provider sign-off.

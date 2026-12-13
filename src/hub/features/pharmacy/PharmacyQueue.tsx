@@ -38,7 +38,8 @@ function OrderRow({ row }: OrderRowProps) {
       <div className="min-w-0 space-y-1">
         <p className="font-medium">{destination}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <span>{stageLabel(row.stage)}</span>
+          <span>{row.state === "active" && row.recheck_destination && row.stage === "prepared"
+            ? "Choose an available pharmacy" : stageLabel(row.stage)}</span>
           {row.follow_up && <span className="status-chip tone-warning">Follow-up</span>}
         </div>
         {row.state === "active"

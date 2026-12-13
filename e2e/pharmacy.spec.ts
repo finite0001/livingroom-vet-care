@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockPharmacy } from "./fixtures/pharmacy";
-import { addEvent, cvs } from "../tests/prescriptions/pharmacy-fixture";
+import { addEvent, cvs, vetcove, vetsource } from "../tests/prescriptions/pharmacy-fixture";
 import { pharmacyBase, pharmacyPath, resources, type Target } from "../src/hub/features/pharmacy/model";
 
 const path = (r: Target) => pharmacyPath(r.authorization_id, r.pet_id, r.client_id);
@@ -15,28 +15,34 @@ async function review(page: Page, label: string, classify = false) {
   await button(page, "Review details").click();
   await button(page, label).click();
 }
-async function chooseChewy(page: Page) {
+async function chooseVetsource(page: Page) {
   await button(page, "Choose pharmacy").click();
-  await button(page, "Chewy").click();
+  await button(page, "Vetsource").click();
+  await expect(button(page, "Vetcove")).toHaveCount(0);
   await review(page, "Save pharmacy");
 }
 
-test("signed order to PracticeHub, submission and pharmacy reply are three distinct actions", async ({ page }) => {
+test("signed order to Vetsource, submission and pharmacy reply are three distinct actions", async ({ page }) => {
   const state = await mockPharmacy(page);
+  state.order.portals.vetsource = { enabled: true, revision: 1 };
   await page.goto(pharmacyBase);
   await page.getByRole("link", { name: /^Review order/ }).click();
   await expect(page).toHaveURL(new RegExp("order=" + state.order.authorization_id));
-  await chooseChewy(page);
-  await expect(page.getByRole("link", { name: "Open Chewy PracticeHub" })).toHaveCount(0);
+  await chooseVetsource(page);
+  await expect(button(page, "Open Vetsource")).toHaveCount(0);
   await button(page, "Start handoff").click();
   await page.getByLabel(/I verified this patient/).check();
   await expect(button(page, "Review details")).toBeDisabled();
   await review(page, "Start handoff", true);
   await button(page, "Review handoff details").click();
-  const portal = page.getByRole("link", { name: "Open Chewy PracticeHub" });
-  await expect(portal).toHaveAttribute("href", resources.practicehub);
-  await expect(portal).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.getByText("Reviewed address")).toBeVisible();
+  const opened = page.waitForEvent("popup");
+  await button(page, "Open Vetsource").click();
+  const tab = await opened;
+  await expect(tab).toHaveTitle("Local practice portal");
+  expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+  expect(state.launches).toEqual([{ url: resources.vetsource, method: "GET", referrer: null }]);
+  await tab.close();
   expect(state.writes).toEqual(["prepared", "in_progress"]);
   await button(page, "Record submission").click();
   await page.getByLabel("Submission reference or handoff details").fill("Synthetic submission number");
@@ -107,11 +113,12 @@ test("retail location changes clear the last destination, prior external submiss
 
 test("a cancelled handoff requires follow-up and a stale browser cannot reopen the working copy", async ({ page }) => {
   const state = await mockPharmacy(page);
+  state.order.portals.vetsource = { enabled: true, revision: 1 };
   addEvent(state.order, "prepared");
   addEvent(state.order, "in_progress");
   await page.goto(path(state.order));
   await button(page, "Review handoff details").click();
-  const portal = page.getByRole("link", { name: "Open Chewy PracticeHub" });
+  const portal = button(page, "Open Vetsource");
   await expect(portal).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(portal).toHaveCount(0);
@@ -132,6 +139,7 @@ test("a cancelled handoff requires follow-up and a stale browser cannot reopen t
 
 test("search and follow-up use the server queue, failed reads and stale writes never show success", async ({ page }) => {
   const state = await mockPharmacy(page);
+  state.order.portals.vetsource = { enabled: true, revision: 1 };
   await page.goto(pharmacyBase);
   const input = page.getByRole("searchbox", { name: "Search pharmacy orders" });
   await input.fill(" missing ");
@@ -146,7 +154,7 @@ test("search and follow-up use the server queue, failed reads and stale writes n
   state.failRead = false;
   await button(page, "Try again").click();
   state.stale = true;
-  await chooseChewy(page);
+  await chooseVetsource(page);
   await expect(page.getByText(/server rejected this operation/)).toBeVisible();
   await expect(page.getByText("Practice record updated.")).toHaveCount(0);
   expect(state.writes).toEqual([]);
@@ -167,4 +175,140 @@ test("a fax order copy requires a fresh check and does not mark anything submitt
   expect(state.writes).toEqual([]);
   expect(state.outside).toEqual([]);
   expect(state.order.events[0].stage).toBe("in_progress");
+});
+
+test("both portals start off and the former pharmacy is blocked even through custom fields", async ({ page }) => {
+  const state = await mockPharmacy(page);
+  await page.goto(pharmacyBase);
+  await expect(page.getByRole("link", { name: "Pharmacy settings" })).toHaveCount(0);
+  await page.getByRole("link", { name: /^Review order/ }).click();
+  await button(page, "Choose pharmacy").click();
+  await expect(button(page, "CVS")).toBeVisible();
+  await expect(button(page, "Walgreens")).toBeVisible();
+  await expect(page.getByRole("button", { name: /vetsource|vetcove|chewy|practicehub/i })).toHaveCount(0);
+  await expect(page.locator("a[href*=chewy], a[href*=vetcove], a[href*=vetsource]")).toHaveCount(0);
+  await button(page, "Other pharmacy").click();
+  await page.getByLabel("Pharmacy name").fill("Chewy Pharmacy");
+  await page.getByLabel(/Street address/).fill(cvs.address!);
+  await page.getByLabel("Pharmacy phone").fill(cvs.phone!);
+  await page.getByLabel(/How will the order/).selectOption("phone");
+  await page.getByLabel(/I confirmed the client/).check();
+  await button(page, "Review details").click();
+  await expect(page.getByText(/cannot be entered manually/)).toBeVisible();
+  await page.getByLabel("Pharmacy name").fill("Example Pharmacy");
+  await page.getByLabel(/How will the order/).selectOption("external_erx");
+  await page.getByLabel(/Name of the practice/).fill("Practice Hub");
+  await page.getByLabel(/I confirmed the client/).check();
+  await button(page, "Review details").click();
+  await expect(page.getByText(/cannot be entered manually/)).toBeVisible();
+  expect(state.writes).toEqual([]);
+  expect(state.launches).toEqual([]);
+  expect(state.outside).toEqual([]);
+});
+
+test("administrator selects either portal independently, recovers a lost reply and can turn both off", async ({ page }) => {
+  const state = await mockPharmacy(page, false, true);
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto(pharmacyBase);
+  await page.getByRole("link", { name: "Pharmacy settings" }).click();
+  const box = page.getByRole("region", { name: "Pharmacy portals" });
+  await expect(box.getByText("Off", { exact: true })).toHaveCount(2);
+  await expect(box.getByRole("link")).toHaveCount(0);
+  await expect(box.getByText(/chewy|practicehub/i)).toHaveCount(0);
+  await button(page, "Enable Vetsource").click();
+  await box.getByRole("button", { name: "Cancel" }).click();
+  expect(state.changes).toEqual([]);
+  await button(page, "Enable Vetcove").click();
+  state.loseChange = true;
+  await button(page, "Confirm enable").click();
+  await expect(button(page, "Disable Vetcove")).toBeVisible();
+  await expect(button(page, "Enable Vetsource")).toBeVisible();
+  await page.reload();
+  await button(page, "Enable Vetsource").click();
+  await button(page, "Confirm enable").click();
+  await expect(box.getByText("On", { exact: true })).toHaveCount(2);
+  await button(page, "Disable Vetcove").click();
+  await button(page, "Confirm disable").click();
+  await expect(button(page, "Enable Vetcove")).toBeVisible();
+  state.settingConflict = true;
+  await button(page, "Disable Vetsource").click();
+  await button(page, "Confirm disable").click();
+  await expect(box.getByText(/Portal settings changed/)).toBeVisible();
+  await expect(button(page, "Disable Vetsource")).toBeVisible();
+  state.settingConflict = false;
+  await button(page, "Disable Vetsource").click();
+  await button(page, "Confirm disable").click();
+  await expect(box.getByText("Off", { exact: true })).toHaveCount(2);
+  expect(state.changes).toEqual(["vetcove", "vetsource", "vetcove", "vetsource"]);
+  expect(state.outside).toEqual([]);
+  expect(state.writes).toEqual([]);
+  expect(state.launches).toEqual([]);
+  await fits(page);
+});
+
+test("staff cannot change portal access or open a prepared order on the veterinarian’s behalf", async ({ page }) => {
+  const state = await mockPharmacy(page, false);
+  state.order.portals.vetcove = { enabled: true, revision: 1 };
+  await page.goto("/hub/settings#pharmacy-portals");
+  await expect(page.getByRole("heading", { name: "Email signature" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pharmacy portals" })).toHaveCount(0);
+  expect(state.settingsReads).toBe(0);
+  await page.goto(path(state.order));
+  await button(page, "Choose pharmacy").click();
+  await button(page, "Vetcove").click();
+  await expect(button(page, "Vetsource")).toHaveCount(0);
+  await review(page, "Save pharmacy");
+  await expect(button(page, "Change pharmacy")).toBeVisible();
+  await expect(button(page, "Start handoff")).toHaveCount(0);
+  await expect(button(page, "Open Vetcove")).toHaveCount(0);
+  expect(state.order.events[0].destination).toEqual(vetcove);
+  expect(state.changes).toEqual([]);
+  expect(state.launches).toEqual([]);
+});
+
+test("a stale preparation must be reselected after disabling and re-enabling", async ({ page }) => {
+  const state = await mockPharmacy(page);
+  addEvent(state.order, "prepared", vetsource);
+  state.order.portals.vetsource = { enabled: true, revision: 3 };
+  await page.goto(pharmacyBase);
+  await button(page, "Follow-up").click();
+  await expect(page.getByText("Choose an available pharmacy")).toBeVisible();
+  await page.getByRole("link", { name: /^Review order/ }).click();
+  await expect(page.getByText(/Portal access changed/)).toBeVisible();
+  await expect(button(page, "Start handoff")).toHaveCount(0);
+  await button(page, "Change pharmacy").click();
+  await expect(button(page, "Vetsource")).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Vetsource").click();
+  await review(page, "Save pharmacy");
+  await expect(button(page, "Start handoff")).toBeVisible();
+  expect(state.order.events[0].destination.portal_revision).toBe(3);
+  expect(state.writes).toEqual(["prepared"]);
+});
+
+test("Vetcove opens only its fixed sign-in page and is rechecked on every click", async ({ page }) => {
+  const state = await mockPharmacy(page);
+  state.order.portals.vetcove = { enabled: true, revision: 1 };
+  addEvent(state.order, "prepared", vetcove);
+  addEvent(state.order, "in_progress", vetcove);
+  await page.goto(path(state.order));
+  await button(page, "Review handoff details").click();
+  const opened = page.waitForEvent("popup");
+  await button(page, "Open Vetcove").click();
+  const portal = await opened;
+  await expect(portal).toHaveTitle("Local practice portal");
+  expect(state.launches).toEqual([{ url: resources.vetcove, method: "GET", referrer: null }]);
+  await portal.close();
+  await button(page, "Review handoff details").click();
+  await expect(button(page, "Open Vetcove")).toBeVisible();
+  state.order.portals.vetcove = { enabled: false, revision: 2 };
+  await button(page, "Open Vetcove").click();
+  await expect(page.getByText(/Could not verify portal access/)).toBeVisible();
+  expect(state.launches).toHaveLength(1);
+  await button(page, "Refresh order").click();
+  await expect(page.getByText(/Portal access changed/)).toBeVisible();
+  await expect(button(page, "Review handoff details")).toHaveCount(0);
+  await expect(button(page, "Record earlier submission")).toBeVisible();
+  await expect(button(page, "Confirm unsent")).toBeVisible();
+  expect(state.writes).toEqual([]);
+  expect(state.outside).toEqual([]);
 });

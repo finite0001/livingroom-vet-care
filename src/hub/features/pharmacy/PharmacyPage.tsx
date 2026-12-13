@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, PawPrint } from "lucide-react";
+import { ArrowLeft, ClipboardList, PawPrint, Settings } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -12,12 +12,12 @@ import { PharmacyActions } from "./PharmacyActions";
 import { DestinationSummary } from "./PharmacyDestination";
 import { readRoute } from "./api";
 import {
-  followUpRequired, parseTarget, pharmacyBase, pharmacyPath, stageLabel, type PharmacyRoute, type Stage, type Target,
+  destinationCurrent, followUpRequired, parseTarget, pharmacyBase, pharmacyPath, stageLabel, type PharmacyRoute, type Stage, type Target,
 } from "./model";
 
 export default function PharmacyPage() {
   usePageTitle("Pharmacy orders");
-  const { session } = useAuth();
+  const { session, hasRole } = useAuth();
   const actor = session?.user.id;
   const [params] = useSearchParams();
   const target = parseTarget(params);
@@ -28,10 +28,15 @@ export default function PharmacyPage() {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="font-display text-2xl md:text-3xl">Pharmacy orders</h1>
-          <Button variant="outline" asChild>
-            {detail ? <Link to={pharmacyBase}><ArrowLeft aria-hidden="true" /> All pharmacy orders</Link>
-              : <Link to="/hub/tools/refills"><ClipboardList aria-hidden="true" /> Refills</Link>}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {!detail && hasRole("ADMIN") && <Button variant="outline" asChild>
+              <Link to="/hub/settings#pharmacy-portals"><Settings aria-hidden="true" /> Pharmacy settings</Link>
+            </Button>}
+            <Button variant="outline" asChild>
+              {detail ? <Link to={pharmacyBase}><ArrowLeft aria-hidden="true" /> All pharmacy orders</Link>
+                : <Link to="/hub/tools/refills"><ClipboardList aria-hidden="true" /> Refills</Link>}
+            </Button>
+          </div>
         </div>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           Prepare and track signed prescriptions for outside pharmacies. Complete delivery in the pharmacy portal or by the agreed method. Direct sending from this app is off.
@@ -68,6 +73,7 @@ function Order({ actor, target }: { actor: string; target: Target }) {
   const r = order.data;
   const latest = r.events[0];
   const a = r.artifact;
+  const needsChoice = latest?.stage === "prepared" && !destinationCurrent(latest.destination, r.portals);
   return (
     <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
       <section aria-label="Signed order" className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm md:p-5">
@@ -92,7 +98,7 @@ function Order({ actor, target }: { actor: string; target: Target }) {
       </section>
       <section aria-label="Pharmacy handoff" className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm md:p-5">
         <h2 className="font-display text-xl">
-          {r.state === "active" ? stageLabel(latest?.stage ?? null) : "Order " + r.state}
+          {r.state !== "active" ? "Order " + r.state : needsChoice ? "Choose an available pharmacy" : stageLabel(latest?.stage ?? null)}
         </h2>
         {saved && <p role="status" className="text-sm font-medium">Practice record updated.</p>}
         {latest && <DestinationSummary destination={latest.destination} />}
@@ -144,6 +150,12 @@ function RouteNotice({ route: r }: { route: PharmacyRoute }) {
           <Link className="font-medium underline" to={pharmacyPath(r.replacement_id, r.pet_id, r.client_id)}>Review replacement</Link>}
       </div>
     );
+  }
+  if ((stage === "prepared" || stage === "in_progress") && !destinationCurrent(r.events[0].destination, r.portals)) {
+    return <p role="alert" className="text-sm text-clinical-alert">
+      {stage === "prepared" ? "Portal access changed. Choose a pharmacy again before starting a handoff."
+        : "Portal access changed. Verify the previous attempt before continuing. Record an earlier submission or confirm nothing went out."}
+    </p>;
   }
   if (stage === "received") return <p className="text-sm">The pharmacy acknowledged receipt. Check with the pharmacy for fill status.</p>;
   if (stage === "submitted") return <p className="text-sm">Check the pharmacy’s reply before recording receipt or refusal. Do not resubmit.</p>;

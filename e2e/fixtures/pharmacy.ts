@@ -1,17 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addEvent, orderFixture, rowFixture, signedExternal } from "../../tests/prescriptions/pharmacy-fixture";
 import { upgradeReturnPrint } from "../../tests/prescriptions/reconciliation-fixture";
-import type { Stage } from "../../src/hub/features/pharmacy/model";
+import { isPortal, resources, type Portal, type Stage } from "../../src/hub/features/pharmacy/model";
 
 const checked = "2026-10-17T18:30:00Z";
-export async function mockPharmacy(page: Page, signer = true) {
+export async function mockPharmacy(page: Page, signer = true, admin = false) {
   const order = orderFixture(signer);
   const state = {
     order, writes: [] as Stage[], searches: [] as string[], outside: [] as string[],
     failRead: false, loseSave: false, stale: false, printReads: 0,
+    settingsReads: 0, changes: [] as Portal[], settingConflict: false, loseChange: false,
+    launches: [] as { url: string; method: string; referrer: string | null }[],
   };
   const actor = order.actor_id;
-  const role = signer ? "DVM" : "STAFF";
+  const role = admin ? "ADMIN" : signer ? "DVM" : "STAFF";
   const user = { id: actor, email: "test@example.test", role: "authenticated", aud: "authenticated",
     app_metadata: {}, user_metadata: {}, created_at: checked };
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -24,7 +26,11 @@ export async function mockPharmacy(page: Page, signer = true) {
     const url = new URL(route.request().url());
     if (url.origin === test.info().project.use.baseURL) return route.continue();
     if (url.origin !== "http://127.0.0.1:54321") {
-      if (/chewy|cvs|walgreens|fdbvela/i.test(url.hostname)) state.outside.push(url.hostname);
+      if ([resources.vetcove, resources.vetsource].some(target => url.href === target)) {
+        state.launches.push({ url: url.href, method: route.request().method(), referrer: await route.request().headerValue("referer") });
+        return route.fulfill({ contentType: "text/html", body: "<title>Local practice portal</title>" });
+      }
+      if (/chewy|practicehub|vetsource|vetcove|cvs|walgreens|fdbvela/i.test(url.hostname)) state.outside.push(url.hostname);
       return route.abort();
     }
     const rpc = url.pathname.split("/").at(-1)!;
@@ -38,6 +44,27 @@ export async function mockPharmacy(page: Page, signer = true) {
       case "token": return send(session);
       case "user_roles": return send([{ role }]);
       case "profiles": return send([profile]);
+      case "read_external_pharmacy_portals":
+        state.settingsReads++;
+        expect(admin).toBeTruthy();
+        return send({ version: 1, actor_id: actor, portals: order.portals });
+      case "set_external_pharmacy_portal": {
+        const provider = args.p_provider;
+        if (!admin || !isPortal(provider)) throw new Error("Administrator and supported portal required");
+        const setting = order.portals[provider];
+        expect(args.p_id).toMatch(/^[\da-f-]{36}$/);
+        expect(args.p_expected_revision).toBe(setting.revision);
+        expect(args.p_enabled).toBe(!setting.enabled);
+        if (state.settingConflict) return route.fulfill({ status: 409, json: { code: "PT409", message: "Stale setting" } });
+        state.changes.push(provider);
+        setting.enabled = args.p_enabled;
+        setting.revision++;
+        if (state.loseChange) {
+          state.loseChange = false;
+          return route.fulfill({ status: 503, json: { message: "Lost response" } });
+        }
+        return send(setting.revision);
+      }
       case "list_external_pharmacy_work": {
         state.searches.push(args.p_filter + ":" + args.p_search);
         const item = rowFixture(order);

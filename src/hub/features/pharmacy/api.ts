@@ -2,7 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { createPrescriptionApi } from "../prescriptions/prescription-api.ts";
 import { renderReviewedPrescriptionCopy } from "../prescriptions/prescription-print.ts";
 import type { PrescriptionOperation } from "../prescriptions/prescription-state.ts";
-import { parsePage, parseReceipt, parseRoute, type PharmacyRoute, type Target } from "./model.ts";
+import { destinationCurrent, parsePage, parsePortals, parseReceipt, parseRoute, sameDestination,
+  type PharmacyRoute, type Portal, type Target } from "./model.ts";
 
 interface PharmacyDatabase {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
@@ -13,6 +14,18 @@ async function rpc(name: string, actor: string, args: Record<string, unknown>) {
   const { data, error } = await db.rpc(name, { ...args, p_actor_id: actor });
   if (error) throw error;
   return data;
+}
+
+export async function readPortals(actor: string) {
+  return parsePortals(await rpc("read_external_pharmacy_portals", actor, {}), actor);
+}
+
+export async function setPortal(actor: string, operationId: string, provider: Portal, enabled: boolean, expectedRevision: number) {
+  const revision = await rpc("set_external_pharmacy_portal", actor, {
+    p_id: operationId, p_provider: provider, p_enabled: enabled, p_expected_revision: expectedRevision,
+  });
+  if (revision !== expectedRevision + 1) throw new Error("Check the latest pharmacy settings.");
+  return revision;
 }
 
 export async function listPharmacyWork(actor: string, filter: "open" | "follow_up" | "all",
@@ -46,7 +59,9 @@ export async function checkHandoff(route: PharmacyRoute) {
   const current = await readRoute(route.actor_id, route);
   if (!current.signer_eligible || current.state !== "active" || current.blocked_by
     || current.authorization_hash !== route.authorization_hash || current.events[0]?.stage !== "in_progress"
-    || current.events[0].id !== route.events[0]?.id) {
+    || current.events[0].id !== route.events[0]?.id
+    || !sameDestination(current.events[0].destination, route.events[0].destination)
+    || !destinationCurrent(current.events[0].destination, current.portals)) {
     throw new Error("The handoff changed. Refresh the order.");
   }
   return current;
