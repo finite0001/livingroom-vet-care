@@ -1,4 +1,6 @@
-import { PDFDocument, StandardFonts, type PDFFont, grayscale } from "pdf-lib";
+import { PDFDocument, StandardFonts, type PDFFont, grayscale, rgb } from "pdf-lib";
+import { issuedSealSchema, matchesSealOrigin, type IssuedSeal } from "../../../../supabase/functions/prescription-verification/contract.ts";
+import { localArtwork, drawPracticeSeal, drawVerificationCode, type SealArtwork } from "./seal-graphics.ts";
 import { denverCalendarDay } from "../care-reminders/date-tools.ts";
 import { nativePrescriptionArtifactSchema } from "../prescriptions/prescription-api.ts";
 import type { NativePrescriptionPrintV4 } from "../../../../supabase/functions/_shared/native-return-reconciliation.ts";
@@ -57,8 +59,9 @@ function linesFor(text: string, font: PDFFont, size: number, width: number) {
   return lines;
 }
 
-export async function createPaperPrescription(route: PharmacyRoute,
-  bundle: Pick<NativePrescriptionPrintV4, "prescription" | "status" | "dispense">) {
+interface PaperBundle extends Pick<NativePrescriptionPrintV4, "prescription" | "status" | "dispense"> {}
+
+async function composeOriginal(route: PharmacyRoute, bundle: PaperBundle, artwork: SealArtwork) {
   const a = verifiedPaperOrder(route, bundle);
   const doctor = a.prescriber;
   const pdf = await PDFDocument.create();
@@ -71,8 +74,9 @@ export async function createPaperPrescription(route: PharmacyRoute,
   const glyphs = new Set(plain.getCharacterSet());
   const margin = 44, edge = page.getWidth() - margin, width = edge - margin;
   const ink = grayscale(0.1), secondary = grayscale(0.28), line = grayscale(0.56);
+  const forest = rgb(34 / 255, 73 / 255, 46 / 255);
   let y = page.getHeight() - margin;
-  const text = (s: string, x: number, baseline: number, font: PDFFont, size: number, color = ink) =>
+  const text = (s: string, x: number, baseline: number, font: PDFFont, size: number, color: typeof ink | typeof forest = ink) =>
     page.drawText(s, { x, y: baseline, font, size, color });
   const rule = (y: number, x = margin, end = edge, heavy = false) =>
     page.drawLine({ start: { x, y }, end: { x: end, y }, thickness: heavy ? 1.6 : 0.6, color: heavy ? ink : line });
@@ -81,7 +85,7 @@ export async function createPaperPrescription(route: PharmacyRoute,
       throw new PaperFormatError("This order contains characters the PDF cannot reproduce. Use the written prescription pad.");
     }
     for (const part of linesFor(s, font, size, box)) {
-      if (y < 166) throw new PaperFormatError(cannotFit);
+      if (y < 198) throw new PaperFormatError(cannotFit);
       if (part) text(part, x, y, font, size);
       y -= size + 4;
     }
@@ -92,16 +96,16 @@ export async function createPaperPrescription(route: PharmacyRoute,
     y -= 7;
   };
 
-  text("Veterinary prescription", margin, y - 13, title, 24);
+  drawPracticeSeal(page, bold, artwork);
+  text("Veterinary prescription", 130, y - 13, title, 23, forest);
   text("DATE WRITTEN", edge - 91, y + 2, bold, 9, secondary);
   text(denverCalendarDay(a.signed_at), edge - 91, y - 15, bold, 13);
-  rule(y - 28, margin, edge, true);
-  y -= 50;
-  block(doctor.practice_name, margin, width, bold, 14);
-  block(doctor.practice_address, margin, width, plain, 11);
-  block("Phone  " + doctor.practice_phone, margin, width, plain, 11);
-  y -= 3;
-  rule(y);
+  y -= 36;
+  block(doctor.practice_name, 130, edge - 130, bold, 13);
+  block(doctor.practice_address, 130, edge - 130, plain, 11);
+  block("Phone  " + doctor.practice_phone, 130, edge - 130, plain, 11);
+  y -= 2;
+  rule(y, margin, edge, true);
   y -= 23;
   field("Animal", a.patient.name + "  /  " + a.patient.species, true);
   field("Owner", a.household.name);
@@ -121,11 +125,42 @@ export async function createPaperPrescription(route: PharmacyRoute,
   field("Veterinarian", doctor.name, true);
   field("License", doctor.license_state + " " + doctor.license_number);
 
-  rule(105, margin, 387, true);
-  rule(105, 412, edge, true);
-  text("Veterinarian’s original handwritten signature", margin, 89, bold, 10);
-  text("Date signed", 412, 89, bold, 10);
-  text("To verify this order, call the practice and quote the reference below.", margin, 60, plain, 9.5, secondary);
-  text("Order reference    " + a.authorization_id, margin, 45, plain, 9.5, secondary);
+  rule(166, margin, 387, true);
+  rule(166, 412, edge, true);
+  text("Veterinarian’s original handwritten signature", margin, 150, bold, 10);
+  text("Date signed", 412, 150, bold, 10);
+  rule(137);
+  const host = new URL(artwork.origin).host + "/rx";
+  if (bold.widthOfTextAtSize(host, 10) > 308) throw new PaperFormatError("Check the verification website address.");
+  text("VERIFY AT", 151, 118, bold, 9, secondary);
+  text(host, 212, 118, bold, 10, forest);
+  text("Scan the QR, check the website address and enter this code.", 151, 101, plain, 10.5);
+  text("Compare the details and handwritten signature. If in doubt, call the practice.", 151, 58, plain, 10);
+  text("Order reference    " + a.authorization_id, 151, 41, plain, 9.5, secondary);
+  return { pdf, page, bold, forest };
+}
+
+// Validate every field and load the local assets before a replacement can
+// invalidate a previous original. The unsigned layout never leaves this module.
+export async function preflightPaperPrescription(route: PharmacyRoute, bundle: PaperBundle, artwork?: SealArtwork) {
+  await composeOriginal(route, bundle, artwork ?? await localArtwork());
+}
+
+export async function createPaperPrescription(route: PharmacyRoute, bundle: PaperBundle,
+  issued: IssuedSeal, artwork?: SealArtwork) {
+  const art = artwork ?? await localArtwork();
+  const { status, url, code } = issuedSealSchema.parse(issued);
+  if (status.actor_id !== route.actor_id || status.authorization_id !== route.authorization_id ||
+      status.seal.event_id !== route.events[0]?.id || !matchesSealOrigin(url, art.origin) ||
+      nativePrescriptionInstantMicros(status.seal.issued_at) < nativePrescriptionInstantMicros(route.artifact.signed_at) ||
+      denverCalendarDay(status.seal.issued_at) < route.artifact.starts_on ||
+      denverCalendarDay(status.seal.issued_at) > route.artifact.expires_on) {
+    throw new Error("The verification seal does not match the signed order.");
+  }
+  const { pdf, page, bold, forest } = await composeOriginal(route, bundle, art);
+  await drawVerificationCode(page, url);
+  page.drawText(code.slice(0, 5) + "  " + code.slice(5), { x: 151, y: 76, font: bold, size: 19, color: forest });
+  page.drawText("Seal ID  " + status.seal.id.slice(0, 8).toUpperCase(),
+    { x: 429, y: 79, font: bold, size: 10.5, color: forest });
   return pdf.save();
 }

@@ -588,5 +588,258 @@ begin
 end $report$;
 reset role;
 set constraints all immediate;
+
+-- A short order reference is safe to quote. A full original credential
+-- cannot be persisted, even when a webhook quotes it inside a longer message.
+create temp table seal_echo(body text);
+create trigger reject_echo before insert on seal_echo for each row execute function public.reject_persisted_document_capability();
+do $seal_access$
+declare
+  token text:='rx1.'||repeat('a',48);
+  link text:='https://example.test/rx#'||token;
+  item text;
+  caller text;
+begin
+  assert public.redact_private_capabilities('scan '||link||' or '||token||' now')=
+    'scan [secure prescription link] or [secure prescription link] now';
+  assert public.redact_private_capabilities('Reference abcdef12 rx1.abcdef12')='Reference abcdef12 rx1.abcdef12';
+  insert into seal_echo values('Reference abcdef12 rx1.abcdef12');
+  begin insert into seal_echo values(token); assert false; exception when check_violation then null; end;
+  begin insert into seal_echo values(link); assert false; exception when check_violation then null; end;
+  foreach item in array array['public.prescription_seal_events','public.prescription_seal_checks'] loop
+    assert (select relrowsecurity from pg_class where oid=item::regclass);
+    foreach caller in array array['anon','authenticated','service_role'] loop
+      assert not has_table_privilege(caller,item,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE');
+    end loop;
+  end loop;
+  foreach caller in array array['anon','authenticated','service_role'] loop
+    foreach item in array array['public.read_prescription_seal(uuid,uuid,uuid,uuid)',
+      'public.issue_prescription_seal(uuid,uuid,uuid,uuid,text,uuid,uuid,uuid,text)',
+      'public.revoke_prescription_seal(uuid,uuid,uuid,uuid,uuid)'] loop
+      assert has_function_privilege(caller,item,'EXECUTE')=(caller='authenticated');
+    end loop;
+    assert has_function_privilege(caller,'public.verify_prescription_seal(text)','EXECUTE')=(caller='service_role');
+    assert not has_function_privilege(caller,'public.prescription_seal_signer(uuid,jsonb)','EXECUTE');
+    assert not has_function_privilege(caller,'public.prescription_seal_status(uuid,uuid)','EXECUTE');
+    assert not has_function_privilege(caller,'public.guard_prescription_seal_handoff()','EXECUTE');
+  end loop;
+end $seal_access$;
+
+-- Only this disposable transaction can switch the session to the handler role.
+create function pg_temp.seal_check(digest text,method text default 'POST') returns jsonb language plpgsql as $$
+declare
+  claims text:=current_setting('request.jwt.claims');
+  result jsonb;
+begin
+  set local role service_role;
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.method',method,true);
+  result:=public.verify_prescription_seal(digest);
+  set local role authenticated;
+  perform set_config('request.method','POST',true);
+  perform set_config('request.jwt.claims',claims,true);
+  return result;
+end $$;
+
+create function pg_temp.seal_signer(prior integer,state text,active boolean default true) returns void language plpgsql as $$
+begin
+  perform public.configure_native_prescriber(gen_random_uuid(),jsonb_build_object(
+    'user_id',auth.uid(),'expected_version',prior,'attest_review',true,'fields',jsonb_build_object(
+      'active',active,'license_number','SYNTHETIC-PAPER','license_state',state,
+      'license_expires_on',(now() at time zone 'America/Denver')::date+365,
+      'practice_name','Synthetic practice','practice_address','Synthetic location','practice_phone','303-555-0186',
+      'clinical_review_note','Synthetic paper original only.')));
+end $$;
+
+create function pg_temp.seal_issue(doc jsonb,entry jsonb,id uuid,digest text,prior uuid default null)
+returns jsonb language sql as $$
+  select public.issue_prescription_seal(auth.uid(),(doc->>'id')::uuid,pg_temp.proc_id('pet'),pg_temp.proc_id('client'),
+    doc->>'authorization_hash',(entry->>'id')::uuid,prior,id,digest)
+$$;
+
+create function pg_temp.seal_submit(doc jsonb,entry jsonb,id uuid)
+returns jsonb language plpgsql as $$
+declare
+  key uuid:=gen_random_uuid();
+  request jsonb:=pg_temp.rx_request(doc,entry,'submitted',null,'Synthetic paper original handed over')
+    ||jsonb_build_object('paper_seal_id',id);
+  result jsonb:=public.record_external_pharmacy_event(auth.uid(),key,request);
+begin
+  assert result->>'stage'='submitted' and result->'prior_event_id'=entry->'id';
+  assert public.record_external_pharmacy_event(auth.uid(),key,request)=result;
+  return result;
+end $$;
+
+set local role authenticated;
+do $paper$
+declare
+  pet uuid:=pg_temp.proc_id('pet');
+  client uuid:=pg_temp.proc_id('client');
+  signer uuid:=pg_temp.proc_id('actor');
+  today date:=(now() at time zone 'America/Denver')::date;
+  paper jsonb:='{"provider":"owner","method":"paper","name":null,"address":null,"phone":null,"fax":null,"service":null}';
+  store jsonb:='{"provider":"cvs","method":"paper","name":null,"address":"Synthetic store","phone":"3035550100","fax":null,"service":null}';
+  sample jsonb:=current_setting('lrv_procedure_test.pharmacy')::jsonb;
+  rx uuid;
+  doc jsonb;
+  head jsonb;
+  start_event jsonb;
+  status jsonb;
+  checked jsonb;
+  first_id uuid:=gen_random_uuid();
+  second_id uuid:=gen_random_uuid();
+  first_digest text:=repeat('a',64);
+  second_digest text:=repeat('b',64);
+begin
+  perform pg_temp.rx_user('actor');
+  -- Previously documented owner handoffs have no public verification by default.
+  select (r->>'authorization_id')::uuid into strict rx from jsonb_array_elements(sample#>'{report,items}') r
+    where r->>'pharmacy_provider'='owner' and r->>'pharmacy_stage'='submitted';
+  assert public.read_prescription_seal(signer,rx,pet,client)->'seal'='null';
+  begin perform public.verify_prescription_seal(first_digest); assert false; exception when insufficient_privilege then null; end;
+
+  -- Missing practice phone, then a non-Colorado license.
+  for i in 1..2 loop
+    doc:=pg_temp.rx_sign(today);
+    head:=pg_temp.rx_step(doc,null,'prepared',paper);
+    head:=pg_temp.rx_step(doc,head,'in_progress');
+    begin perform pg_temp.seal_issue(doc,head,first_id,first_digest); assert false;
+    exception when insufficient_privilege then null; end;
+    perform pg_temp.seal_signer(i+2,case when i=1 then 'WY' else 'CO' end);
+  end loop;
+  doc:=pg_temp.rx_sign(today);
+  head:=pg_temp.rx_step(doc,null,'prepared',store||'{"method":"phone"}');
+  head:=pg_temp.rx_step(doc,head,'in_progress');
+  begin perform pg_temp.seal_issue(doc,head,first_id,first_digest); assert false; exception when sqlstate 'PT409' then null; end;
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'No paper for a call')
+    ||jsonb_build_object('paper_seal_id',first_id),'PT409');
+
+  doc:=pg_temp.rx_sign(today);
+  rx:=(doc->>'id')::uuid;
+  head:=pg_temp.rx_step(doc,null,'prepared',paper);
+  begin perform pg_temp.seal_issue(doc,head,first_id,first_digest); assert false; exception when sqlstate 'PT409' then null; end;
+  start_event:=pg_temp.rx_step(doc,head,'in_progress');
+  perform pg_temp.rx_user('other_dvm');
+  begin perform pg_temp.seal_issue(doc,start_event,first_id,first_digest); assert false; exception when insufficient_privilege then null; end;
+  begin perform public.read_prescription_seal(signer,rx,pet,client); assert false; exception when insufficient_privilege then null; end;
+  perform pg_temp.rx_user('actor');
+  begin perform public.read_prescription_seal(signer,rx,pet,gen_random_uuid()); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.seal_issue(doc,start_event,first_id,'invalid'); assert false; exception when check_violation then null; end;
+  begin perform pg_temp.seal_issue(doc||jsonb_build_object('authorization_hash',repeat('0',64)),start_event,first_id,first_digest);
+    assert false; exception when sqlstate 'PT409' then null; end;
+  begin perform pg_temp.seal_issue(doc,head,first_id,first_digest); assert false; exception when sqlstate 'PT409' then null; end;
+  status:=pg_temp.seal_issue(doc,start_event,first_id,first_digest);
+  assert status#>>'{seal,id}'=first_id::text and status#>'{seal,event_id}'=start_event->'id';
+  assert pg_temp.seal_issue(doc,start_event,first_id,first_digest)=status;
+  begin perform pg_temp.seal_issue(doc,start_event,second_id,second_digest); assert false; exception when sqlstate 'PT409' then null; end;
+  begin perform pg_temp.seal_issue(doc,start_event,second_id,first_digest,first_id); assert false; exception when unique_violation then null; end;
+  status:=pg_temp.seal_issue(doc,start_event,second_id,second_digest,first_id);
+  assert status#>>'{seal,id}'=second_id::text;
+  assert pg_temp.seal_check(second_digest) is null, 'Printed but not handed over';
+  begin perform public.revoke_prescription_seal(signer,rx,pet,client,first_id); assert false; exception when sqlstate 'PT409' then null; end;
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,start_event,'submitted',null,'Missing original'),'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,start_event,'submitted',null,'Stale original')
+    ||jsonb_build_object('paper_seal_id',first_id),'PT409');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,start_event,'submitted',null,'Invalid original')
+    ||'{"paper_seal_id":false}','23514');
+  perform pg_temp.rx_refuse(pg_temp.rx_request(doc,start_event,'not_sent',null,'Wrong action')
+    ||jsonb_build_object('paper_seal_id',second_id),'23514');
+  head:=pg_temp.seal_submit(doc,start_event,second_id);
+  begin perform pg_temp.seal_issue(doc,start_event,gen_random_uuid(),repeat('c',64),second_id); assert false;
+  exception when sqlstate 'PT409' then null; end;
+  assert pg_temp.seal_check(first_digest) is null, 'Superseded original';
+  assert pg_temp.seal_check(second_digest,'GET') is null and pg_temp.seal_check(second_digest,'HEAD') is null;
+  assert pg_temp.seal_check(null) is null and pg_temp.seal_check('invalid') is null and pg_temp.seal_check(repeat('0',64)) is null;
+
+  checked:=pg_temp.seal_check(second_digest);
+  assert checked=jsonb_build_object('version',1,'checked_at',checked->'checked_at','prior_checks',0,
+    'reference',left(rx::text,8),'seal_reference',left(second_id::text,8),
+    'issued_at',status#>'{seal,issued_at}','signed_at',doc->'signed_at',
+    'starts_on',today,'expires_on',today+30,'patient_name','Synthetic Patient','species','Dog',
+    'owner_name','Synthetic Owner','prescriber_name','Synthetic reviewer','license_state','CO',
+    'license_number','SYNTHETIC-PAPER','practice_name','Synthetic practice','practice_phone','303-555-0186',
+    'medication','Synthetic medication','strength','Synthetic strength','form','Synthetic form','route','Synthetic route',
+    'directions','Fixture only','quantity_per_fill','1.000','unit','synthetic units','refills_authorized',0);
+  perform pg_temp.rx_user('staff');
+  status:=public.read_prescription_seal(auth.uid(),rx,pet,client);
+  assert status=jsonb_build_object('version',1,'actor_id',auth.uid(),'authorization_id',rx,
+    'seal',jsonb_build_object('id',second_id,'event_id',start_event->'id','issued_at',checked->'issued_at',
+      'revoked_at',null,'check_count',1,'last_checked_at',checked->'checked_at'));
+  perform set_config('lrv_procedure_test.pharmacy',
+    (sample||jsonb_build_object('verification',checked,'sealStatus',status))::text,true);
+  begin perform public.revoke_prescription_seal(auth.uid(),rx,pet,client,second_id); assert false;
+  exception when insufficient_privilege then null; end;
+  head:=pg_temp.rx_step(doc,head,'received',null,'Synthetic confirmation');
+  assert pg_temp.seal_check(second_digest)->>'prior_checks'='1';
+  perform pg_temp.rx_user('actor');
+  status:=public.revoke_prescription_seal(signer,rx,pet,client,second_id);
+  assert status#>>'{seal,revoked_at}' is not null and status#>>'{seal,check_count}'='2';
+  assert public.revoke_prescription_seal(signer,rx,pet,client,second_id)=status;
+  assert pg_temp.seal_check(second_digest) is null and pg_temp.seal_check(first_digest) is null;
+end $paper$;
+
+-- Each check must still resolve to this attempt, under the current patient,
+-- prescriber and order status. A later submission alone cannot revive it.
+do $seal_fates$
+declare
+  today date:=(now() at time zone 'America/Denver')::date;
+  pet uuid:=pg_temp.proc_id('pet');
+  client uuid:=pg_temp.proc_id('client');
+  store jsonb:='{"provider":"cvs","method":"paper","name":null,"address":"Synthetic store","phone":"3035550100","fax":null,"service":null}';
+  scenario text;
+  doc jsonb;
+  rx uuid;
+  head jsonb;
+  review jsonb;
+  digest text;
+  id uuid;
+begin
+  foreach scenario in array array['not_sent','declined','cancelled','replaced','deactivated','budget'] loop
+    doc:=pg_temp.rx_sign(today);
+    rx:=(doc->>'id')::uuid;
+    id:=gen_random_uuid();
+    digest:=encode(sha256(convert_to(scenario,'UTF8')),'hex');
+    head:=pg_temp.rx_step(doc,null,'prepared',store);
+    head:=pg_temp.rx_step(doc,head,'in_progress');
+    perform pg_temp.seal_issue(doc,head,id,digest);
+    if scenario='not_sent' then
+      head:=pg_temp.rx_step(doc,head,'not_sent',null,'Original destroyed without handoff');
+      assert pg_temp.seal_check(digest) is null;
+      head:=pg_temp.rx_step(doc,head,'prepared',store);
+      perform pg_temp.rx_refuse(pg_temp.rx_request(doc,head,'submitted',null,'Prior separate manual submission')
+        ||jsonb_build_object('attest_noncontrolled',true,'paper_seal_id',id),'PT409');
+      perform public.record_external_pharmacy_event(auth.uid(),gen_random_uuid(),
+        pg_temp.rx_request(doc,head,'submitted',null,'Prior separate manual submission')||'{"attest_noncontrolled":true}');
+      assert pg_temp.seal_check(digest) is null;
+      assert public.read_prescription_seal(auth.uid(),rx,pet,client)#>>'{seal,check_count}'='0';
+      continue;
+    end if;
+    head:=pg_temp.seal_submit(doc,head,id);
+    assert pg_temp.seal_check(digest)->>'prior_checks'='0';
+    case scenario
+      when 'declined' then
+        perform pg_temp.rx_step(doc,head,'declined',null,'No fill and no future fill');
+      when 'cancelled' then
+        review:=public.preview_native_prescription_cancel(rx,pet);
+        perform public.cancel_native_prescription(gen_random_uuid(),jsonb_build_object(
+          'authorization_id',rx,'pet_id',pet,'expected_event_id',review#>'{context,head,id}',
+          'expected_context_hash',review->'context_hash','reason','Synthetic cancellation','attest_review',true));
+      when 'replaced' then perform pg_temp.rx_sign(today,rx);
+      when 'deactivated' then perform pg_temp.seal_signer(5,'CO',false);
+      when 'budget' then
+        for n in 1..9 loop assert (pg_temp.seal_check(digest)->>'prior_checks')::integer=n; end loop;
+    end case;
+    assert pg_temp.seal_check(digest) is null,scenario;
+    assert (public.read_prescription_seal(auth.uid(),rx,pet,client)#>>'{seal,check_count}')::integer=
+      case when scenario='budget' then 10 else 1 end;
+    if scenario='deactivated' then perform pg_temp.seal_signer(6,'CO'); end if;
+  end loop;
+end $seal_fates$;
+reset role;
+set constraints all immediate;
+do $seal_effects$
+begin
+  assert (select to_jsonb(a)=to_jsonb(b) from pharmacy_before a cross join pharmacy_effects b);
+end $seal_effects$;
 select 'operations-wire '||current_setting('lrv_procedure_test.pharmacy');
 rollback;

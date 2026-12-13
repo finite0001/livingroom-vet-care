@@ -16,7 +16,7 @@ On December 13, 2026, the revised pharmacy candidate with independent portal set
 
 ## Printable originals and prescription audit
 
-The final candidate adds a paper handoff without a preselected store, chart history and the Whogot prescription report. The following hashes identify the local migration files for this candidate.
+This earlier candidate added a paper handoff without a preselected store, chart history and the Whogot prescription report. It was superseded locally by the sealed paper revision below. Retain these hashes only to identify the earlier rehearsal.
 
 | Migration | CLI statements | SHA-256 |
 | --- | ---: | --- |
@@ -35,6 +35,31 @@ The final candidate adds a paper handoff without a preselected store, chart hist
 
 The paper review verifies layout and software behavior only. The practice still needs to review its signed originals with receiving pharmacies before use.
 
+## Sealed paper originals
+
+The following files supersede the earlier local versions before any hosted installation. The added field on 226 carries the exact paper seal at handoff. Migration 228 checks it under the same lock used to record the handoff. The report in 227 is unchanged.
+
+| Migration | CLI statements | SHA-256 |
+| --- | ---: | --- |
+| `20261213150000_external_pharmacy_routing.sql` | 28 | `00be21386fcef673f661d0953ced95eee98ce32d6ca8218be34dca6a30214c6b` |
+| `20261213160000_prescription_report.sql` | 3 | `fc33fca43b0ee9f93685d5ff47bb707c4c57dff60430da7818dcea1f7f61a5a4` |
+| `20261213170000_prescription_seals.sql` | 21 | `ebe059f4628c3eba7521639a78fa481cac593ab13c685f0a247b186ec02db257` |
+
+| Check | Local result |
+| --- | --- |
+| Clinical rehearsal | Supabase CLI 2.118.0 verified all 228 migrations. Migration 226 through 228 preserved controlled records and sequences. All 11 rollback scenarios and seven response checks passed, including the seal receipt and limited public projection. The disposable database was cleaned up with zero provider calls. |
+| Pickup and returns | The native pickup and annotation profile and both return profiles, including the discrepancy case, each verified the full 228-migration installation and the prescription report under synthetic staff sign-in. All three cleaned up with zero provider requests. |
+| Printed record | A fictional one-page PDF used the reviewed practice mark and an unregistered QR. An additional 16 random QR patterns each decoded to the exact expected link at 96, 150, 200 and 300 dpi. Apple Vision matched all 64 grayscale renders. A portable test independently decodes the vector runs in the finished PDF and checks the margin, error correction and separate ten digits. No physical printer was tested. |
+| Handoff | A separate PostgreSQL 17 fixture connected the HTTP handler to the native procedures through a local adapter with synthetic staff identity. Two new PDFs were rendered and read back with Apple Vision at 150 dpi. Both were unavailable before handoff. After handoff the superseded original and incorrect code failed. The current record matched the signed patient, owner, drug, directions, license and references. Two successful checks advanced the count. Voiding the QR stopped the next check. The fixture and private socket were removed. |
+| Simultaneous actions | Five two-session checks serialized competing reprints, either order of reprint and delivery, two successful checks and withdrawal during a check. The checks reported zero and one previous check respectively. A stale review could not activate a newer original. |
+| Privacy | A scan alone, an absent or wrong code, a cancelled or replaced order, an inactive signer, an archived patient, an expired or revoked seal and a malformed response exposed no comparison. A correct pair discloses the names and signed details necessary to compare with the sheet. A copy bearing both credentials can also be checked. The result gives no fill history or authorization to dispense. |
+| Message handling | Six inbound function bundles built with the frozen lock. The compiled Twilio, CloudTalk and inbound processing handlers included the new prescription link redaction. The other three imported shared utilities without compiling the message text path. Tests covered redaction in message history and the preservation of other private link rules. |
+| Application | Node 22.23.3 passed all 2,881 tests. Type checks, lint and the production build passed with seven existing lint warnings. The local inventory scanner passed 16 simulated checks. The locked Deno 2.9.6 check and all four isolated procedure bundles passed. The root Deno lock now lists the previously added PDF writer. |
+| Browser | 713 Chromium scenarios passed. The existing disabled CloudTalk case was skipped. WebKit formats the date with “at” instead of a comma. After accepting either separator while checking the exact Colorado timestamp, all 42 focused WebKit and Firefox scenarios and all 36 Chromium pharmacy and verification scenarios passed. The built site separately displayed the matching fictional record without using browser storage. |
+| Source controls | All 11 restore checks, 151 database tooling tests and two CLI framing tests passed. The pinned source check includes the staff and public code, local logo, verification function, shared dependencies and hosting headers. |
+
+The comparison tests used synthetic data. They do not establish pharmacy acceptance, a physical signature or the uniqueness of a paper sheet. Keep both switches off until the [staged commissioning checks](../procedure-operations.md#commission-paper-verification) and practice approval.
+
 ## Reproduction
 
 Use the [release runbook](../deployment-runbook.md) in an isolated checkout with the required local tools. Keep live configuration and credentials out of the test environment.
@@ -48,6 +73,8 @@ python3 -I -B scripts/narcotics-log/beta_rehearsal.py --run-synthetic-local --pr
 python3 -I -B scripts/narcotics-log/beta_rehearsal.py --run-synthetic-local --profile native_return_v2_discrepancy
 npm run check
 npm run test:e2e
+python3 -B scripts/verify-procedure-edge-isolation.py
+SCANNER_RUN_SYNTHETIC_LOCAL=true node tests/inventory/scanner-browser.mjs
 ```
 
 This record covers local behavior. The [staff guide and partner checklist](../features/pharmacy-orders.md) describe the separate provider verification work. No external pharmacy received an order during testing.

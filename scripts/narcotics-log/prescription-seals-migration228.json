@@ -1,0 +1,39 @@
+{
+  "kind": "prescription-seals-cli228-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 227,
+  "migration_count": 228,
+  "migration": "20261213170000_prescription_seals.sql",
+  "framing": {
+    "bytes": 19189,
+    "sha256": "ebe059f4628c3eba7521639a78fa481cac593ab13c685f0a247b186ec02db257",
+    "statement_count": 21,
+    "compact_array_sha256": "6b0945749c2b26cdf3c4e0481cf3ea055824fe88ab945eadb2d062c154fffb94",
+    "postgres_array_sha256": "cc4455c48d14d7c4ae830ffea461b100a34e9ce6e0acee87a78a807949be492c",
+    "postgres_array_bytes": 19513,
+    "statement_sha256s": [
+      "2ef1539fc39330dc72dbb1f7dad232b8f60342eecf04d237a50d9517997d754a",
+      "07cf7cc1abff8446b1b28800647fc6e3b9b985d4e5ea10ff90743aa2b4db4870",
+      "5944d9e11e68eb5aaffc3ebf992d396ebcff03b7d06dc7f64559701985d2c6b9",
+      "9e974df78b3370e310271c5df22c77da62d11078a8b9c9c8223a94a5d82255ab",
+      "a0c63818ef1bec6375be8c3f9ee59db3c30df15cd29fb2f6a9338375f9ca2e03",
+      "cf8a6e5e75b02f9551b8504ccac027ddc6c222cfa31dbe276de58b30d16f74ce",
+      "34a4998a70c5c0b1c5b10b3b911c595fbbd1145376f8e5f0ab48700cb8ca0bff",
+      "db7ebd22785ae245e5180578158a567e46af4f38c153d83dc96b2ae0e60d799e",
+      "1d86350636600cc383b29e641f7cf8656524eed68d6ac81adcff0d7bdce4ed65",
+      "a4ccc6f87332794a63230567b75666a6982b422d1f88af947c6599bf250780be",
+      "ea9785f894ff13952ff178612fe30b76f95f66b59ac3ecc56e1adbc8cd952593",
+      "ceb8f1bfdee82749bf4d3705bc86e94df3b87932d729316470e31beb65bf7689",
+      "dad788baffdcc4d0757a14d13c0f1dd15bd21ac03fa2b10a00b27a78f997c3c0",
+      "b884a8b38e3ed67157e8006a7b6ec9c7c6096de93f5ca48994e8b54cc332a6ad",
+      "0a47e2b618f33e83f4204f152bc93cfefe1a058f5622444cc5df75039e76271d",
+      "13a282ab7bf9668db3b02476036700ef93c7114da2c38efd22b0358e0eb0345b",
+      "ab4049c6f78c766d1e7f4297e345e176181942880d57ccea9d20d1370582398e",
+      "aa162f9c1b013615c852fc59e873ce4bbc1fce9bfff7b95cc95a7f5bef9fc284",
+      "5dff1ac3f92a65b20f35270bccff9bbf66ca1b9edc7bf4488c642297266b2c70",
+      "4ef8627a47c05be8087e24cdcd51ef9bd5d8b1a34c6503bb16d4c020010abc09",
+      "d98a51d377c493ae27bfaa965c83c05c8317c86656e0814b0f93d17a914dc9d8"
+    ]
+  },
+  "database_operations": 0
+}

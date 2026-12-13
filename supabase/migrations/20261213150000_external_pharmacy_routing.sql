@@ -307,7 +307,15 @@ begin
     return public.external_pharmacy_event_view(saved);
   end if;
 
-  perform public.native_rx_keys(p_request,array['authorization_id','authorization_hash','pet_id','client_id',
+  -- Migration 228 additionally matches a submitted original to its exact seal.
+  -- Keep historical and handwritten submissions unchanged.
+  if p_request ? 'paper_seal_id' then
+    perform public.native_rx_uuid(p_request->'paper_seal_id');
+    if p_request->>'stage' is distinct from 'submitted' then
+      raise exception 'Paper seal requires a handoff' using errcode='23514';
+    end if;
+  end if;
+  perform public.native_rx_keys(p_request-'paper_seal_id',array['authorization_id','authorization_hash','pet_id','client_id',
     'expected_event_id','stage','destination','note','attest_review','attest_noncontrolled']);
   aid:=public.native_rx_uuid(p_request->'authorization_id');
   previous:=public.native_rx_uuid(p_request->'expected_event_id',true);

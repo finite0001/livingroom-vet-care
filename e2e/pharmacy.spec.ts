@@ -344,13 +344,27 @@ test("paper for an owner creates a local PDF only after review, then records the
   expect(report.getPageCount()).toBe(1);
   expect(report.getPage(0).getSize()).toEqual({ width: 612, height: 792 });
   expect(state.printReads).toBe(1);
+  expect(state.issuedAgainst).toEqual([null]);
+  expect(state.sealReads).toBeGreaterThanOrEqual(2);
   expect(state.writes).toEqual(["prepared", "in_progress"]);
   await expect(page.getByText(/PDF prepared/)).toBeVisible();
+  await expect(page.getByText("Awaiting owner handoff")).toBeVisible();
+  await expect(page.getByText("Checks · 0")).toBeVisible();
+  expect(await page.evaluate(() => [location.href, document.body.innerHTML, JSON.stringify(localStorage),
+    JSON.stringify(sessionStorage)].join(" "))).not.toMatch(/rx1\.[0-9a-f]{48}|4609100001/);
   await expect(button(page, "Download PDF to sign")).toHaveCount(0);
   await button(page, "Record owner handoff").click();
   await page.getByLabel(/Who received the signed original/).fill("Test owner at checkout, 9:00 am");
-  await review(page, "Record owner handoff");
+  const label = "Seal ID " + state.seal!.id.slice(0, 8).toUpperCase();
+  await page.getByLabel(/I signed the paper original/).check();
+  await expect(button(page, "Review details")).toBeDisabled();
+  await page.getByRole("checkbox", { name: new RegExp(label) }).check();
+  await button(page, "Review details").click();
+  await expect(page.getByRole("region", { name: "Review pharmacy action" })).toContainText(label);
+  await button(page, "Record owner handoff").click();
   await expect(page.getByRole("heading", { name: "Original given to owner" })).toBeVisible();
+  await expect(page.getByText("Available for verification")).toBeVisible();
+  expect(state.submittedSeals).toEqual([state.seal!.id]);
   await expect(page.getByText(/Pharmacy receipt and filling are unconfirmed/)).toBeVisible();
   await expect(button(page, "Review handoff details")).toHaveCount(0);
   expect(state.writes).toEqual(["prepared", "in_progress", "submitted"]);
@@ -382,8 +396,265 @@ test("cancelled orders and changed access stop a paper download even after the o
   await expect(page.getByText(/Could not verify the current order/)).toBeVisible();
   await button(page, "Refresh order").click();
   await expect(page.getByRole("heading", { name: "Order cancelled" })).toBeVisible();
+  expect(state.issuedAgainst).toEqual([]);
   expect(downloads).toEqual([]);
   expect(state.writes).toEqual([]);
   expect(state.outside).toEqual([]);
   expect(state.launches).toEqual([]);
+});
+
+async function paperWorkflow(page: Page, existing = false) {
+  const state = await mockPharmacy(page);
+  addEvent(state.order, "prepared", ownerPaper);
+  const event = addEvent(state.order, "in_progress", ownerPaper);
+  if (existing) state.seal = {
+    id: crypto.randomUUID(), event_id: event.id, issued_at: "2026-10-17T18:00:00Z",
+    check_count: 0, last_checked_at: null, revoked_at: null,
+  };
+  const downloads: string[] = [];
+  page.on("download", file => downloads.push(file.suggestedFilename()));
+  return { state, downloads };
+}
+
+async function reviewPaper(page: Page) {
+  await button(page, "Review handoff details").click();
+  await expect(button(page, "Download PDF to sign")).toBeEnabled();
+}
+
+test("a replacement needs confirmation for the latest original and a stale tab cannot silently replace it", async ({ page }) => {
+  const { state, downloads } = await paperWorkflow(page, true);
+  const prior = state.seal!.id;
+  await page.goto(path(state.order));
+  await reviewPaper(page);
+  await button(page, "Download PDF to sign").click();
+  await expect(page.getByText(/Its QR will stop working/)).toBeVisible();
+  await button(page, "Cancel").click();
+  expect(state.issuedAgainst).toEqual([]);
+  expect(state.printReads).toBe(0);
+  await button(page, "Download PDF to sign").click();
+  const pending = page.waitForEvent("download");
+  await button(page, "Confirm replacement").click();
+  await pending;
+  expect(state.issuedAgainst).toEqual([prior]);
+  const replacement = state.seal!.id;
+  expect(replacement).not.toEqual(prior);
+  await reviewPaper(page);
+  await button(page, "Download PDF to sign").click();
+  const concurrent = crypto.randomUUID();
+  state.seal!.id = concurrent;
+  await button(page, "Confirm replacement").click();
+  await expect(page.getByText(/No PDF was downloaded/)).toBeVisible();
+  expect(state.issuedAgainst).toEqual([prior, replacement]);
+  expect(state.seal!.id).toBe(concurrent);
+  expect(downloads).toEqual(["prescription-to-sign.pdf"]);
+  expect(state.outside).toEqual([]);
+});
+
+test("the eligible prescriber can void a delivered QR after reviewing its checks without cancelling the order", async ({ page }) => {
+  const { state, downloads } = await paperWorkflow(page, true);
+  addEvent(state.order, "submitted", ownerPaper, "Given to owner");
+  addEvent(state.order, "received", ownerPaper, "Pharmacy confirmed receipt");
+  await page.goto(path(state.order));
+  const panel = page.getByRole("region", { name: "Paper verification" });
+  await expect(panel).toContainText("Available for verification");
+  await expect(button(page, "Download PDF to sign")).toHaveCount(0);
+  state.seal!.check_count = 2;
+  state.seal!.last_checked_at = "2026-10-17T19:00:00Z";
+  await button(page, "Refresh QR status").click();
+  await expect(panel).toContainText("Checks · 2 · Last checked Oct 17, 2026");
+  await button(page, "Void latest QR").click();
+  await button(page, "Cancel").click();
+  expect(state.revocations).toEqual([]);
+  await button(page, "Void latest QR").click();
+  await button(page, "Confirm void").click();
+  await expect(panel).toContainText("QR voided");
+  await expect(panel).toContainText("contact the owner and pharmacy");
+  await expect(button(page, "Void latest QR")).toHaveCount(0);
+  await page.reload();
+  await expect(panel).toContainText("QR voided");
+  await expect(panel).toContainText("Checks · 2");
+  expect(state.revocations).toEqual([state.seal!.id]);
+  expect(state.writes).toEqual([]);
+  expect(downloads).toEqual([]);
+  expect(state.outside).toEqual([]);
+});
+
+test("staff can see check history but cannot issue or void a QR", async ({ page }) => {
+  const state = await mockPharmacy(page, false);
+  addEvent(state.order, "prepared", ownerPaper);
+  const event = addEvent(state.order, "in_progress", ownerPaper);
+  event.actor_id = state.order.artifact.prescriber.user_id;
+  addEvent(state.order, "submitted", ownerPaper, "Owner handoff").actor_id = event.actor_id;
+  state.seal = {
+    id: crypto.randomUUID(), event_id: event.id, issued_at: "2026-10-17T18:00:00Z",
+    check_count: 1, last_checked_at: "2026-10-17T19:00:00Z", revoked_at: null,
+  };
+  await page.goto(path(state.order));
+  await expect(page.getByText(/Checks · 1 · Last checked/)).toBeVisible();
+  await expect(button(page, "Void latest QR")).toHaveCount(0);
+  await expect(button(page, "Download PDF to sign")).toHaveCount(0);
+  expect(state.issuedAgainst).toEqual([]);
+  expect(state.revocations).toEqual([]);
+});
+
+test("a voided seal remains the expected predecessor when a new paper original is needed", async ({ page }) => {
+  const { state } = await paperWorkflow(page, true);
+  const prior = state.seal!.id;
+  state.seal!.revoked_at = "2026-10-17T18:10:00Z";
+  await page.goto(path(state.order));
+  await reviewPaper(page);
+  const pending = page.waitForEvent("download");
+  await button(page, "Download PDF to sign").click();
+  await pending;
+  expect(state.issuedAgainst).toEqual([prior]);
+  expect(state.seal!.id).not.toBe(prior);
+  await expect(page.getByText("Awaiting owner handoff")).toBeVisible();
+});
+
+test("failed QR reads block printing and a lost issuance reply is reconciled without a second issue", async ({ page }) => {
+  const { state, downloads } = await paperWorkflow(page);
+  state.failSealRead = true;
+  await page.goto(path(state.order));
+  await button(page, "Review handoff details").click();
+  await expect(page.getByText(/written prescription pad/)).toBeVisible();
+  await expect(button(page, "Download PDF to sign")).toBeDisabled();
+  state.failSealRead = false;
+  state.loseIssue = true;
+  await button(page, "Refresh QR status").click();
+  await button(page, "Download PDF to sign").click();
+  await expect(page.getByText(/No PDF was downloaded/)).toBeVisible();
+  await expect(page.getByText("Awaiting owner handoff")).toBeVisible();
+  await reviewPaper(page);
+  await button(page, "Download PDF to sign").click();
+  await expect(button(page, "Confirm replacement")).toBeVisible();
+  expect(state.issuedAgainst).toEqual([null]);
+  expect(downloads).toEqual([]);
+  expect(state.outside).toEqual([]);
+});
+
+for (const change of ["foreign URL", "wrong handoff", "newer QR", "voided QR", "cancelled order", "blur"] as const) {
+  test("no PDF is released after the issuance reply changes · " + change, async ({ page }) => {
+    const { state, downloads } = await paperWorkflow(page);
+    state.afterIssue = async issued => {
+      if (change === "foreign URL") issued.url = "https://example.test/rx#rx1." + "a".repeat(48);
+      if (change === "wrong handoff") issued.status.seal.event_id = state.order.events[1].id;
+      if (change === "newer QR") state.seal!.id = crypto.randomUUID();
+      if (change === "voided QR") state.seal!.revoked_at = "2026-10-17T19:15:00Z";
+      if (change === "cancelled order") state.order.state = "cancelled";
+      if (change === "blur") await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    };
+    await page.goto(path(state.order));
+    await reviewPaper(page);
+    await button(page, "Download PDF to sign").click();
+    await expect(page.getByText(/No PDF was downloaded/)).toBeVisible();
+    await expect(button(page, "Download PDF to sign")).toHaveCount(0);
+    await expect(page.getByText(/PDF prepared/)).toHaveCount(0);
+    expect(state.issuedAgainst).toEqual([null]);
+    expect(downloads).toEqual([]);
+    expect(state.writes).toEqual([]);
+    expect(state.outside).toEqual([]);
+  });
+}
+
+test("missing local artwork stops a replacement before it can invalidate the existing QR", async ({ page }) => {
+  const { state, downloads } = await paperWorkflow(page, true);
+  const prior = state.seal!.id;
+  await page.goto(path(state.order));
+  await reviewPaper(page);
+  await page.route("**/brand/living-room-vet-mark.svg", route => route.abort());
+  await button(page, "Download PDF to sign").click();
+  await button(page, "Confirm replacement").click();
+  await expect(page.getByText(/written prescription pad/)).toBeVisible();
+  expect(state.seal!.id).toBe(prior);
+  expect(state.issuedAgainst).toEqual([]);
+  expect(downloads).toEqual([]);
+});
+
+test("a stale void confirmation cannot retire a newer original", async ({ page }) => {
+  const { state } = await paperWorkflow(page, true);
+  const prior = state.seal!.id;
+  await page.goto(path(state.order));
+  await button(page, "Void latest QR").click();
+  state.seal!.id = crypto.randomUUID();
+  await button(page, "Confirm void").click();
+  await expect(page.getByText(/Could not confirm the QR was voided/)).toBeVisible();
+  await expect(button(page, "Void latest QR")).toBeEnabled();
+  expect(state.revocations).toEqual([prior]);
+  expect(state.seal!.revoked_at).toBeNull();
+});
+
+test("an earlier unsent paper handoff never appears verifiable after a different submission", async ({ page }) => {
+  const { state } = await paperWorkflow(page, true);
+  addEvent(state.order, "not_sent", ownerPaper, "Unused paper");
+  addEvent(state.order, "prepared", cvs);
+  addEvent(state.order, "submitted", cvs, "Separate prior fax");
+  await page.goto(path(state.order));
+  await expect(page.getByText("Earlier handoff · verification unavailable")).toBeVisible();
+  await expect(button(page, "Download PDF to sign")).toHaveCount(0);
+  await expect(button(page, "Confirm receipt")).toBeEnabled();
+  state.order.state = "cancelled";
+  await button(page, "Refresh order").click();
+  await expect(page.getByText("Verification unavailable for this order")).toBeVisible();
+  expect(state.writes).toEqual([]);
+});
+
+test("a changed paper ID blocks handoff and requires a new matching acknowledgement", async ({ page }) => {
+  const { state } = await paperWorkflow(page, true);
+  const initial = state.seal!.id;
+  await page.goto(path(state.order));
+  await button(page, "Record owner handoff").click();
+  await page.getByLabel(/Who received the signed original/).fill("Given to the owner in person");
+  await page.getByRole("checkbox", { name: new RegExp(initial.slice(0, 8).toUpperCase()) }).check();
+  await page.getByLabel(/I signed the paper original/).check();
+  await button(page, "Review details").click();
+  state.seal!.id = crypto.randomUUID();
+  await button(page, "Record owner handoff").click();
+  await expect(page.getByText(/server rejected this operation/)).toBeVisible();
+  const revised = page.getByRole("checkbox", { name: new RegExp(state.seal!.id.slice(0, 8).toUpperCase()) });
+  await expect(revised).toBeVisible();
+  await expect(revised).not.toBeChecked();
+  await expect(button(page, "Review details")).toBeDisabled();
+  await expect(page.getByLabel(/Who received the signed original/)).toHaveValue("Given to the owner in person");
+  expect(state.submittedSeals).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test("the latest QR must be readable and unused paper voided before recording a written-pad handoff", async ({ page }) => {
+  const { state } = await paperWorkflow(page, true);
+  await page.goto(path(state.order));
+  await expect(button(page, "Void latest QR")).toBeVisible();
+  state.failSealRead = true;
+  await button(page, "Record owner handoff").click();
+  await expect(page.getByText(/Could not check the latest QR/)).toBeVisible();
+  await page.getByLabel(/Who received the signed original/).fill("Signed written original");
+  await page.getByLabel(/I signed the paper original/).check();
+  await expect(button(page, "Review details")).toBeDisabled();
+  state.failSealRead = false;
+  await button(page, "Refresh QR status").click();
+  await expect(page.getByText(/void the unused QR first/)).toBeVisible();
+  await button(page, "Cancel").click();
+  await button(page, "Void latest QR").click();
+  await button(page, "Confirm void").click();
+  await expect(page.getByText("QR voided")).toBeVisible();
+  await button(page, "Record owner handoff").click();
+  await expect(page.getByText(/No active QR for this handoff/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Seal ID/ })).toHaveCount(0);
+  await page.getByLabel(/Who received the signed original/).fill("Owner received written original");
+  await review(page, "Record owner handoff");
+  await expect(page.getByRole("heading", { name: "Original given to owner" })).toBeVisible();
+  await expect(page.getByText("QR voided")).toBeVisible();
+  expect(state.submittedSeals).toEqual([null]);
+});
+
+test("a historical paper handoff has no QR identity to acknowledge", async ({ page }) => {
+  const state = await mockPharmacy(page);
+  addEvent(state.order, "prepared", ownerPaper);
+  await page.goto(path(state.order));
+  await button(page, "Record earlier paper handoff").click();
+  await page.getByLabel(/Who received the signed original/).fill("Owner received signed paper previously");
+  await review(page, "Record earlier paper handoff", true);
+  await expect(page.getByRole("heading", { name: "Original given to owner" })).toBeVisible();
+  expect(state.sealReads).toBe(0);
+  expect(state.issuedAgainst).toEqual([]);
+  expect(state.submittedSeals).toEqual([null]);
 });

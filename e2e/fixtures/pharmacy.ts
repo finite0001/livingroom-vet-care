@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { IssuedSeal, SealStatus } from "../../supabase/functions/prescription-verification/contract";
+import { id } from "../../tests/prescriptions/fulfillment-fixture";
 import { addEvent, orderFixture, rowFixture, signedExternal } from "../../tests/prescriptions/pharmacy-fixture";
 import { upgradeReturnPrint } from "../../tests/prescriptions/reconciliation-fixture";
 import { isPortal, resources, type Portal, type Stage } from "../../src/hub/features/pharmacy/model";
@@ -9,6 +11,9 @@ export async function mockPharmacy(page: Page, signer = true, admin = false) {
   const state = {
     order, writes: [] as Stage[], searches: [] as string[], outside: [] as string[],
     failRead: false, loseSave: false, stale: false, printReads: 0,
+    seal: null as SealStatus["seal"], sealReads: 0, failSealRead: false, loseIssue: false,
+    issuedAgainst: [] as (string | null)[], revocations: [] as string[], submittedSeals: [] as (string | null)[],
+    afterIssue: null as ((issued: IssuedSeal) => void | Promise<void>) | null,
     settingsReads: 0, changes: [] as Portal[], settingConflict: false, loseChange: false,
     launches: [] as { url: string; method: string; referrer: string | null }[],
   };
@@ -17,7 +22,7 @@ export async function mockPharmacy(page: Page, signer = true, admin = false) {
   const user = { id: actor, email: "test@example.test", role: "authenticated", aud: "authenticated",
     app_metadata: {}, user_metadata: {}, created_at: checked };
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  const jwt = Buffer.from(JSON.stringify({ sub: actor, role: user.role, aud: user.aud, exp })).toString("base64url");
+  const jwt = Buffer.from(JSON.stringify({ sub: actor, session_id: id(303), role: user.role, aud: user.aud, exp })).toString("base64url");
   const session = { access_token: "eyJhbGciOiJIUzI1NiJ9." + jwt + ".synthetic", refresh_token: "synthetic",
     expires_in: 3600, expires_at: exp, user, token_type: "bearer" };
   const profile = { id: actor, full_name: "Test Staff", first_name: "Test", last_name: "Staff", role, is_active: true };
@@ -37,6 +42,31 @@ export async function mockPharmacy(page: Page, signer = true, admin = false) {
     const args = route.request().postDataJSON() ?? {};
     const send = (json: unknown) => route.fulfill({ json });
     if (rpc.includes("external_pharmacy")) expect(args.p_actor_id).toBe(actor);
+    const sealStatus = () => ({ version: 1 as const, actor_id: actor, authorization_id: order.authorization_id, seal: state.seal });
+    const sealTarget = { p_actor_id: actor, p_authorization_id: order.authorization_id, p_pet_id: order.pet_id, p_client_id: order.client_id };
+    const conflict = () => route.fulfill({ status: 409, json: { code: "PT409", message: "Refresh the current QR." } });
+    if (url.pathname === "/functions/v1/prescription-verification") {
+      expect(route.request().method()).toBe("POST");
+      expect(await route.request().headerValue("authorization")).toBe("Bearer " + session.access_token);
+      expect(args).toEqual({
+        action: "issue", actor_id: actor, authorization_id: order.authorization_id, authorization_hash: order.authorization_hash,
+        pet_id: order.pet_id, client_id: order.client_id, event_id: order.events[0].id, expected_seal_id: args.expected_seal_id,
+      });
+      state.issuedAgainst.push(args.expected_seal_id);
+      if (args.expected_seal_id !== (state.seal?.id ?? null) || !order.signer_eligible || order.state !== "active" ||
+        order.events[0].stage !== "in_progress" || order.events[0].destination.method !== "paper") return conflict();
+      const number = state.issuedAgainst.length;
+      state.seal = { id: crypto.randomUUID(), event_id: order.events[0].id, issued_at: checked,
+        revoked_at: null, check_count: 0, last_checked_at: null };
+      const body: IssuedSeal = {
+        status: { ...sealStatus(), seal: { ...state.seal } },
+        url: test.info().project.use.baseURL + "/rx#rx1." + number.toString(16).padStart(48, "0"),
+        code: String(4609100000 + number),
+      };
+      await state.afterIssue?.(body);
+      if (state.loseIssue) return route.fulfill({ status: 503, json: { message: "Lost issuance reply" } });
+      return send(body);
+    }
     if (/^(queue_|send_|dispatch|sign_|dispense_|release_|confirm_record|publish_|collect_|save_)/.test(rpc)
       || url.pathname.includes("/functions/")) state.outside.push(rpc);
     switch (rpc) {
@@ -44,6 +74,16 @@ export async function mockPharmacy(page: Page, signer = true, admin = false) {
       case "token": return send(session);
       case "user_roles": return send([{ role }]);
       case "profiles": return send([profile]);
+      case "read_prescription_seal":
+        expect(args).toEqual(sealTarget);
+        state.sealReads++;
+        return state.failSealRead ? route.fulfill({ status: 503, json: { message: "No status" } }) : send(sealStatus());
+      case "revoke_prescription_seal":
+        expect(args).toEqual({ ...sealTarget, p_seal_id: args.p_seal_id });
+        state.revocations.push(args.p_seal_id);
+        if (!order.signer_eligible || !state.seal || state.seal.id !== args.p_seal_id) return conflict();
+        state.seal.revoked_at = "2026-10-17T19:15:00Z";
+        return send(sealStatus());
       case "read_external_pharmacy_portals":
         state.settingsReads++;
         expect(admin).toBeTruthy();
@@ -83,6 +123,11 @@ export async function mockPharmacy(page: Page, signer = true, admin = false) {
           attest_noncontrolled: request.stage === "in_progress" || (request.stage === "submitted" && prior?.stage === "prepared"),
         });
         if (state.stale) return route.fulfill({ status: 409, json: { code: "PT409", message: "Stale" } });
+        const submittedSeal = request.stage === "submitted" && prior?.stage === "in_progress" &&
+          prior.destination.method === "paper" && state.seal?.event_id === prior.id && !state.seal.revoked_at
+          ? state.seal.id : null;
+        if (submittedSeal ? request.paper_seal_id !== submittedSeal : "paper_seal_id" in request) return conflict();
+        if (request.stage === "submitted") state.submittedSeals.push(request.paper_seal_id ?? null);
         state.writes.push(request.stage);
         if (request.stage !== "prepared") expect(request.destination).toBeNull();
         const event = addEvent(order, request.stage, request.destination ?? prior?.destination, request.note);

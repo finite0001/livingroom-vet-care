@@ -20,12 +20,26 @@ interface StaffSample {
 }
 import { parsePage, parseRoute, parseReceipt } from "../../src/hub/features/pharmacy/model.ts";
 import { parsePrescriptionReport } from "../../src/hub/features/whogot/prescription-report.ts";
+import { sealStatusSchema, verificationSchema } from "../../supabase/functions/prescription-verification/contract.ts";
 
 const { "form-delivery": librarySample, pharmacy, ...samples } = JSON.parse(readFileSync(0, "utf8")) as Record<string, StaffSample> & {
-  pharmacy: { actor: string; id: string; pet: string; client: string; queue: unknown; route: unknown; receipt: unknown; report: unknown };
+  pharmacy: { actor: string; id: string; pet: string; client: string; queue: unknown; route: unknown; receipt: unknown;
+    report: unknown; sealStatus: unknown; verification: unknown };
   "form-delivery": { actor: string; day: string; library: unknown; queue: unknown; history: unknown };
 };
 const queue = parsePage(pharmacy.queue, pharmacy.actor, null);
+const sealStatus = sealStatusSchema.parse(pharmacy.sealStatus);
+const verification = verificationSchema.parse(pharmacy.verification);
+assert.equal(sealStatus.actor_id, pharmacy.actor);
+assert.equal(sealStatus.seal?.check_count, 1);
+assert.equal(verification.prior_checks, 0);
+assert.equal(verification.checked_at, sealStatus.seal?.last_checked_at);
+assert.equal(verification.issued_at, sealStatus.seal?.issued_at);
+assert.equal(verification.reference, sealStatus.authorization_id.slice(0, 8));
+assert.equal(verification.seal_reference, sealStatus.seal?.id.slice(0, 8));
+assert.equal(verification.license_number, "SYNTHETIC-PAPER");
+assert.equal(verification.practice_phone, "303-555-0186");
+assert.equal(verification.patient_name, "Synthetic Patient");
 const report = parsePrescriptionReport(pharmacy.report, pharmacy.actor);
 const practice = report.items.find(r => r.fulfillment_mode === "practice_stock");
 assert.deepEqual([practice?.dispense_count, practice?.pickup_count, practice?.correction_count, practice?.return_count], [0, 0, 0, 0]);

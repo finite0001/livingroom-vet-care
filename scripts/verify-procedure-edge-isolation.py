@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 functions = Path(__file__).resolve().parents[1] / "supabase/functions"
-for slug in ("procedure-authorization", "dispatch-outbox", "prepare-payment-delivery"):
+for slug in ("procedure-authorization", "prescription-verification", "dispatch-outbox", "prepare-payment-delivery"):
     with tempfile.TemporaryDirectory(prefix="lrv-visit-edge-") as temporary:
         isolated = Path(temporary)
         for folder in ("_shared", slug):

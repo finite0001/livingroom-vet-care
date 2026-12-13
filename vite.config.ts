@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [publicDiscoveryPlugin(), react(), mode === "development" && componentTagger()].filter(Boolean),
   // Discover the worker decoder and on-demand PDF writer before an open
   // clinical draft can be interrupted by a dev server dependency reload.
-  optimizeDeps: { include: ["zxing-wasm/reader", "pdf-lib"] },
+  optimizeDeps: { include: ["zxing-wasm/reader", "zxing-wasm/writer", "pdf-lib"] },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

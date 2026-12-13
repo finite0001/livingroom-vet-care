@@ -43,11 +43,15 @@ def source_files():
     paths = set()
     for directory in ("src", "scripts/narcotics-log", "scripts/time-clock", "scripts/scheduling",
                       "tests/controlled-drugs", "tests/procedure-operations", "supabase/migrations",
-                      "supabase/functions/procedure-authorization"):
+                      "supabase/functions/procedure-authorization", "supabase/functions/prescription-verification"):
         for path in (ROOT / directory).rglob("*"):
             if path.is_file() and "__pycache__" not in path.parts and path != MANIFEST:
                 paths.add(path)
     for name in ("supabase/config.toml", "supabase/functions/_shared/procedure-text-delivery.ts",
+                 "public/brand/living-room-vet-mark.svg", "vercel.json",
+                 "supabase/functions/_shared/estimate-decision-limiter.ts",
+                 "supabase/functions/_shared/estimate-publication-runtime.ts",
+                 "supabase/functions/_shared/estimate-publication-http.ts",
                  "supabase/functions/_shared/procedure-authorization-capability.ts",
                  "supabase/functions/_shared/outbox-dispatch.ts", "supabase/functions/dispatch-outbox/index.ts",
                  "supabase/functions/_shared/private-capability-redaction.ts",
@@ -446,6 +450,7 @@ def install_procedure_operations(runtime):
               "procedure_form_bindings"),
         226: ("external_pharmacy_events", "external_pharmacy_portal_changes"),
         227: (),
+        228: ("prescription_seal_events", "prescription_seal_checks"),
     }
     for number, migration in installation.prefix.PROCEDURE_STEPS.items():
         manifest = installation.prefix.procedure_manifest(ROOT, number)
@@ -456,11 +461,11 @@ def install_procedure_operations(runtime):
 
 
 def exercise_procedure_operations(runtime):
-    """Only the owned synthetic project, after verifying all nine real CLI receipts."""
+    """Only the owned synthetic project, after verifying every real CLI receipt."""
     tests = ROOT / "tests/procedure-operations"
     cases = ("scheduling", "billing", "authorizations", "communications", "visit", "payment", "prescriptions", "treatment",
              "forms", "form-delivery", "pharmacy")
-    if not runtime.install.result.get("complete_source_derived227_ledger"):
+    if not runtime.install.result.get("complete_source_derived228_ledger"):
         raise ValueError("Procedure tests require the verified complete project")
     samples = {}
     wire = installation.prefix.regular(tests / "wire.sql").decode()
@@ -493,7 +498,7 @@ def exercise_procedure_operations(runtime):
 
 def check_stock_prescription_report(runtime, profile, context):
     """Observe completed native HTTP workflows without changing the stock writer or its call schedule."""
-    if not runtime.install.result.get("complete_source_derived227_ledger"):
+    if not runtime.install.result.get("complete_source_derived228_ledger"):
         raise ValueError("The stock report requires the verified complete project")
     reviewer = context["users"][0]
     actor = business.http_module_uuid(reviewer["id"])
@@ -549,7 +554,7 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
             install_procedure_operations(runtime)
             if self.profile == "clinical":
                 exercise_procedure_operations(runtime)
-        self.result["kind"] = "livingroom-beta" + ("227" if self.current_tail else "209") + "-genuine-business-profile-v1"
+        self.result["kind"] = "livingroom-beta" + ("228" if self.current_tail else "209") + "-genuine-business-profile-v1"
 
     def after_business(self, context, methods, runtime, proof):
         current_policy_controls(runtime, self.profile)

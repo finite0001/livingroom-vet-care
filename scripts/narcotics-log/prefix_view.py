@@ -56,6 +56,7 @@ PROCEDURE_STEPS = {
     225: "20261213034735_procedure_form_library.sql",
     226: "20261213150000_external_pharmacy_routing.sql",
     227: "20261213160000_prescription_report.sql",
+    228: "20261213170000_prescription_seals.sql",
 }
 PROGRAMS = {
     "artifacts": (
@@ -203,7 +204,7 @@ def canonical206(root):
                           *PROCEDURE_STEPS.values())
             # A later file never licenses a gap or any unlisted successor.
             if actual not in [sorted([*beta_inventory, *successors[:n]]) for n in range(len(successors) + 1)]:
-                raise ValueError("Only complete206, named208, pinned209 and exact pinned successors through 227 are admitted")
+                raise ValueError("Only complete206, named208, pinned209 and exact pinned successors through 228 are admitted")
             beta210(root)
             if BETA_FOLLOWUP_MIGRATION in actual:
                 beta211(root)

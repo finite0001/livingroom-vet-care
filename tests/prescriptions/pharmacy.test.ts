@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   availableActions, destinationSchema, followUpRequired, initialFields, parsePage, parseReceipt, parseRoute,
-  parsePortals, parseTarget, pharmacyAction, pharmacyPath, requiresClassification, validateFields,
+  parsePortals, parseTarget, pharmacyAction, pharmacyPath, requiresClassification, sealLabel, validateFields,
 } from "../../src/hub/features/pharmacy/model.ts";
-import { addEvent, vetsource, vetcove, cvs, orderFixture, rowFixture } from "./pharmacy-fixture.ts";
+import { addEvent, vetsource, vetcove, cvs, orderFixture, ownerPaper, rowFixture } from "./pharmacy-fixture.ts";
 import { actor, client, id, pet } from "./fulfillment-fixture.ts";
 
 test("a retail destination must be specific, method-matched and free of unreviewed addresses", () => {
@@ -174,4 +174,40 @@ test("portals are independent, off by default and require a fresh choice after r
   r.portals.vetcove = { enabled: false, revision: 4 };
   assert.deepEqual(availableActions(r), ["submitted", "not_sent"]);
   assert.deepEqual(parseRoute(r, actor, r).events, r.events);
+});
+
+test("a live paper submission requires a matching status, handoff and explicit full seal identity", () => {
+  const route = orderFixture();
+  addEvent(route, "prepared", ownerPaper);
+  const event = addEvent(route, "in_progress", ownerPaper);
+  const seal = {
+    id: "af1689cb-1da7-4b47-9092-80d0aef4a170", event_id: event.id, issued_at: "2026-10-17T18:00:00Z",
+    check_count: 0, last_checked_at: null, revoked_at: null,
+  };
+  const status = { version: 1 as const, actor_id: actor, authorization_id: route.authorization_id, seal };
+  const prepare = (confirmation?: Parameters<typeof pharmacyAction>[6]) =>
+    pharmacyAction(route, "submitted", null, "Given to the owner", true, false, confirmation);
+  assert.equal(sealLabel(seal.id), "Seal ID AF1689CB");
+  assert.throws(() => prepare());
+  assert.throws(() => prepare({ status, confirmedId: null }));
+  assert.throws(() => prepare({ status, confirmedId: seal.id.slice(0, 8) }));
+  assert.throws(() => prepare({ status, confirmedId: seal.id.slice(0, 35) + "b" }));
+  for (const wrong of [
+    { ...status, actor_id: id(56) },
+    { ...status, authorization_id: id(57) },
+    { ...status, seal: { ...seal, event_id: route.events[1].id } },
+    { ...status, seal: { ...seal, revoked_at: "2026-10-17T18:05:00Z" } },
+  ]) assert.throws(() => prepare({ status: wrong, confirmedId: seal.id }));
+  assert.equal(prepare({ status, confirmedId: seal.id }).payload.paper_seal_id, seal.id);
+  for (const entry of [null, { ...seal, revoked_at: "2026-10-17T18:05:00Z" }]) {
+    const manual = prepare({ status: { ...status, seal: entry }, confirmedId: null });
+    assert.ok(!("paper_seal_id" in manual.payload));
+  }
+  assert.throws(() => pharmacyAction(route, "not_sent", null, "Unused", true, false, { status, confirmedId: seal.id }));
+  addEvent(route, "not_sent", ownerPaper, "Voided paper");
+  addEvent(route, "prepared", ownerPaper);
+  assert.ok(!("paper_seal_id" in pharmacyAction(route, "submitted", null, "Historical", true, true).payload));
+  addEvent(route, "in_progress", ownerPaper);
+  assert.throws(() => prepare({ status, confirmedId: seal.id }));
+  assert.ok(!("paper_seal_id" in prepare({ status, confirmedId: null }).payload));
 });

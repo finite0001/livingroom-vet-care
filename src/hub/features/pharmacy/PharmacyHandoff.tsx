@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ClipboardCheck, Download, Printer } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { checkHandoff, readHandoffPrint, readOrderCopy } from "./api";
+import { checkHandoff, readOrderCopy } from "./api";
+import { PaperSealStatus } from "./PaperSealStatus";
 import { formatPhone, isPortal, providerLabel, resources, type Destination, type PharmacyRoute } from "./model";
 
 function instructions(d: Destination) {
@@ -14,15 +15,18 @@ function instructions(d: Destination) {
   }
 }
 
-interface HandoffProps { route: PharmacyRoute }
+interface HandoffProps {
+  route: PharmacyRoute;
+  paperBusy: boolean;
+  onPaperBusy: (busy: boolean) => void;
+}
 
 // Reopening a chart should never be mistaken for permission to repeat a send.
 // Keep the working copy ephemeral and bring in only reviewed signed fields.
-export function PharmacyHandoff({ route }: HandoffProps) {
+export function PharmacyHandoff({ route, paperBusy, onPaperBusy }: HandoffProps) {
   const [current, setCurrent] = useState<PharmacyRoute | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [paperReady, setPaperReady] = useState(false);
   const alive = useRef(true);
   const review = useRef(0);
   const popup = useRef<Window | null>(null);
@@ -53,7 +57,6 @@ export function PharmacyHandoff({ route }: HandoffProps) {
 
   async function open() {
     if (busy) return;
-    setPaperReady(false);
     setBusy(true);
     setError("");
     const attempt = ++review.current;
@@ -98,46 +101,6 @@ export function PharmacyHandoff({ route }: HandoffProps) {
     }
   }
 
-  async function downloadOriginal() {
-    if (busy || !current || dest.method !== "paper") return;
-    const attempt = ++review.current;
-    setBusy(true);
-    setError("");
-    setPaperReady(false);
-    let message = "Could not verify the current order. Refresh before creating a paper prescription.";
-    try {
-      // Load the PDF writer locally and only on the paper path. Never upload
-      // the signed instructions to an external conversion or storage service.
-      const { createPaperPrescription, PaperFormatError } = await import("./paper-prescription");
-      const { verified, bundle } = await readHandoffPrint(current);
-      const bytes = await createPaperPrescription(verified, bundle).catch(failure => {
-        if (failure instanceof PaperFormatError) message = failure.message;
-        throw failure;
-      });
-      if (!alive.current || attempt !== review.current || document.hidden) return;
-      await checkHandoff(verified);
-      if (!alive.current || attempt !== review.current || document.hidden) return;
-      const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
-      try {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "prescription-to-sign.pdf";
-        link.click();
-        setCurrent(null);
-        setPaperReady(true);
-      } finally {
-        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      }
-    } catch {
-      if (alive.current) {
-        setCurrent(null);
-        setError(message);
-      }
-    } finally {
-      if (alive.current) setBusy(false);
-    }
-  }
-
   async function print() {
     if (busy) return;
     const copy = window.open("", "_blank");
@@ -172,7 +135,7 @@ export function PharmacyHandoff({ route }: HandoffProps) {
       <p className="font-semibold">Check for an earlier submission first</p>
       <p>If the outcome is uncertain, check with the pharmacy before trying again. Keep this handoff open until you know what happened.</p>
       {!a ? (
-        <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy} onClick={() => void open()}>
+        <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy || paperBusy} onClick={() => void open()}>
           <ClipboardCheck aria-hidden="true" /> {busy ? "Checking order…" : "Review handoff details"}
         </Button>
       ) : (
@@ -196,20 +159,12 @@ export function PharmacyHandoff({ route }: HandoffProps) {
             </div>
           </div>
           {dest.method === "portal" &&
-            <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy} onClick={() => void openPortal()}>
+            <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy || paperBusy} onClick={() => void openPortal()}>
               Open {providerLabel(dest.provider)} <ArrowUpRight aria-hidden="true" />
             </Button>}
-          {dest.method === "paper" && (
-            <>
-              <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={busy} onClick={() => void downloadOriginal()}>
-                <Download aria-hidden="true" /> Download PDF to sign
-              </Button>
-              <p>Save only on a private practice device. The PDF needs your handwritten signature. Check the receiving pharmacy’s requirements before handing it over.</p>
-            </>
-          )}
           {dest.method === "fax" && (
             <>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void print()}>
+              <Button type="button" variant="outline" disabled={busy || paperBusy} onClick={() => void print()}>
                 <Printer aria-hidden="true" /> Print order copy
               </Button>
               <p>Check original signature requirements. Printing leaves the handoff open.</p>
@@ -218,7 +173,9 @@ export function PharmacyHandoff({ route }: HandoffProps) {
           <p className="text-xs text-muted-foreground">The practice must complete the handoff separately. Nothing on this page transmits an order.</p>
         </>
       )}
-      {paperReady && <p role="status">PDF prepared. Sign one printed original by hand. Record the owner handoff only after delivery. Delete the local file when finished.</p>}
+      {dest.method === "paper" && (
+        <PaperSealStatus route={route} reviewed={current} onCloseReview={() => setCurrent(null)} onBusyChange={onPaperBusy} />
+      )}
       {error && <p role="alert" className="text-clinical-alert">{error}</p>}
     </section>
   );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sealStatusSchema, type SealStatus } from "../../../../supabase/functions/prescription-verification/contract.ts";
 import { nativePrescriptionArtifactSchema } from "../prescriptions/prescription-api.ts";
 import type { PrescriptionOperation } from "../prescriptions/prescription-state.ts";
 
@@ -249,8 +250,35 @@ export function availableActions(r: PharmacyRoute): Stage[] {
     .filter(action => action !== "resolved" && (r.signer_eligible || !signerActions.includes(action)));
 }
 
+export function parseSealStatus(value: unknown, route: PharmacyRoute): SealStatus {
+  const status = sealStatusSchema.parse(value);
+  const event = status.seal && route.events.find(e => e.id === status.seal?.event_id);
+  if (status.actor_id !== route.actor_id || status.authorization_id !== route.authorization_id ||
+      (status.seal && (event?.stage !== "in_progress" || event.destination.method !== "paper"))) {
+    throw new Error("QR status does not match this order.");
+  }
+  return status;
+}
+
+export function requiresPaperStatus(r: PharmacyRoute, action: Stage | null) {
+  const latest = r.events[0];
+  return action === "submitted" && latest?.stage === "in_progress" && latest.destination.method === "paper";
+}
+
+export function currentPaperId(r: PharmacyRoute, status: SealStatus) {
+  const seal = status.seal;
+  return seal && !seal.revoked_at && seal.event_id === r.events[0]?.id ? seal.id : null;
+}
+
+export const sealLabel = (id: string) => "Seal ID " + id.slice(0, 8).toUpperCase();
+
+interface PaperReview { status: SealStatus; confirmedId: string | null }
+
 export function pharmacyAction(r: PharmacyRoute, action: Stage, destination: Destination | null,
-  note: string, reviewed: boolean, noncontrolled: boolean): PrescriptionOperation {
+  note: string, reviewed: boolean, noncontrolled: boolean, paper?: PaperReview): PrescriptionOperation {
+  if (requiresPaperStatus(r, action) !== Boolean(paper)) throw new Error("Review paper verification first.");
+  const sealId = paper && currentPaperId(r, parseSealStatus(paper.status, r));
+  if (paper && paper.confirmedId !== sealId) throw new Error("Check the Seal ID on the signed original.");
   if (!availableActions(r).includes(action) || !reviewed || requiresClassification(r, action) !== noncontrolled
     || (action === "prepared") !== !!destination || (destination && !destinationCurrent(destination, r.portals))
     || ["prepared", "in_progress"].includes(action) !== !note.trim()) {
@@ -264,6 +292,7 @@ export function pharmacyAction(r: PharmacyRoute, action: Stage, destination: Des
       destination: destination ? destinationSchema.parse(destination) : null,
       note: note.trim() ? plainText(500).parse(note.trim()) : null,
       attest_review: true, attest_noncontrolled: noncontrolled,
+      ...(sealId ? { paper_seal_id: sealId } : {}),
     },
   };
 }
