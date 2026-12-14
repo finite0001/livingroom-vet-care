@@ -23,7 +23,7 @@ import {
 import { readVaccineProfiles } from "../vaccines/api";
 import { vaccineProfileQueryKey } from "../vaccines/profile-display";
 import { suggestedDueDate } from "../vaccines/vaccine-status";
-import { householdHref } from "@/hub/features/patient-360/model";
+import { householdHref, patientHref } from "@/hub/features/patient-360/model";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { plannedTreatmentKind } from "../procedures/clinical-destination";
 import { usePlannedProcedure } from "../procedures/use-planned-procedures";
@@ -310,7 +310,8 @@ export function PatientTreatments({
                 <p>{plannedTreatment.name}</p>
                 {expectedKind === "medication" && <p>
                   Use this area only for an administration from a recorded lot. Document other care in the encounter.
-                  Write take-home orders in External pharmacy prescriptions.
+                  For take-home medication, open <Link className="text-primary underline" to={patientHref(petId, "medical", "prescriptions")}>Prescriptions</Link> to
+                  prepare an outside pharmacy order or record dispensing and pickup from practice stock.
                 </p>}
                 <p className="text-muted-foreground">Choose the product and lot actually administered. After recording, review the appointment link below.</p>
               </div>

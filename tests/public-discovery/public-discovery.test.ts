@@ -24,7 +24,7 @@ test("one public source updates contact, launch status and new page discovery to
   assert.match(files["robots.txt"], /Sitemap: https:\/\/changed.example\/sitemap.xml/);
   assert.doesNotMatch(files["sitemap.xml"], /lastmod|<priority>|<changefreq>/);
   for (const name of ["sitemap.xml", "llms.txt", "llms-full.txt"] as const) {
-    assert.doesNotMatch(files[name], /https:\/\/[^\s<)]+\/(?:hub|shared|pay|payment)(?:\/|\s|<|\))/);
+    assert.doesNotMatch(files[name], /https:\/\/[^\s<)]+\/(?:hub|shared|rx|pay|payment)(?:\/|\s|<|\))/);
   }
 });
 
@@ -35,8 +35,8 @@ test("OpenAI bots and general crawlers share all private route exclusions", () =
   const disallows = [...group.matchAll(/^Disallow:\s*(\S+)/gm)].map(match => match[1]);
   const blocked = (path: string) => disallows.some(rule => rule.endsWith('$') ? path === rule.slice(0, -1) : path.startsWith(rule));
   for (const route of publicRoutes) assert.equal(blocked(route.path), false, `${route.path} must remain crawlable`);
-  for (const path of ['/hub', '/hub/login', '/shared/document', '/pay', '/pay/token', '/payment/return']) assert.equal(blocked(path), true);
-  for (const path of ["/hub", "/shared/", "/pay$", "/pay/", "/payment/"]) assert.ok(group.includes(`Disallow: ${path}`));
+  for (const path of ['/hub', '/hub/login', '/shared/document', '/rx', '/rx/invalid', '/pay', '/pay/token', '/payment/return']) assert.equal(blocked(path), true);
+  for (const path of ["/hub", "/shared/", "/rx", "/pay$", "/pay/", "/payment/"]) assert.ok(group.includes(`Disallow: ${path}`));
 });
 
 test("metadata escapes public content and replaces home metadata on another route", () => {
@@ -93,11 +93,11 @@ test("the dev server transforms app routes but preserves standalone HTML and rej
     const address = server.httpServer!.address();
     assert.ok(address && typeof address !== "string");
     const origin = `http://127.0.0.1:${address.port}`;
-    for (const path of ["/", "/index.html", "/services/wellness?source=test", "/hub/private"]) {
+    for (const path of ["/", "/index.html", "/services/wellness?source=test", "/hub/private", "/rx"]) {
       const response = await fetch(origin + path, { headers: { accept: "text/html" } });
       assert.equal(response.status, 200, path);
       const html = await response.text();
-      if (path.startsWith("/hub")) {
+      if (path.startsWith("/hub") || path === "/rx") {
         assert.match(html, /noindex, nofollow/);
         assert.doesNotMatch(html, /rel="canonical"/);
       } else {

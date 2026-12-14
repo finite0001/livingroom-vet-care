@@ -15,15 +15,25 @@ test("current offline plan preserves ten exact requests and cannot inherit histo
   globalThis.fetch = async () => { throw Error("Network forbidden."); };
   try {
     const plan = await planOfflineCallProviderBundle(bytes);
-    const binding = JSON.parse(readFileSync(new URL("./beta-uuid-candidate.json", import.meta.url), "utf8"));
-    assert.equal(plan.bundle_sha256, binding.bundle_sha256);
+    const previous = readFileSync(new URL("./beta-ci-candidate-2026-11-06.json", import.meta.url));
+    const binding = JSON.parse(previous.toString("utf8"));
+    const ciBinding = JSON.parse(readFileSync(new URL("./beta-ci-candidate-2026-12-13.json", import.meta.url), "utf8"));
+    assert.equal(ciBinding.previousCandidateSha256, createHash("sha256").update(previous).digest("hex"));
+    assert.equal(plan.bundle_sha256, ciBinding.bundle_sha256);
     assert.equal(plan.provider_admission, false);
     assert.equal(plan.contract, "lrv-call-provider-offline-input-v1");
-    assert.deepEqual(plan.source_sha256, binding.source_sha256);
-    const ciBinding = JSON.parse(readFileSync(new URL("./beta-ci-candidate-2026-11-06.json", import.meta.url), "utf8"));
+    assert.deepEqual(plan.source_sha256, ciBinding.source_sha256);
     assert.equal(ciBinding.contract, "lrv-call-beta-offline-ci-candidate-v1");
     assert.equal(ciBinding.provider_admission, false);
-    assert.equal(ciBinding.bundle_sha256, binding.bundle_sha256);
+    assert.equal(ciBinding.provider_requests, 0);
+    assert.equal(ciBinding.historical_provider_bundle_unchanged, CALL_PROVIDER_BUNDLE_SHA256);
+    // A new PDF dependency changes the whole-app lockfile. Substituting only
+    // the old lock digest must reproduce the previous ten-case bundle exactly.
+    const { bundle_sha256, ...replay } = structuredClone(bundle);
+    assert.equal(bundle_sha256, plan.bundle_sha256);
+    replay.source_sha256["package-lock.json"] = binding.source_sha256["package-lock.json"];
+    assert.deepEqual(replay.source_sha256, binding.source_sha256);
+    assert.equal(createHash("sha256").update(JSON.stringify(replay)).digest("hex"), binding.bundle_sha256);
     assert.deepEqual(plan.transport_source_sha256, ciBinding.transport_source_sha256);
     assert.notEqual(plan.bundle_sha256, CALL_PROVIDER_BUNDLE_SHA256);
     await assert.rejects(planCallProviderBundle(bytes), /only the reviewed ten-case/);

@@ -12,9 +12,11 @@ const urlPrefix = String.raw`(?:https?:\/\/[^\s#]*#)?`;
 const token = String.raw`\.[A-Za-z0-9_-]{43}`;
 const visitRule = new RegExp(`${urlPrefix}pa1\\.[A-Za-z0-9_-]{1,40}${token}`, "g");
 const estimateRule = new RegExp(`${urlPrefix}e1${token}`, "g");
+const prescriptionRule = new RegExp(`${urlPrefix}rx1\\.[0-9a-f]{48}`, "g");
 
 export function redactDecisionLinks(text: string): string {
-  return text.replace(visitRule, "[secure visit forms]").replace(estimateRule, "[secure estimate link]");
+  return text.replace(visitRule, "[secure visit forms]").replace(estimateRule, "[secure estimate link]")
+    .replace(prescriptionRule, "[secure prescription link]");
 }
 
 const rules: ReadonlyArray<readonly [RegExp, string]> = [

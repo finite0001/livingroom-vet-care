@@ -1,0 +1,21 @@
+{
+  "kind": "prescription-report-cli227-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 226,
+  "migration_count": 227,
+  "migration": "20261213160000_prescription_report.sql",
+  "framing": {
+    "bytes": 8626,
+    "sha256": "fc33fca43b0ee9f93685d5ff47bb707c4c57dff60430da7818dcea1f7f61a5a4",
+    "statement_count": 3,
+    "compact_array_sha256": "bb38d4ef2a7a0fa2eb8693d67818fea5a93cfeb4aef645ca770d07e967805cd8",
+    "postgres_array_sha256": "42694abe185b96719ecfe6a34efb1b81b92cca10bc98ce83f9a765b226fdc1fc",
+    "postgres_array_bytes": 8769,
+    "statement_sha256s": [
+      "fbb2d4882d8bfaed3876a9946a3600679ecaf1fb811effc82ffa37f7c6dcd7b3",
+      "44204ba39fab98bf260404a790ec511d7b024bc09477f2b5501f3c389b45026a",
+      "1ff3bdf39918e60f901995aeefc31ab7a6073d5e5029800ae0d9f0d571b352da"
+    ]
+  },
+  "database_operations": 0
+}

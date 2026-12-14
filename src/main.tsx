@@ -4,16 +4,44 @@ import "./index.css";
 import { paymentRoute, validPaymentAccess } from "./shared/payment-client";
 import { bootstrapEstimateDecisionAccess } from "./shared/estimate-decision-public-api";
 import { bootstrapProcedureAuthorizationAccess } from "./shared/ProcedureAuthorizationAccess";
+import { bootstrapPrescriptionVerification } from "./shared/PrescriptionVerificationAccess";
 
 // Strip private access before importing a page, staff auth or marketing.
-const authorizationAccess = bootstrapProcedureAuthorizationAccess(window);
-const estimateAccess = bootstrapEstimateDecisionAccess(window);
+const verificationAccess = bootstrapPrescriptionVerification(window, {
+  baseUrl: import.meta.env.VITE_SUPABASE_URL,
+  publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+});
+const authorizationAccess = !verificationAccess && bootstrapProcedureAuthorizationAccess(window);
+const estimateAccess = !verificationAccess && bootstrapEstimateDecisionAccess(window);
 
-const paymentAccess = paymentRoute(
+const paymentAccess = !verificationAccess && paymentRoute(
   window.location.pathname,
   window.location.hash,
 );
-if (authorizationAccess) {
+if (verificationAccess) {
+  const referrer = document.createElement("meta");
+  referrer.name = "referrer";
+  referrer.content = "no-referrer";
+  document.head.appendChild(referrer);
+  const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]') ?? document.createElement("meta");
+  robots.name = "robots";
+  robots.content = "noindex, nofollow, noarchive";
+  document.head.appendChild(robots);
+  document.title = "Prescription verification · The Living Room Vet";
+  void import("./shared/PrescriptionVerificationPage.tsx").then(
+    ({ default: PrescriptionVerificationPage }) => {
+      createRoot(document.getElementById("root")!).render(
+        <PrescriptionVerificationPage access={verificationAccess} />,
+      );
+    },
+  ).catch(() => {
+    verificationAccess.retire();
+    const message = document.createElement("p");
+    message.setAttribute("role", "alert");
+    message.textContent = "Verification unavailable. Contact the practice using an independently confirmed number.";
+    document.getElementById("root")?.replaceChildren(message);
+  });
+} else if (authorizationAccess) {
   const referrer = document.createElement("meta");
   referrer.name = "referrer";
   referrer.content = "no-referrer";

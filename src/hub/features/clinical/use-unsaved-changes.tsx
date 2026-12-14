@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 
-export function useUnsavedChanges(dirty: boolean, description = 'Unsaved changes in this patient record will be lost. Save them before leaving if you want to keep them.') {
-  // Switching tabs or sections inside the same record keeps every draft mounted;
-  // only leaving the record (a different path) needs confirmation.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
+export function useUnsavedChanges(dirty: boolean, description = 'Unsaved changes in this patient record will be lost. Save them before leaving if you want to keep them.', guardSearch = false) {
+  // Chart sections keep drafts mounted. Some tools select a different record by query string.
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && (currentLocation.pathname !== nextLocation.pathname
+    || (guardSearch && currentLocation.search !== nextLocation.search)));
   useEffect(() => {
     if (!dirty) return;
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };

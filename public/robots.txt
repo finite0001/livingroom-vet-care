@@ -4,6 +4,7 @@ User-agent: GPTBot
 Allow: /
 Disallow: /hub
 Disallow: /shared/
+Disallow: /rx
 Disallow: /pay$
 Disallow: /pay/
 Disallow: /payment/

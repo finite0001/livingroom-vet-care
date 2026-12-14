@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { PrescriptionReport } from "./PrescriptionReport";
 import { errorMessage } from "../inventory/stock-policy";
 import { exportWhogot, searchWhogot, searchWhogotProducts } from "./api";
 import {
@@ -32,9 +33,17 @@ interface PageCursor {
   asOf: string | null;
 }
 export default function WhogotPage() {
-  usePageTitle("Whogot");
   const { session } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const prescriptions = params.get("report") === "prescriptions";
+  usePageTitle(prescriptions ? "Prescription report · Whogot" : "Whogot");
+  function selectReport(showPrescriptions: boolean) {
+    if (showPrescriptions === prescriptions) return;
+    const next = new URLSearchParams(params);
+    if (showPrescriptions) next.set("report", "prescriptions");
+    else next.delete("report");
+    setParams(next);
+  }
   const initial = filtersSchema.safeParse({
     ...emptyFilters,
     productId: params.get("product") || "",
@@ -66,11 +75,12 @@ export default function WhogotPage() {
   }, [needle]);
   const products = useQuery({
     queryKey: ["whogot-products", session?.user.id, debounced],
+    enabled: !prescriptions,
     queryFn: () => searchWhogotProducts(debounced),
   });
   const results = useInfiniteQuery({
     queryKey: ["whogot", session?.user.id, applied],
-    enabled: !!applied,
+    enabled: !!applied && !prescriptions,
     initialPageParam: { cursor: null, asOf: null } as PageCursor,
     queryFn: ({ pageParam }) =>
       searchWhogot(applied!.filters, pageParam.cursor, pageParam.asOf),
@@ -122,22 +132,41 @@ export default function WhogotPage() {
       aria-label="Whogot search"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl">Whogot</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Find patients who received a vaccine, medication or service.
+            {prescriptions
+              ? "Review signed orders and practice dispensing. Outside pharmacy fills remain unknown."
+              : "Find patients who received a vaccine, medication or service."}
           </p>
         </div>
         <Button asChild variant="outline">
           <Link to="/hub/patients">Patients</Link>
         </Button>
       </header>
+      <div role="group" aria-label="Whogot report" className="flex w-fit flex-wrap gap-1 rounded-xl bg-muted p-1">
+        <Button type="button" disabled={exporting} variant={prescriptions ? "ghost" : "default"}
+          className="guided-touch px-3" aria-pressed={!prescriptions} onClick={() => selectReport(false)}>
+          Care received
+        </Button>
+        <Button type="button" disabled={exporting} variant={prescriptions ? "default" : "ghost"}
+          className="guided-touch px-3" aria-pressed={prescriptions} onClick={() => selectReport(true)}>
+          Prescription report
+        </Button>
+      </div>
+      {prescriptions ? (
+        <PrescriptionReport actorId={session?.user.id} initialMedication={needle.trim()} />
+      ) : <>
       <Card>
         <CardContent className="pt-5">
           <form
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
+              if (needle.trim() && !draft.productId) {
+                setError("Choose a catalog item from the list or clear the name to search all items.");
+                return;
+              }
               const parsed = filtersSchema.safeParse(draft);
               if (!parsed.success) {
                 setError(parsed.error.issues[0].message);
@@ -162,8 +191,17 @@ export default function WhogotPage() {
                   value={needle}
                   maxLength={200}
                   placeholder="Name or previous name…"
-                  onChange={(e) => setNeedle(e.target.value)}
+                  onChange={(e) => {
+                    setNeedle(e.target.value);
+                    change("productId", "");
+                    setError("");
+                    setApplied(null);
+                  }}
+                  aria-describedby="who-product-guidance"
                 />
+                <p className="text-xs text-muted-foreground" id="who-product-guidance">
+                  Choose a match from the list. Use Prescription report to search signed orders by medication name.
+                </p>
                 {products.isPending && (
                   <p role="status" className="text-xs">
                     Loading catalog…
@@ -193,9 +231,17 @@ export default function WhogotPage() {
                   id="who-product"
                   className={selectClass}
                   value={draft.productId}
-                  onChange={(e) => change("productId", e.target.value)}
+                  disabled={needle.trim() !== debounced || (!!debounced && !products.data)}
+                  onChange={(e) => {
+                    change("productId", e.target.value);
+                    setError("");
+                  }}
                 >
-                  <option value="">All recorded items</option>
+                  <option value="">
+                    {!needle.trim() ? "All recorded items"
+                      : products.isPending || needle.trim() !== debounced ? "Finding matches…"
+                      : products.data?.length ? "Choose a catalog item" : "No matching items"}
+                  </option>
                   {draft.productId &&
                     !products.data
                       ?.slice(0, 100)
@@ -460,6 +506,7 @@ export default function WhogotPage() {
           )}
         </div>
       )}
+      </>}
     </section>
   );
 }

@@ -20,7 +20,7 @@ export function renderDiscoveryFiles(settings: PracticeSettings = practice, rout
   // Specific crawler groups do not inherit wildcard exclusions: share one group.
   const robots = [
     'User-agent: *', 'User-agent: OAI-SearchBot', 'User-agent: GPTBot', 'Allow: /',
-    'Disallow: /hub', 'Disallow: /shared/', 'Disallow: /pay$', 'Disallow: /pay/', 'Disallow: /payment/',
+    'Disallow: /hub', 'Disallow: /shared/', 'Disallow: /rx', 'Disallow: /pay$', 'Disallow: /pay/', 'Disallow: /payment/',
     '', `Sitemap: ${origin}/sitemap.xml`, '',
     '# Public AI summaries: /llms.txt and /llms-full.txt', '',
   ].join("\n");

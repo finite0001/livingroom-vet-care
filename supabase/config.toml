@@ -156,6 +156,10 @@ verify_jwt = false
 [functions.procedure-authorization]
 verify_jwt = false
 
+# Paper checks require both physical credentials. Issuance verifies staff Auth and the signer session.
+[functions.prescription-verification]
+verify_jwt = false
+
 # Staff JWT is verified by the gateway and actual Auth before creator-scoped capture.
 [functions.prepare-estimate-decision-grant]
 verify_jwt = true

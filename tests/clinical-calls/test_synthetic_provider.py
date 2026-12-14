@@ -61,9 +61,12 @@ class OfflineTransportTests(unittest.TestCase):
         if cls.frozen["contract"] != "lrv-call-provider-offline-input-v1" or cls.frozen["provider_admission"] is not False:
             cls.temporary.cleanup()
             raise RuntimeError("Test fixture must not admit hosted provider execution")
-        ci_binding = json.loads(Path(__file__).with_name("beta-ci-candidate-2026-11-06.json").read_text())
+        ci_binding = json.loads(Path(__file__).with_name("beta-ci-candidate-2026-12-13.json").read_text())
         if (ci_binding["contract"] != "lrv-call-beta-offline-ci-candidate-v1"
                 or ci_binding["provider_admission"] is not False
+                or ci_binding["provider_requests"] != 0
+                or ci_binding["historical_provider_bundle_unchanged"] != HISTORICAL_PROVIDER_BUNDLE
+                or ci_binding["source_sha256"] != cls.frozen["source_sha256"]
                 or ci_binding["bundle_sha256"] != cls.frozen["bundle_sha256"]
                 or ci_binding["transport_source_sha256"] != cls.frozen["transport_source_sha256"]):
             cls.temporary.cleanup()

@@ -49,6 +49,7 @@ export function PrescriptionEditor({ values, onChange, products, encounters, dis
       <div className="md:col-span-2"><Label htmlFor={`${identity}-directions`}>Directions / SIG</Label><Textarea id={`${identity}-directions`} value={values.directions} maxLength={4000} className="min-h-28" onChange={event => update("directions", event.target.value)} /></div>
     </div>
     <p className="text-sm text-muted-foreground">One initial fill plus the additional refills entered above. Partial fills stay within the same fill allowance; closing a partial fill forfeits its unused quantity.</p>
-    {values.fulfillmentMode === "external_pharmacy" && <p className="text-sm">An external order does not debit practice stock or establish that a pharmacy filled it. Changing the destination after signing requires a reviewed replacement.</p>}
+    {values.fulfillmentMode === "practice_stock" && <p className="text-sm">After signing, review the stock lot and billing, then record dispensing and pickup separately.</p>}
+    {values.fulfillmentMode === "external_pharmacy" && <p className="text-sm">An external order does not debit practice stock or establish that a pharmacy filled it. Choose the pharmacy after signing. Switching to practice stock requires a reviewed replacement.</p>}
   </fieldset>;
 }

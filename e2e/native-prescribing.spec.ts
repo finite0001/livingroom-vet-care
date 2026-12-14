@@ -170,3 +170,113 @@ test("encounter reminder review reads only the appointment's current revision an
   await expect(review).not.toContainText("Pending queue review");
   expect(state.reminderReads).toBe(1);
 });
+
+test("Whogot opens the exact signed order beyond the first page and keeps draft navigation guarded", async ({ page }) => {
+  const state = await fixture(page);
+  await fill(page);
+  await save(page);
+  await sign(page);
+  const order = state.authorization!;
+  const original = state.drafts[0];
+  const recent = Array.from({ length: 20 }, (_, index) => {
+    const stamp = new Date(Date.parse(time) + (20 - index) * 60_000).toISOString();
+    return {
+      ...original, id: crypto.randomUUID(), authorization_id: crypto.randomUUID(), created_at: stamp, updated_at: stamp,
+      fields: {
+        ...original.fields,
+        medication: { ...original.fields.medication, name: "More recent medication " + index },
+        fulfillment_mode: index === 0 ? "practice_stock" : "external_pharmacy",
+        product_id: index === 0 ? crypto.randomUUID() : null,
+      },
+    };
+  });
+  const last = recent[recent.length - 1];
+  let pageReads = 0;
+  await page.route("**/rpc/list_native_prescription_drafts", route => {
+    pageReads++;
+    const older = Boolean(route.request().postDataJSON().p_before_id);
+    return route.fulfill({ json: {
+      version: 1, pet_id: pet, drafts: older ? [original] : recent, has_more: !older,
+      next_cursor: older ? null : { before_at: last.created_at, before_id: last.id },
+    } });
+  });
+  const request = page.waitForRequest("**/rpc/read_native_prescription_authorization");
+  await page.goto(`/hub/patient/${pet}?tab=medical&section=prescriptions&authorization=${order.id}`);
+  expect((await request).postDataJSON()).toEqual({ p_id: order.id, p_pet_id: pet });
+  const snapshot = page.getByRole("region", { name: "Signed prescription snapshot" });
+  await expect(snapshot).toContainText(order.id);
+  await expect(snapshot).toContainText("Authored medication");
+  await expect(snapshot.getByRole("link", { name: "Review pharmacy order" })).toBeVisible();
+  expect(pageReads).toBe(1);
+  const history = page.getByRole("region", { name: "Saved prescription history" });
+  const report = history.getByRole("link", { name: /Whogot/ });
+  await expect(report).toHaveAttribute("href", "/hub/whogot?report=prescriptions");
+  await history.getByText(/Compare prescription history/).click();
+  await expect(history).toContainText("Practice stock · Up to 2.500 tablet per fill");
+  await expect(history).toContainText("External pharmacy · Up to 2.500 tablet per fill");
+  await expect(history).toContainText("Signed Sep 16, 2026");
+  await history.getByRole("button", { name: "Load more prescriptions" }).click();
+  await expect(history).toContainText("Authored medication");
+  await page.getByRole("button", { name: "New prescription draft" }).click();
+  await expect(page).not.toHaveURL(/authorization=/);
+  await page.getByLabel("Medication name", { exact: true }).fill("Draft to keep");
+  await report.click();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page.getByLabel("Medication name", { exact: true })).toHaveValue("Draft to keep");
+  expect(state.calls).toHaveLength(2);
+});
+
+test("a mismatched or missing linked prescription never falls back to another signed order", async ({ page }) => {
+  const state = await fixture(page);
+  await fill(page);
+  await save(page);
+  await sign(page);
+  const order = state.authorization!;
+  state.authorizations.set(order.id, { ...order, pet_id: client });
+  const url = `/hub/patient/${pet}?tab=medical&section=prescriptions&authorization=${order.id}`;
+  await page.goto(url);
+  const retry = page.getByRole("button", { name: "Retry linked prescription" });
+  const snapshot = page.getByRole("region", { name: "Signed prescription snapshot" });
+  await expect(retry).toBeVisible();
+  await expect(snapshot).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Preview fresh order copy" })).toHaveCount(0);
+  state.authorizations.delete(order.id);
+  await retry.click();
+  await expect(retry).toBeVisible();
+  await expect(snapshot).toHaveCount(0);
+  state.authorizations.set(order.id, order);
+  await retry.click();
+  await expect(snapshot).toContainText(order.id);
+  await page.goto(url + "&authorization=" + client);
+  await expect(retry).toBeVisible();
+  await expect(snapshot).toHaveCount(0);
+  await page.getByRole("button", { name: "Show patient history" }).click();
+  await expect(page).not.toHaveURL(/authorization=/);
+  await expect(page.getByRole("button", { name: "View signed snapshot" })).toBeEnabled();
+  expect(state.calls).toHaveLength(2);
+});
+
+test("Back to a linked order waits for an unsaved draft on the same chart", async ({ page }) => {
+  const state = await fixture(page);
+  await fill(page);
+  await save(page);
+  await sign(page);
+  const order = state.authorization!;
+  await page.goto(`/hub/patient/${pet}?tab=medical&section=prescriptions&authorization=${order.id}`);
+  const snapshot = page.getByRole("region", { name: "Signed prescription snapshot" });
+  await expect(snapshot).toContainText(order.id);
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await page.getByRole("tab", { name: "Medical" }).click();
+  await page.getByRole("button", { name: "New prescription draft" }).click();
+  const medication = page.getByLabel("Medication name", { exact: true });
+  await medication.fill("Keep this unsaved entry");
+  // Pointer and focus activation can both add entries for the same chart tab.
+  for (let step = 0; step < 4 && !page.url().includes("authorization="); step++) await page.goBack();
+  await expect(page).toHaveURL(new RegExp("authorization=" + order.id));
+  await expect(page.getByText(/Finish or discard the current review/)).toBeVisible();
+  await expect(medication).toHaveValue("Keep this unsaved entry");
+  await expect(snapshot).toHaveCount(0);
+  await page.getByRole("button", { name: "Discard local edits / close draft" }).click();
+  await expect(snapshot).toContainText(order.id);
+  expect(state.calls).toHaveLength(2);
+});

@@ -11,8 +11,9 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
   },
   plugins: [publicDiscoveryPlugin(), react(), mode === "development" && componentTagger()].filter(Boolean),
-  // Worker-only imports must be known before an open clinical draft can exist.
-  optimizeDeps: { include: ["zxing-wasm/reader"] },
+  // Discover the worker decoder and on-demand PDF writer before an open
+  // clinical draft can be interrupted by a dev server dependency reload.
+  optimizeDeps: { include: ["zxing-wasm/reader", "zxing-wasm/writer", "pdf-lib"] },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
