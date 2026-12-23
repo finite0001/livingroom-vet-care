@@ -42,7 +42,7 @@ export function Review({ content }: { content: PayrollContent }) {
       {[...people].map(([id, name]) => {
         const lines = content.lines.filter((l) => l.staff_id === id);
         const extras = [
-          ...content.bonuses.filter((x) => x.staff_id === id).map((x) => ({ id: x.id, text: `Bonus ${money(x.amount_cents)}`, reason: x.reason })),
+          ...content.bonuses.filter((x) => x.staff_id === id).map((x) => ({ id: x.id, text: `Bonus ${money(x.amount_cents)}, recorded by ${x.recorded_by ?? "a former manager"}`, reason: x.reason })),
           ...content.adjustments
             .filter((x) => x.staff_id === id)
             .map((x) => ({

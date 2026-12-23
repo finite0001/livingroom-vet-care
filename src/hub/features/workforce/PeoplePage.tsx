@@ -297,9 +297,15 @@ export default function PeoplePage() {
                       />
                       <WorkforceForm
                         title="Record an approved bonus"
+                        description="Another pay manager must record a bonus for you."
                         pending={pending}
                         fields={[
-                          staffField,
+                          {
+                            ...staffField,
+                            options: staffField.options.filter(
+                              (o) => o.value !== session?.user.id,
+                            ),
+                          },
                           {
                             name: "period_id",
                             label: "Pay period",

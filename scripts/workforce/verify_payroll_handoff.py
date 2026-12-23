@@ -33,8 +33,7 @@ def install_stand_ins():
     run('alter table workforce.periods add column if not exists break_snapshot jsonb;')
     if run("select to_regclass('workforce.wage_standards')is not null;")=='t':
         # The real rules refuse illegal rates when saved. Rates saved before a floor rose still need the payroll check.
-        run('''alter table workforce.pay_rates disable trigger workforce_pay_rate_floor;
-         update workforce.wage_standards set exempt_weekly_cents=111123,exempt_source='Test value'where effective_from='2026-01-01';''')
+        run('alter table workforce.pay_rates disable trigger workforce_pay_rate_floor;')
         return 'real time rules'
     return 'stand-in time rules'
 def rpc(name,action,data,id=None,actor=A,error=None):
@@ -114,8 +113,16 @@ try:
 
     # A raise on Wednesday Apr 15 splits that week into two lines; nothing is averaged.
     people('rate',{'staff_id':B,'effective_on':'2026-04-15','amount_cents':2800,'basis':'HOURLY','reason':'Raise'})
-    people('bonus',{'staff_id':B,'period_id':P1,'amount_cents':10000,'reason':'Thanks'})
-    v=detail(P1)['preview'];rows=v['rows']
+    thanks={'staff_id':B,'period_id':P1,'amount_cents':10000,'reason':'Thanks'};key=people('bonus',thanks);people('bonus',thanks,key)
+    # Neither pay manager can record a bonus for themselves; a refused request leaves no bonus and no receipt.
+    for who in (A,D):
+        key=str(uuid.uuid4());people('bonus',{**thanks,'staff_id':who},key,actor=who,error='You cannot record a bonus for yourself')
+        assert run(f"select(select count(*)from workforce.bonuses where id='{key}')+(select count(*)from workforce.mutation_receipts where id='{key}');")=='0'
+    # A self-bonus saved before this rule still answers its own retry, without a second row.
+    run('alter table workforce.bonuses disable trigger bonuses_check;');early={**thanks,'staff_id':D,'period_id':P2};key=people('bonus',early,actor=D);run('alter table workforce.bonuses enable trigger bonuses_check;')
+    people('bonus',early,key,actor=D);assert run(f"select count(*)from workforce.bonuses where id='{key}';")=='1'
+    run(f"delete from workforce.bonuses where id='{key}';")
+    v=detail(P1)['preview'];rows=v['rows'];assert [(b['name'],b['recorded_by']) for b in v['bonuses']]==[('Bea Employee','Admin')]
     assert [(r['name'],r['week_from'],r['week_until'],r['rate_cents']) for r in rows]==[('Bea Employee','2026-04-05','2026-04-11',2500),('Bea Employee','2026-04-12','2026-04-18',2500),('Bea Employee','2026-04-12','2026-04-18',2800)],rows
     assert nums(rows[0],*HOURS)==[40,5,0,0,0]
     # The missed rest on Tuesday is inside regular hours, at Tuesday's rate and not Wednesday's.
@@ -136,6 +143,7 @@ try:
     assert nums(days['2026-04-10'],'regular_hours','overtime_hours')==[4,5] and nums(days['2026-04-17'],'holiday_hours','worked_hours')==[8,0]
     assert len(v['entries'])==8 and set(v['entries'][0])=={'id','staff_id','clock_in_at','clock_out_at'} and {b['kind'] for b in v['breaks']}=={'MEAL','MISSED_REST'}
     assert {'RATE_CHANGED','EXTRA_WITH_OVERTIME'}<=codes(P1,False,B)
+    done('no self-recorded bonus, and saved bonus retries')
     done('midperiod raise, overtime by workweek, meal and missed rest, sick, holiday and salary')
 
     # Two people freeze at once: one wins, the other is told to refresh.
@@ -246,7 +254,7 @@ try:
     done('missed rest breaks paid exactly once')
 
     # A period across January 1. $17.00 is legal in 2026 ($16.82) and too low in 2027 ($18.17). $58,500 is $1,125 a week:
-    # above the 2026 exempt level used here ($1,111.23) and below 2027's $1,151.23. Closed directly because it ends in the future.
+    # above the 2026 exempt level ($1,111.23) and below 2027's $1,151.23. Closed directly because it ends in the future.
     def new_year(starts,ends,days):
         q=period(starts,ends)
         for day in days: shift(B,day,8)

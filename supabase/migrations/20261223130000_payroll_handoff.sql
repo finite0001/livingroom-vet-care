@@ -62,11 +62,13 @@ create function workforce.keep_frozen()returns trigger language plpgsql security
  raise exception 'Frozen payroll records cannot change'using errcode='PT409';end$$;
 create trigger payroll_runs_immutable before update or delete on workforce.payroll_runs for each row execute function workforce.keep_frozen();
 create trigger payroll_exports_immutable before update or delete on workforce.payroll_exports for each row execute function workforce.keep_frozen();
--- The older bonus form only knows about the older summary. Stop a bonus landing in a payroll that has already been paid.
-create function workforce.bonus_period_open()returns trigger language plpgsql security definer set search_path=pg_catalog as $$begin
+-- The older bonus command only knows about the older summary. Stop a bonus landing in a payroll that has already been paid,
+-- and stop anyone recording one for themselves. Retries of saved requests return before the insert, so they are unaffected.
+create function workforce.check_bonus()returns trigger language plpgsql security definer set search_path=pg_catalog as $$begin
+ if new.created_by=new.staff_id then raise exception 'You cannot record a bonus for yourself. Ask another pay manager'using errcode='42501';end if;
  if exists(select 1 from workforce.payroll_submissions s where s.period_id=new.period_id)then
   raise exception 'This pay period was already submitted; record the bonus in a later period'using errcode='PT409';end if;return new;end$$;
-create trigger bonuses_period_open before insert on workforce.bonuses for each row execute function workforce.bonus_period_open();
+create trigger bonuses_check before insert on workforce.bonuses for each row execute function workforce.check_bonus();
 
 -- The older summary is replaced by payroll_runs. Saved ones stay readable through people_command and payroll_period; new ones
 -- would conflict with this handoff and would copy everyone's breaks out of the period row.
@@ -193,8 +195,8 @@ begin
  )select coalesce(jsonb_agg(to_jsonb(g)||jsonb_build_object('name',s.full_name,'week_from',greatest(g.week_start,p.starts_on),'week_until',least(g.week_start+6,p.ends_on))
    order by s.full_name,g.staff_id,g.week_start,g.effective_on,g.first_day),'[]')into lines from grouped g join public.profiles s on s.id=g.staff_id;
 
- select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'staff_id',b.staff_id,'name',s.full_name,'amount_cents',b.amount_cents,'reason',b.reason)order by s.full_name,b.id),'[]')
-  into bonuses from workforce.bonuses b join public.profiles s on s.id=b.staff_id where b.period_id=p_id;
+ select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'staff_id',b.staff_id,'name',s.full_name,'amount_cents',b.amount_cents,'reason',b.reason,'recorded_by',w.full_name)order by s.full_name,b.id),'[]')
+  into bonuses from workforce.bonuses b join public.profiles s on s.id=b.staff_id left join public.profiles w on w.id=b.created_by where b.period_id=p_id;
  select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'staff_id',a.staff_id,'name',s.full_name,'kind',a.kind,'hours',a.hours,'amount_cents',a.amount_cents,'reason',a.reason,
    'original_from',o.starts_on,'original_until',o.ends_on)order by s.full_name,a.created_at,a.id),'[]')
   into adjustments from workforce.pay_adjustments a join public.profiles s on s.id=a.staff_id join workforce.periods o on o.id=a.original_period_id where a.target_period_id=p_id and a.status='APPROVED';
@@ -456,7 +458,7 @@ begin
  return jsonb_build_object('id',p_id,'action',p_action);
 end$$;
 
-revoke all on function workforce.keep_decided(),workforce.keep_frozen(),workforce.bonus_period_open(),workforce.usd(numeric),workforce.old_summary_closed(),workforce.payroll_provider(),workforce.wage_floor(date,boolean),workforce.export_checks(jsonb),workforce.pay_rate_on(uuid,date),
+revoke all on function workforce.keep_decided(),workforce.keep_frozen(),workforce.check_bonus(),workforce.usd(numeric),workforce.old_summary_closed(),workforce.payroll_provider(),workforce.wage_floor(date,boolean),workforce.export_checks(jsonb),workforce.pay_rate_on(uuid,date),
  workforce.payroll_check(text,boolean,uuid,text),workforce.require_time_rules(),workforce.adjustment_problem(uuid,text,uuid,uuid),workforce.close_checks(uuid),workforce.payroll_build(uuid)
  from public,anon,authenticated,service_role;
 revoke all on function public.payroll_read(),public.payroll_period(uuid),public.payroll_command(text,uuid,jsonb)from public,anon,authenticated,service_role;

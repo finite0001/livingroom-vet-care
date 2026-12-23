@@ -92,7 +92,7 @@ export const contentSchema = z.object({
   days: z.array(daySchema),
   lines: z.array(lineSchema),
   rows: z.array(rowSchema),
-  bonuses: z.array(z.object({ ...extra, amount_cents: cents })),
+  bonuses: z.array(z.object({ ...extra, amount_cents: cents, recorded_by: z.string().nullable() })),
   adjustments: z.array(
     z.object({ ...extra, kind, hours: hours.nullable(), amount_cents: cents.nullable(), original_from: day, original_until: day }),
   ),
