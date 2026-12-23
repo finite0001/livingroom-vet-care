@@ -1,17 +1,19 @@
--- Payroll handoff: approved inputs for Gusto. Gusto calculates tax, pays people and files.
+-- Payroll handoff: approved inputs for an outside payroll provider, which calculates tax, pays people and files.
+-- The provider is replaceable: it is named in workforce.settings.payroll_provider and may be unset until export.
 -- Runs after 20261223110000 (time rules). workforce.classify_time, employment_type, minimum_wage_cents and
 -- exempt_weekly_cents are only looked up when a payroll is read or frozen, so this file also installs alone.
 begin;
 create table workforce.paydays(
  period_id uuid primary key references workforce.periods(id),payday date not null,version integer not null default 1,
  updated_by uuid not null,updated_at timestamptz not null default now());
--- Names and the Gusto employee ID only. Never Social Security numbers or bank details.
-create table workforce.gusto_employees(
- staff_id uuid primary key references public.profiles(id),
- gusto_employee_id text unique check(length(gusto_employee_id)between 1 and 100 and gusto_employee_id!~'^\s*\d{3}[- ]?\d{2}[- ]?\d{4}\s*$'),
+-- How each provider knows each person. Names and the provider's employee ID only; never Social Security numbers or bank details.
+create table workforce.payroll_employees(
+ provider text not null check(length(provider)between 1 and 150 and provider=lower(btrim(provider))),staff_id uuid not null references public.profiles(id),
+ external_employee_id text check(length(external_employee_id)between 1 and 100 and external_employee_id!~'^\s*\d{3}[- ]?\d{2}[- ]?\d{4}\s*$'),
  first_name text not null check(length(first_name)between 1 and 100 and first_name=btrim(first_name)),
  last_name text not null check(length(last_name)between 1 and 100 and last_name=btrim(last_name)),
- version integer not null default 1,updated_by uuid not null,updated_at timestamptz not null default now());
+ version integer not null default 1,updated_by uuid not null,updated_at timestamptz not null default now(),
+ primary key(provider,staff_id),unique(provider,external_employee_id));
 create table workforce.pay_adjustments(
  id uuid primary key,staff_id uuid not null references public.profiles(id),
  kind text not null check(kind in('REGULAR_HOURS','OVERTIME_HOURS','SICK_HOURS','PTO_HOURS','HOLIDAY_HOURS','PAY')),
@@ -40,14 +42,14 @@ create table workforce.payroll_runs(
  content jsonb not null,content_hash text not null,reason text not null default ''check(length(reason)<=1000),
  created_by uuid not null,created_at timestamptz not null default now(),unique(period_id,version),unique(id,period_id));
 create table workforce.payroll_exports(
- id uuid primary key,run_id uuid not null references workforce.payroll_runs(id),file_sha256 text not null check(file_sha256~'^[0-9a-f]{64}$'),
+ id uuid primary key,run_id uuid not null references workforce.payroll_runs(id),provider text not null,file_sha256 text not null check(file_sha256~'^[0-9a-f]{64}$'),
  file_name text not null check(length(file_name)between 1 and 200),created_by uuid not null,created_at timestamptz not null default now());
 create index payroll_exports_run on workforce.payroll_exports(run_id);
 create table workforce.payroll_submissions(
- period_id uuid primary key,run_id uuid not null unique,gross_cents bigint check(gross_cents between 0 and 100000000000),
+ period_id uuid primary key,run_id uuid not null unique,provider text not null,provider_gross_cents bigint check(provider_gross_cents between 0 and 100000000000),
  version integer not null default 1,submitted_by uuid not null,submitted_at timestamptz not null default now(),
  foreign key(run_id,period_id)references workforce.payroll_runs(id,period_id));
-do $$declare n text;begin foreach n in array array['paydays','gusto_employees','pay_adjustments','reimbursements','payroll_runs','payroll_exports','payroll_submissions']loop
+do $$declare n text;begin foreach n in array array['paydays','payroll_employees','pay_adjustments','reimbursements','payroll_runs','payroll_exports','payroll_submissions']loop
  execute format('alter table workforce.%I enable row level security',n);
  execute format('revoke all on workforce.%I from public,anon,authenticated,service_role',n);end loop;end$$;
 
@@ -63,11 +65,23 @@ create trigger payroll_exports_immutable before update or delete on workforce.pa
 -- The older bonus form only knows about the older summary. Stop a bonus landing in a payroll that has already been paid.
 create function workforce.bonus_period_open()returns trigger language plpgsql security definer set search_path=pg_catalog as $$begin
  if exists(select 1 from workforce.payroll_submissions s where s.period_id=new.period_id)then
-  raise exception 'This pay period was already submitted in Gusto; record the bonus in a later period'using errcode='PT409';end if;return new;end$$;
+  raise exception 'This pay period was already submitted; record the bonus in a later period'using errcode='PT409';end if;return new;end$$;
 create trigger bonuses_period_open before insert on workforce.bonuses for each row execute function workforce.bonus_period_open();
+
+-- The older summary is replaced by payroll_runs. Saved ones stay readable through people_command and payroll_period; new ones
+-- would conflict with this handoff and would copy everyone's breaks out of the period row.
+create function workforce.old_summary_closed()returns trigger language plpgsql security definer set search_path=pg_catalog as $$begin
+ raise exception 'Use the Payroll page to prepare this pay period'using errcode='PT409';end$$;
+create trigger payroll_snapshots_closed before insert or update on workforce.payroll_snapshots for each row execute function workforce.old_summary_closed();
 
 create function workforce.usd(p_cents numeric)returns text language sql immutable set search_path=pg_catalog as $$
  select case when p_cents<0 then'-'else''end||'$'||to_char(abs(p_cents)/100,'FM999,999,999,990.00')$$;
+create function workforce.payroll_provider()returns text language sql stable security definer set search_path=pg_catalog as $$
+ select nullif(lower(btrim(payroll_provider)),'')from workforce.settings$$;
+-- The floor for one work day: weekly salary for exempt staff, otherwise hourly. Null means that date needs setup.
+create function workforce.wage_floor(p_on date,p_exempt boolean)returns integer language plpgsql stable security definer set search_path=pg_catalog as $$begin
+ return case when p_exempt then workforce.exempt_weekly_cents(p_on)else workforce.minimum_wage_cents(p_on)end;
+exception when invalid_parameter_value or raise_exception then return null;end$$;
 create function workforce.pay_rate_on(p_staff uuid,p_on date)returns workforce.pay_rates language sql stable security definer set search_path=pg_catalog as $$
  select r from workforce.pay_rates r where r.staff_id=p_staff and r.effective_on<=p_on order by r.effective_on desc limit 1$$;
 create function workforce.payroll_check(p_code text,p_blocks boolean,p_staff uuid,p_message text)returns jsonb language sql immutable set search_path=pg_catalog as $$
@@ -77,7 +91,7 @@ create function workforce.require_time_rules()returns void language plpgsql stab
   or to_regprocedure('workforce.minimum_wage_cents(date)')is null or to_regprocedure('workforce.exempt_weekly_cents(date)')is null
  then raise exception 'Time rules need setup before payroll can be prepared';end if;end$$;
 
--- Gusto pays imported hours at one rate per person. Hours earned at a different rate must be entered in dollars.
+-- Imported hours are paid at the rate the provider holds now. Hours earned at a different rate must be entered in dollars.
 create function workforce.adjustment_problem(p_staff uuid,p_kind text,p_original uuid,p_target uuid)returns text language plpgsql stable security definer set search_path=pg_catalog as $$
 declare o workforce.periods;t workforce.periods;kinds text[];n integer;begin
  if p_kind='PAY'then return null;end if;
@@ -118,11 +132,13 @@ declare p workforce.periods;f timestamptz;t timestamptz;result jsonb:='[]';r rec
  return result;end$$;
 
 -- Builds one closed period from its saved snapshots. Never reads live clock entries for hours.
---  lines: person x workweek x rate, for review.  rows: what goes in the Gusto file, with extras merged in.
+--  entries, breaks: the source clock records for this period, for providers that take timecards.
+--  days: person x day x rate.  lines: person x workweek x rate, for review.  rows: lines with extras merged in, for files.
+--  Nothing here depends on a provider, so a period can be reviewed and frozen before one is chosen.
 -- Missed rest breaks are already inside regular_hours and overtime_hours (Colorado INFO #4). lines.rest_premium_hours only
 -- shows how much of that total came from them, on the rate of the day it happened. Never add it to pay or to rows.
 create function workforce.payroll_build(p_id uuid)returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
-declare p workforce.periods;due date;breaks jsonb;days jsonb;first_dow integer;last_week date;lines jsonb;out_rows jsonb;checks jsonb:='[]';
+declare p workforce.periods;due date;breaks jsonb;entries jsonb;days jsonb;day_lines jsonb;first_dow integer;last_week date;lines jsonb;out_rows jsonb;checks jsonb:='[]';
  bonuses jsonb;adjustments jsonb;reimbursements jsonb;r record;x record;idx integer;total numeric;gross numeric;len integer;
 begin
  select * into p from workforce.periods where id=p_id;
@@ -135,6 +151,13 @@ begin
  if breaks is null or breaks='null'::jsonb then breaks:='[]';end if;
  select coalesce(jsonb_agg(to_jsonb(c)order by c.staff_id,c.work_day),'[]')into days from workforce.classify_time(p.time_snapshot,breaks,p.starts_on,p.ends_on)c
   where c.worked_hours<>0 or c.regular_hours<>0 or c.overtime_hours<>0 or c.rest_premium_hours<>0;
+ select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'staff_id',e.staff_id,'clock_in_at',e.clock_in_at,'clock_out_at',e.clock_out_at)order by e.staff_id,e.clock_in_at,e.id),'[]')into entries
+  from jsonb_to_recordset(p.time_snapshot)as e(id uuid,staff_id uuid,clock_in_at timestamptz,clock_out_at timestamptz)
+  where e.clock_in_at<((p.ends_on+1)::timestamp at time zone'America/Denver')and e.clock_out_at>(p.starts_on::timestamp at time zone'America/Denver');
+ -- Only the breaks inside those shifts, and only the fields a timecard needs.
+ select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'staff_id',b.staff_id,'entry_id',b.entry_id,'kind',b.kind,'starts_at',b.starts_at,'ends_at',b.ends_at)order by b.staff_id,b.starts_at,b.id),'[]')into breaks
+  from jsonb_to_recordset(breaks)as b(id uuid,staff_id uuid,entry_id uuid,kind text,starts_at timestamptz,ends_at timestamptz)
+  where exists(select 1 from jsonb_array_elements(entries)e where e->>'id'=b.entry_id::text);
  first_dow:=coalesce((select extract(dow from(d->>'week_start')::date)::integer from jsonb_array_elements(days)d limit 1),(p.policy_snapshot->>'workweek_start')::integer,0);
  last_week:=p.ends_on-((extract(dow from p.ends_on)::integer-first_dow+7)%7);
 
@@ -154,11 +177,19 @@ begin
  ),priced as(
   select i.*,i.on_day-((extract(dow from i.on_day)::integer-first_dow+7)%7)as week_start,workforce.employment_type(i.staff_id,i.on_day)as employment_type,
    q.id as rate_id,q.amount_cents,q.basis,q.effective_on from items i left join lateral workforce.pay_rate_on(i.staff_id,i.on_day)q on true
- ),grouped as(
+ ),daily as(
+  select staff_id,on_day,week_start,employment_type,rate_id,amount_cents,basis,effective_on,
+   trim_scale(sum(worked_hours))as worked_hours,trim_scale(sum(regular_hours))as regular_hours,trim_scale(sum(overtime_hours))as overtime_hours,trim_scale(sum(rest_premium_hours))as rest_premium_hours,
+   trim_scale(sum(sick_hours))as sick_hours,trim_scale(sum(pto_hours))as pto_hours,trim_scale(sum(holiday_hours))as holiday_hours,sum(salary_days)as salary_days
+  from priced group by staff_id,on_day,week_start,employment_type,rate_id,amount_cents,basis,effective_on
+ )select coalesce(jsonb_agg(to_jsonb(d)order by d.staff_id,d.on_day),'[]')into day_lines from daily d;
+ with grouped as(
   select staff_id,week_start,employment_type,rate_id,amount_cents,basis,effective_on,min(on_day)as first_day,
    trim_scale(sum(worked_hours))as worked_hours,trim_scale(sum(regular_hours))as regular_hours,trim_scale(sum(overtime_hours))as overtime_hours,trim_scale(sum(rest_premium_hours))as rest_premium_hours,
    trim_scale(sum(sick_hours))as sick_hours,trim_scale(sum(pto_hours))as pto_hours,trim_scale(sum(holiday_hours))as holiday_hours,sum(salary_days)as salary_days
-  from priced group by staff_id,week_start,employment_type,rate_id,amount_cents,basis,effective_on
+  from jsonb_to_recordset(day_lines)as d(staff_id uuid,on_day date,week_start date,employment_type text,rate_id uuid,amount_cents integer,basis text,effective_on date,worked_hours numeric,regular_hours numeric,
+   overtime_hours numeric,rest_premium_hours numeric,sick_hours numeric,pto_hours numeric,holiday_hours numeric,salary_days integer)
+  group by staff_id,week_start,employment_type,rate_id,amount_cents,basis,effective_on
  )select coalesce(jsonb_agg(to_jsonb(g)||jsonb_build_object('name',s.full_name,'week_from',greatest(g.week_start,p.starts_on),'week_until',least(g.week_start+6,p.ends_on))
    order by s.full_name,g.staff_id,g.week_start,g.effective_on,g.first_day),'[]')into lines from grouped g join public.profiles s on s.id=g.staff_id;
 
@@ -170,7 +201,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'staff_id',a.staff_id,'name',s.full_name,'category',a.category,'spent_on',a.spent_on,'amount_cents',a.amount_cents,'reason',a.reason)order by s.full_name,a.created_at,a.id),'[]')
   into reimbursements from workforce.reimbursements a join public.profiles s on s.id=a.staff_id where a.period_id=p_id and a.status='APPROVED';
 
- -- File rows. A salary is already in Gusto: sending clocked regular hours for salaried staff would change it.
+ -- File rows. The provider already holds each salary: sending clocked regular hours for salaried staff could change it.
  select coalesce(jsonb_agg(jsonb_build_object('staff_id',l->'staff_id','name',l->'name','week_from',l->'week_from','week_until',l->'week_until','employment_type',l->'employment_type',
    'basis',l->'basis','rate_cents',l->'amount_cents','regular_hours',case when l->>'employment_type'in('SALARIED_NONEXEMPT','SALARIED_EXEMPT')then to_jsonb(0)else l->'regular_hours'end,
    'overtime_hours',l->'overtime_hours','sick_hours',l->'sick_hours','pto_hours',l->'pto_hours','holiday_hours',l->'holiday_hours',
@@ -194,9 +225,8 @@ begin
   out_rows:=jsonb_set(out_rows,array[idx::text,x.c],to_jsonb(trim_scale((out_rows->idx->>x.c)::numeric+x.v)));
  end loop;
  -- Rows with nothing to import (a salary with no extras) stay in review but not in the file.
- select coalesce(jsonb_agg(l||jsonb_build_object('first_name',g.first_name,'last_name',g.last_name,'gusto_employee_id',g.gusto_employee_id,
-   'several_rates',(select count(distinct(q->>'basis',q->>'amount_cents'))>1 from jsonb_array_elements(lines)q where q->'staff_id'=l->'staff_id'))order by l->>'name',l->>'staff_id',l->>'week_from',n),'[]')into out_rows
-  from jsonb_array_elements(out_rows)with ordinality z(l,n)left join workforce.gusto_employees g on g.staff_id=(l->>'staff_id')::uuid
+ select coalesce(jsonb_agg(l||jsonb_build_object('several_rates',(select count(distinct(q->>'basis',q->>'amount_cents'))>1 from jsonb_array_elements(lines)q where q->'staff_id'=l->'staff_id'))order by l->>'name',l->>'staff_id',l->>'week_from',n),'[]')into out_rows
+  from jsonb_array_elements(out_rows)with ordinality z(l,n)
   where exists(select 1 from unnest(array['regular_hours','overtime_hours','sick_hours','pto_hours','holiday_hours','bonus_cents','adjustment_cents','reimbursement_cents'])k where(l->>k)::numeric<>0);
 
  -- Payday
@@ -212,48 +242,41 @@ begin
   if r.problem is not null then checks:=checks||workforce.payroll_check('ADJUSTMENT_PROBLEM',true,r.staff_id,r.full_name||': '||r.problem||'. Reverse the hours adjustment.');end if;end loop;
  -- People
  for r in select s.id,s.full_name,s.is_active,exists(select 1 from workforce.pay_rates q where q.staff_id=s.id)as has_rate,
-   workforce.employment_type(s.id,p.ends_on)as etype,g.staff_id is not null as mapped,
-   exists(select 1 from jsonb_array_elements(lines||out_rows)l where l->>'staff_id'=s.id::text and l->>'employment_type'is null)as untyped,
-   exists(select 1 from jsonb_array_elements(lines||out_rows)l where l->>'staff_id'=s.id::text and l->>'employment_type'is distinct from'OWNER')as paid
-  from public.profiles s left join workforce.gusto_employees g on g.staff_id=s.id order by s.full_name,s.id loop
+   workforce.employment_type(s.id,p.ends_on)as etype,
+   exists(select 1 from jsonb_array_elements(lines||out_rows)l where l->>'staff_id'=s.id::text and l->>'employment_type'is null)as untyped
+  from public.profiles s order by s.full_name,s.id loop
   if r.untyped or(r.is_active and r.etype is null and r.has_rate)then checks:=checks||workforce.payroll_check('TYPE_MISSING',true,r.id,r.full_name||' needs an employment type.');
   elsif r.is_active and r.etype is null then checks:=checks||workforce.payroll_check('TYPE_UNSET',false,r.id,r.full_name||' has no employment type and is not in this payroll.');end if;
-  if r.paid and not r.mapped then checks:=checks||workforce.payroll_check('MAPPING_MISSING',true,r.id,r.full_name||' is not matched to a Gusto employee.');end if;
  end loop;
  -- Rates, day by day, because a wage floor or a raise can start inside the period.
- for r in with paid_days as(
-   select(d->>'staff_id')::uuid as staff_id,(d->>'work_day')::date as on_day from jsonb_array_elements(days)d
-   union select l.staff_id,l.starts_on from workforce.leave_requests l where l.status='APPROVED'and l.starts_on>=p.starts_on and l.ends_on<=p.ends_on
-   union select(l->>'staff_id')::uuid,h.day from jsonb_array_elements(lines)l join workforce.holidays h on h.day between(l->>'week_from')::date and(l->>'week_until')::date where(l->>'holiday_hours')::numeric>0 and h.paid_hours>0
-   union select(l->>'staff_id')::uuid,d::date from jsonb_array_elements(lines)l cross join generate_series((l->>'week_from')::timestamp,(l->>'week_until')::timestamp,interval'1 day')d where(l->>'salary_days')::integer>0
-  ),judged as(
-   select d.*,s.full_name,t.etype,q.basis,q.amount_cents,workforce.minimum_wage_cents(d.on_day)as floor_cents,workforce.exempt_weekly_cents(d.on_day)as weekly_cents
-   from paid_days d join public.profiles s on s.id=d.staff_id cross join lateral(select workforce.employment_type(d.staff_id,d.on_day)as etype)t left join lateral workforce.pay_rate_on(d.staff_id,d.on_day)q on true
-   where t.etype is distinct from'OWNER'
+ for r in with judged as(
+   select d.staff_id,d.on_day,d.employment_type as etype,d.basis,d.amount_cents,s.full_name,workforce.wage_floor(d.on_day,d.employment_type='SALARIED_EXEMPT')as floor_cents
+   from jsonb_to_recordset(day_lines)as d(staff_id uuid,on_day date,employment_type text,basis text,amount_cents integer)join public.profiles s on s.id=d.staff_id
+   where d.employment_type is distinct from'OWNER'
   ),found as(select *,case
     when amount_cents is null then'RATE_MISSING'
     when etype='HOURLY'and basis<>'HOURLY'or etype in('SALARIED_NONEXEMPT','SALARIED_EXEMPT')and basis<>'ANNUAL_SALARY'then'RATE_MISMATCH'
     when etype is null then null
-    when etype='SALARIED_EXEMPT'and weekly_cents is null or etype<>'SALARIED_EXEMPT'and floor_cents is null then'WAGE_RULES_MISSING'
+    when floor_cents is null then'WAGE_RULES_MISSING'
     when etype='HOURLY'and amount_cents<floor_cents then'RATE_BELOW_MINIMUM'
     when etype='SALARIED_NONEXEMPT'and amount_cents<floor_cents::bigint*2080 then'RATE_BELOW_MINIMUM'
-    when etype='SALARIED_EXEMPT'and amount_cents<weekly_cents::bigint*52 then'SALARY_BELOW_THRESHOLD'end as code from judged)
+    when etype='SALARIED_EXEMPT'and amount_cents<floor_cents::bigint*52 then'SALARY_BELOW_THRESHOLD'end as code from judged)
   select distinct on(full_name,staff_id,code)* from found where code is not null order by full_name,staff_id,code,on_day loop
   checks:=checks||workforce.payroll_check(r.code,true,r.staff_id,case r.code
    when'RATE_MISSING'then r.full_name||' has no pay rate on '||to_char(r.on_day,'FMMonth FMDD')||'.'
    when'RATE_MISMATCH'then r.full_name||'''s pay rate and employment type do not match.'
-   when'WAGE_RULES_MISSING'then'Minimum pay rules need setup for '||to_char(r.on_day,'FMMonth FMDD, YYYY')||'.'
-   when'RATE_BELOW_MINIMUM'then r.full_name||' is paid '||case when r.basis='HOURLY'then workforce.usd(r.amount_cents)else workforce.usd(round(r.amount_cents/2080.0))end||' an hour on '||to_char(r.on_day,'FMMonth FMDD')||'. The minimum is '||workforce.usd(r.floor_cents)||'.'
-   else r.full_name||'''s salary is '||workforce.usd(round(r.amount_cents/52.0))||' a week. Exempt staff need at least '||workforce.usd(r.weekly_cents)||'.'end);
+   when'WAGE_RULES_MISSING'then'The '||case when r.etype='SALARIED_EXEMPT'then'exempt salary minimum'else'minimum wage'end||' needs setup for '||to_char(r.on_day,'FMMonth FMDD, YYYY')||' to check '||r.full_name||'''s pay.'
+   when'RATE_BELOW_MINIMUM'then r.full_name||' is paid '||case when r.basis='HOURLY'then workforce.usd(r.amount_cents)else workforce.usd(round(r.amount_cents/2080.0))end||' an hour on '||to_char(r.on_day,'FMMonth FMDD, YYYY')||'. The minimum is '||workforce.usd(r.floor_cents)||'.'
+   else r.full_name||'''s salary is '||workforce.usd(round(r.amount_cents/52.0))||' a week on '||to_char(r.on_day,'FMMonth FMDD, YYYY')||'. Exempt staff need at least '||workforce.usd(r.floor_cents)||'.'end);
  end loop;
- -- Results that cannot be imported, and things a person should check in Gusto
+ -- Results that cannot be imported, and things a person should check with the provider
  for r in select l->>'staff_id'as staff_id,l->>'name'as name,k from jsonb_array_elements(out_rows)l cross join unnest(array['regular_hours','overtime_hours','sick_hours','pto_hours','holiday_hours'])k where(l->>k)::numeric<0 loop
   checks:=checks||workforce.payroll_check('HOURS_BELOW_ZERO',true,r.staff_id::uuid,'An adjustment takes '||r.name||'''s '||replace(replace(r.k,'_hours',''),'_',' ')||' hours below zero. Reverse it and use a dollar amount.');end loop;
  for r in select(l->>'staff_id')::uuid as staff_id,l->>'name'as name,bool_or((l->>'several_rates')::boolean)as several,sum((l->>'overtime_hours')::numeric)as ot,
    sum((l->>'bonus_cents')::numeric)as bonus,sum((l->>'adjustment_cents')::numeric)as adj,sum((l->>'reimbursement_cents')::numeric)as reimb from jsonb_array_elements(out_rows)l group by 1,2 order by 2 loop
-  if r.several then checks:=checks||workforce.payroll_check('RATE_CHANGED',false,r.staff_id,r.name||'''s pay rate changed in this period. Check both rates in Gusto before submitting.');end if;
-  if r.ot<>0 and(r.bonus<>0 or r.adj<>0)then checks:=checks||workforce.payroll_check('EXTRA_WITH_OVERTIME',false,r.staff_id,r.name||' has overtime and extra pay. Check which workweek the extra pay belongs to in Gusto.');end if;
-  if r.adj<0 or r.reimb<0 then checks:=checks||workforce.payroll_check('NEGATIVE_PAY',false,r.staff_id,r.name||' has a negative amount. Gusto may need it entered by hand.');end if;
+  if r.several then checks:=checks||workforce.payroll_check('RATE_CHANGED',false,r.staff_id,r.name||'''s pay rate changed in this period. Check both rates with your payroll provider before submitting.');end if;
+  if r.ot<>0 and(r.bonus<>0 or r.adj<>0)then checks:=checks||workforce.payroll_check('EXTRA_WITH_OVERTIME',false,r.staff_id,r.name||' has overtime and extra pay. Check which workweek the extra pay belongs to with your payroll provider.');end if;
+  if r.adj<0 or r.reimb<0 then checks:=checks||workforce.payroll_check('NEGATIVE_PAY',false,r.staff_id,r.name||' has a negative amount. Your payroll provider may need it entered by hand.');end if;
  end loop;
  -- A salary hides regular hours from the file, including any missed-rest time inside them.
  for r in select(l->>'staff_id')::uuid as id,l->>'name'as name from jsonb_array_elements(lines)l where l->>'employment_type'='SALARIED_NONEXEMPT'group by 1,2 having sum((l->>'rest_premium_hours')::numeric)>0 order by 2 loop
@@ -270,15 +293,25 @@ begin
  gross:=coalesce(total,0);
  select sum((l->>'amount_cents')::numeric*(l->>'salary_days')::integer/364)into total from jsonb_array_elements(lines)l where(l->>'salary_days')::integer>0 and l->>'basis'='ANNUAL_SALARY';
  if total is not null then gross:=case when len%7=0 then gross+round(total)end;end if;
- return jsonb_build_object('period',jsonb_build_object('id',p.id,'starts_on',p.starts_on,'ends_on',p.ends_on),'payday',due,'lines',lines,'rows',out_rows,
+ return jsonb_build_object('period',jsonb_build_object('id',p.id,'starts_on',p.starts_on,'ends_on',p.ends_on),'payday',due,'entries',entries,'breaks',breaks,'days',day_lines,'lines',lines,'rows',out_rows,
   'bonuses',bonuses,'adjustments',adjustments,'reimbursements',reimbursements,'estimated_gross_cents',gross,'checks',checks);
 end$$;
+
+-- Only a file needs a provider. Freezing and review do not.
+create function workforce.export_checks(p_content jsonb)returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
+declare who text:=workforce.payroll_provider();result jsonb:='[]';r record;begin
+ if who is null then return workforce.payroll_check('PROVIDER_MISSING',true,null,'Payroll provider needs setup.');end if;
+ for r in select distinct(l->>'staff_id')::uuid as id,l->>'name'as name from jsonb_array_elements((p_content->'lines')||(p_content->'rows'))l where l->>'employment_type'is distinct from'OWNER'
+  and not exists(select 1 from workforce.payroll_employees m where m.provider=who and m.staff_id=(l->>'staff_id')::uuid)order by 2 loop
+  result:=result||workforce.payroll_check('MAPPING_MISSING',true,r.id,r.name||' is not matched to an employee at your payroll provider.');end loop;
+ return result;end$$;
 
 create function public.payroll_read()returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
 declare a uuid:=workforce.actor();m boolean:=workforce.can_manage(a,true);begin
  return jsonb_build_object('me',a,'can_pay',m,'can_close',workforce.can_manage(a),'can_submit',m and public.has_role(a,'ADMIN'),
  'staff',case when m then(select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',full_name,'active',is_active)order by full_name),'[]')from public.profiles)else'[]'::jsonb end,
- 'mappings',case when m then(select coalesce(jsonb_agg(to_jsonb(g)-'updated_by'-'updated_at'),'[]')from workforce.gusto_employees g)else'[]'::jsonb end,
+ 'provider',case when m then(select nullif(btrim(payroll_provider),'')from workforce.settings)end,
+ 'matches',case when m then(select coalesce(jsonb_agg(to_jsonb(g)-'updated_by'-'updated_at'-'provider'),'[]')from workforce.payroll_employees g where g.provider=workforce.payroll_provider())else'[]'::jsonb end,
  'periods',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'starts_on',p.starts_on,'ends_on',p.ends_on,'state',p.state)
    ||case when m then jsonb_build_object('payday',d.payday,'payday_version',coalesce(d.version,0),'run_version',coalesce((select max(version)from workforce.payroll_runs q where q.period_id=p.id),0),
     'submitted',exists(select 1 from workforce.payroll_submissions q where q.period_id=p.id))else'{}'::jsonb end order by p.starts_on desc),'[]')from workforce.periods p left join workforce.paydays d on d.period_id=p.id),
@@ -292,16 +325,17 @@ declare p workforce.periods;built jsonb;latest workforce.payroll_runs;begin
  if p.state='CLOSED'then built:=workforce.payroll_build(p_id);end if;
  select * into latest from workforce.payroll_runs where period_id=p_id order by version desc limit 1;
  return jsonb_build_object('id',p.id,'state',p.state,'close_checks',case when p.state='OPEN'then workforce.close_checks(p_id)else'[]'::jsonb end,'preview',built,
+ 'export_checks',case when latest.id is not null then workforce.export_checks(latest.content)else'[]'::jsonb end,
  'changed',latest.id is not null and latest.content_hash<>md5((built-'checks')::text),
  'runs',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'version',q.version,'reason',q.reason,'created_at',q.created_at,'created_by',s.full_name,'content',q.content,
-   'exports',(select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'file_name',e.file_name,'file_sha256',e.file_sha256,'created_at',e.created_at,'created_by',w.full_name)order by e.created_at desc,e.id),'[]')from workforce.payroll_exports e left join public.profiles w on w.id=e.created_by where e.run_id=q.id))order by q.version desc),'[]')
+   'exports',(select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'provider',e.provider,'file_name',e.file_name,'file_sha256',e.file_sha256,'created_at',e.created_at,'created_by',w.full_name)order by e.created_at desc,e.id),'[]')from workforce.payroll_exports e left join public.profiles w on w.id=e.created_by where e.run_id=q.id))order by q.version desc),'[]')
   from workforce.payroll_runs q left join public.profiles s on s.id=q.created_by where q.period_id=p_id),
- 'submission',(select jsonb_build_object('run_id',q.run_id,'gross_cents',q.gross_cents,'version',q.version,'submitted_at',q.submitted_at,'submitted_by',s.full_name)from workforce.payroll_submissions q left join public.profiles s on s.id=q.submitted_by where q.period_id=p_id),
+ 'submission',(select jsonb_build_object('run_id',q.run_id,'provider',q.provider,'provider_gross_cents',q.provider_gross_cents,'version',q.version,'submitted_at',q.submitted_at,'submitted_by',s.full_name)from workforce.payroll_submissions q left join public.profiles s on s.id=q.submitted_by where q.period_id=p_id),
  'old_summary',(select q.snapshot from workforce.payroll_snapshots q where q.period_id=p_id));end$$;
 
 create function public.payroll_command(p_action text,p_id uuid,p_data jsonb)returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare a uuid:=workforce.actor();prior workforce.mutation_receipts;creates boolean:=p_action=any(array['adjustment','reimbursement','freeze','export']);
- per workforce.periods;src workforce.pay_adjustments;exp workforce.reimbursements;run workforce.payroll_runs;v integer;built jsonb;blockers text;d date;problem text;note jsonb:='{}';decision text;
+ per workforce.periods;src workforce.pay_adjustments;exp workforce.reimbursements;run workforce.payroll_runs;v integer;built jsonb;blockers text;d date;problem text;note jsonb:='{}';decision text;who text;
 begin
  if p_id is null or p_data is null or jsonb_typeof(p_data)<>'object'or length(p_data::text)>10000 then raise exception 'Invalid request';end if;
  perform workforce.require_manager(true);
@@ -318,19 +352,22 @@ begin
   select * into per from workforce.periods where id=p_id;d:=(p_data->>'payday')::date;
   if per.id is null or d is null then raise exception 'Choose a pay period and payday';end if;
   if d<per.ends_on then raise exception 'Payday cannot be before the pay period ends';end if;
-  if exists(select 1 from workforce.payroll_submissions where period_id=p_id)then raise exception 'This payroll was already submitted in Gusto'using errcode='PT409';end if;
+  if exists(select 1 from workforce.payroll_submissions where period_id=p_id)then raise exception 'This payroll was already submitted'using errcode='PT409';end if;
   if(p_data->>'version')::integer=0 then insert into workforce.paydays(period_id,payday,updated_by)values(p_id,d,a)on conflict do nothing;
   else update workforce.paydays set payday=d,version=version+1,updated_by=a,updated_at=now()where period_id=p_id and version=(p_data->>'version')::integer;end if;
   if not found then raise exception 'Payday changed; refresh before saving'using errcode='PT409';end if;note:=jsonb_build_object('payday',d);
- when'mapping'then
-  if exists(select 1 from workforce.gusto_employees g where g.staff_id<>p_id and lower(g.first_name)=lower(btrim(p_data->>'first_name'))and lower(g.last_name)=lower(btrim(p_data->>'last_name'))
-   and(g.gusto_employee_id is null or nullif(btrim(p_data->>'gusto_employee_id'),'')is null))then raise exception 'Two people share this name; add the Gusto employee ID for both';end if;
-  if nullif(btrim(p_data->>'gusto_employee_id'),'')~'^\d{3}[- ]?\d{2}[- ]?\d{4}$'then raise exception 'That looks like a Social Security number. Enter the Gusto employee ID or leave it blank';end if;
-  if(p_data->>'version')::integer=0 then insert into workforce.gusto_employees(staff_id,gusto_employee_id,first_name,last_name,updated_by)
-   values(p_id,nullif(btrim(p_data->>'gusto_employee_id'),''),btrim(p_data->>'first_name'),btrim(p_data->>'last_name'),a)on conflict(staff_id)do nothing;
-  else update workforce.gusto_employees set gusto_employee_id=nullif(btrim(p_data->>'gusto_employee_id'),''),first_name=btrim(p_data->>'first_name'),last_name=btrim(p_data->>'last_name'),version=version+1,updated_by=a,updated_at=now()
-   where staff_id=p_id and version=(p_data->>'version')::integer;end if;
-  if not found then raise exception 'Gusto match changed; refresh before saving'using errcode='PT409';end if;
+ when'match'then
+  who:=workforce.payroll_provider();
+  if who is null then raise exception 'Payroll provider needs setup';end if;
+  if who is distinct from lower(btrim(p_data->>'provider'))then raise exception 'Payroll provider changed; refresh before saving'using errcode='PT409';end if;
+  if btrim(p_data->>'external_employee_id')~'^\d{3}[- ]?\d{2}[- ]?\d{4}$'then raise exception 'That looks like a Social Security number. Enter the provider''s employee ID or leave it blank';end if;
+  if exists(select 1 from workforce.payroll_employees g where g.provider=who and g.staff_id<>p_id and lower(g.first_name)=lower(btrim(p_data->>'first_name'))and lower(g.last_name)=lower(btrim(p_data->>'last_name'))
+   and(g.external_employee_id is null or nullif(btrim(p_data->>'external_employee_id'),'')is null))then raise exception 'Two people share this name; add the provider''s employee ID for both';end if;
+  if(p_data->>'version')::integer=0 then insert into workforce.payroll_employees(provider,staff_id,external_employee_id,first_name,last_name,updated_by)
+   values(who,p_id,nullif(btrim(p_data->>'external_employee_id'),''),btrim(p_data->>'first_name'),btrim(p_data->>'last_name'),a)on conflict(provider,staff_id)do nothing;
+  else update workforce.payroll_employees set external_employee_id=nullif(btrim(p_data->>'external_employee_id'),''),first_name=btrim(p_data->>'first_name'),last_name=btrim(p_data->>'last_name'),version=version+1,updated_by=a,updated_at=now()
+   where provider=who and staff_id=p_id and version=(p_data->>'version')::integer;end if;
+  if not found then raise exception 'Employee match changed; refresh before saving'using errcode='PT409';end if;note:=jsonb_build_object('provider',who);
  when'adjustment'then
   select * into per from workforce.periods where id=(p_data->>'target_period_id')::uuid;
   if p_data->>'reverses_id'is not null then
@@ -379,7 +416,7 @@ begin
  when'freeze'then
   select * into per from workforce.periods where id=(p_data->>'period_id')::uuid;
   if per.id is null then raise exception 'Pay period not found';end if;
-  if exists(select 1 from workforce.payroll_submissions where period_id=per.id)then raise exception 'This payroll was already submitted in Gusto. Add an adjustment in an open period'using errcode='PT409';end if;
+  if exists(select 1 from workforce.payroll_submissions where period_id=per.id)then raise exception 'This payroll was already submitted. Add an adjustment in an open period'using errcode='PT409';end if;
   select * into run from workforce.payroll_runs where period_id=per.id order by version desc limit 1;v:=coalesce(run.version,0);
   if v is distinct from(p_data->>'version')::integer then raise exception 'Payroll was frozen by someone else; refresh'using errcode='PT409';end if;
   if v>0 and coalesce(btrim(p_data->>'reason'),'')=''then raise exception 'Say why this payroll needs a new version';end if;
@@ -393,28 +430,33 @@ begin
   select * into run from workforce.payroll_runs where id=(p_data->>'run_id')::uuid;
   if run.id is null then raise exception 'Freeze payroll before downloading';end if;
   if exists(select 1 from workforce.payroll_runs where period_id=run.period_id and version>run.version)then raise exception 'A newer version of this payroll exists; refresh'using errcode='PT409';end if;
-  insert into workforce.payroll_exports(id,run_id,file_sha256,file_name,created_by)values(p_id,run.id,p_data->>'file_sha256',p_data->>'file_name',a);
-  note:=jsonb_build_object('run_id',run.id,'version',run.version,'file_sha256',p_data->>'file_sha256');
+  select string_agg(c->>'message',' ')into blockers from jsonb_array_elements(workforce.export_checks(run.content))c;
+  if blockers is not null then raise exception '%',blockers;end if;
+  who:=workforce.payroll_provider();
+  if who is distinct from lower(btrim(p_data->>'provider'))then raise exception 'Payroll provider changed; refresh before downloading'using errcode='PT409';end if;
+  insert into workforce.payroll_exports(id,run_id,provider,file_sha256,file_name,created_by)values(p_id,run.id,who,p_data->>'file_sha256',p_data->>'file_name',a);
+  note:=jsonb_build_object('run_id',run.id,'provider',who,'version',run.version,'file_sha256',p_data->>'file_sha256');
  when'submit','gross'then
-  if not public.has_role(a,'ADMIN')then raise exception 'Only an owner can record the Gusto submission'using errcode='42501';end if;
+  if not public.has_role(a,'ADMIN')then raise exception 'Only an owner can record the submission'using errcode='42501';end if;
   select * into run from workforce.payroll_runs where id=p_id;if run.id is null then raise exception 'Payroll run not found';end if;
   if p_action='submit'then
    if exists(select 1 from workforce.payroll_runs where period_id=run.period_id and version>run.version)then raise exception 'A newer version of this payroll exists; refresh'using errcode='PT409';end if;
-   if not exists(select 1 from workforce.payroll_exports where run_id=run.id)then raise exception 'Download this version for Gusto first';end if;
-   insert into workforce.payroll_submissions(period_id,run_id,gross_cents,submitted_by)values(run.period_id,run.id,(p_data->>'gross_cents')::bigint,a)on conflict(period_id)do nothing;
+   select provider into who from workforce.payroll_exports where run_id=run.id order by created_at desc,id limit 1;
+   if who is null then raise exception 'Download this version first';end if;
+   insert into workforce.payroll_submissions(period_id,run_id,provider,provider_gross_cents,submitted_by)values(run.period_id,run.id,who,(p_data->>'provider_gross_cents')::bigint,a)on conflict(period_id)do nothing;
    if not found then raise exception 'This payroll was already marked as submitted'using errcode='PT409';end if;
   else
-   update workforce.payroll_submissions set gross_cents=(p_data->>'gross_cents')::bigint,version=version+1 where run_id=run.id and version=(p_data->>'version')::integer;
-   if not found then raise exception 'Gusto total changed; refresh before saving'using errcode='PT409';end if;
+   update workforce.payroll_submissions set provider_gross_cents=(p_data->>'provider_gross_cents')::bigint,version=version+1 where run_id=run.id and version=(p_data->>'version')::integer;
+   if not found then raise exception 'Provider total changed; refresh before saving'using errcode='PT409';end if;
   end if;
-  note:=jsonb_build_object('gross_cents',p_data->'gross_cents');
+  note:=jsonb_build_object('provider_gross_cents',p_data->'provider_gross_cents');
  else raise exception 'Unknown payroll action';end case;
  if creates then insert into workforce.mutation_receipts values('payroll',p_action,p_id,a,md5(p_data::text));end if;
  insert into workforce.audit(actor,action,subject,details)values(a,'payroll:'||p_action,p_id,note);
  return jsonb_build_object('id',p_id,'action',p_action);
 end$$;
 
-revoke all on function workforce.keep_decided(),workforce.keep_frozen(),workforce.bonus_period_open(),workforce.usd(numeric),workforce.pay_rate_on(uuid,date),
+revoke all on function workforce.keep_decided(),workforce.keep_frozen(),workforce.bonus_period_open(),workforce.usd(numeric),workforce.old_summary_closed(),workforce.payroll_provider(),workforce.wage_floor(date,boolean),workforce.export_checks(jsonb),workforce.pay_rate_on(uuid,date),
  workforce.payroll_check(text,boolean,uuid,text),workforce.require_time_rules(),workforce.adjustment_problem(uuid,text,uuid,uuid),workforce.close_checks(uuid),workforce.payroll_build(uuid)
  from public,anon,authenticated,service_role;
 revoke all on function public.payroll_read(),public.payroll_period(uuid),public.payroll_command(text,uuid,jsonb)from public,anon,authenticated,service_role;

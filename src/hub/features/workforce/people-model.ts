@@ -18,6 +18,7 @@ export const bonusSchema = z.object({
   amount_cents: z.number().int(),
   reason: z.string(),
 });
+/** Summaries frozen before the payroll screen existed. Read only. */
 export const payrollSchema = z.object({
   period: z.object({
     id: uuid,
@@ -48,7 +49,6 @@ export const payrollSchema = z.object({
   bonuses: z.array(bonusSchema),
   generated_at: instant,
 });
-export interface Payroll extends z.infer<typeof payrollSchema> {}
 export const peopleSchema = z.object({
   can_pay: z.boolean(),
   staff: z.array(z.object({ id: uuid, name: z.string() })),
@@ -117,7 +117,6 @@ export const peopleCommandSchema = z.discriminatedUnion("action", [
       reason: clean(1000),
     }),
   }),
-  z.object({ action: z.literal("payroll"), data: z.object({}) }),
   z.object({
     action: z.literal("benefit"),
     data: z.object({
@@ -155,68 +154,6 @@ export function csvCell(value: string | number | null): string {
   const text = value ?? "";
   return `"${(/^[\s]*[-=+@]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
 }
-export function payrollCsv(payroll: Payroll): string {
-  const names = new Map(payroll.staff.map((s) => [s.id, s.name]));
-  const rows: (string | number | null)[][] = [
-    [
-      "Type",
-      "Employee ID",
-      "Employee",
-      "Date / period",
-      "Regular hours",
-      "Overtime hours",
-      "Leave hours",
-      "Rate USD",
-      "Rate basis",
-      "Bonus USD",
-      "Note",
-    ],
-  ];
-  for (const line of payroll.time)
-    rows.push([
-      "TIME",
-      line.staff_id,
-      names.get(line.staff_id) ?? "Staff",
-      line.day,
-      line.regular_hours,
-      line.overtime_hours,
-      null,
-      line.rate ? line.rate.amount_cents / 100 : null,
-      line.rate?.basis ?? null,
-      null,
-      "Hours only; payroll provider calculates wages, deductions and taxes",
-    ]);
-  for (const line of payroll.leave)
-    rows.push([
-      line.kind,
-      line.staff_id,
-      names.get(line.staff_id) ?? "Staff",
-      `${line.starts_on}/${line.ends_on}`,
-      null,
-      null,
-      line.hours,
-      null,
-      null,
-      null,
-      "Apply approved paid-leave eligibility in payroll provider",
-    ]);
-  for (const bonus of payroll.bonuses)
-    rows.push([
-      "BONUS",
-      bonus.staff_id,
-      names.get(bonus.staff_id) ?? "Staff",
-      payroll.period.id,
-      null,
-      null,
-      null,
-      null,
-      null,
-      bonus.amount_cents / 100,
-      bonus.reason,
-    ]);
-  return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-}
-
 export function dollarsToCents(value: string | boolean): number {
   const parsed = z
     .string()

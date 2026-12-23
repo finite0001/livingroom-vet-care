@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  peopleSchema,
-  peopleCommandSchema,
-  payrollSchema,
-} from "./people-model";
+import { peopleSchema, peopleCommandSchema } from "./people-model";
 interface RpcClient {
   rpc(
     name: string,
@@ -34,7 +30,6 @@ export async function peopleCommand(
     .object({
       action: z.string(),
       id: z.string().uuid(),
-      snapshot: payrollSchema.optional(),
     })
     .parse(
       await call("people_command", {

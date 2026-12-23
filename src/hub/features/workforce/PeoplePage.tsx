@@ -2,6 +2,7 @@ import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
 import {
@@ -10,7 +11,7 @@ import {
   uploadBenefit,
   benefitDownload,
 } from "./people-api";
-import { payrollCsv, dollarsToCents, type Payroll } from "./people-model";
+import { dollarsToCents } from "./people-model";
 import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { denverInstant } from "../scheduling/time";
@@ -27,7 +28,6 @@ export default function PeoplePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reviewers, setReviewers] = useState<string[]>([]);
-  const [payroll, setPayroll] = useState<Payroll | null>(null);
   const [download, setDownload] = useState<{ id: string; url: string } | null>(
     null,
   );
@@ -45,8 +45,7 @@ export default function PeoplePage() {
     setError("");
     setNotice("");
     try {
-      const r = await peopleCommand(action, data, id);
-      if (r.snapshot) setPayroll(r.snapshot);
+      await peopleCommand(action, data, id);
       await refreshStaffFacts(cache);
       return true;
     } finally {
@@ -333,61 +332,14 @@ export default function PeoplePage() {
                       />
                     </div>
                     <section className="space-y-3 rounded-xl border bg-card p-4">
-                      <h2 className="font-display text-xl">
-                        Payroll summaries
-                      </h2>
+                      <h2 className="font-display text-xl">Run payroll</h2>
                       <p className="text-sm text-muted-foreground">
-                        Finalized approved hours, effective rates, leave and
-                        bonuses. Your payroll provider calculates wages,
-                        deductions and taxes. The first export freezes a
-                        reproducible snapshot.
+                        Close a pay period, fix problems and download the file
+                        for your payroll provider.
                       </p>
-                      {d.periods
-                        .filter((p) => p.state === "CLOSED")
-                        .map((p) => (
-                          <div
-                            key={p.id}
-                            className="flex flex-wrap items-center gap-3"
-                          >
-                            <span>
-                              {p.starts_on} – {p.ends_on}
-                            </span>
-                            <Button
-                              disabled={pending}
-                              onClick={() => void performRow("payroll", {}, p.id)}
-                            >
-                              {p.exported
-                                ? "Open frozen summary"
-                                : "Freeze & open summary"}
-                            </Button>
-                          </div>
-                        ))}
-                      {payroll && (
-                        <>
-                          <p>
-                            {payroll.time.length} worked-day lines ·{" "}
-                            {payroll.leave.length} leave entries ·{" "}
-                            {payroll.bonuses.length} bonuses
-                          </p>
-                          <Button
-                            onClick={() => {
-                              const csv = payrollCsv(payroll);
-                              const url = URL.createObjectURL(
-                                new Blob([csv], {
-                                  type: "text/csv;charset=utf-8",
-                                }),
-                              );
-                              const link = document.createElement("a");
-                              link.href = url;
-                              link.download = `payroll-${payroll.period.starts_on}-${payroll.period.ends_on}.csv`;
-                              link.click();
-                              setTimeout(() => URL.revokeObjectURL(url), 1000);
-                            }}
-                          >
-                            Download payroll CSV
-                          </Button>
-                        </>
-                      )}
+                      <Button asChild className="min-h-11">
+                        <Link to="/hub/team/payroll">Open payroll</Link>
+                      </Button>
                     </section>
                   </>
                 )}
