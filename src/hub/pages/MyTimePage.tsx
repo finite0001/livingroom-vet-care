@@ -145,11 +145,12 @@ export default function MyTimePage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground font-medium">
-                {hasFilters ? "Hours (filtered)" : "Hours (recent)"}
+                {hasFilters ? "Time on the clock (filtered)" : "Time on the clock (recent)"}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold">{isLoading || isError ? "—" : totals.label}</div>
+              <p className="mt-1 text-xs text-muted-foreground">Before unpaid meals are taken out</p>
             </CardContent>
           </Card>
           <Card>

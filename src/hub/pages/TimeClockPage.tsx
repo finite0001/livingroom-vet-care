@@ -13,6 +13,8 @@ import { useAuth } from "@/hub/contexts/auth-context";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { MyTimeTabs } from "@/hub/features/time-clock/MyTimeTabs";
 import { fixTimeHref, isLikelyForgotten } from "@/hub/features/time-clock/my-time";
+import { BreakControls } from "@/hub/features/workforce/BreakControls";
+import { useShiftBreaks } from "@/hub/features/workforce/BreakState";
 import { timeClockTotals } from "@/hub/features/time-clock/time-totals";
 import {
   useCurrentShift, useClockIn, useClockOut, clockError, useMyShifts, useOnDutyStaff,
@@ -42,6 +44,7 @@ export default function TimeClockPage() {
   const { data: onDuty = [], isError: onDutyFailed, refetch: refetchOnDuty } = useOnDutyStaff(isAdmin);
   const clockIn = useClockIn();
   const clockOut = useClockOut();
+  const shiftBreaks = useShiftBreaks();
 
   // Keep elapsed totals current, including the Denver day changing while off duty.
   const [now, setNow] = useState(Date.now());
@@ -56,16 +59,27 @@ export default function TimeClockPage() {
   const { today: todaySeconds, week: weekSeconds } = timeClockTotals(shifts, now);
 
   const handleClockIn = () => clockIn.mutate(undefined, {
-    onSuccess: () => toast.success("Clocked in"),
+    onSuccess: () => { toast.success("Clocked in"); void shiftBreaks.query.refetch(); },
     onError: (e) => toast.error(clockError(e, "clock you in")),
   });
-  const handleClockOut = () => clockOut.mutate(undefined, {
-    onSuccess: () => {
-      toast.success("Clocked out");
-      if (forgotten) navigate(fixTimeHref(forgotten.id));
-    },
-    onError: (e) => toast.error(clockError(e, "clock you out")),
-  });
+  const handleClockOut = async () => {
+    // Close an open meal first. If that fails, still clock out: the meal stays open and can be ended below.
+    if (shiftBreaks.openMeal) {
+      try {
+        await shiftBreaks.send("end_meal", {}, shiftBreaks.openMeal.id);
+      } catch {
+        toast.error("Your meal is still open. Tap End meal after you clock out.");
+      }
+    }
+    clockOut.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("Clocked out");
+        void shiftBreaks.query.refetch();
+        if (forgotten) navigate(fixTimeHref(forgotten.id));
+      },
+      onError: (e) => toast.error(clockError(e, "clock you out")),
+    });
+  };
 
   return (
     <PageShell>
@@ -105,14 +119,15 @@ export default function TimeClockPage() {
                   </p>
                 )}
                 {current ? (
-                  <Button size="lg" variant="destructive" className="w-full max-w-xs gap-2" disabled={clockOut.isPending} onClick={handleClockOut}>
+                  <Button size="lg" variant="destructive" className="h-14 w-full max-w-xs gap-2" disabled={clockOut.isPending || shiftBreaks.pending} onClick={() => void handleClockOut()}>
                     <Square className="h-4 w-4" /> {clockOut.isPending ? "Clocking out…" : "Clock out"}
                   </Button>
                 ) : (
-                  <Button size="lg" className="w-full max-w-xs gap-2 bg-success text-success-foreground hover:bg-success/90" disabled={clockIn.isPending} onClick={handleClockIn}>
+                  <Button size="lg" className="h-14 w-full max-w-xs gap-2 bg-success text-success-foreground hover:bg-success/90" disabled={clockIn.isPending} onClick={handleClockIn}>
                     <Play className="h-4 w-4" /> {clockIn.isPending ? "Clocking in…" : "Clock in"}
                   </Button>
                 )}
+                <BreakControls shiftBreaks={shiftBreaks} now={now} />
               </>
             )}
           </CardContent>
@@ -124,6 +139,8 @@ export default function TimeClockPage() {
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Today (Denver)</p><p className="mt-1 text-2xl font-bold tabular-nums">{shiftsFailed ? "—" : fmtHm(todaySeconds)}</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Past 7 days</p><p className="mt-1 text-2xl font-bold tabular-nums">{shiftsFailed ? "—" : fmtHm(weekSeconds)}</p></CardContent></Card>
         </div>
+
+        <p className="text-xs text-muted-foreground">Time on the clock, before unpaid meals are taken out. Time &amp; leave shows paid hours.</p>
 
         {/* Admin: on duty now */}
         {isAdmin && (

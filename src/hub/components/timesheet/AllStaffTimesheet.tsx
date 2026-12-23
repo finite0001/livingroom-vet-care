@@ -202,11 +202,12 @@ export function AllStaffTimesheet() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground font-medium">
-              {hasFilters ? "Total hours (filtered)" : "Total hours"}
+              {hasFilters ? "Time on the clock (filtered)" : "Time on the clock"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{isLoading || isError ? "—" : formatHours(grandMs)}</div>
+            <p className="mt-1 text-xs text-muted-foreground">Before unpaid meals are taken out</p>
           </CardContent>
         </Card>
         <Card>

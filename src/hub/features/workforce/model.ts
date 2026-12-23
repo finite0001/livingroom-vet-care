@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { denverInstant, denverLocal, shiftDay } from "../scheduling/time.ts";
+import { denverLocal } from "../scheduling/time.ts";
 
 const uuid = z.string().uuid();
 const day = z.iso.date();
@@ -310,66 +310,4 @@ export function attendance(data: Workforce, now: number): AttendanceRow[] {
               : null,
       };
     });
-}
-export interface TimeTotal {
-  staffId: string;
-  regular: number;
-  overtime: number;
-  open: boolean;
-}
-/** Split at clinic midnights; daily overtime is excluded before weekly overtime to avoid double counting. */
-export function timeTotals(
-  entries: WorkEntry[],
-  settings: Workforce["settings"],
-  from: string,
-  until: string,
-): TimeTotal[] {
-  if (settings.workweek_start === null || settings.weekly_hours === null)
-    throw new Error("Set workweek and overtime rules first.");
-  const days = new Map<string, Map<string, number>>();
-  const open = new Set<string>();
-  const lower = Date.parse(denverInstant(`${from}T00:00`)),
-    upper = Date.parse(denverInstant(`${shiftDay(until, 1)}T00:00`));
-  for (const e of entries) {
-    if (!e.clock_out_at) {
-      open.add(e.staff_id);
-      continue;
-    }
-    let start = Math.max(lower, Date.parse(e.clock_in_at));
-    const end = Math.min(upper, Date.parse(e.clock_out_at));
-    while (start < end) {
-      const date = denverLocal(new Date(start)).slice(0, 10);
-      const edge = Math.min(
-        end,
-        Date.parse(denverInstant(`${shiftDay(date, 1)}T00:00`)),
-      );
-      const staff = days.get(e.staff_id) ?? new Map<string, number>();
-      staff.set(date, (staff.get(date) ?? 0) + (edge - start) / 3600000);
-      days.set(e.staff_id, staff);
-      start = edge;
-    }
-  }
-  return [...new Set([...days.keys(), ...open])].map((staffId) => {
-    let regular = 0,
-      overtime = 0;
-    const weeks = new Map<string, number>();
-    for (const [date, hours] of days.get(staffId) ?? []) {
-      const dailyOt =
-        settings.daily_hours === null
-          ? 0
-          : Math.max(0, hours - settings.daily_hours);
-      overtime += dailyOt;
-      const weekday = new Date(`${date}T12:00Z`).getUTCDay();
-      const week = shiftDay(
-        date,
-        -((weekday - settings.workweek_start! + 7) % 7),
-      );
-      weeks.set(week, (weeks.get(week) ?? 0) + hours - dailyOt);
-    }
-    for (const hours of weeks.values()) {
-      regular += Math.min(hours, settings.weekly_hours!);
-      overtime += Math.max(0, hours - settings.weekly_hours!);
-    }
-    return { staffId, regular, overtime, open: open.has(staffId) };
-  });
 }

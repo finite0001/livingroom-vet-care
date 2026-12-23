@@ -27,7 +27,7 @@ def cmd(action,data,id=None,actor=A,error=None):
     payload=json.dumps(data).replace("'","''")
     return run(f"select public.workforce_command('{action}','{identity}','{payload}'::jsonb);",actor,'authenticated',error)
 def start():
-    """Create the synthetic auth/profile/clock fixture and apply every 20261223* migration in order."""
+    """Create the synthetic auth/profile/clock fixture and apply the workforce and payroll migrations in order."""
     subprocess.run(['docker','run','--rm','-d','--name',name,'-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17-alpine'],check=True,capture_output=True)
     for _ in range(80):
         p=subprocess.run(['docker','exec',name,'pg_isready','-h','127.0.0.1','-U','postgres'],capture_output=True)
@@ -41,6 +41,6 @@ def start():
       create function public.has_role(a uuid,r text)returns boolean language sql as $$select a='11111111-1111-4111-8111-111111111111'::uuid and r='ADMIN'$$;
       create table public.time_entries(id uuid primary key default gen_random_uuid(),staff_id uuid references public.profiles,clock_in_at timestamptz,clock_out_at timestamptz,note text,created_at timestamptz default now());''')
     run(f"insert into public.profiles values('{A}','Admin',true,false),('{B}','Employee',true,false),('{C}','Other',true,false);")
-    for path in sorted((ROOT/'supabase/migrations').glob('20261223*.sql')): run(path.read_text())
+    for path in sorted([*MIGRATIONS.glob('20261223*.sql'),*MIGRATIONS.glob('2026122418*.sql')]): run(path.read_text())
 def stop():
     subprocess.run(['docker','rm','-f',name],capture_output=True)
