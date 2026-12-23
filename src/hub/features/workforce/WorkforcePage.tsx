@@ -17,6 +17,7 @@ import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { attendance, validRange } from "./model";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { LeaveStatement } from "./LeaveStatement";
+import { PtoSetup } from "./PtoSetup";
 import { SickLeaveSetup } from "./SickLeaveSetup";
 import { TimeRulesSetup } from "./TimeRulesSetup";
 import { WorkedHoursReview } from "./time-rules-hours";
@@ -592,6 +593,7 @@ export default function WorkforcePage() {
               <div className="mb-4 space-y-4">
                 <TimeRulesSetup />
                 <SickLeaveSetup />
+                <PtoSetup />
               </div>
             )}
             {tab === "manage" && d.can_manage && (
@@ -640,7 +642,7 @@ export default function WorkforcePage() {
                 />
                 <WorkforceForm
                   title="Monthly leave policy"
-                  description="Accrues completed full months. Prorated amounts use opening balances/adjustments. Set a future first-of-month date for policy changes."
+                  description="Used only until PTO switches to hourly earning above. Accrues completed full months. Prorated amounts use opening balances/adjustments. Set a future first-of-month date for policy changes."
                   pending={pending}
                   fields={[
                     {
@@ -815,8 +817,9 @@ export default function WorkforcePage() {
                   </Button>
                   {d.policies.map((p) => (
                     <p key={p.kind}>
-                      {p.kind}: {p.monthly_hours} hours/month · cap{" "}
-                      {p.cap_hours ?? "none"} · from {p.effective_from}
+                      {p.monthly_hours === 0
+                        ? `${p.kind}: no monthly hours from ${p.effective_from}`
+                        : `${p.kind}: ${p.monthly_hours} hours/month · cap ${p.cap_hours ?? "none"} · from ${p.effective_from}`}
                     </p>
                   ))}
                 </section>

@@ -46,6 +46,25 @@ export const leaveStatementSchema = z.object({
       counted_hours: z.number(),
     })
     .nullable(),
+  // Null until a manager sets the date PTO switches to hourly earning.
+  pto: z
+    .object({
+      switch_on: day,
+      group: z.string().nullable(),
+      rate: z.number().nullable(),
+      cap: z.number().nullable(),
+      earns: z.boolean(),
+      needs_setup: z.boolean(),
+      normal_week: z.boolean(),
+      overtime_counts: z.boolean(),
+      week_40: z.boolean(),
+      usable_from: day.nullable(),
+      counted_hours: z.number(),
+      at_limit: z.boolean(),
+      limit_since: day.nullable(),
+    })
+    .nullable()
+    .default(null),
   accounts: z.array(leaveAccountSchema),
 });
 export interface LeaveEntry extends z.infer<typeof leaveEntrySchema> {}
@@ -216,6 +235,33 @@ export function sickProgress(
   if (earned >= sick.yearly_cap) return null;
   const into = sick.counted_hours % sick.worked_per_hour;
   return sick.worked_per_hour - into;
+}
+/** How PTO is earned, in plain sentences for the employee. Empty while PTO follows the monthly policy. */
+export function ptoSentences(
+  statement: Pick<LeaveStatementData, "pto" | "today" | "year" | "this_year">,
+): string[] {
+  const { pto, today } = statement;
+  if (!pto) return [];
+  const later = pto.switch_on > today;
+  const start = later ? `From ${formatDay(pto.switch_on)}, ` : "";
+  if (pto.needs_setup)
+    return [
+      `${start}PTO is earned by hours worked. Your rate or limit still needs setup; ask a manager.`,
+    ];
+  if (!pto.earns)
+    return [`${start}your role does not earn PTO.`.replace(/^y/, "Y")];
+  const sentences = [
+    `${start}${later ? "you" : "You"} earn ${pto.rate} hours of PTO for every hour ${pto.normal_week ? "of your normal week" : "worked"}, until you have ${formatHours(pto.cap ?? 0)} banked.${pto.week_40 ? " Up to 40 hours a week count." : pto.overtime_counts ? "" : " Overtime hours do not earn PTO."}`,
+    "Earned PTO does not expire.",
+  ];
+  if (statement.year < statement.this_year) return sentences;
+  if (!later && pto.at_limit)
+    sentences.push(
+      `You reached the limit${pto.limit_since ? ` on ${formatDay(pto.limit_since)}` : ""}. You keep what you have, and you start earning again after you use some PTO.`,
+    );
+  if (pto.usable_from)
+    sentences.push(`You can use PTO from ${formatDay(pto.usable_from)}.`);
+  return sentences;
 }
 /** Setup steps a manager still has to finish for one person, in plain words. */
 export function personGaps(p: SickPerson): string[] {

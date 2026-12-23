@@ -120,8 +120,8 @@ export function SickLeaveSetup() {
           Sick leave
         </h2>
         <p className="text-sm text-muted-foreground">
-          Earned by hours worked, as Colorado requires. PTO keeps its own
-          monthly policy.
+          Earned by hours worked, as Colorado requires. PTO has its own section
+          below.
         </p>
       </header>
       {error && (
@@ -308,7 +308,7 @@ export function SickLeaveSetup() {
               {exempt.length > 0 && (
                 <WorkforceForm
                   title="Normal week for exempt staff"
-                  description="Only needed when the normal week is under 40 hours."
+                  description="For sick leave, needed only when the normal week is under 40 hours. PTO always needs it if exempt staff earn on their normal week."
                   pending={pending}
                   fields={[
                     {

@@ -10,6 +10,7 @@ import {
   formatSigned,
   lapsedHours,
   leaveKindLabel,
+  ptoSentences,
   sickProgress,
   type LeaveAccount,
   type LeaveStatementData,
@@ -72,6 +73,11 @@ function AccountCard({ account, statement }: AccountCardProps) {
             " You have earned the full amount for this year."}
           {typeof progress === "number" &&
             ` ${formatHours(statement.sick.counted_hours)} counted so far; about ${formatHours(progress)} of work until the next full hour.`}
+        </p>
+      )}
+      {account.kind === "PTO" && ptoSentences(statement).length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {ptoSentences(statement).join(" ")}
         </p>
       )}
       <details>
