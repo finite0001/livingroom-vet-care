@@ -2,8 +2,8 @@
   "database_operations": 0,
   "files": {
     ".github/workflows/beta-candidate.yml": {
-      "bytes": 9135,
-      "sha256": "2f781b80c9c25ee5fd34995f5e0ec4ad7f8075d1ab2f9775b7167c9d68af6702"
+      "bytes": 9246,
+      "sha256": "23613a9955e75dad612d43eec72d7e246feb27e0f15144f1b899885401bd4596"
     },
     "docs/inventory/catalog-source.json": {
       "bytes": 68108,
@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 42014,
-      "sha256": "d4f68466b57083012fa8ed67d90640c90d930973ffa0671a1c87f9b049b02819"
+      "bytes": 46680,
+      "sha256": "0e19ce96e2bdb9073e278b52519ceb8f6dbe833e2fce281769ca5aefd4f761b2"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -442,8 +442,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 16978,
-      "sha256": "d564dd2016515c92cb3e1976eee2917d5fbe39e104a94e976eb4b0cf0f4c6d8b"
+      "bytes": 17254,
+      "sha256": "372ba814279fce64c283b7844a58f66cc885cfd5bfef8338435fb3bba2bdf293"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -562,8 +562,8 @@
       "sha256": "d37fdcecdca16e6344e0df30e6ad2956aab97b0e1c7e315ac2dd148e65ac62f0"
     },
     "scripts/narcotics-log/test_beta_source.py": {
-      "bytes": 8467,
-      "sha256": "ceeed4252cd0ef64b596cb0ec494bbd667b37afd11d1df4179fd20343052ef1d"
+      "bytes": 12260,
+      "sha256": "3983b8f6741dbcd10ef8d165e71206ff2e052ce4a06d618a46c464c20b6ef35a"
     },
     "scripts/narcotics-log/test_beta_time_clock_source.py": {
       "bytes": 4130,
@@ -849,6 +849,14 @@
       "bytes": 4455,
       "sha256": "4712f1bfb0057d48e9458071945dbf8c53394c3ad6dcf39f58557a7c442adb0e"
     },
+    "scripts/narcotics-log/workforce-people-migration230.json": {
+      "bytes": 2700,
+      "sha256": "97a8268023bdaf615cd46856ccb21779fd56fb0b6bec4782383b55b96bc5642c"
+    },
+    "scripts/narcotics-log/workforce-time-and-leave-migration229.json": {
+      "bytes": 3752,
+      "sha256": "72f7cd1a0a3ca25f9bc5aaea756e31b98d8132c3c1b4bbabe552a0a1242d010f"
+    },
     "scripts/owned_canonical_bootstrap.py": {
       "bytes": 25363,
       "sha256": "80a241e3a7022e8e2a3f0f440b80178b91a49696781329c518943b00be269bd5"
@@ -877,9 +885,13 @@
       "bytes": 16904,
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
+    "scripts/workforce/frame-migrations.mjs": {
+      "bytes": 2097,
+      "sha256": "688a26edfa913703419b3c21b59159a792b2833c7f18754ed97fc48508abc833"
+    },
     "src/App.tsx": {
-      "bytes": 16006,
-      "sha256": "c7d963e3ee5490a0a386c76f736191ae210c9c68f908b7d80e0e4cc647896109"
+      "bytes": 16327,
+      "sha256": "0858f9ee3a4a74d4f8d96fd1359bb15798403eb024e1ebd2be130b520d19f899"
     },
     "src/assets/about-practice.jpg": {
       "bytes": 101482,
@@ -1342,8 +1354,8 @@
       "sha256": "333c1ec6609aed172095e743a4f57b9aab7c61b66503d3b77f19af9ff9f3c925"
     },
     "src/hub/components/layout/nav-items.ts": {
-      "bytes": 5460,
-      "sha256": "fed5e1c2a1270eb4744a8fbcdf5721ae769740eb2b92cbf1ecd3b2abaa0546c7"
+      "bytes": 5686,
+      "sha256": "b75027f3852b8ffc87f0b5f0e315c53e2d4d8677a81557ab5e53f49ab63c2193"
     },
     "src/hub/components/shared/EmptyState.tsx": {
       "bytes": 1193,
@@ -3773,6 +3785,46 @@
       "bytes": 8531,
       "sha256": "7449d43a89c70fbe9d51e20720f57d8c7278d39f147ee3f0794c6b3797a5e8bc"
     },
+    "src/hub/features/workforce/LeaveStatement.tsx": {
+      "bytes": 98,
+      "sha256": "f87f8ecb2372ba95e72ac7c400304fd9c79807741473ee921c7f6319436b04d6"
+    },
+    "src/hub/features/workforce/PeoplePage.tsx": {
+      "bytes": 22153,
+      "sha256": "cd69b08ce0051339613f92a98854636b8d9ca40bf38af13fe7952bc0d000615a"
+    },
+    "src/hub/features/workforce/SickLeaveSetup.tsx": {
+      "bytes": 102,
+      "sha256": "dd2bf03990342326e44367179bce6997d4648b0b6c80181e946b6c4d5218a4b5"
+    },
+    "src/hub/features/workforce/TimeRulesSetup.tsx": {
+      "bytes": 121,
+      "sha256": "c1a8f9f3b584c654db75e1a14a478722eb8e060d23f3d711c560fc6c38eb9072"
+    },
+    "src/hub/features/workforce/WorkforceForm.tsx": {
+      "bytes": 5055,
+      "sha256": "fce91406e37d65e5a3e30b6251cc0f157afbf896432f6aa9173f4ec517eebb01"
+    },
+    "src/hub/features/workforce/WorkforcePage.tsx": {
+      "bytes": 32884,
+      "sha256": "dabe09a1f1325f1c6b32a1a8305759940b0fcaf3c7b720555240ca2a4259ae78"
+    },
+    "src/hub/features/workforce/api.ts": {
+      "bytes": 1700,
+      "sha256": "8a64de22a6c039d19919747b6c1eecf3f18988669989b0d9b422c765ad67c421"
+    },
+    "src/hub/features/workforce/model.ts": {
+      "bytes": 10840,
+      "sha256": "a5506080ef488067a8a8936fe035662e121e1bd36315089c4378a16cbaec0c25"
+    },
+    "src/hub/features/workforce/people-api.ts": {
+      "bytes": 1987,
+      "sha256": "2e5249d55a2f512160d26bbb0d89f46eef28333681b23c11f404706609486b1f"
+    },
+    "src/hub/features/workforce/people-model.ts": {
+      "bytes": 6029,
+      "sha256": "dcc436019eefe8b8496c94588b671cd64a9d42005fccca942947afbbc6dbacbe"
+    },
     "src/hub/hooks/use-admin-metrics.ts": {
       "bytes": 9285,
       "sha256": "61b2c3c232ff394ce9690ef6975a401f27b216981d2a4661a73959e8d81f888c"
@@ -3862,8 +3914,8 @@
       "sha256": "46cbb8482d31eac6e111803cd5f0162cee4f46dde877aa73b619a7d75fd63155"
     },
     "src/hub/hooks/use-time-clock.ts": {
-      "bytes": 7474,
-      "sha256": "be8fb0d9f833c002744e6c1eb6ea5e9a348874e14cfe3f305b7a40829e1bc6c0"
+      "bytes": 7502,
+      "sha256": "cdd20d4e5be18da2f365a204719b222d46e2c7902f62d6ce1a972567acb45f0f"
     },
     "src/hub/lib/avatar-colors.ts": {
       "bytes": 636,
@@ -5117,6 +5169,14 @@
       "bytes": 19189,
       "sha256": "ebe059f4628c3eba7521639a78fa481cac593ab13c685f0a247b186ec02db257"
     },
+    "supabase/migrations/20261223100000_workforce_time_and_leave.sql": {
+      "bytes": 33000,
+      "sha256": "21124a751c2edb55356505ad780772d9f739aa0d97aa2aaf09be668658926111"
+    },
+    "supabase/migrations/20261223100100_workforce_people.sql": {
+      "bytes": 16692,
+      "sha256": "8f527bc9c295214117262907a0f0b1bc26db20828e846479351db8ff95d1d4d3"
+    },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
       "sha256": "3796803851993987f3716c6b079c6c55bdf0264a8ec9702045328a2b419fe985"
@@ -6330,8 +6390,8 @@
       "sha256": "7060e3172d519ee56120cb2e5bad63b772743559b70628c8f8b489b73d1d1880"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24333,
-      "sha256": "3f3cceb1a9b35f646ad578319da2deabd4360dbcca8885d0f2175454939c0e4b"
+      "bytes": 24427,
+      "sha256": "b5b3c0dadad54181084720980b2e4dad654db094e5ef64956177cc13e0cfda6a"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

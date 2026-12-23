@@ -92,6 +92,14 @@ jobs:
         working-directory: ../lrv-canonical206-regression
     steps:
       - uses: actions/checkout@v4
+      - name: Verify staff time, leave and payroll in disposable PostgreSQL
+        working-directory: ${{ github.workspace }}
+        run: |
+          shopt -s nullglob
+          for script in scripts/workforce/verify.py scripts/workforce/verify_*.py; do
+            echo "$script"
+            python3 -B "$script"
+          done
       - name: Admit unchanged historical 206 regression source
         working-directory: ${{ github.workspace }}
         run: python3 -I -B scripts/narcotics-log/prepare_historical_ci.py
