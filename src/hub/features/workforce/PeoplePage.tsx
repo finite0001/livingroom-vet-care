@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ export default function PeoplePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
       <header>
-        <h1 className="font-display text-2xl">Pay, benefits & reviews</h1>
+        <PageTitle>Pay, benefits & reviews</PageTitle>
         <p className="text-sm text-muted-foreground">
           Private employee documents and assigned management tools.
         </p>
@@ -98,7 +99,7 @@ export default function PeoplePage() {
       ) : (
         d && (
           <>
-            <nav aria-label="People sections" className="flex flex-wrap gap-2">
+            <nav aria-label="People sections" className="flex w-fit flex-wrap gap-1 rounded-xl bg-muted p-1">
               {[
                 ["benefits", "SIMPLE IRA & benefits"],
                 ["pay", "Pay & payroll"],
@@ -106,7 +107,8 @@ export default function PeoplePage() {
               ].map(([key, label]) => (
                 <Button
                   key={key}
-                  variant={tab === key ? "default" : "outline"}
+                  variant={tab === key ? "segmentActive" : "segment"}
+                  size="sm"
                   aria-pressed={tab === key}
                   onClick={() => setTab(key)}
                 >

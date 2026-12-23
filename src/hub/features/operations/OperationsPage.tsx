@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import {
   type ReactNode,
   useCallback,
@@ -257,7 +258,7 @@ function OperationsSession() {
   return (
     <div className="space-y-5 p-4 md:p-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Operations</h1>
+        <PageTitle>Operations</PageTitle>
         <p>
           Observed unfinished work and scheduler evidence. Counts and pages can
           change between reads. Empty queues do not confirm deployment,

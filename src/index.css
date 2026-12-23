@@ -80,6 +80,25 @@
     --shadow-card: 0 2px 12px -2px hsl(var(--charcoal) / 0.06);
     --shadow-elevated: 0 12px 40px -12px hsl(var(--charcoal) / 0.15);
 
+    /* Shared button hooks. These defaults are the public site's look; the
+       staff hub overrides them in .hub-theme below. */
+    --outline: var(--primary);
+    --outline-foreground: var(--primary);
+    --outline-surface: 0 0% 100% / 0;
+    --outline-hover: var(--primary);
+    --outline-hover-foreground: var(--primary-foreground);
+    --outline-width: 2px;
+    --button-lift: -0.125rem;
+
+    /* "You are here": selected tabs and filters. */
+    --selected: 137 36% 21%;
+    --selected-foreground: 48 40% 97%;
+
+    /* Area of work. Overridden by the .area-* classes. */
+    --area: 14 58% 36%;
+    --area-soft: 16 70% 93%;
+    --area-bright: 17 82% 76%;
+
     --sidebar-background: 40 33% 96%;
     --sidebar-foreground: 0 0% 23%;
     --sidebar-primary: 16 50% 58%;
@@ -139,9 +158,75 @@
   }
 }
 
+/* Staff hub theme. HubTheme (src/hub/components/layout/HubTheme.tsx) puts this
+   class on <html> for /hub routes only, so dialogs, menus and toasts that render
+   outside the page tree get it too and the public site never does.
+
+   Color grammar: terracotta = the next action. Forest = where you are.
+   Area colors = which part of the clinic. Status tones = state of a record. */
+@layer base {
+  :root.hub-theme {
+    --background: 48 24% 96%;
+    --foreground: 140 14% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 140 14% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 140 14% 15%;
+
+    --primary: 14 56% 41%;
+    --primary-foreground: 0 0% 100%;
+    --terracotta: 14 56% 41%;
+    --terracotta-dark: 14 58% 35%;
+
+    --secondary: 48 14% 89%;
+    --secondary-foreground: 140 14% 20%;
+    --accent: 135 22% 93%;
+    --accent-foreground: 137 36% 18%;
+    --muted: 48 18% 93%;
+    --muted-foreground: 140 6% 35%;
+
+    --border: 45 14% 86%;
+    --input: 45 8% 55%;
+    --success: 142 71% 26%;
+    --warning: 32 95% 29%;
+    --ring: 137 36% 32%;
+    --radius: 0.75rem;
+
+    --outline: 45 10% 74%;
+    --outline-foreground: 140 14% 18%;
+    --outline-surface: 0 0% 100%;
+    --outline-hover: 135 22% 93%;
+    --outline-hover-foreground: 137 36% 18%;
+    --outline-width: 1px;
+    --button-lift: 0rem;
+
+    --shadow-soft: 0 1px 3px hsl(140 14% 15% / 0.08);
+    --shadow-warm: 0 1px 2px hsl(140 14% 15% / 0.12);
+    --shadow-card: 0 1px 2px hsl(140 14% 15% / 0.05);
+    --shadow-elevated: 0 4px 12px -2px hsl(140 14% 15% / 0.14);
+
+    --sidebar-background: 137 37% 14%;
+    --sidebar-foreground: 60 14% 88%;
+    --sidebar-primary: 48 40% 97%;
+    --sidebar-primary-foreground: 137 36% 14%;
+    --sidebar-accent: 137 28% 22%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 137 24% 24%;
+    --sidebar-ring: 48 40% 90%;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
+  }
+
+  :where(.hub-theme) :is(input, select, textarea) {
+    border-color: hsl(var(--input));
+  }
+
+  :where(.hub-theme) h1 + p {
+    margin-top: 0.375rem;
   }
 
   html {
@@ -187,6 +272,69 @@
     border-radius: 50%;
     background: currentColor;
     flex: none;
+  }
+
+  /* Areas of work. Each sets a strong ink, a soft tile and a version that
+     reads on the dark sidebar. Used for icons only; labels always say the
+     same thing in words, so color is never the only cue. */
+  .area-today {
+    --area: 14 58% 36%;
+    --area-soft: 16 70% 93%;
+    --area-bright: 17 82% 76%;
+  }
+
+  .area-messages {
+    --area: 214 72% 38%;
+    --area-soft: 213 80% 94%;
+    --area-bright: 210 90% 80%;
+  }
+
+  .area-care {
+    --area: 181 70% 24%;
+    --area-soft: 178 45% 90%;
+    --area-bright: 176 54% 70%;
+  }
+
+  .area-medicine {
+    --area: 276 42% 40%;
+    --area-soft: 276 60% 95%;
+    --area-bright: 276 76% 84%;
+  }
+
+  .area-team {
+    --area: 38 84% 27%;
+    --area-soft: 43 82% 88%;
+    --area-bright: 43 86% 68%;
+  }
+
+  .area-setup {
+    --area: 210 12% 34%;
+    --area-soft: 210 16% 92%;
+    --area-bright: 205 20% 80%;
+  }
+
+  .area-tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    background: hsl(var(--area-soft));
+    color: hsl(var(--area));
+  }
+
+  /* One heading voice across the hub instead of the marketing serif. */
+  .hub-theme .font-display {
+    font-family: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+    font-weight: 600;
+  }
+
+  /* White fields on white cards and on the page; a tinted fill reads as disabled. */
+  .hub-theme :is(input, select, textarea, [role='combobox']).bg-background {
+    background-color: hsl(var(--card));
+  }
+
+  .hub-theme body {
+    font-family: 'Nunito Sans', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
   }
 
   .tone-neutral {

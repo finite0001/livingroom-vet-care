@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -295,7 +296,7 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
     <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl">Daily communications</h1>
+          <PageTitle>Daily communications</PageTitle>
           <p className="text-sm text-muted-foreground">
             Scheduled reminders, outgoing messages and delivery outcomes.
           </p>

@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router-dom";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -274,7 +275,7 @@ function ReviewSession({ actor, target }: SessionProps) {
         </AlertDialogContent>
       </AlertDialog>
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Outgoing retry review</h1>
+        <PageTitle>Outgoing retry review</PageTitle>
         <p>
           Review failed work that has no prior provider execution evidence. This
           workflow returns eligible original work to pending; it does not send a

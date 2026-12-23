@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { InquiryNavigationLink } from "@/hub/features/inquiries/WebsiteInquiriesPage";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -66,11 +67,13 @@ export default function ConversationsPage() {
       <div className="space-y-3 border-b px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-lg font-bold">Inbox</h1>
-            <InquiryNavigationLink />
-            <Link to="/hub/inbox/review" className="block text-sm text-primary underline">Review unmatched incoming messages</Link>
-            <Link to="/hub/inbox/processing" className="block text-sm text-primary underline">Review communication processing</Link>
-            <p className="text-xs text-muted-foreground" aria-live="polite">
+            <PageTitle>Inbox</PageTitle>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              <InquiryNavigationLink />
+              <Link to="/hub/inbox/review" className="text-sm text-primary underline">Review unmatched incoming messages</Link>
+              <Link to="/hub/inbox/processing" className="text-sm text-primary underline">Review communication processing</Link>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
               {count.isError
                 ? "Your unread count is unavailable"
                 : count.isLoading

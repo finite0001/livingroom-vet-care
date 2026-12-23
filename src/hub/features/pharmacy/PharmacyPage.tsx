@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, PawPrint, Settings } from "lucide-react";
@@ -27,7 +28,7 @@ export default function PharmacyPage() {
     <div className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-6">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-display text-2xl md:text-3xl">Pharmacy orders</h1>
+          <PageTitle>Pharmacy orders</PageTitle>
           <div className="flex flex-wrap gap-2">
             {!detail && hasRole("ADMIN") && <Button variant="outline" asChild>
               <Link to="/hub/settings#pharmacy-portals"><Settings aria-hidden="true" /> Pharmacy settings</Link>

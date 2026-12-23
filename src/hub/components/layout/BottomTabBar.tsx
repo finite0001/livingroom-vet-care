@@ -11,20 +11,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  adminItems,
+  areaClass,
   isNavItemActive,
+  navGroups,
   settingsItem,
   tabItems,
-  toolItems,
-  workspaceItems,
   type NavItem,
 } from "./nav-items";
-
-const moreItems: NavItem[] = [
-  ...workspaceItems.filter((i) => !i.tab),
-  ...toolItems,
-  settingsItem,
-];
 
 export function BottomTabBar() {
   const location = useLocation();
@@ -40,8 +33,16 @@ export function BottomTabBar() {
 
   const isActive = (item: NavItem) => isNavItemActive(item, location.pathname);
 
-  const visibleItems = isAdmin ? [...moreItems, ...adminItems] : moreItems;
-  const isMoreActive = visibleItems.some(isActive);
+  // Everything that is not already a tab, under the same headings as the sidebar.
+  const moreGroups = navGroups(isAdmin)
+    .map((group) => ({
+      ...group,
+      items: group.key === "setup"
+        ? [...group.items, settingsItem]
+        : group.items.filter((item) => !item.tab),
+    }))
+    .filter((group) => group.items.length > 0);
+  const isMoreActive = moreGroups.some((group) => group.items.some(isActive));
 
   return (
     <>
@@ -65,13 +66,14 @@ export function BottomTabBar() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex min-w-[44px] min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-full px-3 transition-all duration-200",
+                areaClass[tab.area],
                 active
-                  ? "rounded-full bg-primary/15 text-terracotta-dark"
+                  ? "bg-area-soft text-area"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
               <tab.icon
-                className={cn("h-5 w-5", active && "text-primary")}
+                className="h-5 w-5"
                 aria-hidden="true"
               />
               <span
@@ -102,7 +104,7 @@ export function BottomTabBar() {
           className={cn(
             "relative flex min-w-[44px] min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-full px-3 transition-all duration-200",
             isMoreActive
-              ? "rounded-full bg-primary/15 text-terracotta-dark"
+              ? "bg-accent text-accent-foreground"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -126,27 +128,39 @@ export function BottomTabBar() {
           <SheetHeader className="shrink-0">
             <SheetTitle className="text-base">More</SheetTitle>
           </SheetHeader>
-          <div className="grid min-h-0 grid-cols-3 gap-x-1 gap-y-2 overflow-y-auto overscroll-contain p-1">
-            {visibleItems.map((item) => (
-              <button
-                key={item.path}
-                type="button"
-                onClick={() => {
-                  navigate(item.path);
-                  setMoreOpen(false);
-                }}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2 transition-colors sm:py-3",
-                  isActive(item)
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-accent",
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-                <span className="text-center text-[11px] font-medium leading-tight [overflow-wrap:anywhere]">
-                  {item.mobileLabel ?? item.label}
-                </span>
-              </button>
+          <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-1">
+            {moreGroups.map((group) => (
+              <section key={group.key} aria-label={group.label}>
+                <h3 className="px-1 text-xs font-semibold text-muted-foreground">{group.label}</h3>
+                <div className="mt-1 grid grid-cols-2 gap-1">
+                  {group.items.map((item) => {
+                    const active = isActive(item);
+                    return (
+                      <button
+                        key={item.path}
+                        type="button"
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => {
+                          navigate(item.path);
+                          setMoreOpen(false);
+                        }}
+                        className={cn(
+                          "flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl p-1 text-left text-foreground transition-colors hover:bg-accent",
+                          areaClass[item.area],
+                          active && "bg-area-soft font-semibold text-area",
+                        )}
+                      >
+                        <span className="area-tile h-9 w-9 rounded-lg" aria-hidden="true">
+                          <item.icon className="h-5 w-5" />
+                        </span>
+                        <span className="min-w-0 text-sm font-medium leading-tight [overflow-wrap:anywhere]">
+                          {item.mobileLabel ?? item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             ))}
           </div>
           <button

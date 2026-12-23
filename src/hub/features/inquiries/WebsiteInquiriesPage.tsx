@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -117,7 +118,7 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
   });
   return (
     <main className="space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">Website inquiries</h1>
+      <PageTitle>Website inquiries</PageTitle>
       <p className="text-sm text-muted-foreground">
         These are requests, not confirmed appointments. Submitted identities and
         contact details are unverified.

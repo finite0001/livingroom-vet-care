@@ -255,3 +255,70 @@ for (const width of [390, 1280]) {
     await expect(target).toBeInViewport();
   });
 }
+
+test("the staff color theme covers the hub and never the public site", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await fixture(page);
+  await page.goto("/");
+  await expect(page.locator("#main-content, main").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("html")).not.toHaveClass(/hub-theme/);
+  await page.goto("/hub/clients");
+  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("html")).toHaveClass(/hub-theme/);
+});
+
+test("setup screens start folded in the sidebar and open on request", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await fixture(page);
+  await page.goto("/hub/clients");
+  const nav = page.getByRole("navigation", { name: "Hub navigation" });
+  const setup = nav.getByRole("button", { name: "Setup", exact: true });
+  await expect(setup).toHaveAttribute("aria-expanded", "false", { timeout: 30_000 });
+  await setup.click();
+  await nav.getByRole("button", { name: "Forms & waivers", exact: true }).click();
+  await expect(page).toHaveURL(/\/hub\/tools\/form-library$/);
+  await expect(setup).toHaveAttribute("aria-expanded", "true");
+});
+
+test("a visit shows its next step and keeps everything else under More", async ({ page }) => {
+  const visit = { client_id: client, pet_id: luna, appointment_type: "Annual exam", duration_minutes: 45, visit_type: "clinic", assigned_dvm_id: staff, version: 1, notes: null, address_snapshot: null, reminder_offsets: [], pets: { name: "Luna", species: "Dog" }, clients: { full_name: "Ada Lovelace" }, profiles: { full_name: "Linkage Staff" } };
+  const booked = "44444444-4444-4444-8444-444444444441";
+  const cancelled = "44444444-4444-4444-8444-444444444442";
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fixture(page);
+  await page.route(`${backend}/rest/v1/appointments?*`, (route) => route.fulfill({ headers: { "content-range": "0-1/2", "access-control-expose-headers": "content-range" }, json: [
+    { ...visit, id: booked, status: "SCHEDULED", scheduled_at: "2030-01-10T17:00:00Z" },
+    { ...visit, id: cancelled, status: "CANCELLED", scheduled_at: "2030-01-10T18:00:00Z" },
+  ] }));
+  await page.goto("/hub/schedule?date=2030-01-10");
+  const card = page.locator(`[data-appointment-id="${booked}"]`);
+  await expect(card.getByRole("button")).toHaveText(["Check in", "More"], { timeout: 30_000 });
+  await expect(page.locator(`[data-appointment-id="${cancelled}"]`).getByRole("button")).toHaveText(["More"]);
+
+  // Keyboard: open, move, choose; focus goes into the dialog and Escape closes it.
+  const more = card.getByRole("button", { name: "More for Luna" });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const items = page.getByRole("menuitem");
+  await expect(items).toHaveText(["Open encounter", "Open dictation", "Visit treatments", "Resource use", "Edit"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.keyboard.press("End");
+  await expect(items.filter({ hasText: "Edit" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // A cancelled visit has no encounter or dictation to open.
+  await page.locator(`[data-appointment-id="${cancelled}"]`).getByRole("button", { name: "More for Luna" }).click();
+  await expect(items).toHaveText(["Visit treatments", "Resource use", "Edit"]);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Week", exact: true }).click();
+  await card.getByRole("button", { name: "More for Luna" }).click();
+  await expect(items).toHaveText(["Open encounter", "Open dictation", "Visit treatments"]);
+  await items.filter({ hasText: "Visit treatments" }).click();
+  await expect(page).toHaveURL(new RegExp(`/hub/patient/${luna}\\?tab=medical&section=treatments&usage_appointment=${booked}`));
+});

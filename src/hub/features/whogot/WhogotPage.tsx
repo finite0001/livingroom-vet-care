@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -133,7 +134,7 @@ export default function WhogotPage() {
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl">Whogot</h1>
+          <PageTitle>Whogot</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             {prescriptions
               ? "Review signed orders and practice dispensing. Outside pharmacy fills remain unknown."
@@ -145,11 +146,11 @@ export default function WhogotPage() {
         </Button>
       </header>
       <div role="group" aria-label="Whogot report" className="flex w-fit flex-wrap gap-1 rounded-xl bg-muted p-1">
-        <Button type="button" disabled={exporting} variant={prescriptions ? "ghost" : "default"}
+        <Button type="button" disabled={exporting} variant={prescriptions ? "segment" : "segmentActive"}
           className="guided-touch px-3" aria-pressed={!prescriptions} onClick={() => selectReport(false)}>
           Care received
         </Button>
-        <Button type="button" disabled={exporting} variant={prescriptions ? "default" : "ghost"}
+        <Button type="button" disabled={exporting} variant={prescriptions ? "segmentActive" : "segment"}
           className="guided-touch px-3" aria-pressed={prescriptions} onClick={() => selectReport(true)}>
           Prescription report
         </Button>

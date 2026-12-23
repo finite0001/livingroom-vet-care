@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { StripeRetryPanel } from "@/hub/features/payments/StripeRetryPanel";
 import { TrendingUp, TrendingDown, Minus, Clock, Gauge, Inbox, Send, UserPlus } from "lucide-react";
 import {
@@ -64,7 +65,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card px-4">
-        <h1 className="text-lg font-semibold">Admin Dashboard</h1>
+        <PageTitle>Admin Dashboard</PageTitle>
         <Select value={range} onValueChange={(v) => setRange(v as DateRange)}>
           <SelectTrigger className="h-8 w-[150px] text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>

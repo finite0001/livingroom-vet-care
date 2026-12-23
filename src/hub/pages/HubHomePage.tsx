@@ -7,20 +7,18 @@ import type {NextVisitContext} from "@/hub/features/scheduling/next-visit-model"
 import { Link } from "react-router-dom";
 import {
   BellRing,
-  CalendarDays,
   Check,
   ClipboardList,
   FileText,
   MailWarning,
   MessageSquare,
-  Package,
   PawPrint,
   Pill,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { PageShell } from "@/hub/components/shared/PageShell";
+import { areaClass, navItems } from "@/hub/components/layout/nav-items";
 import { useGuidedMode } from "@/hub/components/layout/guided-mode";
 import {
   StatusChip,
@@ -73,16 +71,16 @@ function useCount(
   });
 }
 
-const quickActions: { label: string; icon: LucideIcon; path: string }[] = [
-  { label: "Messages", icon: MessageSquare, path: "/hub/chats" },
-  { label: "Schedule", icon: CalendarDays, path: "/hub/schedule" },
-  { label: "Care reminders", icon: BellRing, path: "/hub/tools/care-reminders" },
-  { label: "Clients", icon: Users, path: "/hub/clients" },
-  { label: "Patients", icon: PawPrint, path: "/hub/patients" },
-  { label: "Inventory", icon: Package, path: "/hub/inventory" },
-  { label: "Templates", icon: FileText, path: "/hub/tools/templates" },
-  { label: "New inquiries", icon: ClipboardList, path: "/hub/inquiries" },
-];
+const quickActions = [
+  "/hub/chats",
+  "/hub/schedule",
+  "/hub/tools/care-reminders",
+  "/hub/clients",
+  "/hub/patients",
+  "/hub/inventory",
+  "/hub/tools/templates",
+  "/hub/inquiries",
+].flatMap((path) => navItems.filter((item) => item.path === path));
 
 interface AttentionItem {
   key: string;
@@ -148,7 +146,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
 function CaughtUpRow({ item }: { item: AttentionItem }) {
   return (
     <li className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-      <span className="tone-info flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
+      <span className="tone-success flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
       <p className="text-sm text-foreground" role="region" aria-label={item.accessibleLabel}>{item.clearLabel}</p>
@@ -614,19 +612,15 @@ export default function HubHomePage() {
           {/* Right now */}
           <section
             aria-label="Right now"
-            className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card md:p-6"
+            className="rounded-2xl bg-area-soft p-5 md:p-6"
           >
-            <span
-              className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-terracotta to-gold"
-              aria-hidden="true"
-            />
             {schedule.isPending ? (
-              <p className="text-sm text-muted-foreground" role="status">
+              <p className="text-sm text-foreground/80" role="status">
                 Loading today's visits…
               </p>
             ) : schedule.isError ? (
               <div role="alert">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-foreground/80">
                   Today's visits are unavailable.
                 </p>
                 <Button
@@ -640,13 +634,13 @@ export default function HubHomePage() {
               </div>
             ) : hero ? (
               <>
-                <p className="pl-2 text-xs font-semibold uppercase tracking-widest text-terracotta-dark">
+                <p className="text-sm font-semibold text-area">
                   {heroHappening ? "Right now" : "Up next"} · {heroTime}
                 </p>
-                <h2 className="mt-2 pl-2 font-display text-2xl">
+                <h2 className="mt-1 font-display text-2xl md:text-3xl">
                   {hero.pets?.name ?? "Patient"} — {hero.appointment_type}
                 </h2>
-                <p className="mt-1 pl-2 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm text-foreground/80">
                   {[
                     hero.pets?.species,
                     visitTypeLabel(hero.visit_type),
@@ -659,8 +653,8 @@ export default function HubHomePage() {
                     .join(" · ")}
                 </p>
                 {heroAddress && (
-                  <p className="mt-3 pl-2 text-sm">
-                    <span className="mr-2 inline-grid h-7 w-7 place-items-center rounded-lg bg-primary/15 align-middle text-terracotta-dark">
+                  <p className="mt-3 text-sm">
+                    <span className="mr-2 inline-grid h-7 w-7 place-items-center rounded-lg bg-card align-middle text-area">
                       <PawPrint className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                     {heroAddress}
@@ -679,7 +673,7 @@ export default function HubHomePage() {
                     )}
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap gap-3 pl-2">
+                <div className="mt-4 flex flex-wrap gap-3">
                   {hero.status === "SCHEDULED" && (
                     <Button
                       className="guided-touch"
@@ -723,30 +717,30 @@ export default function HubHomePage() {
               </>
             ) : visits.length > 0 ? (
               <>
-                <p className="pl-2 text-xs font-semibold uppercase tracking-widest text-terracotta-dark">
+                <p className="text-sm font-semibold text-area">
                   All done
                 </p>
-                <h2 className="mt-2 pl-2 font-display text-2xl">
+                <h2 className="mt-1 font-display text-2xl md:text-3xl">
                   All done for today
                 </h2>
-                <p className="mt-1 pl-2 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm text-foreground/80">
                   Every visit today is finished — {visits.filter((v) => v.status === "COMPLETED").length} completed in
                   total. Time to tidy up and head home.
                 </p>
               </>
             ) : (
               <>
-                <p className="pl-2 text-xs font-semibold uppercase tracking-widest text-terracotta-dark">
+                <p className="text-sm font-semibold text-area">
                   Today
                 </p>
-                <h2 className="mt-2 pl-2 font-display text-2xl">
+                <h2 className="mt-1 font-display text-2xl md:text-3xl">
                   Nothing on the books today
                 </h2>
-                <p className="mt-1 pl-2 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm text-foreground/80">
                   No visits are scheduled. Enjoy the quiet, or book the next
                   one from the schedule.
                 </p>
-                <div className="mt-4 pl-2">
+                <div className="mt-4">
                   <Button variant="outline" asChild>
                     <Link to="/hub/schedule">Open schedule</Link>
                   </Button>
@@ -760,7 +754,7 @@ export default function HubHomePage() {
             aria-label="The rest of your day"
             className="rounded-2xl border border-border bg-card py-3 shadow-card"
           >
-            <h2 className="px-5 pt-2 text-sm font-semibold text-foreground">
+            <h2 className="px-5 pt-2 text-base font-semibold text-foreground">
               The rest of your day
             </h2>
             {schedule.isPending ? (
@@ -859,15 +853,15 @@ export default function HubHomePage() {
           {problems.length > 0 && (
             <section
               aria-label="Needs a little care"
-              className="rounded-2xl border border-gold/50 bg-gold/15 p-5 shadow-card"
+              className="rounded-2xl border border-border bg-card p-5 shadow-card"
             >
-              <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
                 Needs a little care
                 <span className="ml-auto rounded-full bg-warning px-2 py-0.5 text-xs font-bold text-warning-foreground">
                   {problems.length}
                 </span>
               </h2>
-              <ul className="mt-2 divide-y divide-black/5">
+              <ul className="mt-2 divide-y divide-border/60">
                 {problems.map((item) => (
                   <AttentionRow key={item.key} item={item} />
                 ))}
@@ -879,7 +873,7 @@ export default function HubHomePage() {
               aria-label="All caught up"
               className="rounded-2xl border border-border bg-card p-5 shadow-card"
             >
-              <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
                 All caught up
                 <span className="tone-success ml-auto flex h-5 w-5 items-center justify-center rounded-full">
                   <Check className="h-3 w-3" aria-hidden="true" />
@@ -899,22 +893,21 @@ export default function HubHomePage() {
       <section aria-labelledby="home-actions">
         <h2
           id="home-actions"
-          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          className="text-base font-semibold text-foreground"
         >
           Jump to
         </h2>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {quickActions.map((action) => (
             <Link
               key={action.path}
               to={action.path}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-card transition-colors hover:border-primary/40 hover:text-terracotta-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn("flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", areaClass[action.area])}
             >
-              <action.icon
-                className="h-3.5 w-3.5 text-terracotta-dark"
-                aria-hidden="true"
-              />
-              {action.label}
+              <span className="area-tile h-9 w-9 rounded-lg" aria-hidden="true">
+                <action.icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="min-w-0">{action.label}</span>
             </Link>
           ))}
         </div>

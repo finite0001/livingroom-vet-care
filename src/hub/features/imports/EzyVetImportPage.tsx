@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { EzyVetMigrationRuns } from "./EzyVetMigrationRuns";
 import { EzyVetAttachmentImports } from "./EzyVetAttachmentImports";
 import { EzyVetPrescriptionImports } from "./EzyVetPrescriptionImports";
@@ -430,7 +431,7 @@ export function EzyVetImportPage() {
         />
         <EzyVetWeightImports key={session.user.id} actor={session.user.id} />
         <header>
-          <h1 className="text-2xl font-semibold">ezyVet import review</h1>
+          <PageTitle>ezyVet import review</PageTitle>
           <p className="mt-2 text-sm text-muted-foreground">
             Living Room Vet is the primary record system. Source snapshots
             remain separate until an administrator explicitly creates or links a

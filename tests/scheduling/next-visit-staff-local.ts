@@ -394,7 +394,8 @@ try {
   // Editor custom completion reaches the exact immutable trigger occurrence.
   const editorSource = await visit("2035-01-03T16:00:00Z");
   await page.goto("http://127.0.0.1:47281/hub/schedule?date=2035-01-03");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page.locator("#booking-status").selectOption("COMPLETED");
   await page
     .getByRole("button", { name: "Save appointment", exact: true })
@@ -602,7 +603,8 @@ try {
   );
   await visit("2035-01-05T16:00:00Z");
   await page.goto("http://127.0.0.1:47281/hub/schedule?date=2035-01-05");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page.locator("#booking-catalog-type").selectOption(pub.published!.id);
   await page.locator("#booking-status").selectOption("COMPLETED");
   await page

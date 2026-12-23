@@ -4,6 +4,7 @@ import { DesktopSidebar } from "./DesktopSidebar";
 import { UserHeader } from "./UserHeader";
 import { BottomTabBar } from "./BottomTabBar";
 import { GuidedModeProvider } from "./guided-mode";
+import { activeNavItem, areaClass } from "./nav-items";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ControlledStockEntryProvider } from "../../features/controlled-drugs/entry/ControlledStockEntryProvider";
 import { WitnessRecoveryNotice } from "../../features/controlled-drugs/witness/WitnessWorkspace";
@@ -11,6 +12,7 @@ import { WitnessRecoveryNotice } from "../../features/controlled-drugs/witness/W
 export function AppShell() {
   const location = useLocation();
   const [navHidden, setNavHidden] = useState(false);
+  const area = activeNavItem(location.pathname)?.area ?? "today";
   const isConversation = /^\/hub\/conversation\/[^/]+$/.test(location.pathname);
 
   return (
@@ -27,7 +29,7 @@ export function AppShell() {
             <main
               id="main-content"
               key={location.pathname}
-              className={`mx-auto min-w-0 w-full max-w-screen-xl flex-1 animate-fade-in ${isConversation ? "min-h-0 overflow-hidden" : "min-h-0 overflow-y-auto"} ${navHidden ? "pb-0" : "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"}`}
+              className={`${areaClass[area]} mx-auto min-w-0 w-full max-w-screen-xl flex-1 animate-fade-in ${isConversation ? "min-h-0 overflow-hidden" : "min-h-0 overflow-y-auto"} ${navHidden ? "pb-0" : "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"}`}
             >
               <ErrorBoundary>
                 <WitnessRecoveryNotice />

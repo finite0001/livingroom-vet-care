@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, PawPrint } from "lucide-react";
@@ -62,7 +63,7 @@ export default function PatientsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Patients</h1>
+        <PageTitle>Patients</PageTitle>
         <p className="text-sm text-muted-foreground mt-1">All patients across households.</p>
         <Button asChild variant="outline" className="mt-3"><Link to="/hub/whogot">Whogot</Link></Button>
       </div>
@@ -123,14 +124,14 @@ export default function PatientsPage() {
       ) : rows.length === 0 ? (
         <EmptyState icon={PawPrint} title="No patients found" description="No patients match your filters." />
       ) : (
-        <ul className="space-y-1">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {rows.map((pet) => {
             const inactive = !!(pet.archived_at || pet.deceased_at);
             return (
               <li key={pet.id}>
                 <Button
                   variant="ghost"
-                  className="h-auto w-full justify-between gap-2 rounded-lg px-3 py-2 text-left"
+                  className="h-auto w-full justify-between gap-2 rounded-none px-4 py-3 text-left"
                   onClick={() => navigate(`/hub/patient/${pet.id}`)}
                 >
                   <span className="min-w-0 flex-1">

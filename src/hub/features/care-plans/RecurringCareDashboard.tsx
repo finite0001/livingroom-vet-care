@@ -22,7 +22,7 @@ export function RecurringCareDashboard() {
     <h2 className="font-display text-xl">Recurring care due</h2>
     <div className="flex flex-wrap gap-2">{[
       ["upcoming", "Next 30 days"], ["overdue", "Overdue care"], ["all", "All current care"], ["review", "Awaiting vet review"],
-    ].map(([value, label]) => <Button key={value} variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}</div>
+    ].map(([value, label]) => <Button key={value} variant={filter === value ? "segmentActive" : "segment"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}</div>
     {query.isPending && <p role="status">Loading recurring care…</p>}
     {query.isError && <div role="alert"><p>Could not load recurring care due.</p><Button variant="outline" onClick={() => void query.refetch()}>Reload recurring care</Button></div>}
     {!query.isPending && !query.isError && !rows.length && <p className="text-sm text-muted-foreground">No recurring care plans in this view.</p>}

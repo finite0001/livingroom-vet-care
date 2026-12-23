@@ -28,6 +28,23 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
+        outline: {
+          DEFAULT: "hsl(var(--outline))",
+          foreground: "hsl(var(--outline-foreground))",
+          surface: "hsl(var(--outline-surface))",
+          hover: "hsl(var(--outline-hover))",
+          "hover-foreground": "hsl(var(--outline-hover-foreground))",
+        },
+        selected: {
+          DEFAULT: "hsl(var(--selected))",
+          foreground: "hsl(var(--selected-foreground))",
+        },
+        // Area of work; see the .area-* classes in src/index.css.
+        area: {
+          DEFAULT: "hsl(var(--area))",
+          soft: "hsl(var(--area-soft))",
+          bright: "hsl(var(--area-bright))",
+        },
         "clinical-alert": "hsl(var(--clinical-alert))",
         // Status colours — see the tokens in src/index.css. Prefer these over raw
         // Tailwind palette classes (green-600, amber-500, emerald-500, …).

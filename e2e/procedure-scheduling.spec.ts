@@ -137,7 +137,8 @@ test("remote visit has private details and reviewed reminders, then books a sepa
     resource_version_id:null,travel_before_minutes:0,travel_after_minutes:0,reminder_offsets:[24],
     planned_procedures:[{id:remote,version:1}]});
   await expect(page.getByRole("link",{name:"Get directions"})).toHaveCount(0);
-  await page.getByRole("button",{name:"Edit",exact:true}).click();
+  await page.getByRole("button",{name:"More for Juniper",exact:true}).click();
+  await page.getByRole("menuitem",{name:"Edit",exact:true}).click();
   await dialog.getByRole("button",{name:"Private joining instructions"}).click();
   await dialog.getByRole("button",{name:"Edit instructions"}).click();
   await dialog.getByLabel("Connection method").selectOption("secure_video");

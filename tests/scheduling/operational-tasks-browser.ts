@@ -327,8 +327,9 @@ export async function operationalBrowserProof(
     const sourceCard = page.locator(
       `[data-appointment-id="${booked.appointment.id}"]`,
     );
-    await sourceCard
-      .getByRole("button", { name: "Resource use", exact: true })
+    await sourceCard.getByRole("button", { name: /^More for / }).click();
+    await page
+      .getByRole("menuitem", { name: "Resource use", exact: true })
       .click();
     await page
       .getByRole("button", { name: "Record actual use", exact: true })
@@ -354,8 +355,9 @@ export async function operationalBrowserProof(
       p_expected_version: 1,
     });
     await page.reload();
-    await sourceCard
-      .getByRole("button", { name: "Resource use", exact: true })
+    await sourceCard.getByRole("button", { name: /^More for / }).click();
+    await page
+      .getByRole("menuitem", { name: "Resource use", exact: true })
       .click();
     await page
       .getByRole("button", { name: "End this actual use", exact: true })

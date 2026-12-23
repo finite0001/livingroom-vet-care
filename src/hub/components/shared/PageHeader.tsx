@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import type { ReactNode } from "react";
 
 interface PageHeaderProps {
@@ -14,7 +15,7 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         {description && (
           <p className="text-sm text-muted-foreground">{description}</p>
         )}

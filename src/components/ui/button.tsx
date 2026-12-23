@@ -9,12 +9,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-warm hover:shadow-elevated hover:-translate-y-0.5",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-warm hover:shadow-elevated hover:translate-y-[var(--button-lift)]",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-primary-foreground",
+        outline: "border-[length:var(--outline-width)] border-outline bg-outline-surface text-outline-foreground hover:bg-outline-hover hover:text-outline-hover-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-soft",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        // Tabs and filters. Forest marks the current choice, so terracotta is
+        // left for the one action on the screen.
+        segment: "bg-transparent text-muted-foreground hover:bg-card hover:text-foreground",
+        segmentActive: "bg-selected text-selected-foreground",
         // Hero variants
         hero: "bg-gradient-warm text-primary-foreground font-semibold shadow-warm hover:shadow-elevated hover:-translate-y-1",
         heroOutline: "border-2 border-cream-light bg-transparent text-cream-light hover:bg-cream-light/10 backdrop-blur-sm font-semibold",

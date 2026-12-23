@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -96,7 +97,7 @@ export default function WorkforcePage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-6">
       <header>
-        <h1 className="font-display text-2xl">Time & leave</h1>
+        <PageTitle>Time & leave</PageTitle>
         <p className="text-sm text-muted-foreground">
           Your hours, time off and team availability. All scheduled times use
           Denver time.
@@ -149,7 +150,7 @@ export default function WorkforcePage() {
           <>
             <nav
               aria-label="Time and leave sections"
-              className="flex flex-wrap gap-2"
+              className="flex w-fit flex-wrap gap-1 rounded-xl bg-muted p-1"
             >
               {[
                 ["leave", "My leave"],
@@ -160,7 +161,8 @@ export default function WorkforcePage() {
               ].map(([key, label]) => (
                 <Button
                   key={key}
-                  variant={tab === key ? "default" : "outline"}
+                  variant={tab === key ? "segmentActive" : "segment"}
+                  size="sm"
                   aria-pressed={tab === key}
                   onClick={() => setTab(key)}
                 >

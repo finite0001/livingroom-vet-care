@@ -94,7 +94,7 @@ export function PharmacyQueue({ actor }: PharmacyQueueProps) {
         <div role="group" aria-label="Filter pharmacy orders" className="flex w-full gap-1 rounded-xl bg-muted p-1 md:w-auto">
           {filters.map(option =>
             <Button type="button" key={option.value} aria-pressed={filter === option}
-              variant={filter === option ? "default" : "ghost"} className="flex-1 px-3"
+              variant={filter === option ? "segmentActive" : "segment"} className="flex-1 px-3"
               onClick={() => setFilter(option)}>
               {option.label}
             </Button>)}

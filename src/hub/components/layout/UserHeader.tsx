@@ -38,7 +38,7 @@ export function UserHeader({ navHidden = false, onToggleNav }: UserHeaderProps) 
 
       <div className="flex min-w-0 max-w-[calc(100%-2.5rem)] items-center gap-2 md:gap-3">
         <Avatar className="h-8 w-8">
-          <AvatarFallback className="text-xs font-medium">{initials}</AvatarFallback>
+          <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials}</AvatarFallback>
         </Avatar>
         <span className="truncate text-sm font-medium text-foreground" title={profile.full_name}>{profile.full_name}</span>
       </div>

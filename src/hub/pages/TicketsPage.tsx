@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClipboardList, Plus } from "lucide-react";
@@ -67,7 +68,7 @@ export default function TicketsPage() {
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card px-4">
-        <h1 className="text-lg font-semibold">Tickets</h1>
+        <PageTitle>Tickets</PageTitle>
         <Button size="sm" className="h-8 gap-1 text-xs" onClick={() => { reset(); setOpen(true); }}><Plus className="h-3.5 w-3.5" /> New</Button>
       </header>
 
@@ -77,7 +78,7 @@ export default function TicketsPage() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors", filter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent")}
+              className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors", filter === f ? "bg-selected text-selected-foreground" : "bg-muted text-muted-foreground hover:bg-accent")}
             >
               {f === "ALL" ? "All" : statusLabel(f)}
             </button>
