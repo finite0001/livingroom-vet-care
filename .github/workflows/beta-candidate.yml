@@ -7,6 +7,7 @@ on:
       - 'scripts/narcotics-log/**'
       - 'scripts/time-clock/**'
       - 'scripts/scheduling/**'
+      - 'scripts/workforce/frame-migrations.mjs'
       - 'supabase/migrations/**'
       - 'src/**'
       - 'tests/controlled-drugs/**'
@@ -73,6 +74,7 @@ jobs:
           node scripts/narcotics-log/frame-encounter-appointment-plan.mjs --check
           node scripts/narcotics-log/frame-lab-order-procedure-provenance.mjs --check
           node scripts/narcotics-log/frame-procedure-operations.mjs --check
+          node scripts/workforce/frame-migrations.mjs --check
       - name: Verify finite successor, browser inverses and source controls
         run: |
           python3 -I -B scripts/narcotics-log/beta_time_clock_source.py --check-source

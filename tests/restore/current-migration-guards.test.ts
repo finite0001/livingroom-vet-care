@@ -79,7 +79,7 @@ test("current inventory preserves the exact historical releases and names each a
     .filter((name) => /^\d+_.+\.sql$/.test(name)).sort();
   const candidate = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/release-candidate.json", import.meta.url), "utf8"));
   const operational = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/operational-release.json", import.meta.url), "utf8"));
-  assert.equal(inventory.length, 228);
+  assert.equal(inventory.length, 230);
   assert.equal(candidate.migration_count, 208);
   assert.equal(candidate.prefix_migration_count, 206);
   assert.equal(inventory[205], "20261022010000_controlled_secondary_review_private.sql");
@@ -106,6 +106,8 @@ test("current inventory preserves the exact historical releases and names each a
     "20261213150000_external_pharmacy_routing.sql",
     "20261213160000_prescription_report.sql",
     "20261213170000_prescription_seals.sql",
+    "20261223100000_workforce_time_and_leave.sql",
+    "20261223100100_workforce_people.sql",
   ]);
   assert.deepEqual(Object.keys(candidate.migrations).sort(), inventory.slice(206, 208));
   assert.equal(operational.kind, "narcotics-operational-cli209-source-v1");

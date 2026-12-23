@@ -1,6 +1,7 @@
 """Source inventory controls do not establish database acceptance."""
 import copy
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -94,6 +95,40 @@ class BetaSourceTests(unittest.TestCase):
         source = (prefix.ROOT / 'tests/controlled-drugs/run-beta-authenticated-count-finalize.mjs').read_text()
         self.assertIn(str(beta.MANIFEST.relative_to(prefix.ROOT)), source)
         self.assertNotIn("'scripts/narcotics-log/beta-candidate-source.json'", source)
+
+    def test_workforce_successors_are_contiguous_and_exact(self):
+        self.assertEqual(list(prefix.SUCCESSOR_STEPS), list(range(219, prefix.CURRENT_COUNT + 1)))
+        self.assertEqual(list(prefix.SUCCESSOR_STEPS.values()), sorted(prefix.SUCCESSOR_STEPS.values()))
+        for count, migration in prefix.WORKFORCE_STEPS.items():
+            value = prefix.successor_manifest(prefix.ROOT, count)
+            slug = migration[15:-4].replace('_', '-')
+            with self.subTest(migration=migration), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                source = root / 'supabase/migrations' / migration
+                source.parent.mkdir(parents=True)
+                source.write_bytes((prefix.ROOT / 'supabase/migrations' / migration).read_bytes())
+                manifest = root / f'scripts/narcotics-log/{slug}-migration{count}.json'
+                manifest.parent.mkdir(parents=True)
+                manifest.write_text(json.dumps(value))
+                self.assertEqual(prefix.successor_manifest(root, count), value)
+                for change in (dict(prefix_migration_count=count - 2), dict(migration_count=count + 1),
+                               dict(migration=prefix.CATALOG_MIGRATION), dict(database_operations=1)):
+                    manifest.write_text(json.dumps({**value, **change}))
+                    with self.assertRaises(ValueError):
+                        prefix.successor_manifest(root, count)
+                manifest.write_text(json.dumps(value))
+                source.write_bytes(source.read_bytes() + b'SELECT 1;\n')
+                with self.assertRaises(ValueError):
+                    prefix.successor_manifest(root, count)
+
+    def test_every_workforce_step_declares_exactly_the_tables_it_creates(self):
+        import beta_rehearsal as beta
+        self.assertEqual(set(beta.WORKFORCE_EFFECTS), set(prefix.WORKFORCE_STEPS))
+        for count, migration in prefix.WORKFORCE_STEPS.items():
+            with self.subTest(migration=migration):
+                source = (prefix.ROOT / 'supabase/migrations' / migration).read_text()
+                created = re.findall(r'^\s*create table (?:if not exists )?([a-z_]+\.[a-z_]+)', source, re.I | re.M)
+                self.assertEqual(sorted(beta.WORKFORCE_EFFECTS[count]['additions']), sorted(created))
 
     def test_nonretryable_successor_is_exact_without_rewriting_prior_admission(self):
         with tempfile.TemporaryDirectory() as directory:

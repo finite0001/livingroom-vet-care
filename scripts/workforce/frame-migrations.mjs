@@ -1,0 +1,40 @@
+/**
+ * Independently frame each workforce and payroll successor with the pinned CLI parser.
+ * Append one line per migration, in timestamp order. The position sets its number.
+ * docs/payroll-rollout.md lists the other places each new migration must be named.
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { frameSource, readRegular } from "../narcotics-log/frame-cli.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const first = 229;
+const sources = [
+  "20261223100000_workforce_time_and_leave.sql",
+  "20261223100100_workforce_people.sql",
+];
+const args = process.argv.slice(2);
+assert(args.length === 1 && ["--check", "--write-candidate"].includes(args[0]));
+const inventory = fs.readdirSync(path.join(root, "supabase/migrations"))
+  .filter((name) => /^\d+_.+\.sql$/.test(name)).sort();
+assert.deepEqual(inventory.slice(first - 1), sources, "Every migration after 228 must be listed here in order");
+for (const [index, migration] of sources.entries()) {
+  const count = first + index;
+  const label = migration.slice(15, -4).replaceAll("_", "-");
+  const framing = frameSource(readRegular(path.join(root, "supabase/migrations", migration)));
+  const result = {
+    kind: `${label}-cli${count}-source-v1`, cli_version: "2.118.0",
+    prefix_migration_count: count - 1, migration_count: count, migration, framing, database_operations: 0,
+  };
+  const destination = path.join(root, "scripts/narcotics-log", `${label}-migration${count}.json`);
+  const bytes = Buffer.from(JSON.stringify(result, null, 2) + "\n");
+  if (args[0] === "--write-candidate" && !fs.existsSync(destination)) {
+    fs.writeFileSync(destination, bytes, { flag: "wx", mode: 0o600 });
+  } else {
+    assert(readRegular(destination).equals(bytes), "Unexpected workforce successor framing for " + migration);
+  }
+  console.log(JSON.stringify({ database_operations: 0, migration, sha256: framing.sha256,
+    statement_count: framing.statement_count, runtime_acceptance: false }));
+}

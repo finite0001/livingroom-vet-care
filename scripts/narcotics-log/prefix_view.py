@@ -58,6 +58,12 @@ PROCEDURE_STEPS = {
     227: "20261213160000_prescription_report.sql",
     228: "20261213170000_prescription_seals.sql",
 }
+WORKFORCE_STEPS = {
+    229: "20261223100000_workforce_time_and_leave.sql",
+    230: "20261223100100_workforce_people.sql",
+}
+SUCCESSOR_STEPS = {**PROCEDURE_STEPS, **WORKFORCE_STEPS}
+CURRENT_COUNT = max(SUCCESSOR_STEPS)
 PROGRAMS = {
     "artifacts": (
         ("release_assembly.py", "--check"),
@@ -141,8 +147,8 @@ def lab_order_procedure_provenance218(root):
                           "lab-order-procedure-provenance-cli218-source-v1")
 
 
-def procedure_manifest(root, count):
-    migration = PROCEDURE_STEPS[count]
+def successor_manifest(root, count):
+    migration = SUCCESSOR_STEPS[count]
     slug = migration[15:-4].replace("_", "-")
     return _beta_manifest(root, f"scripts/narcotics-log/{slug}-migration{count}.json",
                           migration, count, f"{slug}-cli{count}-source-v1")
@@ -201,10 +207,11 @@ def canonical206(root):
             successors = (BETA_FOLLOWUP_MIGRATION, CATALOG_MIGRATION, APPOINTMENT_RESTOCK_MIGRATION,
                           NONRETRYABLE_CONFLICTS_MIGRATION, PROCEDURES_MIGRATION, APPOINTMENT_PROCEDURES_MIGRATION,
                           ENCOUNTER_APPOINTMENT_PLAN_MIGRATION, LAB_ORDER_PROCEDURE_PROVENANCE_MIGRATION,
-                          *PROCEDURE_STEPS.values())
+                          *SUCCESSOR_STEPS.values())
             # A later file never licenses a gap or any unlisted successor.
             if actual not in [sorted([*beta_inventory, *successors[:n]]) for n in range(len(successors) + 1)]:
-                raise ValueError("Only complete206, named208, pinned209 and exact pinned successors through 228 are admitted")
+                raise ValueError("Only complete206, named208, pinned209 and exact pinned successors through "
+                                 + str(CURRENT_COUNT) + " are admitted")
             beta210(root)
             if BETA_FOLLOWUP_MIGRATION in actual:
                 beta211(root)
@@ -222,9 +229,9 @@ def canonical206(root):
                 encounter_appointment_plan217(root)
             if LAB_ORDER_PROCEDURE_PROVENANCE_MIGRATION in actual:
                 lab_order_procedure_provenance218(root)
-            for number, migration in PROCEDURE_STEPS.items():
+            for number, migration in SUCCESSOR_STEPS.items():
                 if migration in actual:
-                    procedure_manifest(root, number)
+                    successor_manifest(root, number)
         body=regular(directory/name);framing=manifest["framing"]
         if framing["bytes"]!=len(body)or framing["sha256"]!=digest(body):
             raise ValueError("Operational209 source differs from its declared framing")
