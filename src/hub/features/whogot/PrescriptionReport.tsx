@@ -148,12 +148,12 @@ function ReportSearch({ actorId, initialMedication, isCurrent }: SearchProps) {
                 <Input id="report-staff" maxLength={200} value={filters.staff}
                   onChange={e => change({ staff: e.target.value })} />
               </div>
-              <div className="col-span-2 flex min-w-0 flex-col justify-between gap-2 min-[380px]:col-span-1">
+              <div className="col-span-2 flex min-w-0 flex-col justify-between gap-2 min-[430px]:col-span-1">
                 <Label className="leading-5" htmlFor="report-from">Signed from (Denver date)</Label>
                 <Input id="report-from" type="date" className="min-w-0 px-1.5 sm:px-3"
                   value={filters.from} onChange={e => change({ from: e.target.value })} />
               </div>
-              <div className="col-span-2 flex min-w-0 flex-col justify-between gap-2 min-[380px]:col-span-1">
+              <div className="col-span-2 flex min-w-0 flex-col justify-between gap-2 min-[430px]:col-span-1">
                 <Label className="leading-5" htmlFor="report-through">Signed through (Denver date)</Label>
                 <Input id="report-through" type="date" className="min-w-0 px-1.5 sm:px-3"
                   value={filters.through} onChange={e => change({ through: e.target.value })} />
