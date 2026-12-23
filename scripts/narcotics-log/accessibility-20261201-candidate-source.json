@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 44341,
-      "sha256": "68c37b590eba971a620a5d449a259139c0d01700afb7febfbfb5f8987ee0f30d"
+      "bytes": 46680,
+      "sha256": "0e19ce96e2bdb9073e278b52519ceb8f6dbe833e2fce281769ca5aefd4f761b2"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -562,8 +562,8 @@
       "sha256": "d37fdcecdca16e6344e0df30e6ad2956aab97b0e1c7e315ac2dd148e65ac62f0"
     },
     "scripts/narcotics-log/test_beta_source.py": {
-      "bytes": 10829,
-      "sha256": "869087af8fdf3a6b60d7b2817565e3c75367d399e0090adcb9eb1d2b89c4fb00"
+      "bytes": 12260,
+      "sha256": "3983b8f6741dbcd10ef8d165e71206ff2e052ce4a06d618a46c464c20b6ef35a"
     },
     "scripts/narcotics-log/test_beta_time_clock_source.py": {
       "bytes": 4130,

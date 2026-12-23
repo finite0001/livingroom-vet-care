@@ -130,6 +130,25 @@ class BetaSourceTests(unittest.TestCase):
                 created = re.findall(r'^\s*create table (?:if not exists )?([a-z_]+\.[a-z_]+)', source, re.I | re.M)
                 self.assertEqual(sorted(beta.WORKFORCE_EFFECTS[count]['additions']), sorted(created))
 
+    def test_combined_effects_are_the_exact_total_of_every_step(self):
+        import beta_rehearsal as beta
+        step = lambda additions, appended=None, sequences=None: dict(
+            additions=additions, appended=appended or {}, sequences=sequences)
+        before = {"cron.jobid_seq": dict(last_value=1, is_called=False), "public.kept": dict(last_value=4, is_called=True)}
+        ledger = "supabase_migrations.schema_migrations"
+        self.assertEqual(beta.combined_effects([step({"public.new": 3})], before), ({"public.new": 3}, {ledger: 1}, before))
+        additions, appended, sequences = beta.combined_effects([
+            step({"public.new": 101}), step({}, {"public.new": 7, "cron.job": 1}, beta.workforce_sequences),
+            step({"public.later": 0}, {"cron.job": 1})], before)
+        self.assertEqual(additions, {"public.new": 108, "public.later": 0})
+        self.assertEqual(appended, {ledger: 3, "cron.job": 2})
+        self.assertEqual(sequences, {**before, "cron.jobid_seq": dict(last_value=1, is_called=True),
+                                     "workforce.audit_id_seq": dict(last_value=1, is_called=False)})
+        self.assertEqual(before["cron.jobid_seq"], dict(last_value=1, is_called=False))
+        with self.assertRaises(ValueError):
+            beta.combined_effects([step({"public.new": 0}), step({"public.new": 0})], before)
+        self.assertIn(beta.STEPWISE_PROFILE, beta.PROFILES)
+
     def test_nonretryable_successor_is_exact_without_rewriting_prior_admission(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()

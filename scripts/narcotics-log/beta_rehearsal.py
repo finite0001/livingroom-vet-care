@@ -34,6 +34,8 @@ import beta_recovery_diagnostic
 installation = business.installation
 ROOT = installation.ROOT
 CURRENT_LEDGER = f"complete_source_derived{installation.prefix.CURRENT_COUNT}_ledger"
+# This profile has the most spare time, so it proves each successor on its own.
+STEPWISE_PROFILE = "commission_all"
 MANIFEST = HERE / "accessibility-20261201-candidate-source.json"
 PROFILES = ("commission_all", "count_agreement", "browser_lost_finalize", "ordinary_none", "record_review_signing",
             "independent_witness", "variance_reconciliation", "scalars", "clinical",
@@ -362,21 +364,54 @@ def install211(runtime):
     target.project_sources()
 
 
+def combined_effects(steps, sequences):
+    """Exact total of the declared effects, including rows added to a table an earlier step created."""
+    additions, appended, sequences = {}, {"supabase_migrations.schema_migrations": 0}, dict(sequences)
+    for step in steps:
+        appended["supabase_migrations.schema_migrations"] += 1
+        for table, rows in step["appended"].items():
+            target = additions if table in additions else appended
+            target[table] = target.get(table, 0) + rows
+        if set(step["additions"]) & (set(additions) | set(appended)):
+            raise ValueError("A new relation may be declared by only one step")
+        additions.update(step["additions"])
+        if step["sequences"]:
+            sequences.update(step["sequences"](sequences))
+    return additions, appended, sequences
+
+
 def install_additive_tail(runtime, count, label, manifest, frame, additions, *, appended=None, sequences=None):
-    """Apply a framed successor while preserving every existing row and sequence."""
+    """Apply a framed successor now, or queue it for one combined installation."""
+    step = dict(count=count, label=label, manifest=manifest, frame=frame, additions=additions,
+                appended=appended or {}, sequences=sequences)
+    queued = getattr(runtime, "queued_tail", None)
+    if queued is None:
+        install_additive_steps(runtime, [step], label)
+    else:
+        queued.append(step)
+
+
+def install_additive_steps(runtime, steps, label):
+    """Apply framed successors while preserving every existing row and sequence."""
     target = runtime.install
-    installation.process.run(["node", str(HERE / frame), "--check"],
-                             timeout=runtime.remaining(30), cwd=ROOT, check=True)
-    if len(target.operational_ledger) != count - 1:
-        raise ValueError(f"Complete independently verified{count - 1} source ledger required")
-    expected = [*target.operational_ledger, dict(version=manifest["migration"][:14],
+    for frame in dict.fromkeys(step["frame"] for step in steps):
+        installation.process.run(["node", str(HERE / frame), "--check"],
+                                 timeout=runtime.remaining(30), cwd=ROOT, check=True)
+    first = steps[0]["count"]
+    if len(target.operational_ledger) != first - 1:
+        raise ValueError(f"Complete independently verified{first - 1} source ledger required")
+    if [step["count"] for step in steps] != list(range(first, first + len(steps))):
+        raise ValueError("Combined successors must be contiguous")
+    expected = [*target.operational_ledger, *(dict(version=manifest["migration"][:14],
         name=manifest["migration"][15:-4], **{key: manifest["framing"][key]
-        for key in ("statement_count", "postgres_array_sha256", "postgres_array_bytes")})]
+        for key in ("statement_count", "postgres_array_sha256", "postgres_array_bytes")})
+        for manifest in (step["manifest"] for step in steps))]
     before = receiver_rehearsal.observe(runtime, f"{label}-before-complete-data")
-    destination = target.project / "supabase/migrations" / manifest["migration"]
-    with destination.open("xb") as stream:
-        stream.write(installation.prefix.regular(ROOT / "supabase/migrations" / manifest["migration"]))
-    target.project_pins[manifest["migration"]] = manifest["framing"]["sha256"]
+    for manifest in (step["manifest"] for step in steps):
+        destination = target.project / "supabase/migrations" / manifest["migration"]
+        with destination.open("xb") as stream:
+            stream.write(installation.prefix.regular(ROOT / "supabase/migrations" / manifest["migration"]))
+        target.project_pins[manifest["migration"]] = manifest["framing"]["sha256"]
     target.project_sources()
     previous = target.owner_end
     target.owner_end = min(target.phase_end, time.monotonic() + installation.OWNER_SECONDS,
@@ -390,15 +425,35 @@ def install_additive_tail(runtime, count, label, manifest, frame, additions, *, 
     release.verify_ledger(runtime, expected, f"{label}-complete-source-ledger")
     runtime.verify_module(f"{label}-retained-controlled-properties")
     after = receiver_rehearsal.observe(runtime, f"{label}-after-complete-data")
-    installation.preserve(before["relations"], after["relations"],
-        {"supabase_migrations.schema_migrations": 1, **(appended or {})},
-        additions)
-    if after["sequences"] != {**before["sequences"], **(sequences(before["sequences"]) if sequences else {})}:
+    additions, appended, sequences = combined_effects(steps, before["sequences"])
+    installation.preserve(before["relations"], after["relations"], appended, additions)
+    if after["sequences"] != sequences:
         raise ValueError(f"{label} changed an existing sequence")
     target.operational_ledger = expected
-    target.result.update({f"complete_source_derived{count}_ledger": True,
-        f"{label}_controlled_properties_rows_and_sequences_preserved": True})
+    target.result.update({f"complete_source_derived{step['count']}_ledger": True for step in steps})
+    target.result[f"{label}_controlled_properties_rows_and_sequences_preserved"] = True
     target.project_sources()
+
+
+def install_current_tail(runtime, *, stepwise):
+    """Install every successor after 211.
+
+    One profile proves each step separately. The others apply the same files in
+    order at once, then check the same complete ledger, controlled properties,
+    rows and sequences against the exact total of the declared effects.
+    """
+    runtime.queued_tail = None if stepwise else []
+    try:
+        for install in (install212, install213, install214, install215, install216, install217, install218,
+                        install_procedure_operations, install_workforce):
+            install(runtime)
+        if runtime.queued_tail:
+            steps = runtime.queued_tail
+            install_additive_steps(runtime, steps, f"combined{steps[0]['count']}_{steps[-1]['count']}")
+    finally:
+        runtime.queued_tail = None
+    runtime.install.result["successors_verified_one_at_a_time"] = stepwise
+    verify_workforce_paused(runtime)
 
 
 def install212(runtime):
@@ -490,6 +545,9 @@ def install_workforce(runtime):
         install_additive_tail(runtime, number, migration[15:-4] + str(number),
                               installation.prefix.successor_manifest(ROOT, number),
                               "../workforce/frame-migrations.mjs", **WORKFORCE_EFFECTS[number])
+
+
+def verify_workforce_paused(runtime):
     state = runtime.selected_query("workforce-paused-job",
         "SELECT jsonb_build_object('jobs',(SELECT jsonb_agg(jsonb_build_object('active',active,'command',command))"
         "FROM cron.job WHERE jobname LIKE 'workforce%'));")
@@ -582,15 +640,7 @@ class BetaBusiness(release.SourceLedger, CurrentBusiness, hosted.HostedHistoryIn
         if self.current_tail:
             install210(runtime)
             install211(runtime)
-            install212(runtime)
-            install213(runtime)
-            install214(runtime)
-            install215(runtime)
-            install216(runtime)
-            install217(runtime)
-            install218(runtime)
-            install_procedure_operations(runtime)
-            install_workforce(runtime)
+            install_current_tail(runtime, stepwise=self.profile == STEPWISE_PROFILE)
             if self.profile == "clinical":
                 exercise_procedure_operations(runtime)
         self.result["kind"] = "livingroom-beta" + (str(installation.prefix.CURRENT_COUNT) if self.current_tail else "209") + "-genuine-business-profile-v1"
@@ -656,15 +706,7 @@ def install_current_release(runtime):
     release.install(runtime)
     install210(runtime)
     install211(runtime)
-    install212(runtime)
-    install213(runtime)
-    install214(runtime)
-    install215(runtime)
-    install216(runtime)
-    install217(runtime)
-    install218(runtime)
-    install_procedure_operations(runtime)
-    install_workforce(runtime)
+    install_current_tail(runtime, stepwise=False)
 
 
 class BetaReceiver(receiver_rehearsal.Receiver):
