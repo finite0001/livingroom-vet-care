@@ -15,7 +15,7 @@ insert into public.payment_methods(code,label,position,in_person,reference_label
  ('card_online','Card online',1,false,null,false),
  ('cash','Cash',2,true,null,false),
  ('check','Check',3,true,'Check number',false),
- ('card_terminal','Card on the clinic terminal',4,true,'Last 4 digits',false),
+ ('card_terminal','Card terminal',4,true,'Last 4 digits',false),
  ('other','Other',5,true,'Reference',true);
 alter table public.payment_methods enable row level security;
 revoke all on public.payment_methods from public,anon,authenticated,service_role;
@@ -141,6 +141,7 @@ begin
  'payments',coalesce((select jsonb_agg(to_jsonb(p)||jsonb_build_object('amount_cents',p.amount_cents::text) order by p.created_at,p.id) from public.invoice_payments p where p.invoice_id=p_invoice_id),'[]'::jsonb),
  'in_person',public.invoice_in_person_history_internal(p_invoice_id),
  'payment_methods',public.in_person_methods_internal(),
+ 'online_method_label',public.payment_method_label('card_online'),
  'refund_requests',coalesce((select jsonb_agg(to_jsonb(r)||jsonb_build_object('amount_cents',r.amount_cents::text,'state',public.refund_state_internal(r.id)) order by r.created_at,r.id) from public.invoice_refund_requests r where r.invoice_id=p_invoice_id),'[]'::jsonb),
  'evidence',coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at,e.id) from public.invoice_payment_evidence e join public.invoice_checkout_attempts a on a.id=e.request_id where a.invoice_id=p_invoice_id),'[]'::jsonb),
  'refund_evidence',coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at,e.id) from public.invoice_refund_evidence e join public.invoice_refund_requests r on r.id=e.request_id where r.invoice_id=p_invoice_id),'[]'::jsonb));

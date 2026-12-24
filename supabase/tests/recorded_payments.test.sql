@@ -169,7 +169,7 @@ select is(public.invoice_reminder_context(pg_temp.f('remind'))->>'reason','paid_
 select isnt((select source_hash from public.payment_collection_grants where id=pg_temp.f('grant')),public.payment_source_hash_internal(pg_temp.f('remind'),pg_temp.f('client')),'A payment link prepared earlier no longer matches, so it cannot collect again');
 
 -- Timeline
-select is((select jsonb_agg(distinct e->>'detail' order by e->>'detail') from jsonb_array_elements(public.patient_360_timeline_internal(pg_temp.f('client'),null,array['payment'],null,null,100)->'entries') e),'["Card on the clinic terminal","Card online","Cash","Check","Other"]'::jsonb,'Timeline uses the shared labels');
+select is((select jsonb_agg(distinct e->>'detail' order by e->>'detail') from jsonb_array_elements(public.patient_360_timeline_internal(pg_temp.f('client'),null,array['payment'],null,null,100)->'entries') e),'["Card online","Card terminal","Cash","Check","Other"]'::jsonb,'Timeline uses the shared labels');
 select is((select e->>'status' from jsonb_array_elements(public.patient_360_timeline_internal(pg_temp.f('client'),null,array['payment'],null,null,100)->'entries') e where e->>'id'=pg_temp.f('mistake')::text),'undone','Timeline marks an undone payment');
 
 -- Draft lines

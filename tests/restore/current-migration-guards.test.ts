@@ -109,7 +109,7 @@ test("current inventory preserves the exact historical releases and names each a
     "20261223100000_workforce_time_and_leave.sql",
     "20261223100100_workforce_people.sql",
     "20261224100000_scheduling_safety.sql",
-    "20261224120000_recorded_payments.sql",
+    "20261224150000_recorded_payments.sql",
   ]);
   assert.deepEqual(Object.keys(candidate.migrations).sort(), inventory.slice(206, 208));
   assert.equal(operational.kind, "narcotics-operational-cli209-source-v1");
