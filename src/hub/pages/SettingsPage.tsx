@@ -1,4 +1,6 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { NativeReturnPolicySettings } from "@/hub/features/prescriptions/NativeReturnPolicySettings";
 import { PharmacyPortalSettings } from "@/hub/features/pharmacy/PharmacyPortalSettings";
 import { PracticeReminderSettings } from "@/hub/features/billing/reminders/PracticeReminderSettings";
@@ -14,7 +16,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { useSignature, useUpdateSignature } from "@/hub/hooks/use-signature";
 import {
   useAppSettings,
@@ -29,7 +30,6 @@ import {
 } from "@/hub/features/vaccines/vaccine-status";
 
 export default function SettingsPage() {
-  usePageTitle("Settings");
   const { session, hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
   const [returnPolicyDirty, setReturnPolicyDirty] = useState(false);
@@ -39,12 +39,10 @@ export default function SettingsPage() {
     "Practice settings have unsaved or unconfirmed changes. Keep editing to save or recover them before leaving.");
 
   return (
-    <div className="flex flex-col">
+    <PageShell>
       {guard}
-      <header className="sticky top-0 z-40 flex h-14 items-center border-b bg-card px-4">
-        <PageTitle>Settings</PageTitle>
-      </header>
-      <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
+      <PageHeader path="/hub/settings" />
+      <div className="max-w-2xl space-y-4">
         <SignatureSection />
         {isAdmin && session && (
           <PharmacyPortalSettings key={session.user.id} actor={session.user.id} onDirtyChange={setPortalDirty} />
@@ -61,7 +59,7 @@ export default function SettingsPage() {
           </p>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }
 
@@ -147,17 +145,17 @@ function ClinicSettings() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
-            <Clock className="h-4 w-4 text-primary" /> Care reminders
+            <Clock className="h-4 w-4 text-primary" /> {pageName("/hub/tools/care-reminders")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Review vaccine and lab due plans, message wording and delivery
-            policies in Care reminders. Provider delivery requires separate
+            policies in {pageName("/hub/tools/care-reminders")}. Provider delivery requires separate
             commissioning.
           </p>
           <Button asChild variant="outline">
-            <Link to="/hub/tools/care-reminders">Open Care reminders</Link>
+            <Link to="/hub/tools/care-reminders">Open {pageName("/hub/tools/care-reminders")}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -189,7 +187,7 @@ function ClinicSettings() {
                 max={365}
                 value={dueSoonDays}
                 onChange={(e) => setDueSoonDays(e.target.value)}
-                className="h-8 w-20 text-right text-sm"
+                className="w-20 text-right"
               />
               <span className="text-xs text-muted-foreground">days</span>
             </div>

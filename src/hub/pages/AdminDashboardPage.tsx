@@ -1,4 +1,5 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { TrendingUp, TrendingDown, Minus, Clock, Gauge, Inbox, Send, UserPlus } from "lucide-react";
 import {
@@ -11,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { ANSWER_TARGET_MINUTES } from "@/hub/lib/staff-settings";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { useAdminMetrics, RANGE_LABELS, type DateRange } from "@/hub/hooks/use-admin-metrics";
 
 function formatSeconds(s: number): string {
@@ -59,25 +59,23 @@ const STAFF_COLOR = "hsl(var(--primary))";
 const CLIENT_COLOR = "hsl(var(--muted-foreground))";
 
 export default function AdminDashboardPage() {
-  usePageTitle("Admin Dashboard");
   const [range, setRange] = useState<DateRange>("30d");
   const { data, isLoading, isError, refetch } = useAdminMetrics(range);
 
   return (
-    <div className="flex flex-col">
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card px-4">
-        <PageTitle>Admin Dashboard</PageTitle>
+    <PageShell>
+      <PageHeader path="/hub/admin" actions={
         <Select value={range} onValueChange={(v) => setRange(v as DateRange)}>
-          <SelectTrigger className="h-8 w-[150px] text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[150px]" aria-label="Time period"><SelectValue /></SelectTrigger>
           <SelectContent>
             {(Object.keys(RANGE_LABELS) as DateRange[]).map((r) => (
               <SelectItem key={r} value={r}>{RANGE_LABELS[r]}</SelectItem>
             ))}
           </SelectContent>
         </Select>
-      </header>
+      } />
 
-      <div className="p-4 space-y-4">
+      <div className="space-y-4">
         {isError && !data ? (
           <LoadErrorState label="Clinic figures" onRetry={() => void refetch()} />
         ) : isLoading || !data ? (
@@ -192,6 +190,6 @@ export default function AdminDashboardPage() {
           </>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

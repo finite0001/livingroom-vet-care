@@ -59,7 +59,7 @@ export function ClientNotesCard({ clientId }: { clientId: string }) {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base flex items-center gap-2"><StickyNote className="h-4 w-4" /> Notes</CardTitle>
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setShowForm(!showForm)}><Plus className="h-3.5 w-3.5" /> Add</Button>
+          <Button variant="outline" size="sm" onClick={() => setShowForm(!showForm)}><Plus className="h-3.5 w-3.5" /> Add</Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -67,8 +67,8 @@ export function ClientNotesCard({ clientId }: { clientId: string }) {
           <div className="space-y-2">
             <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a note about this client..." rows={3} className="text-sm" />
             <div className="flex gap-2 justify-end">
-              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { setShowForm(false); setDraft(""); }}>Cancel</Button>
-              <Button size="sm" className="h-7 text-xs" disabled={!draft.trim() || addNote.isPending} onClick={() => addNote.mutate(draft.trim())}>{addNote.isPending ? "Saving..." : "Save"}</Button>
+              <Button variant="ghost" size="sm" onClick={() => { setShowForm(false); setDraft(""); }}>Cancel</Button>
+              <Button size="sm" disabled={!draft.trim() || addNote.isPending} onClick={() => addNote.mutate(draft.trim())}>{addNote.isPending ? "Saving..." : "Save"}</Button>
             </div>
           </div>
         )}

@@ -29,7 +29,7 @@ export default tseslint.config(
       // our own components (Input, Select, ...) rather than native tags, so the rule
       // needs to be told which components count as controls.
       "jsx-a11y/label-has-associated-control": ["error", {
-        controlComponents: ["Input", "Textarea", "Select", "SelectTrigger", "Switch", "Checkbox", "RadioGroup"],
+        controlComponents: ["Input", "Textarea", "Select", "NativeSelect", "SelectTrigger", "Switch", "Checkbox", "RadioGroup"],
         depth: 4,
       }],
     },

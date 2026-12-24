@@ -1,4 +1,5 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { InquiryNavigationLink } from "@/hub/features/inquiries/WebsiteInquiriesPage";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -38,12 +39,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { usePageTitle } from "@/hooks/use-page-title";
 
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 export default function ConversationsPage() {
-  usePageTitle(pageName("/hub/chats"));
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -102,10 +99,9 @@ export default function ConversationsPage() {
   };
   return (
     <div className="flex h-full flex-col">
-      <div className="space-y-3 border-b px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <PageTitle>{pageName("/hub/chats")}</PageTitle>
-          <div className="flex shrink-0 gap-2">
+      <div className="space-y-3 border-b p-4 md:px-6">
+        <PageHeader path="/hub/chats" actions={
+          <>
             <Button onClick={() => setNewMsgOpen(true)}>
               <Plus className="mr-1 h-4 w-4" aria-hidden="true" /> New
             </Button>
@@ -130,14 +126,14 @@ export default function ConversationsPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </div>
+          </>
+        } />
         <div className="flex flex-wrap items-center gap-x-4">
           <InquiryNavigationLink />
           <UnknownSendersLink />
           {hasRole("ADMIN") && (
             <Link to="/hub/inbox/processing" className="inline-flex min-h-11 items-center text-sm text-primary underline md:min-h-0">
-              Message import problems
+              {pageName("/hub/inbox/processing")}
             </Link>
           )}
         </div>
@@ -176,9 +172,8 @@ export default function ConversationsPage() {
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
               <div>
                 <Label htmlFor="inbox-status">Status</Label>
-                <select
+                <NativeSelect
                   id="inbox-status"
-                  className={selectClass}
                   value={filters.status}
                   onChange={(e) =>
                     set({ status: e.target.value as InboxFilters["status"] })
@@ -187,13 +182,12 @@ export default function ConversationsPage() {
                   <option value="ACTIVE">Active</option>
                   <option value="PENDING">Pending</option>
                   <option value="ARCHIVED">Archived</option>
-                </select>
+                </NativeSelect>
               </div>
               <div>
                 <Label htmlFor="inbox-assignment">Assigned staff</Label>
-                <select
+                <NativeSelect
                   id="inbox-assignment"
-                  className={selectClass}
                   value={filters.assignment ?? "all"}
                   onChange={(e) => set({ assignment: e.target.value })}
                 >
@@ -204,16 +198,15 @@ export default function ConversationsPage() {
                       {p.full_name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 {profiles.isError && (
                   <p className="text-xs text-destructive">Staff list unavailable</p>
                 )}
               </div>
               <div>
                 <Label htmlFor="inbox-priority">Priority</Label>
-                <select
+                <NativeSelect
                   id="inbox-priority"
-                  className={selectClass}
                   value={filters.priority ?? ""}
                   onChange={(e) =>
                     set({
@@ -226,13 +219,12 @@ export default function ConversationsPage() {
                   <option value="URGENT">Urgent</option>
                   <option value="NORMAL">Normal</option>
                   <option value="LOW">Low</option>
-                </select>
+                </NativeSelect>
               </div>
               <div>
                 <Label htmlFor="inbox-channel">Channel</Label>
-                <select
+                <NativeSelect
                   id="inbox-channel"
-                  className={selectClass}
                   value={filters.channel ?? ""}
                   onChange={(e) =>
                     set({
@@ -247,13 +239,12 @@ export default function ConversationsPage() {
                   <option value="CALL_OUTBOUND">Outgoing call</option>
                   <option value="VOICEMAIL">Voicemail</option>
                   <option value="NOTE">Note</option>
-                </select>
+                </NativeSelect>
               </div>
               <div>
                 <Label htmlFor="inbox-tag">Tag</Label>
                 <Input
                   id="inbox-tag"
-                  className="h-9"
                   maxLength={40}
                   value={tag}
                   onChange={(e) => setTag(e.target.value)}

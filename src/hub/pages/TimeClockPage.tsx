@@ -1,4 +1,5 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Clock, Play, Square, Users } from "lucide-react";
@@ -11,8 +12,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { MyTimeTabs } from "@/hub/features/time-clock/MyTimeTabs";
-import { fixTimeHref, isLikelyForgotten, myTimeName } from "@/hub/features/time-clock/my-time";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { fixTimeHref, isLikelyForgotten } from "@/hub/features/time-clock/my-time";
 import { timeClockTotals } from "@/hub/features/time-clock/time-totals";
 import {
   useCurrentShift, useClockIn, useClockOut, useMyShifts, useOnDutyStaff,
@@ -34,7 +34,6 @@ function fmtHm(totalSeconds: number): string {
 }
 
 export default function TimeClockPage() {
-  usePageTitle(myTimeName);
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
@@ -70,13 +69,10 @@ export default function TimeClockPage() {
   });
 
   return (
-    <div className="flex flex-col">
-      <header className="sticky top-0 z-40 flex h-14 items-center border-b bg-card px-4">
-        <PageTitle>{myTimeName}</PageTitle>
-      </header>
-
-      <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
-        <MyTimeTabs />
+    <PageShell>
+      <PageHeader path="/hub/time" />
+      <MyTimeTabs />
+      <div className="max-w-2xl space-y-4">
         {/* Clock in/out */}
         <Card>
           <CardContent className="flex flex-col items-center gap-4 p-6">
@@ -189,6 +185,6 @@ export default function TimeClockPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </PageShell>
   );
 }

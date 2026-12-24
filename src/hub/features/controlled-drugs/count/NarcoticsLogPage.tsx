@@ -43,7 +43,7 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
     // This keyed host performs one read of the access list only; all mutations remain explicit.
   }, [load]);
   const scope = selected && selected.product_id === productId && selected.site_id === siteId ? selected : null;
-  return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
+  return <div className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
     <header className="space-y-2"><PageTitle>Narcotics log</PageTitle><p className="text-sm text-muted-foreground">Controlled-drug records, counts and reviewed stock corrections.</p>
       <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory">Back to Inventory</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/records">Recorded movements and reviews</Link></Button>
@@ -73,7 +73,7 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
     {scope?.capabilities.read && view === "counts" && <CountWorkspace sessions={sessions} client={client} operations={operations}
       scope={{ product_id: scope.product_id!, site_id: scope.site_id!, product_name: scope.product_name!, site_label: scope.site_name! }} />}
     {scope && !scope.capabilities.read && !settings && <p role="status">Counting access is not enabled for this medication and site. An administrator must review its settings.</p>}
-  </main>;
+  </div>;
 }
 
 interface NarcoticsLogPageProps { readonly view?: NarcoticsView }

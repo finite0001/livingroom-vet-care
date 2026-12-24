@@ -1,4 +1,7 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { DailyTasksPanel } from "../daily-tasks/DailyTasksPanel";
 import { ResourceUseWorkspace } from "../daily-tasks/ResourceUseWorkspace";
 import { OperationalRecovery } from "../daily-tasks/OperationalRecovery";
@@ -6,7 +9,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { usePageTitle } from "@/hooks/use-page-title";
 import {
   denverLocal,
   formatDenverDayLabel,
@@ -167,7 +169,6 @@ const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function SchedulePage() {
-  usePageTitle("Schedule");
   // Deep links from the patient/household 360: ?date=YYYY-MM-DD opens that day;
   // ?book=1&client=<id>&pet=<id> opens the booking form prefilled;
   // ?date=…&visit=<id> opens that day's visit for review.
@@ -243,19 +244,15 @@ export default function SchedulePage() {
   }, [day, hash, scheduleLoaded, week]);
   const today = denverLocal(new Date()).slice(0, 10);
   return (
-    <main className="space-y-5 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <PageTitle>Schedule</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Clinic, house calls and teleconsults · All times America/Denver
-          </p>
-          <p className="guided-only mt-1 text-sm font-medium text-terracotta-dark">
-            Tap {visitActions.CONFIRMED.label} when the visit starts, {visitActions.COMPLETED.label} when it's finished.
-          </p>
-        </div>
-        <Button onClick={() => setEditing(null)}>Book appointment</Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        path="/hub/schedule"
+        description="Clinic, house calls and teleconsults · All times America/Denver"
+        actions={<Button onClick={() => setEditing(null)}>Book appointment</Button>}
+      />
+      <p className="guided-only text-sm font-medium text-terracotta-dark">
+        Tap {visitActions.CONFIRMED.label} when the visit starts, {visitActions.COMPLETED.label} when it's finished.
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
@@ -317,12 +314,9 @@ export default function SchedulePage() {
         </p>
       )}
       {query.isPending ? (
-        <p role="status">Loading schedule…</p>
+        <LoadingState label="Loading schedule…" />
       ) : query.isError ? (
-        <div role="alert">
-          Schedule unavailable.{" "}
-          <Button onClick={() => void query.refetch()}>Retry</Button>
-        </div>
+        <LoadErrorState compact label="The schedule" onRetry={() => void query.refetch()} />
       ) : (
         <div
           className={
@@ -537,6 +531,6 @@ export default function SchedulePage() {
         />
       )}
       <NextVisitWorkspace context={nextVisit} onContext={setNextVisit} />
-    </main>
+    </PageShell>
   );
 }

@@ -1,3 +1,5 @@
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -235,19 +237,13 @@ export function ReminderDeliverySettings({
         teleconsults start off. Review each location and channel separately.
         Saving here sends no messages. Delivery requires a configured scheduler and provider.
       </p>
-      {policies.isLoading && <p role="status">Loading delivery policies…</p>}
+      {policies.isLoading && <LoadingState compact label="Loading delivery policies…" />}
       {(policies.isError || wording.isError) && (
-        <p role="alert">
-          Delivery settings could not load.{" "}
-          <Button
-            variant="outline"
-            onClick={() =>
-              void Promise.all([policies.refetch(), wording.refetch()])
-            }
-          >
-            Retry delivery settings
-          </Button>
-        </p>
+        <LoadErrorState
+          compact
+          label="Delivery settings"
+          onRetry={() => void Promise.all([policies.refetch(), wording.refetch()])}
+        />
       )}
       {error && (
         <p role="alert" className="text-destructive">

@@ -1,11 +1,11 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { denverInstant, denverLocal, shiftDay } from "../scheduling/time";
 import {
   readWorkforce,
@@ -38,7 +38,6 @@ const RANGE_HINT = "Choose a first and last day, up to one year apart.";
 const number = (v: Record<string, string | boolean>, key: string) =>
   str(v, key) === "" ? null : Number(v[key]);
 export default function WorkforcePage() {
-  usePageTitle("Time & leave");
   const { session } = useAuth();
   const client = useQueryClient();
   const today = denverLocal(new Date()).slice(0, 10);
@@ -138,18 +137,17 @@ export default function WorkforcePage() {
       timeStyle: "short",
     }).format(new Date(value));
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-6">
-      <header>
-        <PageTitle>Time & leave</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Your hours, time off and team availability. All scheduled times use
-          Denver time.
-        </p>
-        <div className="mt-3 flex gap-4 text-sm underline">
+    <PageShell>
+      <PageHeader
+        path="/hub/team/time-off"
+        description="Your hours, time off and team availability. All scheduled times use Denver time."
+      />
+      <div>
+        <div className=" flex gap-4 text-sm underline">
           <Link to="/hub/time">Clock in / out</Link>
           <Link to="/hub/timesheet">Timesheets</Link>
         </div>
-      </header>
+      </div>
       <div className="flex flex-wrap gap-3">
         <label className="text-sm">
           From
@@ -923,6 +921,6 @@ export default function WorkforcePage() {
           </>
         )
       )}
-    </div>
+    </PageShell>
   );
 }

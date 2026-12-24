@@ -200,10 +200,10 @@ export function ReplyComposer({
             setRestored(undefined);
           }}
         >
-          <TabsList className="h-8">
+          <TabsList>
             <TabsTrigger
               value="SMS"
-              className="text-xs gap-1 h-6"
+              className="gap-1.5"
               disabled={smsBlocked || busy}
             >
               <MessageSquare className="h-3 w-3" /> SMS
@@ -211,14 +211,14 @@ export function ReplyComposer({
             <TabsTrigger
               value="EMAIL"
               disabled={busy}
-              className="text-xs gap-1 h-6"
+              className="gap-1.5"
             >
               <Mail className="h-3 w-3" /> Email
             </TabsTrigger>
             <TabsTrigger
               value="NOTE"
               disabled={busy}
-              className="text-xs gap-1 h-6"
+              className="gap-1.5"
             >
               <StickyNote className="h-3 w-3" /> Note
             </TabsTrigger>
@@ -237,7 +237,7 @@ export function ReplyComposer({
             setRestored(undefined);
           }}
           placeholder="Subject"
-          className="h-8 bg-background/60 text-[13px]"
+          className="bg-background/60"
         />
       )}
       {channel === "EMAIL" && (
@@ -255,7 +255,7 @@ export function ReplyComposer({
           {attachments.length > 0 && <ul aria-label="Selected attachments" className="space-y-1">
             {attachments.map(item => <li key={item.id} className="flex items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 break-words">{item.file.name}</span>
-              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${item.file.name}`} disabled={busy || !!queue.recovery} onClick={() => update({ attachments: attachments.filter(file => file.id !== item.id) })}><X className="h-3 w-3" aria-hidden="true" /></Button>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${item.file.name}`} disabled={busy || !!queue.recovery} onClick={() => update({ attachments: attachments.filter(file => file.id !== item.id) })}><X className="h-3 w-3" aria-hidden="true" /></Button>
             </li>)}
           </ul>}
           {restored?.attachment_ids.length ? <p className="text-xs text-muted-foreground">{restored.attachment_ids.length} saved attachment(s). Sending opens a review first.</p> : null}

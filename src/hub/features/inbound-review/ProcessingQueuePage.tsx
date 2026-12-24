@@ -1,5 +1,7 @@
+import { NativeSelect } from "@/components/ui/native-select";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { pageName } from "@/hub/components/layout/nav-items";
-import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -36,8 +38,6 @@ import {
 } from "./ProcessingApi";
 const date = (v: string) =>
   new Date(v).toLocaleString("en-US", { timeZone: "America/Denver" });
-const selectClass =
-  "w-full rounded-md border border-input bg-background p-2 text-sm";
 export default function ProcessingQueuePage() {
   const { session, profile, hasRole } = useAuth(),
     admin = hasRole("ADMIN");
@@ -221,7 +221,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
     setReceipt(null);
   };
   return (
-    <main className="space-y-5 overflow-y-auto p-4 md:p-6">
+    <PageShell>
       <AlertDialog open={blocker.state === "blocked"}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -248,13 +248,10 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
       <Link to="/hub/chats" className="text-primary underline">
         Back to {pageName("/hub/chats")}
       </Link>
-      <PageTitle>Message import problems</PageTitle>
-      <p className="text-sm text-muted-foreground">
-        Provider callbacks awaiting processing, requiring review, or already
-        processed. This queue does not send messages or prove recipient
-        delivery. Household assignment is reviewed separately after incoming
-        content is available.
-      </p>
+      <PageHeader
+        path="/hub/inbox/processing"
+        description="Provider callbacks awaiting processing, requiring review, or already processed. This queue does not send messages or prove recipient delivery. Household assignment is reviewed separately after incoming content is available."
+      />
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -345,9 +342,8 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
         </section>
       )}
       <Label htmlFor="processing-state">Processing state</Label>
-      <select
+      <NativeSelect
         id="processing-state"
-        className={selectClass}
         disabled={dirty}
         value={filter}
         onChange={(e) => {
@@ -366,7 +362,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
         <option value="claimed">Being processed</option>
         <option value="review">Requires review</option>
         <option value="processed">Processed callbacks</option>
-      </select>
+      </NativeSelect>
       {!data && !error && <p role="status">Loading processing queue…</p>}
       {data && !data.events.length && !error && (
         <p>No processing work on this page.</p>
@@ -469,9 +465,8 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
               <Label htmlFor="processing-repair">
                 Repair completed before retry
               </Label>
-              <select
+              <NativeSelect
                 id="processing-repair"
-                className={selectClass}
                 value={reason}
                 onChange={(e) => {
                   setReason(e.target.value as keyof typeof reasonLabels | "");
@@ -484,7 +479,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
                     {label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <label className="flex gap-2">
                 <input
                   type="checkbox"
@@ -538,9 +533,8 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
         <section className="space-y-3">
           <h2 className="font-semibold">Your recorded retry actions</h2>
           <Label htmlFor="processing-receipt">Recover a recorded retry</Label>
-          <select
+          <NativeSelect
             id="processing-receipt"
-            className={selectClass}
             disabled={dirty}
             value={receipt?.id ?? ""}
             onChange={(e) => {
@@ -563,7 +557,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
                 {r.cycle_no} · {reasonLabels[r.reason]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -608,6 +602,6 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
       >
         Close processing review
       </Button>
-    </main>
+    </PageShell>
   );
 }

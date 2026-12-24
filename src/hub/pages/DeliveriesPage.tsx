@@ -1,5 +1,8 @@
-import { pageName } from "@/hub/components/layout/nav-items";
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -11,7 +14,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { formVisitsPath } from "@/hub/features/form-library/links";
 import {
@@ -31,8 +33,6 @@ import {
   type CommunicationCursor,
   type CommunicationStatus,
 } from "@/hub/features/daily-communications/model";
-const selectClass =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const at = (stamp: string) =>
   new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Denver",
@@ -193,18 +193,9 @@ function CommunicationCard({
             aria-label="Communication history"
           >
             {history.isPending ? (
-              <p>Loading history…</p>
+              <LoadingState compact label="Loading history…" />
             ) : history.isError ? (
-              <>
-                <p role="alert">Could not load communication history.</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void history.refetch()}
-                >
-                  Reload history
-                </Button>
-              </>
+              <LoadErrorState compact label="Communication history" onRetry={() => void history.refetch()} />
             ) : !history.data ? (
               <p>
                 This row was superseded by its canonical message. Refresh the
@@ -247,7 +238,6 @@ function CommunicationCard({
   );
 }
 export default function DeliveriesPage() {
-  usePageTitle(pageName("/hub/deliveries"));
   const { session, hasRole } = useAuth();
   const actor = session?.user.id ?? "";
   return (
@@ -295,15 +285,11 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
   const set = (key: keyof typeof draft, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <PageTitle>{pageName("/hub/deliveries")}</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Scheduled reminders, outgoing messages and delivery outcomes.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <PageShell>
+      <PageHeader
+        path="/hub/deliveries"
+        description="Scheduled reminders, outgoing messages and delivery outcomes."
+        actions={<>
           <Button asChild variant="outline">
             <Link to={formVisitsPath}>Send &amp; track forms</Link>
           </Button>
@@ -311,8 +297,8 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
             <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
             Refresh
           </Button>
-        </div>
-      </header>
+        </>}
+      />
       <form
         onSubmit={apply}
         className="space-y-3 rounded-lg border bg-card p-4"
@@ -341,22 +327,20 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
           </div>
           <div>
             <Label htmlFor="daily-channel">Channel</Label>
-            <select
+            <NativeSelect
               id="daily-channel"
-              className={selectClass}
               value={draft.channel}
               onChange={(e) => set("channel", e.target.value)}
             >
               <option value="">Email and text</option>
               <option value="EMAIL">Email</option>
               <option value="SMS">Text</option>
-            </select>
+            </NativeSelect>
           </div>
           <div>
             <Label htmlFor="daily-status">Status</Label>
-            <select
+            <NativeSelect
               id="daily-status"
-              className={selectClass}
               value={draft.status}
               onChange={(e) => set("status", e.target.value)}
             >
@@ -366,7 +350,7 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
                   {statusLabels[s]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         </div>
         <div>
@@ -397,14 +381,9 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
         policy and final eligibility checks.
       </p>
       {list.isPending ? (
-        <p role="status">Loading communications…</p>
+        <LoadingState label="Loading communications…" />
       ) : list.isError && !rows.length ? (
-        <div role="alert">
-          <p>Could not load daily communications.</p>
-          <Button variant="outline" onClick={refresh}>
-            Try again
-          </Button>
-        </div>
+        <LoadErrorState compact label="Communications" onRetry={refresh} />
       ) : (
         <>
           <p role="status" className="text-xs text-muted-foreground">
@@ -448,6 +427,6 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
           )}
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

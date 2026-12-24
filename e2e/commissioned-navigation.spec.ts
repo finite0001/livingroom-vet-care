@@ -248,8 +248,8 @@ test("CloudTalk direct routes show staff activity without mounting legacy callin
   test.skip(!cloudtalkEnabled, "CloudTalk phone remains gated until provider acceptance");
   const state = await fixture(page, baseURL);
   for (const [path, heading] of [
-    ["/hub/call", "CloudTalk phone"],
-    ["/hub/voicemails", "Voicemail"],
+    ["/hub/call", pageName("/hub/call")],
+    ["/hub/voicemails", pageName("/hub/voicemails")],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();

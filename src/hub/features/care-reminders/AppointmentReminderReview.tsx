@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -79,7 +80,7 @@ export function AppointmentReminderReview({ petId, appointmentId, encounterId }:
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={() => setOpen(false)}>Close reminder review</Button>
       <Button variant="outline" disabled={reminder.isFetching} onClick={() => void reminder.refetch()}>Refresh reminder jobs</Button>
-      <Button variant="outline" asChild><Link to="/hub/tools/care-reminders">Open Care reminders</Link></Button>
+      <Button variant="outline" asChild><Link to="/hub/tools/care-reminders">Open {pageName("/hub/tools/care-reminders")}</Link></Button>
     </div>
   </section>;
 }

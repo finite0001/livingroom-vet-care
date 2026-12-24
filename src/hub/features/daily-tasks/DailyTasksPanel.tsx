@@ -1,14 +1,19 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ListChecks } from "lucide-react";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { roleLabels, staffRoles, type StaffRole } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { navItems } from "@/hub/components/layout/nav-items";
+import { pageName } from "@/hub/components/layout/nav-items";
 import { StatusChip } from "@/hub/components/shared/StatusChip";
 import { denverLocal, denverInstant, formatDenverDayLabel, formatDenverTime, shiftDay } from "../scheduling/time";
 import { catalogList } from "../scheduling/catalog-api";
@@ -20,7 +25,7 @@ import {
 import { type OperationalTask } from "./task-model";
 import { TaskDetailDialog } from "./TaskDetailDialog";
 import { OperationalRecovery } from "./OperationalRecovery";
-import { operationalSelectClass, operationalTimeLabel } from "./task-ui";
+import { operationalTimeLabel } from "./task-ui";
 interface DailyTasksProps {
   day: string;
   full?: boolean;
@@ -176,7 +181,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             ? "New tasks are being made from the checklists."
             : "New tasks are not being made. Tasks already here still need finishing."}{" "}
           <Link className="underline" to="/hub/tools/task-templates">
-            {navItems.find((item) => item.path === "/hub/tools/task-templates")?.label}
+            {pageName("/hub/tools/task-templates")}
           </Link>
         </p>
       ))}
@@ -185,8 +190,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
           <Label htmlFor={`task-view-${full ? "full" : "panel"}`}>
             Task view
           </Label>
-          <select
-            className={operationalSelectClass}
+          <NativeSelect
             id={`task-view-${full ? "full" : "panel"}`}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
@@ -198,14 +202,13 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             <option value="overdue">Overdue</option>
             <option value="completed">Completed</option>
             <option value="all">All tasks</option>
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor={`task-role-${full ? "full" : "panel"}`}>
             Who can do it
           </Label>
-          <select
-            className={operationalSelectClass}
+          <NativeSelect
             id={`task-role-${full ? "full" : "panel"}`}
             value={role}
             onChange={(e) => setRole(e.target.value)}
@@ -216,14 +219,13 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
                 {roleLabels[value]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor={`task-resource-${full ? "full" : "panel"}`}>
             Room or equipment
           </Label>
-          <select
-            className={operationalSelectClass}
+          <NativeSelect
             id={`task-resource-${full ? "full" : "panel"}`}
             value={resource}
             onChange={(e) => setResource(e.target.value)}
@@ -236,7 +238,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
                 {item.published ? "" : " · no longer in use"}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           {catalog.isError && (
             <p role="alert" className="text-xs">
               Room and equipment list unavailable.{" "}
@@ -255,22 +257,15 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
       {!range ? (
         <p role="alert">Choose a valid calendar day.</p>
       ) : query.isPending ? (
-        <p role="status">Loading tasks…</p>
+        <LoadingState compact={!full} label="Loading tasks…" />
       ) : query.isError ? (
-        <p role="alert">
-          Tasks unavailable.{" "}
-          <Button
-            className="min-h-11 h-auto max-w-full whitespace-normal break-words"
-            variant="outline"
-            onClick={() => void query.refetch()}
-          >
-            Retry task list
-          </Button>
-        </p>
+        <LoadErrorState compact label="Tasks" onRetry={() => void query.refetch()} />
       ) : visible.length === 0 ? (
-        <p className="text-sm">
-          {query.hasNextPage ? "No matching tasks found so far." : full ? "No matching tasks." : "No tasks left to finish."}
-        </p>
+        <EmptyState
+          compact
+          icon={ListChecks}
+          title={query.hasNextPage ? "No matching tasks found so far." : full ? "No matching tasks." : "No tasks left to finish."}
+        />
       ) : !full ? (
         <ul className="divide-y">
           {visible.slice(0, compactLimit).map((task) => (
@@ -378,18 +373,12 @@ export function DailyTasksPanel(props: DailyTasksProps) {
   ) : null;
 }
 export default function DailyTasksPage() {
-  usePageTitle("Daily tasks");
   const [params, setParams] = useSearchParams(),
     today = denverLocal(new Date()).slice(0, 10),
     day = params.get("date") || today;
   return (
-    <main className="space-y-5 p-4 md:p-6">
-      <div>
-        <PageTitle>Daily tasks</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Checklists to finish today
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader path="/hub/tasks" description="Checklists to finish today" />
       <div className="max-w-xs">
         <Label htmlFor="operational-task-day">Day</Label>
         <Input
@@ -411,6 +400,6 @@ export default function DailyTasksPage() {
       </div>
       <OperationalRecovery />
       <DailyTasksPanel day={day} full />
-    </main>
+    </PageShell>
   );
 }

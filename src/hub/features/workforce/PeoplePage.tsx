@@ -1,9 +1,9 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import {
   peopleCommand,
   readPeople,
@@ -15,7 +15,6 @@ import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { denverInstant } from "../scheduling/time";
 export default function PeoplePage() {
-  usePageTitle("Pay, benefits & reviews");
   const { session } = useAuth();
   const cache = useQueryClient();
   const query = useQuery({
@@ -83,13 +82,11 @@ export default function PeoplePage() {
       currency: "USD",
     }).format(cents / 100);
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
-      <header>
-        <PageTitle>Pay, benefits & reviews</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Private employee documents and assigned management tools.
-        </p>
-      </header>
+    <PageShell>
+      <PageHeader
+        path="/hub/team/people"
+        description="Private employee documents and assigned management tools."
+      />
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -553,6 +550,6 @@ export default function PeoplePage() {
           </>
         )
       )}
-    </div>
+    </PageShell>
   );
 }
