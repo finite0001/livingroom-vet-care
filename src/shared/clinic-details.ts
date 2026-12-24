@@ -60,7 +60,7 @@ function builtInStage(mode: "housecall" | "clinic"): ClinicOpeningStage {
 /** Shown only while the saved details cannot be read. It is built from src/config/practice.ts, never typed again. */
 export const builtInClinicDetails: ClinicDetails = {
   name: practice.name,
-  legal_name: "",
+  legal_name: practice.legalName,
   phone: practice.phone ?? "",
   email: practice.email ?? "",
   address: {

@@ -1,3 +1,4 @@
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -103,8 +104,8 @@ function PatientSession({ actorId, canReview, petId, inactive, disabled = false,
   async function saved(receipt: unknown) {
     if (!receipt) return;
     setForm(null);setCompletion(null);setChoosing(false);setNotice("Care plan saved. Its next due date and reminder eligibility have been refreshed.");
-    await Promise.all([...["patient-care-plans", "recurring-care-due", "care-plan-history", "care-completion-sources", "care-reminder-jobs", "patient-360", "household-360", "daily-communications"]
-      .map(key => cache.invalidateQueries({ queryKey: [key] }))]);
+    await Promise.all([...["patient-care-plans", "recurring-care-due", "care-plan-history", "care-completion-sources", "care-reminder-jobs", "daily-communications"]
+      .map(key => cache.invalidateQueries({ queryKey: [key] })), patientRecordChanged(cache, petId)]);
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();

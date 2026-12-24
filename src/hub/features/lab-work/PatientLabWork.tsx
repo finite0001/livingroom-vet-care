@@ -1,4 +1,4 @@
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import { PatientLabResults } from "./PatientLabResults";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +22,8 @@ import {
 } from "./model";
 import { createLabOrderFromProcedure, readLabProcedureLink, type PlannedLabDraft } from "./procedure-link";
 import { createMappedLabOrder, listMappings } from "./test-mapping";
+import { cn } from "@/lib/utils";
+import { ANCHOR_OFFSET, recordAnchor } from "../patient-360/model";
 import { MappingSummary } from "./LabTestGuide";
 const db = supabase;
 
@@ -29,6 +31,9 @@ interface PatientLabWorkProps {
   petId: string;
   onDirtyChange?: (dirty: boolean) => void;
   plannedLab?: PlannedLabDraft;
+  /** Saved order to open from a link, once per visit to that link. */
+  recordId?: string | null;
+  linkKey?: string;
 }
 const dateTime = (value: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -38,7 +43,7 @@ const dateTime = (value: string) =>
   }).format(new Date(value));
 const selectClass =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
-export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabWorkProps) {
+export function PatientLabWork({ petId, onDirtyChange, plannedLab, recordId, linkKey }: PatientLabWorkProps) {
   const { session, hasRole } = useAuth();
   const cache = useQueryClient();
   const [page, setPage] = useState(0);
@@ -198,6 +203,27 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
     setError("");
     setMessage("");
   }
+  const linkedOrder = useQuery({
+    queryKey: ["lab-orders", petId, "linked", recordId],
+    enabled: Boolean(actorId && recordId),
+    queryFn: async () => {
+      const { data, error } = await db.from("patient_lab_orders").select("*")
+        .eq("pet_id", petId).eq("id", recordId!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const openedLink = useRef("");
+  // The page scrolls to this id: the opened order, or the reason it did not open.
+  const linkId = recordId ? recordAnchor(recordId) : undefined;
+  const [linkBlocked, setLinkBlocked] = useState(false);
+  const followLink = () => {
+    if (!recordId || !linkedOrder.data || linkedOrder.isFetching || openedLink.current === linkKey) return;
+    openedLink.current = linkKey ?? "";
+    setLinkBlocked(dirty && record?.id !== recordId);
+    if (!dirty) open(linkedOrder.data);
+  };
+  useEffect(followLink);
   function update(
     key: keyof LabValues,
     value: string | number | boolean | null,
@@ -257,7 +283,7 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
       setReason("");
       setMessage("Lab work saved.");
       await Promise.all([
-        refreshPatientReleases(cache, petId),
+        patientRecordChanged(cache, petId),
         cache.invalidateQueries({ queryKey: ["lab-orders", petId] }),
         cache.invalidateQueries({ queryKey: ["lab-history", saved.id] }),
         cache.invalidateQueries({ queryKey: ["lab-procedure-link", actorId, petId] }),
@@ -297,9 +323,8 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
       <CardHeader>
         <CardTitle>Lab work</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Antech selected · connection not configured. Orders and results below
-          are recorded manually. No orders, reminders or interpretations are
-          sent automatically.
+          Enter orders and results here by hand. They are not sent to the lab
+          or the client.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -309,6 +334,11 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
           </p>
         )}
         {message && <p role="status">{message}</p>}
+        {recordId && linkedOrder.isError && <p id={linkId} tabIndex={-1} role="alert">Could not load the linked lab order.{" "}
+          <Button variant="outline" onClick={() => void linkedOrder.refetch()}>Retry linked lab order</Button>
+        </p>}
+        {recordId && linkedOrder.data === null && <p id={linkId} tabIndex={-1} role="status">The linked lab order was not found on this patient.</p>}
+        {linkBlocked && dirty && <p id={linkId} tabIndex={-1} className={ANCHOR_OFFSET} role="alert">Your unsaved lab work is still open. Save it, then open the other lab order below.</p>}
         {orders.isLoading && <p role="status">Loading lab work…</p>}
         {orders.isError && (
           <p role="alert">
@@ -387,8 +417,10 @@ export function PatientLabWork({ petId, onDirtyChange, plannedLab }: PatientLabW
         </div>
         {form && (
           <fieldset
+            id={record ? recordAnchor(record.id) : undefined}
+            tabIndex={-1}
             disabled={busy || resultDirty}
-            className="space-y-4 rounded-md border p-4"
+            className={cn(ANCHOR_OFFSET, "space-y-4 rounded-md border p-4 focus:outline-none")}
           >
             <legend className="px-1 font-medium">
               {record ? "Edit saved lab work" : "New lab work"}

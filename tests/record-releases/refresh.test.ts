@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { patientRecordChanged } from "../../src/hub/features/patient-360/patient-record-changed.ts";
 import { refreshPatientReleases } from "../../src/hub/features/record-releases/refresh.ts";
 
 test("a confirmed source change refreshes mounted candidates without changing a sibling patient's cache", async () => {
@@ -19,6 +20,17 @@ test("a confirmed source change refreshes mounted candidates without changing a 
     assert.deepEqual(cache.getQueryData(sibling), ["sibling encounter"]);
     assert.equal(cache.getQueryState(sibling)?.isInvalidated, false);
   } finally { unsubscribe(); cache.clear(); }
+});
+
+test("every confirmed save also refreshes the header, next steps and timeline", async () => {
+  const cache = new QueryClient();
+  const keys = [["patient-360", "staff", "patient-a"], ["household-360", "staff", "client"], ["timeline-360", "staff", "patient", "patient-a", "all"]];
+  keys.forEach(key => cache.setQueryData(key, "before"));
+  try {
+    await patientRecordChanged(cache, "patient-a");
+    for (const key of keys) assert.equal(cache.getQueryState(key)?.isInvalidated, true, key[0]);
+    assert.equal(refreshPatientReleases, patientRecordChanged, "both names run one refresh");
+  } finally { cache.clear(); }
 });
 
 test("a record-only chart or stock save marks cached release sources and history stale", async () => {

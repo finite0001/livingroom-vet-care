@@ -1,3 +1,4 @@
+import { refreshMoney } from "../billing/refresh-money";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -121,16 +122,7 @@ function Workspace({
       setAttest(false);
       setPreview(null);
       void load();
-      void cache.invalidateQueries({
-        queryKey: ["invoice", receipt.result.invoice_id],
-      });
-      void cache.invalidateQueries({
-        queryKey: ["invoice-details", receipt.result.invoice_id],
-      });
-      void cache.invalidateQueries({ queryKey: ["household-invoices"] });
-      void cache.invalidateQueries({
-        queryKey: ["native-dispense-finance", receipt.result.invoice_id],
-      });
+      void refreshMoney(cache, { invoiceId: receipt.result.invoice_id });
     },
   });
   useEffect(() => {

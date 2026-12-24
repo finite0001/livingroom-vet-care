@@ -27,6 +27,9 @@ import { Badge } from "@/components/ui/badge";
 import type { Database, Tables } from "@/integrations/supabase/types";
 import { dollarsToCents, money } from "./money";
 import { InvoiceEmailComposer } from "./InvoiceEmailComposer";
+import { InvoiceSection } from "./InvoiceSection";
+import { invoiceStatusLabel, isDiscardedDraft } from "./invoice-status";
+import { refreshMoney } from "./refresh-money";
 import { InvoiceDocumentPreview } from "./InvoiceDocumentPreview";
 import { householdHref } from "../patient-360/model";
 import { useProcedureFinanceContext } from "./use-procedure-finance-context";
@@ -42,8 +45,13 @@ interface HouseholdInvoicesProps {
 interface PendingOperation {
   run: () => Promise<void>;
   label: string;
+  notice?: string;
 }
 type Invoice = Tables<"billing_invoices">;
+interface InvoiceLine extends Tables<"billing_invoice_items"> {
+  catalog_products?: { kind: string } | null;
+  billing_invoice_item_removals?: { id: string } | null;
+}
 const selectClass =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const messageOf = (error: unknown) =>
@@ -108,15 +116,15 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
     queryFn: async () => {
       if (!source) throw new Error("A verified patient is required.");
       const { data, error } = await supabase.from("billing_invoices")
-        .select("id,client_id,billing_invoice_items!inner(pet_id)")
+        .select("id,client_id,billing_invoice_items!inner(pet_id,billing_invoice_item_removals(id))")
         .eq("client_id", clientId)
         .eq("status", "issued")
         .in("id", issuedIds)
         .eq("billing_invoice_items.pet_id", source.pet.id)
-        .limit(1, { referencedTable: "billing_invoice_items" });
+        .limit(500, { referencedTable: "billing_invoice_items" });
       if (error) throw error;
       return data.filter((invoice) => invoice.client_id === clientId &&
-        invoice.billing_invoice_items.some((item) => item.pet_id === source.pet.id));
+        invoice.billing_invoice_items.some((item) => item.pet_id === source.pet.id && !item.billing_invoice_item_removals));
     },
   });
   const sourceKey = source ? `${source.encounterId}:${source.procedure.id}` : null;
@@ -144,9 +152,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
       createId.current = null;
       setSelected(data.id);
       setPage(0);
-      await cache.invalidateQueries({
-        queryKey: ["household-invoices", clientId],
-      });
+      await refreshMoney(cache, { clientId });
     } catch (failure) {
       if (knownRejection(failure)) createId.current = null;
       setError(messageOf(failure));
@@ -170,9 +176,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
       <CardContent className="space-y-4">
         {!externalNavigationGuard && <InvoiceNavigationGuard dirty={unconfirmed} />}
         <p className="text-sm text-muted-foreground">
-          USD charges and accounting credits. Review confirmed payments and
-          payment options below. Invoice messages and unpaid reminders have
-          separate delivery histories.
+          Open an invoice to take a payment or send it.
         </p>
         {procedureContext.requested && (
           <section aria-label="Payment review from planned procedure" className="space-y-2 rounded-md border p-3">
@@ -245,7 +249,7 @@ export function HouseholdInvoices({ clientId, onDirtyChange, externalNavigationG
                         {
                           timeZone: "America/Denver",
                         },
-                      )} · {invoice.status} · {invoice.total_cents === null
+                      )} · {invoiceStatusLabel(invoice)} · {invoice.total_cents === null
                         ? "Draft charges"
                         : money(invoice.total_cents)} · {invoice.id.slice(0, 8)}
                     </Button>
@@ -334,7 +338,8 @@ interface InvoiceEditorProps {
   plannedPaymentPetId?: string;
 }
 function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: InvoiceEditorProps) {
-  const { session } = useAuth();
+  const { session, hasRole } = useAuth();
+  const isAdmin = hasRole("ADMIN");
   const cache = useQueryClient();
   const origins = useProcedureOrigins(session?.user.id, clientId, [], [invoiceId]);
   const [serviceSearch, setServiceSearch] = useState("");
@@ -355,6 +360,8 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
   const [collectionDirty, setCollectionDirty] = useState(false);
   const [deliveryDirty, setDeliveryDirty] = useState(false);
   const [reconciliationDirty, setReconciliationDirty] = useState(false);
+  const [reconciliationAttention, setReconciliationAttention] = useState(false);
+  const [reminderAttention, setReminderAttention] = useState(false);
   const paymentReviewHeading = useRef<HTMLHeadingElement>(null);
   const [attachmentRequestId, setAttachmentRequestId] = useState<string | null>(
     null,
@@ -399,18 +406,18 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
   const details = useQuery({
     queryKey: ["invoice-details", invoiceId],
     queryFn: async () => {
-      const items: Tables<"billing_invoice_items">[] = [];
+      const items: InvoiceLine[] = [];
       const credits: Tables<"billing_credits">[] = [];
       for (let offset = 0;; offset += 500) {
         const { data, error } = await supabase
           .from("billing_invoice_items")
-          .select("*")
+          .select("*,catalog_products(kind),billing_invoice_item_removals(id)")
           .eq("invoice_id", invoiceId)
           .order("created_at")
           .order("id")
           .range(offset, offset + 499);
         if (error) throw error;
-        items.push(...data);
+        items.push(...data.filter((item) => !item.billing_invoice_item_removals));
         if (data.length < 500) break;
       }
       for (let offset = 0;; offset += 500) {
@@ -463,18 +470,11 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
     },
   });
   async function refresh() {
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: ["invoice", invoiceId] }),
-      cache.invalidateQueries({ queryKey: ["invoice-details", invoiceId] }),
-      cache.invalidateQueries({ queryKey: ["procedure-billing", session?.user.id] }),
-      cache.invalidateQueries({ queryKey: ["procedure-visit", session?.user.id] }),
-      cache.invalidateQueries({ queryKey: ["billing", "drafts", clientId] }),
-      cache.invalidateQueries({ queryKey: ["procedure-billing-origins", session?.user.id, clientId] }),
-      cache.invalidateQueries({ queryKey: ["household-invoices", clientId] }),
-    ]);
+    await refreshMoney(cache, { invoiceId, clientId });
   }
-  async function run(operation: PendingOperation) {
-    if (lock.current || !session?.user.id) return;
+  /** Resolves true only once the change is confirmed saved. */
+  async function run(operation: PendingOperation): Promise<boolean> {
+    if (lock.current || !session?.user.id) return false;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -483,18 +483,27 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
     try {
       await operation.run();
       setPending(null);
-      setNotice(`${operation.label} recorded.`);
+      setNotice(operation.notice ?? `${operation.label} recorded.`);
       await refresh();
+      return true;
     } catch (failure) {
       if (knownRejection(failure)) {
         setPending(null);
         await refresh();
       }
       setError(messageOf(failure));
+      return false;
     } finally {
       lock.current = false;
       setBusy(false);
     }
+  }
+  /** Clears a form only after its change is saved, including after a retry. */
+  function clearing(save: () => Promise<void>, clear: () => void): () => Promise<void> {
+    return async () => {
+      await save();
+      clear();
+    };
   }
   function rpc<N extends keyof Database["public"]["Functions"]>(
     name: N,
@@ -514,15 +523,17 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
       setError("Choose a service and positive quantity.");
       return;
     }
+    const name = options.data?.products.find((product) => product.id === serviceId)?.name ?? "Service";
     void run({
       label: "Service charge",
-      run: rpc("add_invoice_service", {
+      notice: `${name} added.`,
+      run: clearing(rpc("add_invoice_service", {
         p_id: crypto.randomUUID(),
         p_invoice_id: invoiceId,
         p_pet_id: petId || null,
         p_product_id: serviceId,
         p_quantity: Number(quantity),
-      }),
+      }), () => { setServiceId(""); setQuantity("1"); }),
     });
   }
   function addCredit() {
@@ -531,12 +542,13 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
       if (!reason.trim()) throw new Error("A reason is required.");
       void run({
         label: "Accounting credit",
-        run: rpc("credit_billing_invoice", {
+        notice: `${money(amount)} credit recorded.`,
+        run: clearing(rpc("credit_billing_invoice", {
           p_id: crypto.randomUUID(),
           p_invoice_id: invoiceId,
           p_amount_cents: amount,
           p_reason: reason.trim(),
-        }),
+        }), () => { setCredit(""); setReason(""); }),
       });
     } catch (failure) {
       setError(messageOf(failure));
@@ -557,6 +569,10 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
     return <p role="alert">This invoice has no verified charge for the selected patient.</p>;
   }
   const record: Invoice = invoice.data;
+  const discarded = isDiscardedDraft(record);
+  const settled = record.status === "issued" || (record.status === "void" && !discarded);
+  const canRemove = (item: InvoiceLine) => record.status === "draft" && item.catalog_products?.kind === "service" &&
+    !linkedOrigins.some((origin) => origin.item_id === item.id);
   const { suggestions, reviewedItems, stale } = procedureDraftReview(record, details.data.items, linkedOrigins);
   const total = record.total_cents ?? (details.data.items.reduce((sum, item) => sum + item.amount_cents, 0) +
     suggestions.reduce((sum, item) => sum + Number(item.amount_cents), 0));
@@ -583,7 +599,7 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">Invoice {invoiceId.slice(0, 8)}</h3>
-        <Badge variant="outline">{record.status}</Badge>
+        <Badge variant="outline">{invoiceStatusLabel(record)}</Badge>
         <InvoiceDocumentPreview
           key={session?.user.id}
           invoiceId={invoiceId}
@@ -636,6 +652,7 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
               <th className="p-2">Quantity</th>
               <th className="p-2">Unit price</th>
               <th className="p-2">Amount</th>
+              {record.status === "draft" && <th className="p-2"><span className="sr-only">Actions</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -645,6 +662,27 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
                 <td className="p-2">{item.quantity}</td>
                 <td className="p-2">{money(item.unit_price_cents)}</td>
                 <td className="p-2">{money(item.amount_cents)}</td>
+                {record.status === "draft" && (
+                  <td className="p-2">
+                    {canRemove(item) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Remove ${item.description}`}
+                        disabled={disabled || origins.isFetching}
+                        onClick={() => void run({
+                          label: "Charge removal",
+                          notice: `${item.description} removed.`,
+                          run: rpc("remove_invoice_line", {
+                            p_item_id: item.id, p_invoice_id: invoiceId, p_expected_version: record.version,
+                          }),
+                        })}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
             {suggestions.map(item => (
@@ -672,10 +710,6 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           <dd>{money(record.status === "void" ? 0 : total - credits)}</dd>
         </div>
       </dl>
-      <p className="text-sm text-muted-foreground">
-        Net charges show billed services minus accounting credits. See the
-        payment section for confirmed payments and refunds.
-      </p>
       {record.status === "draft" && (
         <>
           {options.isPending
@@ -783,6 +817,20 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           >
             Issue invoice for {money(total)}
           </Button>
+          <InvoiceSection title="Discard draft">
+            <p className="text-sm text-muted-foreground">Nothing is billed. The draft closes and stays in the invoice list.</p>
+            <Button
+              variant="outline"
+              disabled={disabled || origins.isFetching}
+              onClick={() => void run({
+                label: "Draft discard",
+                notice: "Draft discarded.",
+                run: rpc("discard_invoice_draft", { p_id: invoiceId, p_expected_version: record.version }),
+              })}
+            >
+              Discard this draft
+            </Button>
+          </InvoiceSection>
           {linkedOrigins.filter(o => !o.retired).map(row => (
             <RemoveProposal key={row.item_id + ":" + row.linked_version} row={row}
               disabled={disabled || origins.isFetching || !session?.user.id}
@@ -803,7 +851,93 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           ))}
         </>
       )}
+      {showPaymentReview && (
+        <h4 ref={paymentReviewHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">
+          Review payment for this invoice
+        </h4>
+      )}
+      {settled && (
+        <InvoicePayments
+          invoiceId={invoiceId}
+          clientId={clientId}
+          invoiceTotalCents={record.total_cents}
+          canPrepare={record.status === "issued"}
+          disabled={busy ||
+            Boolean(pending) ||
+            emailDirty ||
+            smsDirty ||
+            collectionDirty ||
+            reconciliationDirty || reminderDirty || deliveryDirty ||
+            readFailed}
+          onDirtyChange={setPaymentDirty}
+        />
+      )}
+      {settled && (
+        <InvoiceEmailComposer
+          invoiceId={invoiceId}
+          clientId={clientId}
+          canPrepare={record.status === "issued"}
+          disabled={busy ||
+            Boolean(pending) ||
+            smsDirty ||
+            paymentDirty ||
+            collectionDirty ||
+            reconciliationDirty || reminderDirty || deliveryDirty ||
+            readFailed}
+          onDirtyChange={setEmailDirty}
+          onPaymentHandoff={setAttachmentRequestId}
+        />
+      )}
+      {settled && (
+        <DocumentSmsComposer
+          family="invoice"
+          sourceId={invoiceId}
+          clientId={clientId}
+          canPrepare={record.status === "issued"}
+          disabled={busy ||
+            Boolean(pending) ||
+            emailDirty ||
+            paymentDirty ||
+            collectionDirty ||
+            reconciliationDirty || reminderDirty || deliveryDirty ||
+            readFailed}
+          onDirtyChange={setSmsDirty}
+        />
+      )}
+      {settled && (
+        <PaymentCollectionPanel
+          invoiceId={invoiceId}
+          clientId={clientId}
+          canPrepare={record.status === "issued"}
+          disabled={busy ||
+            Boolean(pending) ||
+            emailDirty ||
+            smsDirty ||
+            paymentDirty ||
+            reconciliationDirty || reminderDirty || deliveryDirty ||
+            readFailed}
+          onDirtyChange={setCollectionDirty}
+        />
+      )}
+      {settled && (
+        <PaymentDeliveryPanel
+          invoiceId={invoiceId}
+          clientId={clientId}
+          canPrepare={record.status === "issued"}
+          attachmentRequestId={attachmentRequestId}
+          disabled={busy ||
+            Boolean(pending) ||
+            emailDirty ||
+            smsDirty ||
+            paymentDirty ||
+            collectionDirty ||
+            reconciliationDirty ||
+            reminderDirty || readFailed}
+          onDirtyChange={setDeliveryDirty}
+        />
+      )}
       {record.status === "issued" && (
+        <InvoiceSection title="Correct or void" needsAttention={Boolean(credit || reason)}>
         <fieldset disabled={disabled} className="space-y-3">
           <div>
             <Label htmlFor="invoice-correction-reason">
@@ -841,113 +975,34 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
               onClick={() =>
                 void run({
                   label: "Invoice void",
-                  run: rpc("void_billing_invoice", {
+                  notice: "Invoice voided.",
+                  run: clearing(rpc("void_billing_invoice", {
                     p_id: invoiceId,
                     p_expected_version: record.version,
                     p_reason: reason.trim(),
-                  }),
+                  }), () => { setCredit(""); setReason(""); }),
                 })}
             >
               Void invoice and retain history
             </Button>
           </div>
         </fieldset>
+        </InvoiceSection>
       )}
-      {(record.status === "issued" || record.status === "void") && (
-        <InvoiceEmailComposer
-          invoiceId={invoiceId}
-          clientId={clientId}
-          canPrepare={record.status === "issued"}
-          disabled={busy ||
-            Boolean(pending) ||
-            smsDirty ||
-            paymentDirty ||
-            collectionDirty ||
-            reconciliationDirty || reminderDirty || deliveryDirty ||
-            readFailed}
-          onDirtyChange={setEmailDirty}
-          onPaymentHandoff={setAttachmentRequestId}
-        />
-      )}
-      {(record.status === "issued" || record.status === "void") && (
-        <DocumentSmsComposer
-          family="invoice"
-          sourceId={invoiceId}
-          clientId={clientId}
-          canPrepare={record.status === "issued"}
-          disabled={busy ||
-            Boolean(pending) ||
-            emailDirty ||
-            paymentDirty ||
-            collectionDirty ||
-            reconciliationDirty || reminderDirty || deliveryDirty ||
-            readFailed}
-          onDirtyChange={setSmsDirty}
-        />
-      )}
-      {showPaymentReview && (
-        <h4 ref={paymentReviewHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">
-          Review payment for this invoice
-        </h4>
-      )}
-      {(record.status === "issued" || record.status === "void") && (
-        <InvoicePayments
-          invoiceId={invoiceId}
-          clientId={clientId}
-          invoiceTotalCents={record.total_cents}
-          canPrepare={record.status === "issued"}
-          disabled={busy ||
-            Boolean(pending) ||
-            emailDirty ||
-            smsDirty ||
-            collectionDirty ||
-            reconciliationDirty || reminderDirty || deliveryDirty ||
-            readFailed}
-          onDirtyChange={setPaymentDirty}
-        />
-      )}
-      {(record.status === "issued" || record.status === "void") && (
-        <PaymentCollectionPanel
-          invoiceId={invoiceId}
-          clientId={clientId}
-          canPrepare={record.status === "issued"}
-          disabled={busy ||
-            Boolean(pending) ||
-            emailDirty ||
-            smsDirty ||
-            paymentDirty ||
-            reconciliationDirty || reminderDirty || deliveryDirty ||
-            readFailed}
-          onDirtyChange={setCollectionDirty}
-        />
-      )}
-      {(record.status === "issued" || record.status === "void") && (
-        <PaymentDeliveryPanel
-          invoiceId={invoiceId}
-          clientId={clientId}
-          canPrepare={record.status === "issued"}
-          attachmentRequestId={attachmentRequestId}
-          disabled={busy ||
-            Boolean(pending) ||
-            emailDirty ||
-            smsDirty ||
-            paymentDirty ||
-            collectionDirty ||
-            reconciliationDirty ||
-            reminderDirty || readFailed}
-          onDirtyChange={setDeliveryDirty}
-        />
-      )}
-      {(record.status === "issued" || record.status === "void") && (
+      {settled && isAdmin && (
+        <InvoiceSection title="Payment problems" needsAttention={reconciliationAttention}>
         <ReconciliationPanel
           invoiceId={invoiceId}
           clientId={clientId}
           disabled={busy || Boolean(pending) || emailDirty || smsDirty ||
             paymentDirty || collectionDirty || deliveryDirty || reminderDirty || readFailed}
           onDirtyChange={setReconciliationDirty}
+          onAttentionChange={setReconciliationAttention}
         />
+        </InvoiceSection>
       )}
-      {(record.status === "issued" || record.status === "void") && (
+      {settled && (
+        <InvoiceSection title="Reminders" needsAttention={reminderAttention}>
         <InvoiceReminderPanel
           invoiceId={invoiceId}
           clientId={clientId}
@@ -955,9 +1010,11 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           canEdit={record.status === "issued"}
           disabled={busy || Boolean(pending) || emailDirty || smsDirty || paymentDirty || collectionDirty || reconciliationDirty || deliveryDirty || readFailed}
           onDirtyChange={setReminderDirty}
+          onAttentionChange={setReminderAttention}
         />
+        </InvoiceSection>
       )}
-      {record.status === "void" && <p>Void reason: {record.void_reason}</p>}
+      {settled && record.status === "void" && <p>Void reason: {record.void_reason}</p>}
       {Boolean(details.data.credits.length) && (
         <div>
           <h4 className="font-semibold">Credit history</h4>

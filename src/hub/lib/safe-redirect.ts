@@ -25,6 +25,10 @@ export function safeHubRedirect(from: unknown): string {
 /** Location state ProtectedRoute hands to the login page. */
 export interface LoginRedirectState {
   from?: string;
+  /** Open on "Reset your password", for somebody whose link expired. */
+  reset?: boolean;
+  /** Show sign-in even when another account is already signed in on this browser. */
+  stay?: boolean;
 }
 
 export function loginRedirectFrom(state: unknown): string {

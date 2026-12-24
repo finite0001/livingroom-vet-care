@@ -1,4 +1,4 @@
-import { practice, practiceLaunchSummary } from "@/config/practice";
+import { careTypes, clinicStage, launchHeadline, practice, practiceLaunchStatement, titleCase, visitButtonLabel } from "@/config/practice";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Heart, MapPin } from "lucide-react";
@@ -19,14 +19,14 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
           animate={{ scale: 1 }}
           transition={{ duration: 1.5, ease: "easeOut" }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-charcoal/50 via-charcoal/40 to-charcoal/70" />
+        <div className="absolute inset-0 bg-gradient-to-b from-charcoal/80 via-charcoal/70 to-charcoal/80" />
       </div>
 
       {/* Content */}
       <div className="relative container pt-32 pb-20">
         <div className="max-w-3xl">
           <motion.p
-            className="text-cream-light/80 font-medium mb-4"
+            className="text-cream-light font-medium mb-4"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
@@ -40,43 +40,43 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.35 }}
           >
-            The Living Room Vet
+            {practice.name}
           </motion.h1>
 
           <motion.p
-            className="font-serif text-2xl sm:text-3xl text-cream-light/90 italic mb-6"
+            className="font-serif text-2xl sm:text-3xl text-cream-light italic mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.5 }}
           >
-            Where Wellness Feels Like Home
+            {practice.tagline}
           </motion.p>
 
           <motion.p
-            className="text-lg sm:text-xl text-cream-light/80 mb-4"
+            className="text-lg sm:text-xl text-cream-light mb-4"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.65 }}
           >
-            Housecalls first. A clinic to call home.
+            {launchHeadline}
           </motion.p>
 
           <motion.p
-            className="text-cream-light/70 text-base sm:text-lg max-w-xl mb-3 leading-relaxed"
+            className="text-cream-light text-base sm:text-lg max-w-xl mb-3 leading-relaxed"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.8 }}
           >
-            {practiceLaunchSummary}. Our future clinic home base is {practice.address.street} in Boulder.
+            {practiceLaunchStatement} {clinicStage?.status === "open" ? "Our clinic is at" : "Our future clinic home base is"} {practice.address.street} in {practice.address.city}.
           </motion.p>
 
           <motion.p
-            className="text-cream-light/70 text-sm sm:text-base max-w-xl mb-8 italic"
+            className="text-cream-light text-sm sm:text-base max-w-xl mb-8 italic"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.85 }}
           >
-            Opening targets are subject to change. Contact us to register your interest.
+            Contact us to register your interest.
           </motion.p>
 
           <motion.div
@@ -85,9 +85,9 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.95 }}
           >
-            <Button asChild variant="hero" size="xl">
+            <Button asChild variant="default" size="xl">
               <Link to={practice.contactPath}>
-                Request a Visit
+                {visitButtonLabel}
               </Link>
             </Button>
             <Button asChild variant="heroOutline" size="xl">
@@ -109,7 +109,7 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
             </div>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-cream-light/10 backdrop-blur-sm border border-cream-light/20">
               <Heart className="h-4 w-4 text-terracotta-light" />
-              <span className="text-sm font-medium text-cream-light">Housecall & Clinic Care</span>
+              <span className="text-sm font-medium text-cream-light">{titleCase(careTypes)} Care</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-cream-light/10 backdrop-blur-sm border border-cream-light/20">
               <MapPin className="h-4 w-4 text-sage" />
@@ -120,7 +120,7 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
       </div>
 
       {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce" aria-hidden="true">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce motion-reduce:animate-none" aria-hidden="true">
         <div className="w-6 h-10 rounded-full border-2 border-cream-light/40 flex items-start justify-center p-2">
           <div className="w-1 h-2 rounded-full bg-cream-light/60" />
         </div>

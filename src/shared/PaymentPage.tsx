@@ -1,3 +1,4 @@
+import { practice } from "@/config/practice";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,12 +76,13 @@ export default function PaymentPage({ access }: Props) {
   const canActivate =
     status?.collection_available === true &&
     ["ready", "confirmation_pending"].includes(status.state);
+  const canPay = canActivate || Boolean(status?.state === "checkout_ready" && status.checkout_url);
   return (
     <main className="min-h-screen bg-background px-4 py-8 font-sans text-foreground md:px-8 md:py-12">
       <div className="mx-auto max-w-xl space-y-6">
         <header className="border-b border-border pb-6">
           <p className="text-sm font-medium text-muted-foreground">
-            The Living Room Vet
+            {practice.name}
           </p>
           <h1 className="mt-2 font-serif text-3xl">
             {access.kind === "collection" ? "Your payment" : "Payment status"}
@@ -155,14 +157,22 @@ export default function PaymentPage({ access }: Props) {
                     <dd className="text-right font-medium">
                       {paymentMoney(status.amount_cents)} USD
                     </dd>
-                    <dt>Confirmed paid</dt>
-                    <dd className="text-right">
-                      {paymentMoney(status.confirmed_paid_cents)}
-                    </dd>
-                    <dt>Confirmed refunded</dt>
-                    <dd className="text-right">
-                      {paymentMoney(status.confirmed_refunded_cents)}
-                    </dd>
+                    {!/^0+$/.test(String(status.confirmed_paid_cents)) && (
+                      <>
+                        <dt>Confirmed paid</dt>
+                        <dd className="text-right">
+                          {paymentMoney(status.confirmed_paid_cents)}
+                        </dd>
+                      </>
+                    )}
+                    {!/^0+$/.test(String(status.confirmed_refunded_cents)) && (
+                      <>
+                        <dt>Confirmed refunded</dt>
+                        <dd className="text-right">
+                          {paymentMoney(status.confirmed_refunded_cents)}
+                        </dd>
+                      </>
+                    )}
                   </dl>
                   {status.state === "confirmation_pending" && (
                     <p className="text-sm">
@@ -197,13 +207,15 @@ export default function PaymentPage({ access }: Props) {
                       (your local time).
                     </p>
                   )}
-                  <p className="text-sm text-muted-foreground">
-                    Status available until{" "}
-                    <time dateTime={status.status_expires_at}>
-                      {new Date(status.status_expires_at).toLocaleString()}
-                    </time>{" "}
-                    (your local time).
-                  </p>
+                  {!canPay && (
+                    <p className="text-sm text-muted-foreground">
+                      Status available until{" "}
+                      <time dateTime={status.status_expires_at}>
+                        {new Date(status.status_expires_at).toLocaleString()}
+                      </time>{" "}
+                      (your local time).
+                    </p>
+                  )}
                   {access.kind === "collection" &&
                     status.collection_available === false &&
                     ![
@@ -229,8 +241,8 @@ export default function PaymentPage({ access }: Props) {
                   {status.state === "checkout_ready" && status.checkout_url && (
                     <>
                       <p className="text-sm">
-                        Your secure Stripe payment page is ready. Opening
-                        Checkout does not confirm payment.
+                        You'll pay on Stripe, our payment provider. Return here
+                        to check that your payment was received.
                       </p>
                       <Button asChild>
                         <a
@@ -238,7 +250,7 @@ export default function PaymentPage({ access }: Props) {
                           rel="noreferrer"
                           referrerPolicy="no-referrer"
                         >
-                          Open Stripe Checkout
+                          Pay {paymentMoney(status.amount_cents)} securely
                         </a>
                       </Button>
                     </>

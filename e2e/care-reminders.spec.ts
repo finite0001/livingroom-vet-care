@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { deliveryLabel } from "../src/hub/features/communications/delivery-status";
 
 const backend = "http://127.0.0.1:54321";
 const staffId = "11111111-1111-4111-8111-111111111111";
@@ -132,6 +133,7 @@ test('mobile administrator approves wording without enabling provider dispatch',
  await page.getByRole('button',{name:'More',exact:true}).click();
  await page.getByRole('button',{name:'Care reminders',exact:true}).click();
  await expect(page).toHaveURL(/\/hub\/tools\/care-reminders$/);
+ await page.getByText('Reminder setup',{exact:true}).click();
  await page.getByRole('button',{name:'New reviewed reminder wording',exact:true}).click();
  await page.getByLabel('Reviewed setting name').fill('Synthetic follow-up wording');
  await expect(page.getByLabel('Reviewed days before due date')).toHaveValue('');
@@ -141,7 +143,7 @@ test('mobile administrator approves wording without enabling provider dispatch',
  await page.getByRole('button',{name:'Save reviewed care settings',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Reviewed care settings saved.'})).toBeVisible();
  expect(state.settings).toHaveLength(1);expect(state.settings[0].days_before).toBe(7);
- await expect(page.getByText(/provider acceptance is distinct from delivery/)).toBeVisible();
+ await expect(page.getByText(/Sent does not mean delivered until it says so/)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
@@ -151,6 +153,6 @@ test('prepared job displays provider acceptance separately from delivery',async(
  state.links=[{job_kind:'care',job_id:'77777777-7777-4777-8777-777777777777',outbox_id:'88888888-8888-4888-8888-888888888888',state:'queued'}];
  state.outcomes=[{id:'88888888-8888-4888-8888-888888888888',state:'accepted'}];
  await page.goto('/hub/tools/care-reminders');
- await expect(page.getByText('Provider accepted; delivery unconfirmed',{exact:true})).toBeVisible();
+ await expect(page.getByText(deliveryLabel('accepted'),{exact:true})).toBeVisible();
  await expect(page.getByText('Delivered',{exact:true})).toHaveCount(0);
 });

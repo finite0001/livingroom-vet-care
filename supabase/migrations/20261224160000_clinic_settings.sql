@@ -134,8 +134,8 @@ declare d jsonb:='{
  "phone":"(720) 764-6677",
  "email":"admin@thelivingroom.vet",
  "address":{"street":"2619 Spruce Street","city":"Boulder","state":"CO","postal_code":"80302"},
- "emergency_instructions":"If you can’t reach us, contact your nearest local 24-hour emergency veterinary service.",
- "opening":{"housecall":{"status":"planned","target":"Late 2027"},"clinic":{"status":"planned","target":"Early 2027"}}
+ "emergency_instructions":"If your pet may be having an emergency now, or at any time we are closed, go to a 24-hour emergency veterinary hospital. Don''t wait for a reply from us.",
+ "opening":{"clinic":{"status":"planned","target":"Early May 2027"},"housecall":{"status":"planned","target":"Late 2027"}}
 }';
 begin
  perform public.validate_clinic_details(d);

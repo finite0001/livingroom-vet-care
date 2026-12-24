@@ -385,7 +385,7 @@ test("content failure cannot be retried; stale reviewed hash stays pending until
   await page.getByRole("button", { name: /sign out/i }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Communication processing",
+      name: "Message import problems",
       exact: true,
     }),
   ).toHaveCount(0);

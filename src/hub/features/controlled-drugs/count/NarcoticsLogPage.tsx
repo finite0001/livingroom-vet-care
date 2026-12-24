@@ -39,12 +39,12 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
     } finally { inflight.current = false; if (alive.current && intent === generation.current && sessions.isCurrent(identity)) setBusy(false); }
   }, [client, identity, productId, selected, sessions, siteId]);
   useEffect(() => {
-    if (productId && siteId && !routeReadStarted.current) { routeReadStarted.current = true; void load(); }
-    // This keyed host performs one read only; all mutations remain explicit.
-  }, [load, productId, siteId]);
+    if (!routeReadStarted.current) { routeReadStarted.current = true; void load(); }
+    // This keyed host performs one read of the access list only; all mutations remain explicit.
+  }, [load]);
   const scope = selected && selected.product_id === productId && selected.site_id === siteId ? selected : null;
   return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
-    <header className="space-y-2"><PageTitle>Narcotics log</PageTitle><p className="text-sm text-muted-foreground">Controlled-drug records, independent counts, and reviewed stock corrections.</p>
+    <header className="space-y-2"><PageTitle>Narcotics log</PageTitle><p className="text-sm text-muted-foreground">Controlled-drug records, counts and reviewed stock corrections.</p>
       <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory">Back to Inventory</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/records">Recorded movements and reviews</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/witness">Independent witness</Link></Button>
@@ -53,12 +53,12 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
     </header>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {!scope && <section className="space-y-4" aria-label="Choose controlled medication and site"><h2 className="font-display text-xl">Medication and site</h2>
-      <p className="text-sm text-muted-foreground">Choose from your authorized registered stock. An administrator can configure counting where it has not been enabled.</p>
-      <Button type="button" className="min-h-11" disabled={busy} onClick={() => void load()}>{busy ? "Loading medications…" : "Load medications and sites"}</Button>
-      {page && !page.items.length && <p role="status">No authorized controlled-stock scopes are available. An administrator must register stock and configure access first.</p>}
-      {page && productId && siteId && !scope && <p role="status">The requested medication and site are not on this page. Select an authorized scope below, or load the next page.</p>}
+      <p className="text-sm text-muted-foreground">These are the controlled medications you can open. An administrator turns on counting for each one.</p>
+      <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void load()}>{busy ? "Loading medications…" : "Refresh"}</Button>
+      {page && !page.items.length && <p role="status">No controlled medications are set up for you yet. Ask an administrator.</p>}
+      {page && productId && siteId && !scope && <p role="status">The requested medication and site are not on this page. Choose one below, or load the next page.</p>}
       {page && <ul className="space-y-3">{page.items.map(item => <li key={`${item.product_id}:${item.site_id}`} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-        <div className="min-w-0"><p className="break-words font-medium">{item.product_name}</p><p className="break-words text-sm text-muted-foreground">{item.site_name} · {item.policy_id ? `Policy version ${item.policy_version}` : "Counting not configured"}</p></div>
+        <div className="min-w-0"><p className="break-words font-medium">{item.product_name}</p><p className="break-words text-sm text-muted-foreground">{item.site_name} · {item.policy_id ? `Policy version ${item.policy_version}` : "Counting not set up"}</p></div>
         <Button asChild variant="outline" className="min-h-11"><Link to={`/hub/inventory/narcotics/${item.product_id}/${item.site_id}${!item.capabilities.read && item.capabilities.configure ? "/settings" : ""}`}>Open medication</Link></Button>
       </li>)}</ul>}
       {page?.has_more && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void load(page.next_cursor)}>More medications and sites</Button>}

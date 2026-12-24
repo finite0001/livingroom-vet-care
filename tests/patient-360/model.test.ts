@@ -188,11 +188,12 @@ const ctx = { clientId: CLIENT };
 test("timeline entries deep-link to the screen that owns each record", () => {
   const cases: [TimelineEntry, string][] = [
     [entry("appointment", { title: "Recheck", status: "SCHEDULED", ref: { date: "2026-09-30" } }), "/hub/schedule?date=2026-09-30"],
-    [entry("encounter", { status: "draft" }), `/hub/patient/${LUNA}?tab=medical&section=soap`],
+    [entry("encounter", { status: "draft" }), `/hub/patient/${LUNA}?tab=medical&section=soap&record=encounter-id`],
     [entry("chart", { ref: { chart: "dental" } }), `/hub/patient/${LUNA}?tab=medical&section=dental`],
     [entry("chart", { ref: { chart: "qol_scale" } }), `/hub/patient/${LUNA}?tab=medical&section=care-charts`],
     [entry("treatment", { title: "Rabies", ref: { treatment_kind: "vaccine" } }), `/hub/patient/${LUNA}?tab=medical&section=treatments`],
-    [entry("lab", { title: "CBC" }), `/hub/patient/${LUNA}?tab=medical&section=labs`],
+    [entry("lab", { title: "CBC", ref: { lab: "order" } }), `/hub/patient/${LUNA}?tab=medical&section=labs&record=lab-id`],
+    [entry("lab", { title: "Outside result", ref: { lab: "result" } }), `/hub/patient/${LUNA}?tab=medical&section=labs`],
     [entry("document", { title: "xray.png", ref: { document: "patient" } }), `/hub/patient/${LUNA}?tab=documents&section=documents`],
     [entry("document", { pet_id: null, ref: { document: "household", conversation_id: THREAD } }), `/hub/conversation/${THREAD}`],
     [entry("certificate", { title: "rabies" }), `/hub/patient/${LUNA}?tab=documents&section=certificates`],

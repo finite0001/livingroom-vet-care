@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { products } from "../api";
+import { refreshProducts } from "../refresh";
 import {
   centsValue,
   errorMessage,
@@ -294,8 +295,7 @@ export function CatalogSetupPanel() {
     setMessage(
       "Catalog product linked. Receive stock when its lot, expiration and quantity are known.",
     );
-    void cache.invalidateQueries({ queryKey: ["inventory"] });
-    void cache.invalidateQueries({ queryKey: ["whogot-products"] });
+    void refreshProducts(cache);
   };
   return (
     <Card>

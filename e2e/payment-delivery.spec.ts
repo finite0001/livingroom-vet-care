@@ -436,7 +436,7 @@ test("ready invoice handoff preserves attachment context and disables standalone
   });
   await invoicePanel.getByRole("checkbox").check();
   await expect(
-    invoicePanel.getByRole("button", { name: "Queue reviewed invoice email" }),
+    invoicePanel.getByRole("button", { name: "Send invoice email" }),
   ).toBeDisabled();
   await invoicePanel
     .getByRole("button", { name: "Continue with payment link" })

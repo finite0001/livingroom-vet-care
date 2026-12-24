@@ -12,6 +12,15 @@ export interface PatientFormValues {
   archived: boolean;
 }
 
+/** The one species list for forms and filters. */
+export const COMMON_SPECIES = ["Dog", "Cat", "Bird"] as const;
+export const SPECIES_CHOICES = [...COMMON_SPECIES, "Other"] as const;
+
+/** Match a saved species to a menu choice whatever its capitals; null means "Other". */
+export function commonSpecies(value: string): string | null {
+  return COMMON_SPECIES.find((species) => species.toLowerCase() === value.trim().toLowerCase()) ?? null;
+}
+
 export function practiceToday(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
   const value = (part: string) => parts.find((entry) => entry.type === part)?.value;

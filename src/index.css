@@ -90,6 +90,12 @@
     --outline-width: 2px;
     --button-lift: -0.125rem;
 
+    /* Control heights. The hub raises these to 44px on phones, below. */
+    --control-h: 2.5rem;
+    --control-h-sm: 2.25rem;
+    --tab-min-h: 0px;
+    --tabs-list-min-h: 0px;
+
     /* "You are here": selected tabs and filters. */
     --selected: 137 36% 21%;
     --selected-foreground: 48 40% 97%;
@@ -213,6 +219,16 @@
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 137 24% 24%;
     --sidebar-ring: 48 40% 90%;
+  }
+
+  /* Phones: every shared control is a comfortable 44px touch target. */
+  @media (max-width: 767px) {
+    :root.hub-theme {
+      --control-h: 2.75rem;
+      --control-h-sm: 2.75rem;
+      --tab-min-h: 2.75rem;
+      --tabs-list-min-h: 3.25rem;
+    }
   }
 }
 
@@ -424,6 +440,11 @@
     animation: fadeIn 0.5s ease-out forwards;
   }
 
+  /* Hub pages change many times a day, so the fade is quick. */
+  .hub-theme .animate-fade-in {
+    animation-duration: 150ms;
+  }
+
   @keyframes float {
     0%, 100% {
       transform: translateY(0);
@@ -451,5 +472,24 @@
     to {
       opacity: 1;
     }
+  }
+}
+
+/* Staff who ask their device for less motion get none in the hub. Spinners keep
+   turning, because a still one looks like a frozen page. */
+@media (prefers-reduced-motion: reduce) {
+  html.hub-theme {
+    scroll-behavior: auto;
+  }
+
+  .hub-theme *:not(.animate-spin),
+  .hub-theme *::before,
+  .hub-theme *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }

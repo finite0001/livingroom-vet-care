@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { navItems } from "../src/hub/components/layout/nav-items";
 import type { Page } from "@playwright/test";
 const actor = "11111111-1111-4111-8111-111111111111";
 const inquiry = "22222222-2222-4222-8222-222222222222";
@@ -113,6 +114,12 @@ async function fixture(page: Page) {
             : [],
       });
     }
+    if (path.endsWith("/save_client")) {
+      expect(body).toMatchObject({ p_first_name: "Unverified", p_last_name: "Person", p_primary_email: "claimed@example.test" });
+      return route.fulfill({ json: { id: client } });
+    }
+    if (path === "/rest/v1/clients")
+      return route.fulfill({ json: { id: client, full_name: "Unverified Person", primary_email: "claimed@example.test", primary_phone: null } });
     if (path.endsWith("/review_website_inquiry_household")) {
       expect(body.p_confirmed).toBe(true);
       expect(body.p_recipient).toBe("verified@example.test");
@@ -155,7 +162,7 @@ test("bounded inquiry list, reviewed household retained across search, no implic
   const state = await fixture(page);
   await page.goto("/hub/inquiries");
   await expect(
-    page.getByRole("heading", { name: "Website inquiries", exact: true }),
+    page.getByRole("heading", { name: navItems.find((item) => item.path === "/hub/inquiries")!.label, exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Load more inquiries" }).click();
   expect(state.cursor).toBe(true);
@@ -167,7 +174,7 @@ test("bounded inquiry list, reviewed household retained across search, no implic
   ).toHaveCount(0);
   await page.getByLabel("Search existing households").fill("family");
   await page
-    .getByRole("button", { name: "Confirmed Family", exact: true })
+    .getByRole("button", { name: "Confirmed Family verified@example.test", exact: true })
     .click();
   await page.getByLabel("Search existing households").fill("different");
   await expect(page.getByText("Selected: Confirmed Family")).toBeVisible();
@@ -211,4 +218,19 @@ test("metadata conflict keeps draft and offers explicit reload", async ({
   await expect(
     page.getByRole("button", { name: "Reload inquiry" }),
   ).toBeVisible();
+});
+test("a new family is added from their inquiry but still needs the identity review", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await page.goto("/hub/inquiries");
+  await page.getByRole("button", { name: /Request 0 Unverified/ }).click();
+  await page.getByRole("button", { name: "Add Unverified Person as a new client" }).click();
+  await expect(page.getByLabel(/^First name/)).toHaveValue("Unverified");
+  await page.getByLabel("Phone", { exact: true }).fill("+1 303 555 0100");
+  await page.getByRole("button", { name: "Create Client", exact: true }).click();
+  await expect(page.getByText("Selected: Unverified Person")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm reply destination" })).toBeDisabled();
+  expect(state.reviewed).toBe(false);
+  expect(state.queues).toBe(0);
 });

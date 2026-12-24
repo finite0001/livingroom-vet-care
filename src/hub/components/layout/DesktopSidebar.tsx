@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   LogOut,
@@ -26,8 +26,14 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     isPending: unreadPending,
   } = useUnreadCount();
 
-  // Setup screens are used rarely, so they start folded away.
-  const [folded, setFolded] = useState<Record<string, boolean>>({ setup: true });
+  // Setup and admin screens are used rarely, so they start folded away.
+  const [folded, setFolded] = useState<Record<string, boolean>>({ setup: true, admin: true });
+
+  // Keep "you are here" in view: the menu can be taller than the window.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [location.pathname, collapsed]);
 
   const renderItem = (item: NavItem & { badge?: number }) => {
     const active = isNavItemActive(item, location.pathname);
@@ -83,10 +89,11 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
         <span className="sr-only">The Living Room Vet staff hub</span>
       </div>
       <nav
+        ref={navRef}
         className="flex-1 space-y-2 overflow-y-auto px-3 py-2"
         aria-label="Hub navigation"
       >
-        {navGroups(isAdmin).map((group) => {
+        {navGroups(isAdmin, hasRole("DVM")).map((group) => {
           const holdsPage = group.items.some((item) => isNavItemActive(item, location.pathname));
           const open = holdsPage || !folded[group.key];
           return (

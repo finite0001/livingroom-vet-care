@@ -75,6 +75,7 @@ export async function proveCallNoteBrowser(options: CallNoteBrowserOptions) {
     async function openEncounter() {
       const workspace = page.getByRole("region", { name: "Clinical records", exact: true });
       await workspace.getByRole("button", { name: / · clinic · draft$/ }).first().click();
+      await workspace.getByRole("button", { name: /^Dictation and note helpers/ }).click();
       await workspace.getByRole("button", { name: "Review household call sources", exact: true }).click();
       const panel = page.getByRole("region", { name: "Patient-linked call sources", exact: true });
       await until(async () => !(await panel.getByText("Loading authorized call sources…", { exact: true }).isVisible()), "private source settings");
@@ -190,7 +191,7 @@ export async function proveCallNoteBrowser(options: CallNoteBrowserOptions) {
     staffPage.on("request", (request) => { if (/\/rpc\/.*clinical_call/.test(request.url())) staffPrivate++; });
     await staffPage.goto(url, { waitUntil: "domcontentloaded" });
     await staffPage.getByRole("region", { name: "Clinical records", exact: true }).getByRole("button", { name: / · clinic · draft$/ }).first().click();
-    await staffPage.getByRole("heading", { name: "Edit draft encounter", exact: true }).waitFor();
+    await staffPage.getByRole("heading", { name: "Draft visit note", exact: true }).waitFor();
     check(await staffPage.getByRole("region", { name: "Private call draft review", exact: true }).count(), 0);
     check(await staffPage.getByRole("button", { name: "Review household call sources", exact: true }).count(), 0);
     check(staffPrivate, 0);

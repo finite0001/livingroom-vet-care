@@ -35,7 +35,7 @@ import {
   operationalTimeLabel,
   operationalSelectClass,
 } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 interface ResourceUseWorkspaceProps {
   appointmentId: string;
   close: () => void;
@@ -93,7 +93,7 @@ function UseEditor({ source, existing, mode, close, reload }: UseEditorProps) {
   );
   const action = useOperationalAction(actor, "use", () => {
     setDone(true);
-    refreshOperationalFacts(cache, actor);
+    refreshScheduleFacts(cache, actor);
     close();
   });
   const frozen = action.busy || action.pending,

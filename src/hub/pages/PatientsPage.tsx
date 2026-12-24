@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { COMMON_SPECIES, SPECIES_CHOICES } from "@/hub/features/patients/patient-details";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 
 interface PatientRow {
@@ -23,7 +24,7 @@ interface PatientRow {
   clients: { full_name: string } | null;
 }
 
-const SPECIES = ["Dog", "Cat", "Other"];
+const COLUMNS = "id, name, species, breed, sex, client_id, archived_at, deceased_at";
 
 export default function PatientsPage() {
   usePageTitle("Patients");
@@ -41,20 +42,26 @@ export default function PatientsPage() {
   const patients = useQuery({
     queryKey: ["patients-list", debounced, species, status],
     queryFn: async (): Promise<PatientRow[]> => {
-      let query = supabase
-        .from("pets")
-        .select(
-          "id, name, species, breed, sex, client_id, archived_at, deceased_at, clients!pets_client_id_fkey(full_name)",
-        )
-        .order("name")
-        .limit(250);
-      if (debounced) query = query.ilike("name", `%${debounced.replace(/[\\%_]/g, "\\$&")}%`);
-      if (species) query = query.eq("species", species);
-      if (status === "active") query = query.is("archived_at", null).is("deceased_at", null);
-      if (status === "inactive") query = query.or("archived_at.not.is.null,deceased_at.not.is.null");
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as unknown as PatientRow[];
+      const pattern = `%${debounced.replace(/[\\%_]/g, "\\$&")}%`;
+      const read = async (match: "pet" | "owner"): Promise<PatientRow[]> => {
+        let query = supabase
+          .from("pets")
+          .select(`${COLUMNS}, clients!pets_client_id_fkey${match === "owner" ? "!inner" : ""}(full_name)`)
+          .order("name")
+          .limit(250);
+        if (debounced) query = query.ilike(match === "owner" ? "clients.full_name" : "name", pattern);
+        // Species is saved as typed, so "dog" and "Dog" are the same filter.
+        if (species === "Other") for (const known of COMMON_SPECIES) query = query.not("species", "ilike", known);
+        else if (species) query = query.ilike("species", species);
+        if (status === "active") query = query.is("archived_at", null).is("deceased_at", null);
+        if (status === "inactive") query = query.or("archived_at.not.is.null,deceased_at.not.is.null");
+        const { data, error } = await query;
+        if (error) throw error;
+        return (data ?? []) as unknown as PatientRow[];
+      };
+      if (!debounced) return read("pet");
+      const found = (await Promise.all([read("pet"), read("owner")])).flat();
+      return [...new Map(found.map((row) => [row.id, row])).values()].sort((a, b) => a.name.localeCompare(b.name));
     },
   });
 
@@ -74,7 +81,7 @@ export default function PatientsPage() {
           <Input
             aria-label="Search patients"
             maxLength={100}
-            placeholder="Search patient name…"
+            placeholder="Search pet or owner"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 h-9 text-sm"
@@ -87,7 +94,7 @@ export default function PatientsPage() {
           className="h-9 rounded-md border bg-background px-2 text-sm"
         >
           <option value="">All species</option>
-          {SPECIES.map((s) => (
+          {SPECIES_CHOICES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>

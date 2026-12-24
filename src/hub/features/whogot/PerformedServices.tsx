@@ -274,9 +274,6 @@ export function PerformedServices({
                   {s.notes}
                 </p>
               )}
-              <p className="break-all text-xs text-muted-foreground">
-                Service {s.id} · Encounter {s.encounter_id}
-              </p>
               {s.correction ? (
                 <p className="text-sm">
                   Correction: {s.correction.reason}
@@ -361,7 +358,7 @@ export function PerformedServices({
         )}
         {!encounterId && (
           <p className="text-sm text-muted-foreground">
-            Select or save an encounter below to record a completed service.
+            Open or save a visit note above to record a completed service.
           </p>
         )}
         {encounterId && !disabled && (

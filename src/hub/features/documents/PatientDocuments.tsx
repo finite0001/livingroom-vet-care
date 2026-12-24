@@ -1,4 +1,4 @@
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,7 +91,7 @@ export function PatientDocuments({ petId, clientId, visitEncounter, visitAppoint
     Promise.all([
       cache.invalidateQueries({ queryKey: ["patient-documents", petId] }),
       cache.invalidateQueries({ queryKey: ["procedure-visit", session?.user.id] }),
-      refreshPatientReleases(cache, petId),
+      patientRecordChanged(cache, petId),
     ]);
   async function action(work: () => Promise<void>) {
     if (lock.current) return;

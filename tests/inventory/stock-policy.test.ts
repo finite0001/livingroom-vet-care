@@ -5,6 +5,7 @@ import {
   centsValue,
   isDefinitiveRejection,
   currentVaccinations,
+  stockAfterChange,
 } from "../../src/hub/features/inventory/stock-policy.ts";
 test("stock quantity preserves allowed precision and rejects silent rounding", () => {
   assert.equal(quantityValue("1.125"), 1.125);
@@ -54,4 +55,13 @@ test("corrected vaccinations and medications are excluded from vaccine due displ
     currentVaccinations(rows, new Set(["a"])).map((r) => r.id),
     ["b"],
   );
+});
+
+test("a stock change previews the resulting amount only for a valid direction and difference", () => {
+  assert.equal(stockAfterChange(9, "remove", "1"), 8);
+  assert.equal(stockAfterChange(9, "add", "8"), 17);
+  assert.equal(stockAfterChange(0.3, "remove", "0.1"), 0.2);
+  assert.equal(stockAfterChange(9, "", "8"), null);
+  assert.equal(stockAfterChange(9, "remove", "-1"), null);
+  assert.equal(stockAfterChange(9, "remove", ""), null);
 });

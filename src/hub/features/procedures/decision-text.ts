@@ -25,15 +25,6 @@ const reviewSchema = z.object({
 
 export interface DecisionTextReview extends z.infer<typeof reviewSchema> {}
 
-export const textStates = {
-  pending: "Queued",
-  claimed: "Sending",
-  accepted: "Accepted by provider, delivery unconfirmed",
-  delivered: "Delivered",
-  failed: "Failed",
-  uncertain: "Delivery uncertain",
-};
-
 export function parseTextReview(value: unknown, actorId: string, target: DecisionTextTarget): DecisionTextReview {
   const r = reviewSchema.parse(value);
   if (r.actor_id !== actorId || r.grant_id !== target.grantId || r.family !== target.family ||

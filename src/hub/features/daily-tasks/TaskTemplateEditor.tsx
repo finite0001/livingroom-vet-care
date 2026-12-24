@@ -19,7 +19,7 @@ import {
   OperationalActionStatus,
 } from "./OperationalDialog";
 import { operationalSelectClass, operationalTimeLabel } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 interface TaskTemplateEditorProps {
   entry: OperationalTemplate | null;
   close: () => void;
@@ -76,7 +76,7 @@ export function TaskTemplateEditor({
   );
   const action = useOperationalAction(actor, "template", () => {
     setDone(true);
-    refreshOperationalFacts(cache, actor);
+    refreshScheduleFacts(cache, actor);
     close();
   });
   const frozen = action.busy || action.pending,

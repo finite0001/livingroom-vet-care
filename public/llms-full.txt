@@ -2,21 +2,21 @@
 
 Website: https://thelivingroom.vet
 Location: 2619 Spruce Street, Boulder, CO, 80302
-Service status: Housecalls: targeting late 2027 · Clinic: targeting early 2027. Target dates are estimates; contact the practice for current availability.
+Service status: Clinic planned for early May 2027, housecalls planned for late 2027. Target dates are estimates; contact the practice for current availability.
 Phone: (720) 764-6677
 Email: admin@thelivingroom.vet
 Planned hours (America/Denver): Monday–Saturday, 9 am–5 pm Mountain Time
 Contact: https://thelivingroom.vet/contact#contact-form
 
-Emergency guidance: If you can’t reach us, contact your nearest local 24-hour emergency veterinary service.
+Emergency guidance: If your pet may be having an emergency now, or at any time we are closed, go to a 24-hour emergency veterinary hospital. Don't wait for a reply from us.
 Website inquiries request follow-up and are not confirmed appointments. The contact form is not monitored for emergencies.
 
 ## Public pages
-- [Housecall & Clinic Veterinary Care Coming to Boulder](https://thelivingroom.vet/)
+- [Clinic & Housecall Veterinary Care Coming to Boulder](https://thelivingroom.vet/)
 - [The Experience](https://thelivingroom.vet/experience)
 - [Planned Veterinary Services](https://thelivingroom.vet/services)
 - [Wellness Care](https://thelivingroom.vet/services/wellness)
-- [Senior Pet Care](https://thelivingroom.vet/services/senior-care)
+- [Senior Care](https://thelivingroom.vet/services/senior-care)
 - [Illness Care](https://thelivingroom.vet/services/illness-care)
 - [Diagnostics](https://thelivingroom.vet/services/diagnostics)
 - [Surgery](https://thelivingroom.vet/services/surgery)
@@ -30,9 +30,9 @@ Website inquiries request follow-up and are not confirmed appointments. The cont
 
 ## Page summaries
 
-### Housecall & Clinic Veterinary Care Coming to Boulder
+### Clinic & Housecall Veterinary Care Coming to Boulder
 https://thelivingroom.vet/
-Comfort-focused veterinary care for Boulder pets and families. Housecalls: targeting late 2027 · Clinic: targeting early 2027. Contact the practice for availability.
+Comfort-focused veterinary care for Boulder pets and families. Clinic planned for early May 2027, housecalls planned for late 2027. Contact the practice for availability.
 
 ### The Experience
 https://thelivingroom.vet/experience
@@ -40,13 +40,13 @@ Learn how The Living Room Vet is planning a calmer, relationship-centered veteri
 
 ### Planned Veterinary Services
 https://thelivingroom.vet/services
-Explore planned wellness, senior, illness, diagnostics, surgery, laser therapy, and vaccination services for the future housecall and clinic practice.
+Explore planned services for the future clinic and housecall practice: Wellness Care, Senior Care, Illness Care, Diagnostics, Surgery, Laser Therapy, Vaccinations.
 
 ### Wellness Care
 https://thelivingroom.vet/services/wellness
 Planned preventive veterinary care for Boulder pets, including exams, vaccines, nutrition guidance, and health screening once appointments open.
 
-### Senior Pet Care
+### Senior Care
 https://thelivingroom.vet/services/senior-care
 Planned senior pet care focused on comfort, mobility, quality of life, and ongoing health monitoring for aging pets.
 
@@ -60,11 +60,11 @@ Planned veterinary diagnostic services for the future practice, with equipment, 
 
 ### Surgery
 https://thelivingroom.vet/services/surgery
-Planned surgical care information for The Living Room Vet, pending owner-approved service scope, equipment, and scheduling details.
+Planned surgical care for Boulder pets at The Living Room Vet. Procedures and scheduling will be announced before opening.
 
 ### Laser Therapy
 https://thelivingroom.vet/services/laser-therapy
-Planned therapeutic laser care information for pets, pending confirmed treatment availability and owner-approved pricing.
+Planned laser therapy for pets at The Living Room Vet in Boulder. Availability and prices will be announced before opening.
 
 ### Vaccinations
 https://thelivingroom.vet/services/vaccinations
@@ -76,7 +76,7 @@ Meet the practice vision for The Living Room Vet, a comfort-focused veterinary p
 
 ### Contact
 https://thelivingroom.vet/contact
-Share interest in future housecall or clinic veterinary care from The Living Room Vet. Form submissions request follow-up and are not confirmed appointments.
+Share interest in clinic and housecall veterinary care from The Living Room Vet. Form submissions request follow-up and are not confirmed appointments.
 
 ### Payment Options
 https://thelivingroom.vet/payment-options

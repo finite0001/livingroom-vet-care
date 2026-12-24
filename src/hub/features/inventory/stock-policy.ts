@@ -14,6 +14,20 @@ export function quantityValue(value: string, allowNegative = false): number {
     throw new Error("Enter a valid nonzero quantity.");
   return number;
 }
+/** The stock that would remain, or null until a direction and a valid amount are entered. */
+export function stockAfterChange(
+  balance: number,
+  direction: "" | "remove" | "add",
+  amount: string,
+): number | null {
+  if (!direction) return null;
+  try {
+    const change = quantityValue(amount) * (direction === "remove" ? -1 : 1);
+    return Math.round((balance + change) * 1000) / 1000;
+  } catch {
+    return null;
+  }
+}
 export function centsValue(value: string): number {
   if (!/^\d+(\.\d{1,2})?$/.test(value.trim()))
     throw new Error("Enter a price with at most two decimal places.");

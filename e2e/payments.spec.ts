@@ -13,7 +13,7 @@ for (const loss of ["none", "before", "after"] as const)
       page.getByRole("button", { name: /issued.*125.00/ }).last(),
     ).toBeDisabled();
     await panel
-      .getByRole("button", { name: "Prepare $125.00 Checkout", exact: true })
+      .getByRole("button", { name: "Set up $125.00 card payment", exact: true })
       .click();
     if (loss === "before") {
       await expect(
@@ -25,7 +25,7 @@ for (const loss of ["none", "before", "after"] as const)
         .click();
     }
     await expect(
-      panel.getByText("Saved Checkout: $125.00 · prepared", { exact: true }),
+      panel.getByText("Saved card payment: $125.00 · prepared", { exact: true }),
     ).toBeVisible();
     expect(state.providerCalls).toHaveLength(0);
     expect(new Set(state.prepares.map((a) => a.p_request_id)).size).toBe(1);
@@ -37,7 +37,7 @@ for (const loss of ["none", "before", "after"] as const)
     state.loseProvider = true;
     await panel
       .getByRole("button", {
-        name: "Create or recover this same Stripe Checkout",
+        name: "Get payment page",
       })
       .click();
     await expect(panel.getByText(/Stripe response is uncertain/)).toBeVisible();
@@ -47,7 +47,7 @@ for (const loss of ["none", "before", "after"] as const)
     await panel.getByRole("checkbox").check();
     await panel
       .getByRole("button", {
-        name: "Create or recover this same Stripe Checkout",
+        name: "Get payment page",
       })
       .click();
     await expect(
@@ -66,10 +66,10 @@ for (const loss of ["none", "before", "after"] as const)
     expect(storage).not.toContain("memory-only");
     await panel.getByRole("checkbox").check();
     await panel
-      .getByRole("button", { name: "Expire this Stripe Checkout" })
+      .getByRole("button", { name: "Cancel this payment page" })
       .click();
     await expect(
-      panel.getByText("Saved Checkout: $125.00 · expired", { exact: true }),
+      panel.getByText("Saved card payment: $125.00 · expired", { exact: true }),
     ).toBeVisible();
     await expect(
       panel.getByRole("link", { name: "Open Stripe Checkout" }),
@@ -100,9 +100,10 @@ test("refund requires credited cash and reserves it before an explicit Stripe su
     },
   ];
   await panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(panel.getByText("$25.00", { exact: true })).toHaveCount(2);
+  await panel.getByText("Refunds", { exact: true }).click();
   await panel
     .getByLabel("Captured payment for refund")
     .selectOption(state.data.payments[0].id);
@@ -112,21 +113,17 @@ test("refund requires credited cash and reserves it before an explicit Stripe su
     .fill("Previously credited service adjustment");
   await panel.getByRole("checkbox").check();
   await panel
-    .getByRole("button", { name: "Prepare reviewed refund reservation" })
+    .getByRole("button", { name: "Set up this card refund" })
     .click();
   await expect(
     panel.getByText("Saved refund: $25.00 · pending", { exact: true }),
   ).toBeVisible();
   expect(state.providerCalls).toHaveLength(0);
-  await expect(
-    panel
-      .getByText("Confirmed refunds")
-      .locator("xpath=following-sibling::dd[1]"),
-  ).toHaveText("$0.00");
+  await expect(panel.getByText("Confirmed refunds")).toHaveCount(0);
   await panel.getByRole("checkbox").check();
   state.refundStatus = "succeeded";
   await panel
-    .getByRole("button", { name: "Submit or recover this same Stripe refund" })
+    .getByRole("button", { name: "Send this refund through Stripe" })
     .click();
   await expect(
     panel
@@ -143,41 +140,41 @@ test("empty configuration and provider-disabled responses preserve recorded bala
   const { state, panel } = await paymentFixture(page, baseURL);
   state.profile = false;
   await panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(panel.getByText(/Stripe setup is required/)).toBeVisible();
   await expect(
     panel.getByRole("button", {
-      name: "Prepare $125.00 Checkout",
+      name: "Set up $125.00 card payment",
       exact: true,
     }),
   ).toBeDisabled();
   state.profile = true;
   await panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await panel.getByRole("checkbox").check();
   await panel
-    .getByRole("button", { name: "Prepare $125.00 Checkout", exact: true })
+    .getByRole("button", { name: "Set up $125.00 card payment", exact: true })
     .click();
   await expect(
-    panel.getByText("Saved Checkout: $125.00 · prepared", { exact: true }),
+    panel.getByText("Saved card payment: $125.00 · prepared", { exact: true }),
   ).toBeVisible();
   state.disabled = true;
   await panel.getByRole("checkbox", {
-    name: "I reviewed this saved $125.00 Checkout. The next action may create or recover its Stripe payment page.",
+    name: "I reviewed this saved $125.00 card payment. The next action opens or cancels its Stripe payment page.",
     exact: true,
   }).check();
   await panel
     .getByRole("button", {
-      name: "Create or recover this same Stripe Checkout",
+      name: "Get payment page",
     })
     .click();
   await expect(
     panel.getByText(/Stripe payments are not enabled/),
   ).toBeVisible();
   await expect(
-    panel.getByText("Saved Checkout: $125.00 · prepared", { exact: true }),
+    panel.getByText("Saved card payment: $125.00 · prepared", { exact: true }),
   ).toBeVisible();
 });
 test("reconciliation observations block new collection and refunds without hiding cash", async ({
@@ -195,13 +192,13 @@ test("reconciliation observations block new collection and refunds without hidin
     },
   ];
   await panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(
     panel.getByText(/Payment reconciliation is required/),
   ).toBeVisible();
   await expect(panel.getByRole("checkbox")).toBeDisabled();
   await expect(
-    panel.getByText("Outstanding").locator("xpath=following-sibling::dd[1]"),
+    panel.getByText("Amount due").locator("xpath=following-sibling::dd[1]"),
   ).toHaveText("$125.00");
 });

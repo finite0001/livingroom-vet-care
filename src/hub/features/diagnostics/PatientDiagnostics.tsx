@@ -1,3 +1,4 @@
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -199,7 +200,7 @@ function Workspace({
       cache.invalidateQueries({ queryKey: ["diagnostic-panels", petId] }),
       cache.invalidateQueries({ queryKey: ["diagnostic-trends", petId] }),
       cache.invalidateQueries({ queryKey: ["diagnostic-history", petId] }),
-      cache.invalidateQueries({ queryKey: ["release-candidates-v13", petId] }),
+      patientRecordChanged(cache, petId),
     ]);
   }
   function apply(value: DiagnosticDetail) {

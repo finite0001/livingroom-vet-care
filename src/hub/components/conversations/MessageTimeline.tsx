@@ -2,10 +2,12 @@ import { useIncomingAttachments } from "@/hub/hooks/use-incoming-attachments";
 import { IncomingAttachments } from "./IncomingAttachments";
 import { useMessageAttachments } from "@/hub/hooks/use-message-attachments";
 import { MessageAttachments } from "./MessageAttachments";
-import { useOutboxStatus, outboxStateLabel } from "@/hub/hooks/use-outbox-status";
+import { Button } from "@/components/ui/button";
+import { deliveryAdvice, deliveryLabel, deliveryStatusUnavailable } from "@/hub/features/communications/delivery-status";
+import { useOutboxStatus } from "@/hub/hooks/use-outbox-status";
 import React, { useMemo } from "react";
 import { format, isToday, isYesterday } from "date-fns";
-import { MessageSquare, Mail, PhoneIncoming, PhoneOutgoing, AudioWaveform, StickyNote, Info } from "lucide-react";
+import { MessageSquare, Mail, PhoneIncoming, PhoneOutgoing, AudioWaveform, StickyNote, Info, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cloudtalkCallIds, cloudtalkEntryLabel, cloudtalkRef } from "@/hub/features/cloudtalk/thread-entry";
 import { useThreadCalls } from "@/hub/features/cloudtalk/use-cloudtalk-thread";
@@ -38,6 +40,32 @@ interface ConversationBoundary {
 interface MessageTimelineProps {
   messages: Message[];
   conversationBoundaries?: ConversationBoundary[];
+  /** Offered on a message that was not delivered. */
+  onCopyToReply?: (text: string, channel: "SMS" | "EMAIL") => void;
+}
+
+interface NotDeliveredProps {
+  channel: "SMS" | "EMAIL";
+  reason: string;
+  onCopy?: () => void;
+}
+
+function NotDelivered({ channel, reason, onCopy }: NotDeliveredProps) {
+  return (
+    <div className="mt-2 space-y-2 text-sm">
+      <p role="status" className="flex items-start gap-1.5 font-medium text-destructive">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        {deliveryLabel("failed")}. {deliveryAdvice("failed", channel)}
+      </p>
+      {onCopy && <Button type="button" variant="outline" size="sm" onClick={onCopy}>Copy to new reply</Button>}
+      {reason && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Details</summary>
+          <p className="mt-1 break-words">{reason}</p>
+        </details>
+      )}
+    </div>
+  );
 }
 
 const channelConfig: Record<string, { icon: React.ElementType; iconColor: string }> = {
@@ -74,7 +102,7 @@ function SessionDivider({ date }: { date: Date }) {
   );
 }
 
-export function MessageTimeline({ messages, conversationBoundaries }: MessageTimelineProps) {
+export function MessageTimeline({ messages, conversationBoundaries, onCopyToReply }: MessageTimelineProps) {
   // CloudTalk Phone activity has no app outbox record; its status line is shown separately.
   const outgoingIds = messages.filter((message) => message.sender_type === "STAFF" && !message.is_internal && ["SMS", "EMAIL"].includes(message.type) && !cloudtalkRef(message.provider, message.provider_message_id)).map((message) => message.id);
   const threadCalls = useThreadCalls(useMemo(() => cloudtalkCallIds(messages), [messages]));
@@ -113,15 +141,19 @@ export function MessageTimeline({ messages, conversationBoundaries }: MessageTim
         const Icon = config.icon;
         const isClient = msg.sender_type === "CLIENT";
         const cloudtalk = cloudtalkRef(msg.provider, msg.provider_message_id);
+        const delivery = outbox.data?.[msg.id];
+        const tracked = !cloudtalk && !isClient && !msg.is_internal && ["SMS", "EMAIL"].includes(msg.type);
+        // A spam complaint can follow a delivered email, so only a failed state means not delivered.
+        const notDelivered = tracked && delivery?.state === "failed";
         const cloudtalkLabel = cloudtalkEntryLabel(cloudtalk, msg.sender_type);
         return (
           <React.Fragment key={msg.id}>
             {dividerInfo.sessionDividerAt.has(idx) && <SessionDivider date={new Date(dividerInfo.sessionDividerAt.get(idx)!)} />}
             {dividerInfo.dateDividerAt.has(idx) && <DateDivider date={dividerInfo.dateDividerAt.get(idx)!} />}
-            <div className={cn("rounded-lg p-3 max-w-[85%]", msg.is_internal && "border border-dashed border-warning", isClient ? "self-start rounded-bl-sm border-l-[3px] border-l-primary bg-card" : "self-end rounded-br-sm border-r-[3px] border-r-primary bg-primary/10")}>
+            <div className={cn("rounded-lg p-3 max-w-[85%]", msg.is_internal && "border border-dashed border-warning", notDelivered && "border border-destructive", isClient ? "self-start rounded-bl-sm border-l-[3px] border-l-primary bg-card" : cn("self-end rounded-br-sm border-r-[3px]", notDelivered ? "border-r-destructive bg-destructive/5" : msg.is_internal ? "border-r-warning bg-warning/15" : "border-r-primary bg-primary/10"))}>
               <div className="flex items-center gap-2 mb-1">
                 <Icon className={cn("h-4 w-4", config.iconColor)} />
-                <span className="text-[12px] font-medium text-muted-foreground">{msg.is_internal ? "Internal Note" : isClient ? "Client" : "Staff"} · {msg.type.replace("_", " ")}{cloudtalkLabel && ` · ${cloudtalkLabel}`}</span>
+                <span className="text-[12px] font-medium text-muted-foreground">{msg.is_internal ? "Private note" : isClient ? "Client" : "Staff"} · {msg.type.replace("_", " ")}{cloudtalkLabel && ` · ${cloudtalkLabel}`}</span>
                 <span className="ml-auto text-[12px] text-muted-foreground">{format(new Date(msg.created_at), "h:mm a")}</span>
               </div>
               {msg.type === "VOICEMAIL" && msg.audio_url ? (
@@ -132,11 +164,18 @@ export function MessageTimeline({ messages, conversationBoundaries }: MessageTim
               ) : msg.content && <p className="text-[14px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>}
               {cloudtalk?.kind === "call" && <CloudTalkCallEntry call={threadCalls.data?.get(cloudtalk.id)} loading={threadCalls.isLoading} failed={threadCalls.isError} />}
               {cloudtalk?.kind === "message" && !isClient && <p className="mt-2 text-xs text-muted-foreground" role="status">Sent from CloudTalk Phone. CloudTalk reports carrier submission only, not handset delivery.</p>}
-              {!cloudtalk && !isClient && !msg.is_internal && ["SMS", "EMAIL"].includes(msg.type) && (
+              {notDelivered ? (
+                <NotDelivered
+                  channel={msg.type as "SMS" | "EMAIL"}
+                  reason={[delivery.delivery_failure_kind, delivery.last_error].filter(Boolean).join(" · ")}
+                  onCopy={onCopyToReply && msg.content ? () => onCopyToReply(msg.content!, msg.type as "SMS" | "EMAIL") : undefined}
+                />
+              ) : tracked && (
                 <p className="mt-2 text-xs text-muted-foreground" role="status">
-                  {outbox.data?.[msg.id] ? outboxStateLabel(outbox.data[msg.id].state) : outbox.isError ? "Delivery status unavailable" : outbox.isLoading ? "Checking delivery status…" : "No tracked delivery receipt"}
-                  {outbox.data?.[msg.id]?.delivery_failure_kind && ` · ${outbox.data[msg.id].delivery_failure_kind}`}
-                  {outbox.data?.[msg.id]?.last_error && ` · ${outbox.data[msg.id].last_error}`}
+                  {delivery ? deliveryLabel(delivery.state) : outbox.isError ? deliveryStatusUnavailable : outbox.isLoading ? "Checking delivery status…" : "No tracked delivery receipt"}
+                  {delivery && deliveryAdvice(delivery.state, msg.type as "SMS" | "EMAIL") && `. ${deliveryAdvice(delivery.state, msg.type as "SMS" | "EMAIL")}`}
+                  {delivery?.delivery_failure_kind && ` · ${delivery.delivery_failure_kind}`}
+                  {delivery?.last_error && ` · ${delivery.last_error}`}
                 </p>
               )}
               {attachments.data?.[msg.id] && <MessageAttachments key={`${msg.id}:${attachments.data[msg.id].payloadHash}`} history={attachments.data[msg.id]} />}

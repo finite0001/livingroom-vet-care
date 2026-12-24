@@ -1,3 +1,4 @@
+import { practice } from "@/config/practice";
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { createEstimateDecisionPublicApi, type EstimateDecisionAccess, type EstimatePublicReview } from './estimate-decision-public-api';
@@ -73,7 +74,7 @@ export default function EstimateDecisionPage({access}:Props){
   const validName=name.trim().length>0&&Array.from(name.trim()).length<=200;
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground md:px-8 md:py-12">
     <div className="mx-auto max-w-3xl space-y-6 break-words">
-      <header className="border-b border-border pb-5"><p className="text-sm text-muted-foreground">The Living Room Vet</p><h1 className="mt-2 font-serif text-3xl">Your estimate</h1><p className="mt-3 text-sm">Review the exact proposed quantities, prices and terms. Your decision does not authorize clinical treatment, record payment or reserve stock.</p></header>
+      <header className="border-b border-border pb-5"><p className="text-sm text-muted-foreground">{practice.name}</p><h1 className="mt-2 font-serif text-3xl">Your estimate</h1><p className="mt-3 text-sm">Review the exact proposed quantities, prices and terms. Your decision does not authorize clinical treatment, record payment or reserve stock.</p></header>
       {closed?<section aria-label="Private estimate access" className="space-y-3"><h2 className="text-xl font-semibold">Open the original link from the practice</h2><p>This page does not save access details. Reopen your original link to view the estimate or recover a submitted request. If the link has expired or been revoked, contact the practice to reconcile the original request.</p></section>:<>
         <div className="flex flex-wrap gap-3"><Button onClick={()=>void open()} disabled={busy||blocked}>Open estimate</Button><Button variant="outline" onClick={close}>Close private estimate</Button></div>
         {busy&&<p role="status">Checking the exact estimate request…</p>}

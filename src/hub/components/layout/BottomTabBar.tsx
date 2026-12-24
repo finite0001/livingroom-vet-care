@@ -34,7 +34,7 @@ export function BottomTabBar() {
   const isActive = (item: NavItem) => isNavItemActive(item, location.pathname);
 
   // Everything that is not already a tab, under the same headings as the sidebar.
-  const moreGroups = navGroups(isAdmin)
+  const moreGroups = navGroups(isAdmin, hasRole("DVM"))
     .map((group) => ({
       ...group,
       items: group.key === "setup"
@@ -53,7 +53,7 @@ export function BottomTabBar() {
         {tabItems.map((tab) => {
           const active = isActive(tab);
           const badge = tab.path === "/hub/chats" ? (unreadCount ?? 0) : 0;
-          const label = tab.mobileLabel ?? tab.label;
+          const label = tab.label;
           return (
             <button
               key={tab.path}
@@ -154,7 +154,7 @@ export function BottomTabBar() {
                           <item.icon className="h-5 w-5" />
                         </span>
                         <span className="min-w-0 text-sm font-medium leading-tight [overflow-wrap:anywhere]">
-                          {item.mobileLabel ?? item.label}
+                          {item.label}
                         </span>
                       </button>
                     );

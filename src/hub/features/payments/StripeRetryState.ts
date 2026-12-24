@@ -215,3 +215,8 @@ export function stripeQueuePage(v: unknown): StripeQueuePage {
     has_more: v.has_more,
   };
 }
+
+/** Keep this prefix: signing out clears every saved payment intent that starts with it. */
+export function stripeRetryStorageKey(actor: string) {
+  return `invoice-payment-intent:${actor}:stripe-event-retry`;
+}

@@ -1,4 +1,4 @@
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { forwardRef, useRef, type ReactNode } from "react";
 
 interface ScrollRevealProps {
@@ -49,13 +49,15 @@ const ScrollReveal = forwardRef<HTMLDivElement, ScrollRevealProps>(({
 }, _ref) => {
   const internalRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(internalRef, { once, amount });
+  // Reduced motion: show the content at once instead of waiting for a scroll.
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
       ref={internalRef}
       className={className}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
+      initial={reduceMotion ? false : "hidden"}
+      animate={reduceMotion || isInView ? "visible" : "hidden"}
       variants={variants[variant]}
       transition={{ duration, delay, ease: [0.25, 0.1, 0.25, 1] }}
     >
@@ -81,13 +83,15 @@ export const StaggerContainer = forwardRef<HTMLDivElement, {
 }, _ref) => {
   const internalRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(internalRef, { once, amount });
+  // Reduced motion: show the content at once instead of waiting for a scroll.
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
       ref={internalRef}
       className={className}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
+      initial={reduceMotion ? false : "hidden"}
+      animate={reduceMotion || isInView ? "visible" : "hidden"}
       variants={{
         hidden: {},
         visible: { transition: { staggerChildren: staggerDelay } },

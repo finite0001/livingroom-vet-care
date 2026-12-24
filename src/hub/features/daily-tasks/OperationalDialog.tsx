@@ -29,7 +29,7 @@ export function OperationalDialog({
 }: OperationalDialogProps) {
   const guard = useUnsavedChanges(
     dirty,
-    "This operational review has unsaved or unconfirmed work. Check its saved result before leaving.",
+    "You have unsaved changes, or a save that isn't confirmed yet. Check it before leaving.",
   );
   function dismiss() {
     if (busy) return;
@@ -37,8 +37,8 @@ export function OperationalDialog({
       !dirty ||
       window.confirm(
         pending
-          ? "Leave this unconfirmed review? Its recovery remains available under Operational recovery."
-          : "Discard this unsaved operational review?",
+          ? "Leave before this save is confirmed? You can still check it under Operational recovery."
+          : "Discard your unsaved changes?",
       )
     )
       close();
@@ -64,7 +64,7 @@ export function OperationalDialog({
             disabled={busy}
             onClick={dismiss}
           >
-            Close operational review
+            Close
           </Button>
         </DialogContent>
       </Dialog>
@@ -87,7 +87,7 @@ export function OperationalActionStatus({
       )}
       {action.busy && (
         <p role="status" className="text-sm">
-          Saving reviewed work…
+          Saving…
         </p>
       )}
       {action.pending && !action.busy && (

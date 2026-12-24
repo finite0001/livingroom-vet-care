@@ -2,6 +2,7 @@ import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
@@ -555,7 +556,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
 export default function AppointmentCatalogPage() {
   usePageTitle("Appointment catalog");
   const { hasRole } = useAuth(),
-    reviewer = hasRole("DVM") || hasRole("ADMIN");
+    reviewer = canManageSetup(hasRole);
   const [kind, setKind] = useState<"type" | "resource">("type"),
     [editing, setEditing] = useState<{
       entry: CatalogEntry | null;

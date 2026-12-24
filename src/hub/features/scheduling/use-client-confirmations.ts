@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { refreshScheduleFacts } from "./refresh-schedule-facts";
 import { currentConfirmations, type ClientConfirmation } from "./client-confirmation";
 
 /** What clients told us about their booked visits. Separate from check-in on purpose. */
@@ -56,6 +57,7 @@ export function useRecordClientConfirmation(onSaved: () => void) {
       toast.error(error.code === "PT409"
         ? "This visit changed. Review it and try again."
         : (error.message ?? "Couldn't save. Refresh before trying again.")),
-    onSettled: () => cache.invalidateQueries({ queryKey: ["schedule"] }),
+    onSettled: (_data, _error, { visit }) =>
+      refreshScheduleFacts(cache, session?.user.id ?? "", visit.pet_id, visit.client_id),
   });
 }

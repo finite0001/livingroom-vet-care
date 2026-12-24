@@ -18,22 +18,17 @@ import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/hooks/use-page-title";
 import {
   useTickets, useCreateTicket, TICKET_STATUSES, TICKET_FORM_TYPES,
-  statusLabel, formTypeLabel, type TicketStatus, type TicketFormType,
+  statusClass, statusLabel, formTypeLabel, type TicketFilter, type TicketFormType,
 } from "@/hub/hooks/use-tickets";
 
-const STATUS_TONE: Record<string, string> = {
-  OPEN: "bg-info/10 text-info",
-  DVM_REVIEW: "bg-warning/10 text-warning",
-  READY_FOR_SCHEDULING: "bg-success/10 text-success",
-  CLOSED: "bg-muted text-muted-foreground",
-};
-
-const FILTERS: (TicketStatus | "ALL")[] = ["ALL", ...TICKET_STATUSES];
+const FILTERS: TicketFilter[] = ["ACTIVE", ...TICKET_STATUSES, "ALL"];
+const filterLabel = (filter: TicketFilter) =>
+  filter === "ACTIVE" ? "Not closed" : filter === "ALL" ? "All" : statusLabel(filter);
 
 export default function TicketsPage() {
   usePageTitle("Tickets");
   const navigate = useNavigate();
-  const [filter, setFilter] = useState<TicketStatus | "ALL">("ALL");
+  const [filter, setFilter] = useState<TicketFilter>("ACTIVE");
   const { data: tickets, isLoading, isError, refetch } = useTickets(filter);
   const create = useCreateTicket();
 
@@ -80,7 +75,7 @@ export default function TicketsPage() {
               onClick={() => setFilter(f)}
               className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors", filter === f ? "bg-selected text-selected-foreground" : "bg-muted text-muted-foreground hover:bg-accent")}
             >
-              {f === "ALL" ? "All" : statusLabel(f)}
+              {filterLabel(f)}
             </button>
           ))}
         </div>
@@ -94,7 +89,7 @@ export default function TicketsPage() {
         ) : !tickets || tickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <ClipboardList className="mb-3 h-10 w-10 text-muted-foreground" />
-            <p className="text-sm font-medium">No tickets{filter !== "ALL" ? ` in ${statusLabel(filter)}` : ""}</p>
+            <p className="text-sm font-medium">{filter === "ALL" ? "No tickets" : filter === "ACTIVE" ? "Every ticket is closed" : `No tickets in ${filterLabel(filter)}`}</p>
             <p className="mt-1 text-xs text-muted-foreground">Create an intake ticket to start the workflow.</p>
           </div>
         ) : (
@@ -109,7 +104,7 @@ export default function TicketsPage() {
                   <p className="truncate text-xs text-muted-foreground">{t.client_name}{t.symptom_summary ? ` · ${t.symptom_summary}` : ""}</p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", STATUS_TONE[t.status])}>{statusLabel(t.status)}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", statusClass(t.status))}>{statusLabel(t.status)}</span>
                   <p className="mt-1 text-[11px] text-muted-foreground">{formatDistanceToNow(new Date(t.created_at), { addSuffix: true })}</p>
                 </div>
               </CardContent>

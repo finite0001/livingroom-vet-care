@@ -162,7 +162,7 @@ export async function paymentFixture(page: Page, baseURL: string | undefined) {
     exact: true,
   });
   await panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(
     panel.getByText("Stripe test mode — simulated money", { exact: true }),

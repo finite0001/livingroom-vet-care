@@ -126,10 +126,11 @@ test("remote visit has private details and reviewed reminders, then books a sepa
   await expect(dialog.getByLabel("Visit address")).toHaveCount(0);
   const save=dialog.getByRole("button",{name:"Save appointment",exact:true});
   await expect(save).toBeDisabled();
-  await dialog.getByLabel("Reviewed appointment type").selectOption(remote);
+  await dialog.getByLabel("Visit type").selectOption(remote);
   await dialog.getByLabel("Planned procedures",{exact:true}).selectOption(remote);
   await dialog.getByLabel("Assigned staff",{exact:true}).selectOption(actor);
   await dialog.getByLabel("Date and time (America/Denver)",{exact:true}).fill("2030-01-10T10:00");
+  await dialog.getByRole("button",{name:"More options"}).click();
   await dialog.getByRole("button",{name:"24 hours only"}).click();
   await save.click();
   await expect(dialog).toHaveCount(0);
@@ -159,11 +160,11 @@ test("remote visit has private details and reviewed reminders, then books a sepa
   await expect(dialog.getByLabel("Patient",{exact:true}).getByRole("option",{name:"Juniper"})).toHaveCount(0);
   await dialog.getByLabel("Patient",{exact:true}).selectOption(cat);
   await expect(dialog.getByLabel("Location",{exact:true})).toHaveValue("");
-  await expect(dialog.getByLabel("Reviewed appointment type")).toBeDisabled();
+  await expect(dialog.getByLabel("Visit type")).toBeDisabled();
   await expect(dialog.getByText(/Other pet’s visit · Teleconsult/)).toBeVisible();
   await dialog.getByLabel("Location",{exact:true}).selectOption("housecall");
   await expect(dialog.getByLabel("Visit address")).toHaveValue("Synthetic Street");
-  await dialog.getByLabel("Reviewed appointment type").selectOption(other);
+  await dialog.getByLabel("Visit type").selectOption(other);
   await expect(save).toBeDisabled();
   await dialog.getByLabel("Planned procedures",{exact:true}).selectOption(other);
   await dialog.getByLabel("Assigned staff",{exact:true}).selectOption(actor);
@@ -208,7 +209,7 @@ test("an ordinary booking cannot use the additional-pet type without a second pe
   const state = await fixture(page);
   await page.goto(`/hub/schedule?date=2030-01-10&book=1&client=${client}&pet=${dog}`);
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Reviewed appointment type").selectOption(other);
+  await dialog.getByLabel("Visit type").selectOption(other);
   await dialog.getByLabel("Assigned staff",{exact:true}).selectOption(actor);
   const submit = dialog.getByRole("button", { name: "Save appointment", exact: true });
   await expect(submit).toBeDisabled();
@@ -248,7 +249,7 @@ test("follow-up review distinguishes visit locations and asks where to book the 
   await expect(dialog.getByLabel("Location",{exact:true})).toHaveValue("");
   await expect(dialog.getByRole("button",{name:"Book and record next visit"})).toBeDisabled();
   await dialog.getByLabel("Location",{exact:true}).selectOption("teleconsult");
-  await dialog.getByLabel("Reviewed appointment type").selectOption(remote);
+  await dialog.getByLabel("Visit type").selectOption(remote);
   await expect(dialog.getByLabel("Visit address")).toHaveCount(0);
   expect(state.commits).toEqual([]);
 });
@@ -272,6 +273,7 @@ test("the reminder queue links the current visit and protects virtual wording", 
   const link = page.getByRole("link", { name: /Juniper · Teleconsult/ });
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute("href", `/hub/schedule?date=2030-01-10#appointment-${appointment}`);
+  await page.getByText("Reminder setup", { exact: true }).click();
   await page.getByRole("button", { name: "Review teleconsults sms policy" }).click();
   await page.getByLabel("Reviewed message wording").selectOption(other);
   await page.getByLabel("Enable this reviewed delivery policy").check();

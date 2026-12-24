@@ -249,6 +249,13 @@ export const commandSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("review_clock"), data: z.object({}) }),
 ]);
+/** Two real days in order, and no more than the year the server will read. */
+export function validRange(from: string, until: string): boolean {
+  if (!day.safeParse(from).success || !day.safeParse(until).success)
+    return false;
+  const days = (Date.parse(until) - Date.parse(from)) / 86400000;
+  return days >= 0 && days <= 366;
+}
 export interface AttendanceRow {
   staffId: string;
   shiftId: string;

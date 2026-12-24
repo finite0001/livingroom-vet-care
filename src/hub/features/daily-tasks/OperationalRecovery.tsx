@@ -17,7 +17,7 @@ import {
 } from "./task-model";
 import { operationalChangeEvent } from "./use-task-action";
 import { operationalActionError, operationalTimeLabel } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 interface RecoveryItemProps {
   meta: OperationalMetadata;
 }
@@ -56,14 +56,14 @@ function RecoveryItem({ meta }: RecoveryItemProps) {
         const latest = await readOperationalReview(meta);
         await authorize();
         setReview(latest);
-        refreshOperationalFacts(cache, meta.actor_id);
+        refreshScheduleFacts(cache, meta.actor_id);
       }
       if (mode === "release") {
         await cancelOperationalReview(meta);
         await authorize();
         forgetOperationalReview(localStorage, meta);
         window.dispatchEvent(new Event(operationalChangeEvent));
-        refreshOperationalFacts(cache, meta.actor_id);
+        refreshScheduleFacts(cache, meta.actor_id);
         return;
       }
       if (!saved && mode === "check")

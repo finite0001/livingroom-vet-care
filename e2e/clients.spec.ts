@@ -47,7 +47,7 @@ async function fillNewClient(page: Page) {
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByLabel("First name", { exact: false }).fill("Jane");
   await page.getByLabel("Last name", { exact: false }).fill("Example");
-  await page.getByLabel("Phone", { exact: true }).fill("+1 (303) 555-0100");
+  await page.getByLabel("Phone", { exact: true }).fill("303-555-0100");
   await page.getByLabel("Email", { exact: true }).fill("jane@example.test");
   await page.getByLabel("Mailing address", { exact: true }).fill("PO Box 10");
   await page.getByLabel("Housecall address", { exact: true }).fill("10 Pine Street");
@@ -59,7 +59,9 @@ test("household creation and editing preserve separate mailing and housecall add
   await fillNewClient(page);
   await page.getByRole("button", { name: "Create Client", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New Client", exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/hub/client/${initialClient.id}$`));
   expect(backendState.saves).toHaveLength(1);
+  expect(backendState.saves[0]).toMatchObject({ p_primary_phone: "+13035550100" });
   expect(backendState.saves[0]).toMatchObject({ p_actor_id: user.id, p_client_id: null, p_mailing_address: "PO Box 10", p_housecall_address: "10 Pine Street" });
   await page.goto(`/hub/client/${initialClient.id}`);
   await page.getByRole("button", { name: "Edit client", exact: true }).click();

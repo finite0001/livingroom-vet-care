@@ -4,6 +4,8 @@ import {
   denverInstant,
   denverLocal,
   shiftDay,
+  defaultBookingTime,
+  shortLocalLabel,
   reminderOffsets,
   formatDenverTime,
   formatDenverDayLabel,
@@ -33,4 +35,17 @@ test("reminder settings accept disabled/default/custom and reject unsafe values"
   assert.deepEqual(reminderOffsets("48,24"), [48, 24]);
   for (const value of ["0", "-2", "24,24", "1.5", "721", "1,2,3,4,5,6"])
     assert.throws(() => reminderOffsets(value));
+});
+
+test("a new booking starts at the next half hour today, otherwise at 9:00 AM", () => {
+  const at = (local: string) => defaultBookingTime("2027-01-28", new Date(denverInstant(local)));
+  assert.equal(at("2027-01-28T10:20"), "2027-01-28T10:30");
+  assert.equal(at("2027-01-28T10:30"), "2027-01-28T11:00");
+  assert.equal(at("2027-01-28T10:45"), "2027-01-28T11:00");
+  assert.equal(at("2027-01-28T07:10"), "2027-01-28T09:00");
+  assert.equal(at("2027-01-28T23:40"), "2027-01-28T09:00");
+  assert.equal(at("2027-01-27T15:00"), "2027-01-28T09:00");
+});
+test("a saved time reads as a short practice-local label", () => {
+  assert.equal(shortLocalLabel("2026-12-29T09:00"), "Tue Dec 29, 9:00 AM");
 });

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { refreshProducts } from "./refresh";
 import { errorMessage } from "./stock-policy";
 interface Request {
   name: string;
@@ -19,9 +20,10 @@ export function useContextMutation(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const queryKey = resource.startsWith("restock:")
-    ? ["inventory", "restock", session?.user.id]
-    : ["treatment-appointment", session?.user.id];
+  const refresh = () =>
+    resource.startsWith("restock:")
+      ? refreshProducts(cache)
+      : cache.invalidateQueries({ queryKey: ["treatment-appointment", session?.user.id] });
   const [uncertain, setUncertain] = useState(pending.has(key));
   async function run(request: Request) {
     if (!session || lock.current) return false;
@@ -39,7 +41,7 @@ export function useContextMutation(
       await call(original.name, original.args);
       pending.delete(key);
       setUncertain(false);
-      await cache.invalidateQueries({ queryKey });
+      await refresh();
       setSaved(true);
       return true;
     } catch (failure) {
@@ -50,7 +52,7 @@ export function useContextMutation(
       const definitive = /^(22|23|40|42|PT)/.test(code);
       if (definitive) pending.delete(key);
       setUncertain(!definitive);
-      if (code === "40001") void cache.invalidateQueries({ queryKey });
+      if (code === "40001") void refresh();
       setError(
         errorMessage(failure) +
           (definitive

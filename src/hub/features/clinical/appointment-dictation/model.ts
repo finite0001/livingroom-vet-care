@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patientHref } from "../../patient-360/model.ts";
 import { modeSchema } from "../../scheduling/visit-mode.ts";
 
 export const appointmentDictationSchema = z.object({
@@ -27,10 +28,10 @@ export const encounterAppointmentPlanSchema = z.object({
 }).strict();
 
 export function appointmentDictationHref(petId: string, appointmentId: string) {
-  return `/hub/patient/${encodeURIComponent(petId)}?tab=medical&section=soap&dictation_appointment=${encodeURIComponent(appointmentId)}`;
+  return `${patientHref(encodeURIComponent(petId), "medical", "soap")}&dictation_appointment=${encodeURIComponent(appointmentId)}`;
 }
 export function appointmentEncounterHref(petId: string, appointmentId: string) {
-  return `/hub/patient/${encodeURIComponent(petId)}?tab=medical&section=soap&encounter_appointment=${encodeURIComponent(appointmentId)}`;
+  return `${patientHref(encodeURIComponent(petId), "medical", "soap")}&encounter_appointment=${encodeURIComponent(appointmentId)}`;
 }
 export function appointmentDictationBlocked(context: AppointmentDictationContext, mode: AppointmentEntryMode = "dictation"): string | null {
   if (context.context_changed) return "This appointment changed after its encounter was linked. Review the original encounter from Medical before continuing.";

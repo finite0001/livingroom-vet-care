@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { practice } from "../../../../config/practice.ts";
 const uuid = z.string().guid();
 export const policySchema = z
   .object({
@@ -69,12 +70,12 @@ export const defaultPolicy: z.infer<typeof policySchema> = {
   enabled: false,
   default_due_days: 0,
   offset_days: [7, 14, 30],
-  email_subject: "The Living Room Vet: unpaid invoice {{invoice_reference}}",
+  email_subject: `${practice.name}: unpaid invoice {{invoice_reference}}`,
   email_body:
     "Our records show an unpaid balance of ${{amount_due}} for invoice reference {{invoice_reference}}, due on {{due_date}}. Please contact {{practice_contact}} to arrange payment. If you recently paid, please contact us so we can review the payment.",
   sms_body:
-    "The Living Room Vet: invoice {{invoice_reference}} has an unpaid balance of ${{amount_due}}, due {{due_date}}. Please contact {{practice_contact}} to arrange payment.",
-  practice_contact: "admin@thelivingroom.vet",
+    `${practice.name}: invoice {{invoice_reference}} has an unpaid balance of $\{{amount_due}}, due {{due_date}}. Please contact {{practice_contact}} to arrange payment.`,
+  practice_contact: practice.email ?? "",
 };
 export const detailSchema = z.object({
   invoice_id: uuid,

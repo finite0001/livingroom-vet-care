@@ -16,8 +16,8 @@ test("hub navigation exposes only the canonical scheduling workspace", () => {
 });
 
 test("active state matches whole path segments, not string prefixes", () => {
-  assert.deepEqual(activeFor("/hub/timesheet"), ["/hub/timesheet"]);
-  assert.deepEqual(activeFor("/hub/time"), ["/hub/time"]);
+  assert.deepEqual(activeFor("/hub/client/c1"), ["/hub/clients"]);
+  assert.deepEqual(activeFor("/hub/team/time-off"), ["/hub/team/time-off"]);
   assert.equal(isNavItemActive(item("/hub/schedule"), "/hub/schedule"), true);
   assert.equal(isNavItemActive(item("/hub/schedule"), "/hub/schedule/anything"), true);
   assert.equal(isNavItemActive(item("/hub/schedule"), "/hub/scheduler"), false);
@@ -51,9 +51,28 @@ test("activePrefixes without a trailing slash still respect segment boundaries",
   assert.equal(isNavItemActive(phone, "/hub/voicemailsx"), false);
 });
 
-test("the ezyVet import tool is reachable from the admin section", () => {
-  assert.equal(adminItems.some((entry) => entry.path === "/hub/tools/ezyvet"), true);
-  assert.deepEqual(activeFor("/hub/tools/ezyvet"), ["/hub/tools/ezyvet"]);
+test("the time clock and the timesheet share one My time entry", () => {
+  assert.equal(item("/hub/time").label, "My time");
+  assert.equal(navItems.some((entry) => entry.path === "/hub/timesheet"), false);
+  assert.deepEqual(activeFor("/hub/time"), ["/hub/time"]);
+  assert.deepEqual(activeFor("/hub/timesheet"), ["/hub/time"]);
+});
+
+test("the retired ezyVet import is not in the menu but still belongs to Operations", () => {
+  assert.equal(navItems.some((entry) => entry.path === "/hub/tools/ezyvet"), false);
+  assert.deepEqual(activeFor("/hub/tools/ezyvet"), ["/hub/admin/operations"]);
+});
+
+test("set-up pages staff can only read are shown to veterinarians and administrators", () => {
+  const shown = (isAdmin: boolean, isVeterinarian?: boolean) => navGroups(isAdmin, isVeterinarian).flatMap((group) => group.items).map((entry) => entry.path);
+  for (const path of ["/hub/tools/task-templates", "/hub/tools/appointment-catalog"]) {
+    assert.equal(shown(false).includes(path), false);
+    assert.equal(shown(false, true).includes(path), true);
+    assert.equal(shown(true).includes(path), true);
+    // Following a link there still lights the right area and title icon.
+    assert.deepEqual(activeFor(path), [path]);
+  }
+  assert.equal(shown(false, true).includes("/hub/admin"), false);
 });
 
 test("every nav item has a distinct icon", () => {

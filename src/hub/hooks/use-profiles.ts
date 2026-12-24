@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { StaffRole } from "@/hub/lib/roles";
 
 export interface Profile {
   id: string;
   first_name: string;
   last_name: string;
   full_name: string;
-  role: "ADMIN" | "DVM" | "TECH" | "STAFF";
+  role: StaffRole;
   is_active: boolean;
 }
 

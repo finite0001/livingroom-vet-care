@@ -63,8 +63,8 @@ test("payment, message delivery and document release have distinct labels", () =
   assert.equal(describeInvoice({ ...item, invoice: "retired", outstanding_cents: null }), "Procedure link removed");
   assert.equal(describeInvoice({ ...item, outstanding_cents: "0" }), "Settled");
   assert.equal(describeInvoice({ ...item, outstanding_cents: "0", reconciliation: true }), "Payment needs reconciliation");
-  assert.match(describeText("accepted"), /unconfirmed/);
-  assert.match(describeText("uncertain"), /uncertain/);
+  assert.match(describeText("accepted"), /not confirmed/);
+  assert.match(describeText("uncertain"), /not sure/i);
   assert.equal(describeRelease({ id: randomUUID(), created_at: "2026-12-09T10:00:00Z",
     channel: "SMS", state: "source_changed", delivery: "delivered" }), "Source changed · SMS · Delivered");
 });

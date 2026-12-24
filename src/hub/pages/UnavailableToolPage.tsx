@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { Link, useLocation } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -54,7 +55,7 @@ export default function UnavailableToolPage() {
           <p>{tool.description}</p>
           <div className="flex flex-wrap gap-4">
             <Link className="text-primary underline" to="/hub/chats">
-              Open inbox
+              Open {pageName("/hub/chats")}
             </Link>
             <Link
               className="text-primary underline"

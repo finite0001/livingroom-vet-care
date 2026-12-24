@@ -388,7 +388,7 @@ export async function operationalBrowserProof(
       .getByRole("button", { name: "Close resource-use records", exact: true })
       .click();
     await page.goto(origin + "/hub");
-    const openName = "Open checklist for " + name;
+    const openName = "Open " + name;
     await page.getByRole("button", { name: openName, exact: true }).click();
     await page
       .locator("#operational-task-note")
@@ -410,7 +410,7 @@ export async function operationalBrowserProof(
     check(
       await page
         .getByRole("button", {
-          name: "Complete reviewed checklist",
+          name: "Mark done",
           exact: true,
         })
         .isDisabled(),
@@ -425,7 +425,7 @@ export async function operationalBrowserProof(
     drop = true;
     dropped = false;
     await page
-      .getByRole("button", { name: "Complete reviewed checklist", exact: true })
+      .getByRole("button", { name: "Mark done", exact: true })
       .click();
     await page
       .getByRole("button", { name: "Check saved work", exact: true })
@@ -527,7 +527,7 @@ export async function operationalBrowserProof(
     );
     check(
       await page
-        .getByRole("button", { name: "Close operational review", exact: true })
+        .getByRole("button", { name: "Close", exact: true }).last()
         .evaluate((element) => element.getBoundingClientRect().height >= 44),
       true,
     );
@@ -536,18 +536,18 @@ export async function operationalBrowserProof(
       path: "tmp/operational-tasks-browser/mobile-completed-checklist.png",
     });
     await page
-      .getByRole("button", { name: "Close operational review", exact: true })
+      .getByRole("button", { name: "Close", exact: true }).last()
       .click();
     await page.setViewportSize({ width: 1280, height: 900 });
     await account(admin);
     // Reloading the deep link intentionally reopens its current task.
     await page.getByRole("dialog", { name, exact: true }).waitFor();
     await page
-      .getByRole("button", { name: "Close operational review", exact: true })
+      .getByRole("button", { name: "Close", exact: true }).last()
       .click();
     await page
       .getByRole("link", {
-        name: "Review templates and generation.",
+        name: "Operational templates",
         exact: true,
       })
       .click();
@@ -570,7 +570,7 @@ export async function operationalBrowserProof(
       "Synthetic unsaved checklist",
     );
     await page
-      .getByRole("button", { name: "Close operational review", exact: true })
+      .getByRole("button", { name: "Close", exact: true }).last()
       .click();
     check(pageErrors, []);
     await context.close();

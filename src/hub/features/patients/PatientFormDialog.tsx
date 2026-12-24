@@ -1,4 +1,4 @@
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { patientProblemsKey } from "../clinical/alert-review";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { practiceToday, validatePatient } from "./patient-details";
+import { SPECIES_CHOICES, commonSpecies, practiceToday, validatePatient } from "./patient-details";
 import type { PatientFormValues } from "./patient-details";
 import { hasCompleteClientContacts, type ClientContacts } from "@/hub/components/clients/client-form";
 
@@ -31,6 +31,8 @@ export function PatientFormDialog({ clientId, patient, clientContacts }: Patient
   const [reviewedFingerprint, setReviewedFingerprint] = useState("");
   const initial = (): PatientFormValues => ({ name: patient?.name ?? "", species: patient?.species ?? "", breed: patient?.breed ?? "", dob: patient?.dob ?? "", birthDatePrecision: patient?.birth_date_precision ?? "unknown", color: patient?.color ?? "", sex: patient?.sex ?? "unknown", neuterStatus: patient?.neuter_status ?? "unknown", microchip: patient?.microchip_id ?? "", deceasedAt: patient?.deceased_at ?? "", archived: Boolean(patient?.archived_at) });
   const [values, setValues] = useState<PatientFormValues>(initial);
+  const [otherSpecies, setOtherSpecies] = useState(false);
+  const speciesChoice = otherSpecies ? "Other" : commonSpecies(values.species) ?? (values.species ? "Other" : "");
   const [baseline, setBaseline] = useState<PatientFormValues>(initial);
   const [version, setVersion] = useState(patient?.version ?? null);
   const [archivedAt, setArchivedAt] = useState(patient?.archived_at ?? null);
@@ -39,7 +41,7 @@ export function PatientFormDialog({ clientId, patient, clientContacts }: Patient
   const changeOpen = (next: boolean) => {
     if (pendingRef.current) return;
     if (!next && dirty && !window.confirm("Discard unsaved patient details?")) return;
-    if (next) { const current = initial(); setValues(current); setBaseline(current); setVersion(patient?.version ?? null); setArchivedAt(patient?.archived_at ?? null); setError(""); setConflict(false); setDuplicates([]); setReviewedFingerprint(""); }
+    if (next) { const current = initial(); setValues(current); setBaseline(current); setOtherSpecies(false); setVersion(patient?.version ?? null); setArchivedAt(patient?.archived_at ?? null); setError(""); setConflict(false); setDuplicates([]); setReviewedFingerprint(""); }
     setOpen(next);
   };
   const update = (field: keyof PatientFormValues, value: string | boolean) => { setValues((previous) => ({ ...previous, [field]: value })); setDuplicates([]); setReviewedFingerprint(""); };
@@ -48,7 +50,7 @@ export function PatientFormDialog({ clientId, patient, clientContacts }: Patient
     const { data, error: readError } = await supabase.from("pets").select("*").eq("id", patient.id).single();
     if (readError) { setError(readError.message); return; }
     const fresh: PatientFormValues = { name: data.name, species: data.species, breed: data.breed ?? "", dob: data.dob ?? "", birthDatePrecision: data.birth_date_precision, color: data.color ?? "", sex: data.sex, neuterStatus: data.neuter_status, microchip: data.microchip_id ?? "", deceasedAt: data.deceased_at ?? "", archived: Boolean(data.archived_at) };
-    setValues(fresh); setBaseline(fresh); setVersion(data.version); setArchivedAt(data.archived_at); setConflict(false); setError("");
+    setValues(fresh); setBaseline(fresh); setOtherSpecies(false); setVersion(data.version); setArchivedAt(data.archived_at); setConflict(false); setError("");
   };
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -84,7 +86,7 @@ export function PatientFormDialog({ clientId, patient, clientContacts }: Patient
       });
       if (saveError) { if (saveError.code === "PT409") setConflict(true); throw saveError; }
       if (!data) throw new Error("Patient could not be saved. Reload before retrying.");
-      await Promise.all([refreshPatientReleases(queryClient, data.id), queryClient.invalidateQueries({ queryKey: ["client", clientId] }), queryClient.invalidateQueries({ queryKey: ["clients"] }), queryClient.invalidateQueries({ queryKey: ["patient", data.id] }), queryClient.invalidateQueries({ queryKey: patientProblemsKey(data.id) }), ...["patient-care-plans", "recurring-care-due", "care-plan-history", "care-due-dashboard", "care-reminder-jobs", "patient-360", "household-360", "daily-communications", "reminder-outbox-links", "reminder-outbox-outcomes"].map(key => queryClient.invalidateQueries({ queryKey: [key] }))]);
+      await Promise.all([patientRecordChanged(queryClient, data.id), queryClient.invalidateQueries({ queryKey: ["client", clientId] }), queryClient.invalidateQueries({ queryKey: ["clients"] }), queryClient.invalidateQueries({ queryKey: ["patient", data.id] }), queryClient.invalidateQueries({ queryKey: patientProblemsKey(data.id) }), ...["patient-care-plans", "recurring-care-due", "care-plan-history", "care-due-dashboard", "care-reminder-jobs", "daily-communications", "reminder-outbox-links", "reminder-outbox-outcomes"].map(key => queryClient.invalidateQueries({ queryKey: [key] }))]);
       setOpen(false); toast.success("Patient details saved");
       if (!patient) navigate(`/hub/patient/${data.id}`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : typeof cause === "object" && cause && "message" in cause ? String(cause.message) : "Patient could not be saved. Your entries are still here."); }
@@ -98,7 +100,8 @@ export function PatientFormDialog({ clientId, patient, clientContacts }: Patient
       <form onSubmit={save} className="space-y-4">
         <fieldset disabled={pending} className="grid gap-4 md:grid-cols-2">
           <div><Label htmlFor="patient-name">Patient name</Label><Input id="patient-name" required maxLength={120} value={values.name} onChange={(e) => update("name", e.target.value)} /></div>
-          <div><Label htmlFor="patient-species">Species</Label><Input id="patient-species" required maxLength={80} placeholder="Dog, cat, rabbit…" value={values.species} onChange={(e) => update("species", e.target.value)} /></div>
+          <div><Label htmlFor="patient-species">Species</Label><select id="patient-species" required className={selectClass} value={speciesChoice} onChange={(e) => { const other = e.target.value === "Other"; setOtherSpecies(other); update("species", other ? "" : e.target.value); }}><option value="">Choose species</option>{SPECIES_CHOICES.map((species) => <option key={species}>{species}</option>)}</select>
+            {speciesChoice === "Other" && <div className="mt-2"><Label htmlFor="patient-species-other">Which species?</Label><Input id="patient-species-other" required maxLength={80} placeholder="Rabbit, ferret…" value={values.species} onChange={(e) => { setOtherSpecies(true); update("species", e.target.value); }} /></div>}</div>
           <div><Label htmlFor="patient-breed">Breed</Label><Input id="patient-breed" maxLength={120} value={values.breed} onChange={(e) => update("breed", e.target.value)} /></div>
           <div><Label htmlFor="patient-color">Color / markings</Label><Input id="patient-color" maxLength={120} value={values.color} onChange={(e) => update("color", e.target.value)} /></div>
           <div><Label htmlFor="patient-dob-precision">Birthdate certainty</Label><select id="patient-dob-precision" className={selectClass} value={values.birthDatePrecision} onChange={(e) => update("birthDatePrecision", e.target.value)}><option value="unknown">Unknown</option><option value="exact">Exact</option><option value="estimated">Estimated</option></select></div>

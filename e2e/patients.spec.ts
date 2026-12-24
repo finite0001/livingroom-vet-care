@@ -206,7 +206,7 @@ test("mobile household adds two patients, retains identity fields and dated weig
       .getByRole("button", { name: "Add patient", exact: true })
       .click();
     await page.getByLabel("Patient name", { exact: true }).fill(name);
-    await page.getByLabel("Species", { exact: true }).fill("Dog");
+    await page.getByLabel("Species", { exact: true }).selectOption("Dog");
     await page.getByLabel("Breed", { exact: true }).fill("Mixed breed");
     await page.getByLabel("Color / markings").fill("Black and white");
     await page.getByLabel("Birthdate certainty").selectOption("estimated");
