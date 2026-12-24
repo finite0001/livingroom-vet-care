@@ -112,7 +112,7 @@ async function setup(page: Page, baseURL: string | undefined) {
 async function openPayments(page: Page) {
   await page.goto("/hub/admin/operations");
   await page.getByText("Technical details", { exact: true }).click();
-  await page.getByText("Payment notifications", { exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Payment notifications" }).click();
 }
 for (const loss of ["before", "after"]) {
   test(`administrator retry ${loss} lost response preserves exact retry and history`, async ({

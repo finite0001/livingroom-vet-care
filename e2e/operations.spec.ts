@@ -287,7 +287,7 @@ test("older unfinished payment notification reaches exact existing history previ
   const state = await setup(page, baseURL);
   await page.goto("/hub/admin/operations");
   await openTechnical(page);
-  await page.getByText("Payment notifications", { exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Payment notifications" }).click();
   await page
     .getByRole("button", { name: "Older notifications", exact: true })
     .click();
