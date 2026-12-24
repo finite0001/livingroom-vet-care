@@ -339,10 +339,15 @@ test("invoice creation and service retries retain operation IDs; issuance and cr
   await page.getByRole("button", { name: "Retry service charge" }).click();
   expect(state.services).toHaveLength(2);
   expect(new Set(state.services).size).toBe(1);
+  await expect(page.getByText("Housecall examination added.")).toBeVisible();
+  await expect(page.getByLabel("Service", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Service quantity")).toHaveValue("1");
   await page.getByRole("button", { name: "Issue invoice for $125.00" }).click();
   await expect(
     page.getByRole("button", { name: "Add service charge" }),
   ).toHaveCount(0);
+  await expect(page.getByLabel("Credit or void reason")).toBeHidden();
+  await page.getByText("Correct or void", { exact: true }).click();
   await page.getByLabel("Credit or void reason").fill("Courtesy adjustment");
   await page.getByLabel("Accounting credit (USD)").fill("0.29");
   await page.getByRole("button", { name: "Record accounting credit" }).click();
@@ -350,9 +355,9 @@ test("invoice creation and service retries retain operation IDs; issuance and cr
   await expect(
     page.getByRole("button", { name: "Void invoice and retain history" }),
   ).toBeDisabled();
-  await expect(
-    page.getByText("Net charges show billed services minus accounting credits.", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText("$0.29 credit recorded.")).toBeVisible();
+  await expect(page.getByLabel("Credit or void reason")).toHaveValue("");
+  await expect(page.getByLabel("Accounting credit (USD)")).toHaveValue("");
   await page.screenshot({
     path: testInfo.outputPath("invoice-credit-history.png"),
     fullPage: true,

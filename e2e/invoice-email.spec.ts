@@ -33,11 +33,11 @@ test("issued invoice freezes recipient and actual attachment before reviewed que
   const email = await prepare(page);
   await expect(email.getByLabel("Invoice email message")).toBeDisabled();
   await expect(
-    email.getByRole("button", { name: "Queue reviewed invoice email" }),
+    email.getByRole("button", { name: "Send invoice email" }),
   ).toBeDisabled();
   await email.getByRole("checkbox").check();
   await email
-    .getByRole("button", { name: "Queue reviewed invoice email" })
+    .getByRole("button", { name: "Send invoice email" })
     .click();
   await expect(email.getByRole("status")).toContainText(
     "Delivery is not confirmed",
@@ -69,7 +69,7 @@ test("lost captured prepare and queue responses recover same request after reloa
   state.loseQueue = true;
   await email.getByRole("checkbox").check();
   await email
-    .getByRole("button", { name: "Queue reviewed invoice email" })
+    .getByRole("button", { name: "Send invoice email" })
     .click();
   await expect(email.getByRole("status")).toContainText(
     "Delivery is not confirmed",
@@ -104,7 +104,7 @@ test("lost captured prepare and queue responses recover same request after reloa
   await email
     .getByRole("button", { name: "Recover saved invoice email and receipt" })
     .click();
-  await expect(email.getByRole("status")).toContainText("Saved queue receipt");
+  await expect(email.getByRole("status")).toContainText("Waiting to send");
 });
 test("lost request before capture survives reload with original UUID and locked values", async ({
   page,
@@ -178,7 +178,7 @@ test("credit changes invalidate prepared copy and require abandon before a fresh
   state.hash = "d".repeat(64);
   await email.getByRole("checkbox").check();
   await email
-    .getByRole("button", { name: "Queue reviewed invoice email" })
+    .getByRole("button", { name: "Send invoice email" })
     .click();
   await expect(email.getByRole("alert").first()).toContainText("changed");
   expect(state.queues).toHaveLength(0);
@@ -315,7 +315,7 @@ test("external void keeps prepared request mounted and historical queue receipt 
     .getByRole("button", { name: "Recover saved invoice email and receipt" })
     .click();
   await expect(
-    email.getByRole("status").filter({ hasText: "Saved queue receipt" }),
+    email.getByRole("status").filter({ hasText: "Waiting to send" }),
   ).toContainText("Delivery is not confirmed");
   await expect(
     email.getByRole("button", { name: "Compose a separate new invoice email" }),
@@ -381,7 +381,7 @@ test("failed invoice refresh preserves captured copy and dirty guard until succe
   );
   await email.getByRole("checkbox").check();
   await expect(
-    email.getByRole("button", { name: "Queue reviewed invoice email" }),
+    email.getByRole("button", { name: "Send invoice email" }),
   ).toBeDisabled();
   state.invoiceFail = false;
   await page
@@ -393,6 +393,6 @@ test("failed invoice refresh preserves captured copy and dirty guard until succe
     }),
   ).toHaveCount(0);
   await expect(
-    email.getByRole("button", { name: "Queue reviewed invoice email" }),
+    email.getByRole("button", { name: "Send invoice email" }),
   ).toBeEnabled();
 });
