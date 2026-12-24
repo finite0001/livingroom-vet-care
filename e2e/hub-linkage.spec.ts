@@ -303,7 +303,9 @@ test("a visit shows its next step and keeps everything else under More", async (
   await expect(items).toHaveText(["Mark client confirmed", "Open encounter", "Open dictation", "Visit treatments", "Resource use", "Edit", "Cancel visit…", "Mark no-show…"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.keyboard.press("End");
+  await expect(items.filter({ hasText: "Mark no-show…" })).toBeFocused();
   await page.keyboard.press("ArrowUp");
+  await expect(items.filter({ hasText: "Cancel visit…" })).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(items.filter({ hasText: "Edit" })).toBeFocused();
   await page.keyboard.press("Enter");
