@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pageName } from "../src/hub/components/layout/nav-items.ts";
 const cloudtalkEnabled = process.env.VITE_CLOUDTALK_ENABLED === "true";
 const backend = "http://127.0.0.1:54321";
 const staff = "11111111-1111-4111-8111-111111111111";
@@ -294,7 +295,7 @@ test("desktop home exposes today counts, implemented tools and personal unread s
     );
   if (cloudtalkEnabled) await expect(page.getByRole("button", { name: "Phone", exact: true })).toBeVisible();
   else await expect(page.getByRole("button", { name: "Phone", exact: true })).toHaveCount(0);
-  for (const name of ["Messages", "Schedule", "Care reminders", "Templates"])
+  for (const name of ["/hub/chats", "/hub/schedule", "/hub/tools/care-reminders", "/hub/tools/templates"].map(pageName))
     await expect(
       page.locator("main").getByRole("link", { name, exact: true }),
     ).toBeVisible();
@@ -419,7 +420,7 @@ test("mobile navigation keeps schedule and care reminders while hiding unavailab
   await expect(page).toHaveURL(/\/hub\/tools\/care-reminders$/);
   await expect(
     page.getByRole("heading", {
-      name: "Care due dates and reminders",
+      name: pageName("/hub/tools/care-reminders"),
       exact: true,
     }),
   ).toBeVisible();

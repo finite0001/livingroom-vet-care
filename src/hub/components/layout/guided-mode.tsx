@@ -73,7 +73,7 @@ export function GuidedModeToggle() {
     <Tooltip>
       <TooltipTrigger asChild>
         <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-1">
-          <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+          <span className="text-xs font-medium text-muted-foreground">
             Guided
           </span>
           <Switch

@@ -7,11 +7,9 @@ import {
   CalendarRange,
   Clock,
   ClipboardList,
-  DatabaseZap,
   FileSignature,
   FileText,
   FolderOpen,
-  History,
   Home,
   Inbox,
   LayoutDashboard,
@@ -51,9 +49,8 @@ export const areaClass: Record<NavArea, string> = {
  */
 export interface NavItem {
   path: string;
+  /** The page's one name: menu, page heading, browser tab and links all read it. */
   label: string;
-  /** Shorter label used by the mobile bottom-tab bar. */
-  mobileLabel?: string;
   icon: LucideIcon;
   section: "workspace" | "tools" | "admin" | "settings";
   /** The part of the clinic this belongs to: sets its group and its color. */
@@ -69,42 +66,42 @@ export interface NavItem {
   activePrefixes?: string[];
   /** Whether this item appears in the mobile bottom-tab bar. */
   tab?: boolean;
+  /** Set-up pages only veterinarians and administrators can change; others are not shown them. */
+  reviewersOnly?: boolean;
 }
 
 export const navItems: NavItem[] = [
   // Workspace
   { path: "/hub", label: "Home", icon: Home, section: "workspace", area: "today", exact: true, tab: true },
-  { path: "/hub/chats", label: "Messages", mobileLabel: "Msgs", icon: MessageSquare, section: "workspace", area: "messages", tab: true, activePrefixes: ["/hub/conversation/", "/hub/inbox/"] },
+  { path: "/hub/chats", label: "Messages", icon: MessageSquare, section: "workspace", area: "messages", tab: true, activePrefixes: ["/hub/conversation/", "/hub/inbox/"] },
   ...(cloudtalkEnabled ? [{ path: "/hub/call", label: "Phone", icon: Phone, section: "workspace" as const, area: "messages" as const, activePrefixes: ["/hub/voicemails"] }] : []),
   { path: "/hub/tickets", label: "Tickets", icon: Ticket, section: "workspace", area: "today", tab: true, activePrefixes: ["/hub/ticket/"] },
   { path: "/hub/schedule", label: "Schedule", icon: CalendarDays, section: "workspace", area: "today", tab: true },
   { path: "/hub/tasks", label: "Daily tasks", icon: ListChecks, section: "workspace", area: "today" },
   { path: "/hub/inventory", label: "Inventory", icon: Package, section: "workspace", area: "medicine" },
-  { path: "/hub/inquiries", label: "New inquiries", icon: Inbox, section: "workspace", area: "messages" },
+  { path: "/hub/inquiries", label: "Website inquiries", icon: Inbox, section: "workspace", area: "messages" },
   { path: "/hub/clients", label: "Clients", icon: Users, section: "workspace", area: "care", activePrefixes: ["/hub/client/"] },
   { path: "/hub/patients", label: "Patients", icon: PawPrint, section: "workspace", area: "care", activePrefixes: ["/hub/patient/", "/hub/whogot"] },
-  { path: "/hub/time", label: "Time Clock", icon: Clock, section: "workspace", area: "team" },
+  { path: "/hub/time", label: "My time", icon: Clock, section: "workspace", area: "team", activePrefixes: ["/hub/timesheet"] },
   { path: "/hub/team/time-off", label: "Time & leave", icon: CalendarCheck2, section: "workspace", area: "team" },
   { path: "/hub/team/people", label: "Pay & benefits", icon: Banknote, section: "workspace", area: "team" },
-  { path: "/hub/timesheet", label: "Timesheet", icon: History, section: "workspace", area: "team" },
 
   // Tools
-  { path: "/hub/tools/task-templates", label: "Operational templates", icon: ClipboardList, section: "tools", area: "setup" },
-  { path: "/hub/tools/appointment-catalog", label: "Appointment catalog", icon: CalendarRange, section: "tools", area: "setup" },
+  { path: "/hub/tools/task-templates", label: "Task checklists", icon: ClipboardList, section: "tools", area: "setup", reviewersOnly: true },
+  { path: "/hub/tools/appointment-catalog", label: "Visit types", icon: CalendarRange, section: "tools", area: "setup", reviewersOnly: true },
   { path: "/hub/tools/form-library", label: "Forms & waivers", icon: FileSignature, section: "tools", area: "setup" },
   { path: "/hub/tools/record-requests", label: "Records requests", icon: FolderOpen, section: "tools", area: "care" },
   { path: "/hub/tools/care-reminders", label: "Care reminders", icon: BellRing, section: "tools", area: "care" },
-  { path: "/hub/deliveries", label: "Daily communications", mobileLabel: "Daily communications", icon: Send, section: "tools", area: "messages" },
-  { path: "/hub/tools/templates", label: "Templates", icon: FileText, section: "tools", area: "setup" },
+  { path: "/hub/deliveries", label: "Sent & scheduled", icon: Send, section: "tools", area: "messages" },
+  { path: "/hub/tools/templates", label: "Message templates", icon: FileText, section: "tools", area: "setup" },
   { path: "/hub/tools/refills", label: "Refills", icon: Pill, section: "tools", area: "medicine" },
   { path: "/hub/tools/pharmacies", label: "Pharmacy orders", icon: PillBottle, section: "tools", area: "medicine" },
   { path: "/hub/procedures", label: "Procedures", icon: Stethoscope, section: "tools", area: "care" },
 
   // Admin
-  { path: "/hub/admin/operations", label: "Operations", icon: Activity, section: "admin", area: "setup", activePrefixes: ["/hub/admin/outbox"] },
-  { path: "/hub/admin", label: "Dashboard", mobileLabel: "Admin Dashboard", icon: LayoutDashboard, section: "admin", area: "setup", exact: true },
-  { path: "/hub/admin/staff", label: "Staff", icon: UserCog, section: "admin", area: "setup" },
-  { path: "/hub/tools/ezyvet", label: "ezyVet import", icon: DatabaseZap, section: "admin", area: "setup" },
+  { path: "/hub/admin/operations", label: "Operations", icon: Activity, section: "admin", area: "setup", activePrefixes: ["/hub/admin/outbox", "/hub/tools/ezyvet"] },
+  { path: "/hub/admin", label: "Reports", icon: LayoutDashboard, section: "admin", area: "setup", exact: true },
+  { path: "/hub/admin/staff", label: "Staff accounts", icon: UserCog, section: "admin", area: "setup" },
 
   // Settings (rendered in the sidebar footer)
   { path: "/hub/settings", label: "Settings", icon: Settings, section: "settings", area: "setup" },
@@ -127,13 +124,14 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** Every destination this person can open, grouped by area. Settings sits apart. */
-export function navGroups(isAdmin: boolean): NavGroup[] {
+/** The destinations this person uses, grouped by area. Settings sits apart. */
+export function navGroups(isAdmin: boolean, isVeterinarian = false): NavGroup[] {
+  const isReviewer = isAdmin || isVeterinarian;
   const groups: NavGroup[] = areaLabels.map(([area, label]) => ({
     key: area,
     label,
     area,
-    items: navItems.filter((i) => i.area === area && i.section !== "admin" && i.section !== "settings"),
+    items: navItems.filter((i) => i.area === area && i.section !== "admin" && i.section !== "settings" && (isReviewer || !i.reviewersOnly)),
   }));
   if (isAdmin) groups.push({ key: "admin", label: "Admin", area: "setup", items: adminItems });
   return groups;
@@ -154,11 +152,21 @@ function matchesSegment(pathname: string, path: string, exact?: boolean): boolea
 
 /**
  * Shared active-state rule for the sidebar and the bottom-tab bar. Matches on
- * whole path segments, so `/hub/time` does not light up on `/hub/timesheet`.
+ * whole path segments, so `/hub/client` does not light up on `/hub/clients`.
  */
 export function isNavItemActive(item: Pick<NavItem, "path" | "exact" | "activePrefixes">, pathname: string): boolean {
   if (matchesSegment(pathname, item.path, item.exact)) return true;
   return item.activePrefixes?.some((prefix) => matchesSegment(pathname, prefix)) ?? false;
+}
+
+/**
+ * The one name of a page. Headings (`<PageHeader path>`), browser titles and
+ * links to a page read it from here, so renaming a page is a single edit above.
+ */
+export function pageName(path: string): string {
+  const item = navItems.find((entry) => entry.path === path);
+  if (!item) throw new Error(`No menu entry for ${path}`);
+  return item.label;
 }
 
 /** The navigation item that owns a page, or undefined for pages outside the menu. */

@@ -64,7 +64,7 @@ export function ClockInOutButton() {
         variant={onDuty ? "outline" : "default"}
         disabled={pending}
         onClick={handle}
-        className={cn("h-8", onDuty ? "border-success/40 text-success hover:bg-success/10 hover:text-success" : "bg-success text-success-foreground hover:bg-success/90")}
+        className={cn("md:h-8", onDuty ? "border-success/40 text-success hover:bg-success/10 hover:text-success" : "bg-success text-success-foreground hover:bg-success/90")}
       >
         {onDuty ? <LogOut className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />}
         <span className="ml-1.5">{onDuty ? "Clock Out" : "Clock In"}</span>

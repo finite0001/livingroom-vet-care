@@ -460,7 +460,7 @@ test("staff can read care dashboard without administrator policy controls", asyn
   await page.goto("/hub/tools/care-reminders");
   await expect(
     page.getByRole("heading", {
-      name: "Care due dates and reminders",
+      name: "Care reminders",
       exact: true,
     }),
   ).toBeVisible();

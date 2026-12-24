@@ -1,18 +1,34 @@
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { activeNavItem, areaClass } from "@/hub/components/layout/nav-items";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { activeNavItem, areaClass, pageName } from "@/hub/components/layout/nav-items";
 import { cn } from "@/lib/utils";
 
-interface PageTitleProps {
+export interface MenuPageTitle {
+  /** This page's path in nav-items.ts. The heading, browser tab, icon and color all come from there. */
+  path: string;
+  children?: never;
+}
+
+export interface CustomPageTitle {
+  path?: never;
+  /** For pages that are not in the menu, such as one patient or one ticket. */
   children: ReactNode;
-  className?: string;
+}
+
+type PageTitleProps = (MenuPageTitle | CustomPageTitle) & { className?: string };
+
+function MenuName({ path }: MenuPageTitle) {
+  const name = pageName(path);
+  usePageTitle(name);
+  return <>{name}</>;
 }
 
 /**
  * The one page heading for hub screens. The colored icon is the same one shown
  * in the menu, so people can see at a glance which area they are in.
  */
-export function PageTitle({ children, className }: PageTitleProps) {
+export function PageTitle({ path, children, className }: PageTitleProps) {
   const item = activeNavItem(useLocation().pathname);
   return (
     <h1
@@ -26,7 +42,7 @@ export function PageTitle({ children, className }: PageTitleProps) {
           <item.icon className="h-5 w-5" />
         </span>
       )}
-      <span className="min-w-0">{children}</span>
+      <span className="min-w-0">{path ? <MenuName path={path} /> : children}</span>
     </h1>
   );
 }

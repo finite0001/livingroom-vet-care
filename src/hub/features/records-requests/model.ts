@@ -276,6 +276,4 @@ export interface RequestAction {
   values: unknown;
 }
 export const receiptSchema = z.object({ request: requestSchema }).passthrough();
-export const selectClass =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 export const statusLabel = (s: string) => s.replace(/_/g, " ");

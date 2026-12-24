@@ -27,10 +27,10 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-5 py-2.5",
-        sm: "h-9 rounded-md px-4",
+        sm: "h-[var(--control-h-sm)] rounded-md px-4",
         lg: "h-13 rounded-xl px-8 py-3 text-base",
         xl: "h-14 rounded-xl px-10 py-4 text-lg",
-        icon: "h-10 w-10",
+        icon: "h-[var(--control-h)] w-[var(--control-h)]",
       },
     },
     defaultVariants: {
