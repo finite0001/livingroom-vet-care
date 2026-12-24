@@ -1,4 +1,5 @@
 import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -82,7 +83,7 @@ export function ProceduresPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
       <header>
-        <PageTitle>Procedures</PageTitle>
+        <PageTitle path="/hub/procedures" />
         <p className="text-muted-foreground">
           Check the procedures Living Room Vet will provide. Use the appointment
           catalog to review booking rules for the visits that include them.
@@ -91,7 +92,7 @@ export function ProceduresPage() {
           className="inline-flex min-h-11 items-center text-primary underline"
           to="/hub/tools/appointment-catalog"
         >
-          Appointment catalog
+          {pageName("/hub/tools/appointment-catalog")}
         </Link>
         <p className="mt-2 text-sm font-medium">
           {providedCount} of {totalCount} provided

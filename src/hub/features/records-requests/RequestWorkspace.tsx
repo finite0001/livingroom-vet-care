@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadReviewedOriginal } from "../imports/attachment-chart-api";
@@ -24,7 +25,6 @@ import { patientHref } from "../patient-360/model";
 import { documents, evidence, packageReview, packages } from "./api";
 import {
   detailSchema,
-  selectClass,
   statusLabel,
   type RequestAction,
 } from "./model";
@@ -386,9 +386,8 @@ export function RequestWorkspace({
           <div className="flex flex-wrap items-end gap-2">
             <div>
               <Label htmlFor="request-next-state">Change request status</Label>
-              <select
+              <NativeSelect
                 id="request-next-state"
-                className={selectClass}
                 disabled={disabled}
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
@@ -425,7 +424,7 @@ export function RequestWorkspace({
                     Fulfilled — verify actual evidence
                   </option>
                 )}
-              </select>
+              </NativeSelect>
             </div>
             <Button
               variant="outline"
@@ -545,9 +544,8 @@ export function RequestWorkspace({
                   <Label htmlFor="request-authorization-evidence">
                     Supporting authorization document (optional)
                   </Label>
-                  <select
+                  <NativeSelect
                     id="request-authorization-evidence"
-                    className={selectClass}
                     value={proofId}
                     onChange={(e) => setProofId(e.target.value)}
                   >
@@ -559,7 +557,7 @@ export function RequestWorkspace({
                           {d.file_name} · version {d.version}
                         </option>
                       ))}
-                  </select>
+                  </NativeSelect>
                   <p className="text-sm text-muted-foreground">
                     Store private authorization evidence as an internal patient
                     document. Choosing it here does not add it to the medical
@@ -699,9 +697,8 @@ export function RequestWorkspace({
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <h2 className="font-display text-lg">Request evidence</h2>
         <Label htmlFor="request-evidence-kind">Show</Label>
-        <select
+        <NativeSelect
           id="request-evidence-kind"
-          className={selectClass}
           value={evidenceKind}
           onChange={(e) => {
             setEvidenceKind(e.target.value as typeof evidenceKind);
@@ -713,7 +710,7 @@ export function RequestWorkspace({
           {data.manifest && (
             <option value="exclusions">Excluded / out-of-scope records</option>
           )}
-        </select>
+        </NativeSelect>
         {ledger.data?.items.map((item, i) => (
           <article key={i} className="rounded-md border p-3">
             {evidenceKind === "history" ? (

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pageName } from "../src/hub/components/layout/nav-items.ts";
 
 // Hub linkage: nav active state, mobile sign-out, sign-in return URL and
 // cold-load `?tab=&section=` deep links.
@@ -173,8 +174,8 @@ test("desktop sidebar highlights the owning list on detail pages and whole segme
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
 
   await page.goto("/hub/timesheet");
-  await expect(nav.getByRole("button", { name: "Timesheet", exact: true })).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-  await expect(nav.getByRole("button", { name: "Time Clock", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("button", { name: pageName("/hub/time"), exact: true })).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath("desktop-timesheet.png") });
 });
 
@@ -207,7 +208,7 @@ test("on a short phone an administrator can open Procedures and sign out from Mo
   await expect(page).toHaveURL(/\/hub\/procedures$/);
   await expect(sheet).toBeHidden();
   await more.click();
-  await sheet.getByRole("button", { name: "Staff", exact: true }).scrollIntoViewIfNeeded();
+  await sheet.getByRole("button", { name: pageName("/hub/admin/staff"), exact: true }).scrollIntoViewIfNeeded();
   await expect(signOut).toBeInViewport({ ratio: 0.99 });
   await signOut.click();
   await expect(page).toHaveURL(/\/hub\/login$/);
@@ -278,6 +279,64 @@ test("setup screens start folded in the sidebar and open on request", async ({ p
   await nav.getByRole("button", { name: "Forms & waivers", exact: true }).click();
   await expect(page).toHaveURL(/\/hub\/tools\/form-library$/);
   await expect(setup).toHaveAttribute("aria-expanded", "true");
+});
+
+test("the sidebar brings the current page into view in a short window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await fixture(page, { role: "ADMIN" });
+  await page.goto("/hub/admin/staff");
+  const nav = page.getByRole("navigation", { name: "Hub navigation" });
+  await expect(nav.getByRole("button", { name: pageName("/hub/admin/staff"), exact: true })).toBeInViewport({ ratio: 0.99, timeout: 30_000 });
+  await page.goto("/hub/clients");
+  await expect(nav.getByRole("button", { name: "Admin", exact: true })).toHaveAttribute("aria-expanded", "false", { timeout: 30_000 });
+});
+
+test("staff are not offered set-up pages they cannot change", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await fixture(page);
+  await page.goto("/hub/tools/form-library");
+  const nav = page.getByRole("navigation", { name: "Hub navigation" });
+  await expect(nav.getByRole("button", { name: "Forms & waivers", exact: true })).toBeVisible({ timeout: 30_000 });
+  for (const name of ["/hub/tools/task-templates", "/hub/tools/appointment-catalog", "/hub/admin/operations"].map(pageName)) await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(0);
+});
+
+test("the Guided switch appears only where it changes the page", async ({ page }) => {
+  await fixture(page);
+  await page.goto("/hub");
+  const guided = page.getByRole("switch", { name: "Guided mode" });
+  await expect(guided).toBeVisible({ timeout: 30_000 });
+  await page.goto("/hub/schedule");
+  await expect(guided).toBeVisible({ timeout: 30_000 });
+  await page.goto("/hub/clients");
+  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(guided).toHaveCount(0);
+});
+
+test("phones get 44px controls and no switch that hides the menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  await page.goto("/hub/tools/templates");
+  const name = pageName("/hub/tools/templates");
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveTitle(new RegExp(`^${name} \\| `));
+  await expect(page.getByRole("button", { name: "Hide navigation" })).toBeHidden();
+  for (const control of [
+    page.getByRole("button", { name: "New template" }),
+    page.getByRole("textbox", { name: "Search templates" }),
+    page.getByRole("button", { name: "Search clients and patients" }),
+    page.getByRole("button", { name: "Clock In", exact: true }),
+  ]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("staff who ask for less motion get none in the hub", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(page);
+  await page.goto("/hub/clients");
+  const main = page.locator("#main-content");
+  await expect(main).toBeVisible({ timeout: 30_000 });
+  expect(await main.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration))).toBeLessThan(0.001);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await main.evaluate((el) => getComputedStyle(el).animationDuration)).toBe("0.15s");
 });
 
 test("a visit shows its next step and keeps everything else under More", async ({ page }) => {

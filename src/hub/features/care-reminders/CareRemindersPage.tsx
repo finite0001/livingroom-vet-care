@@ -259,9 +259,7 @@ export function CareRemindersPage() {
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {guard}
         <header>
-          <PageTitle>
-            Care due dates and reminders
-          </PageTitle>
+          <PageTitle path="/hub/tools/care-reminders" />
           <p className="text-sm text-muted-foreground">
             Reviewed recurring care plans, vaccine plans and native lab due orders. Delivery status
             comes from the durable outbox; provider acceptance is distinct from

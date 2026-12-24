@@ -1,5 +1,9 @@
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useState } from "react";
+import { FolderOpen } from "lucide-react";
 import { z } from "zod";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -11,6 +15,7 @@ import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AlertDialog,
@@ -27,7 +32,6 @@ import { patientHref } from "../patient-360/model";
 import { choices, detail, queue } from "./api";
 import {
   filterSchema,
-  selectClass,
   statusLabel,
   statuses,
   type RecordRequest,
@@ -71,7 +75,7 @@ function RequestSession({ actorId }: RequestSessionProps) {
   return (
     <section className="mx-auto min-w-0 max-w-6xl space-y-6 p-4 [overflow-wrap:anywhere] md:p-6">
       <header>
-        <PageTitle>Records requests</PageTitle>
+        <PageTitle path="/hub/tools/record-requests" />
         <p className="text-muted-foreground">
           Track incoming records and review exactly what leaves each patient’s
           chart.
@@ -154,9 +158,8 @@ function RequestQueue({ actorId, scope, onDirty }: QueueProps) {
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <Label htmlFor="request-status">Status</Label>
-          <select
+          <NativeSelect
             id="request-status"
-            className={selectClass}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             disabled={creating}
@@ -167,7 +170,7 @@ function RequestQueue({ actorId, scope, onDirty }: QueueProps) {
                 {statusLabel(s)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <label className="flex items-center gap-2">
           <input
@@ -206,14 +209,13 @@ function RequestQueue({ actorId, scope, onDirty }: QueueProps) {
           }}
         />
       )}
-      {requests.isPending && <p role="status">Loading requests…</p>}
+      {requests.isPending && <LoadingState label="Loading records requests…" />}
       {requests.isError && (
-        <p role="alert">
-          Could not load requests.{" "}
-          <Button variant="outline" onClick={() => void requests.refetch()}>
-            Retry
-          </Button>
-        </p>
+        <LoadErrorState
+          compact
+          label="Records requests"
+          onRetry={() => void requests.refetch()}
+        />
       )}
       {requests.data?.pages
         .flatMap((p) => p.items)
@@ -243,7 +245,20 @@ function RequestQueue({ actorId, scope, onDirty }: QueueProps) {
           </article>
         ))}
       {requests.data && !requests.data.pages.some((p) => p.items.length) && (
-        <p>No records requests match these filters.</p>
+        <EmptyState
+          compact
+          icon={FolderOpen}
+          title={
+            filter || overdue
+              ? "No records requests match these filters."
+              : "No records requests yet."
+          }
+          description={
+            filter || overdue
+              ? "Choose All statuses and turn off Overdue only to see every request."
+              : "Choose New records request to start one."
+          }
+        />
       )}
       {requests.hasNextPage && (
         <Button
@@ -274,13 +289,14 @@ function RequestDetail({ id, actorId, onDirty }: RequestDetailProps) {
     setDirty(v);
     onDirty(v);
   };
-  if (record.isPending) return <p role="status">Loading request…</p>;
+  if (record.isPending) return <LoadingState label="Loading this request…" />;
   if (record.isError)
     return (
-      <p role="alert">
-        Could not load this request.{" "}
-        <Button onClick={() => void record.refetch()}>Retry</Button>
-      </p>
+      <LoadErrorState
+        compact
+        label="This request"
+        onRetry={() => void record.refetch()}
+      />
     );
   if (!record.data) return <p role="alert">Request not found.</p>;
   const data = record.data,
@@ -499,9 +515,8 @@ function RequestEditor({
             </div>
             <div>
               <Label htmlFor="request-patient">Patient and household</Label>
-              <select
+              <NativeSelect
                 id="request-patient"
-                className={selectClass}
                 value={values.pet_id}
                 onChange={(e) => {
                   const p = options.data?.patients.find(
@@ -532,7 +547,7 @@ function RequestEditor({
                     {p.name} · {p.client_name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               {options.data?.patients.length === 51 && (
                 <Button
                   type="button"
@@ -547,9 +562,8 @@ function RequestEditor({
         )}
         <div>
           <Label htmlFor="request-direction">Direction</Label>
-          <select
+          <NativeSelect
             id="request-direction"
-            className={selectClass}
             value={values.direction}
             disabled={!!initial}
             onChange={(e) =>
@@ -566,13 +580,12 @@ function RequestEditor({
               Request records from another source
             </option>
             <option value="outgoing">Share patient records</option>
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor="request-subset">Requested records</Label>
-          <select
+          <NativeSelect
             id="request-subset"
-            className={selectClass}
             value={values.subset}
             disabled={!!initial?.active_manifest_id}
             onChange={(e) =>
@@ -585,7 +598,7 @@ function RequestEditor({
               Laboratory results and required originals
             </option>
             <option value="custom">Choose exact records</option>
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor="request-requester">Requesting person or clinic</Label>
@@ -598,9 +611,8 @@ function RequestEditor({
         </div>
         <div>
           <Label htmlFor="request-assignee">Assigned staff</Label>
-          <select
+          <NativeSelect
             id="request-assignee"
-            className={selectClass}
             value={values.assigned_to ?? ""}
             onChange={(e) => change({ assigned_to: e.target.value || null })}
           >
@@ -610,7 +622,7 @@ function RequestEditor({
                 {s.name || s.id}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor="request-requested">Requested date</Label>
@@ -634,9 +646,8 @@ function RequestEditor({
           <>
             <div>
               <Label htmlFor="request-recipient-kind">Recipient</Label>
-              <select
+              <NativeSelect
                 id="request-recipient-kind"
-                className={selectClass}
                 value={values.recipient_kind}
                 disabled={!!initial?.active_manifest_id}
                 onChange={(e) =>
@@ -653,13 +664,12 @@ function RequestEditor({
                 <option value="third_party">
                   Third party authorized by client
                 </option>
-              </select>
+              </NativeSelect>
             </div>
             <div>
               <Label htmlFor="request-channel">Delivery channel</Label>
-              <select
+              <NativeSelect
                 id="request-channel"
-                className={selectClass}
                 value={values.channel ?? "EMAIL"}
                 disabled={
                   values.recipient_kind === "third_party" ||
@@ -671,7 +681,7 @@ function RequestEditor({
               >
                 <option value="EMAIL">Email with records attached</option>
                 <option value="SMS">Text with protected records link</option>
-              </select>
+              </NativeSelect>
             </div>
             {values.recipient_kind === "third_party" && (
               <>
