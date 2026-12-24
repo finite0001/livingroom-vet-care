@@ -123,12 +123,40 @@ export interface Read360 {
 // ---------------------------------------------------------------------------
 // Links
 
-export function patientHref(petId: string, tab: PatientTab = "overview", section?: string): string {
+/** Medical tab sections: the id is the link target, the label is the "Jump to" name. */
+export const MEDICAL_SECTIONS = [
+  { id: "soap", label: "Visit notes" },
+  { id: "problems", label: "Problems and allergies" },
+  { id: "prescriptions", label: "Prescriptions" },
+  { id: "treatments", label: "Vaccines and treatments" },
+  { id: "labs", label: "Labs" },
+  { id: "imaging", label: "Imaging" },
+  { id: "dental", label: "Dental" },
+  { id: "anesthesia", label: "Anesthesia" },
+  { id: "care-plans", label: "Care plans" },
+  { id: "care-charts", label: "Care charts" },
+  { id: "imported", label: "Imported history" },
+] as const;
+
+/** Page anchors that `?section=` and `?record=` links scroll to. */
+export const sectionAnchor = (id: string) => `p360-${id}`;
+export const recordAnchor = (id: string) => sectionAnchor(`record-${id}`);
+/** Clears the sticky patient header when an anchor scrolls into view. */
+export const ANCHOR_OFFSET = "scroll-mt-60 md:scroll-mt-44";
+
+/** `record` opens that saved row inside the section (visit notes and lab orders). */
+export function patientHref(petId: string, tab: PatientTab = "overview", section?: string, record?: string): string {
   const params = new URLSearchParams();
   if (tab !== "overview") params.set("tab", tab);
   if (section) params.set("section", section);
+  if (record) params.set("record", record);
   const query = params.toString();
   return `/hub/patient/${petId}${query ? `?${query}` : ""}`;
+}
+
+/** Opens a blank visit note, or offers today's saved draft first. */
+export function newVisitNoteHref(petId: string): string {
+  return `${patientHref(petId, "medical", "soap")}&new=1`;
 }
 
 export function householdHref(clientId: string, tab: HouseholdTab = "overview", section?: string): string {
@@ -566,8 +594,8 @@ const CHART_LABEL: Record<string, string> = { dental: "Dental chart", anesthesia
 export function timelineEntryView(entry: TimelineEntry, context: { clientId: string }): TimelineView {
   const ref = entry.ref ?? {};
   const str = (key: string) => (typeof ref[key] === "string" ? (ref[key] as string) : null);
-  const pet = (tab: PatientTab, section?: string) =>
-    entry.pet_id ? patientHref(entry.pet_id, tab, section) : householdHref(context.clientId, "patients");
+  const pet = (tab: PatientTab, section?: string, record?: string) =>
+    entry.pet_id ? patientHref(entry.pet_id, tab, section, record) : householdHref(context.clientId, "patients");
   const billing = (section: string) => householdHref(context.clientId, "billing", section);
   const base = { key: entry.sort_key, kind: entry.kind, petName: entry.pet_name, at: entry.at, status: statusFor(entry.kind, entry.status), amount: entry.amount_cents !== null ? formatCents(entry.amount_cents) : null };
   const title = entry.title?.trim() || null;
@@ -575,7 +603,7 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
     case "appointment":
       return { ...base, icon: "calendar", label: "Appointment", title: title ?? "Appointment", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: scheduleHref({ date: str("date") ?? denverDate(entry.at) }) };
     case "encounter":
-      return { ...base, icon: "stethoscope", label: "Visit note", title: "Visit note (SOAP)", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: pet("medical", "soap") };
+      return { ...base, icon: "stethoscope", label: "Visit note", title: "Visit note (SOAP)", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: pet("medical", "soap", entry.id) };
     case "chart": {
       const chart = str("chart") ?? "";
       return { ...base, icon: "chart", label: CHART_LABEL[chart] ?? "Chart", title: title ?? CHART_LABEL[chart] ?? "Chart", detail: entry.detail, href: pet("medical", CHART_SECTION[chart] ?? "care-charts") };
@@ -586,7 +614,7 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
       return { ...base, icon: "syringe", label: vaccine ? "Vaccine" : "Treatment", title: title ?? (vaccine ? "Vaccine" : "Treatment"), detail: [entry.detail, due ? `Next due ${formatDay(due)}` : null].filter(Boolean).join(" · ") || null, href: pet("medical", "treatments") };
     }
     case "lab":
-      return { ...base, icon: "flask", label: "Lab", title: title ?? "Lab", detail: entry.detail, href: pet("medical", "labs") };
+      return { ...base, icon: "flask", label: "Lab", title: title ?? "Lab", detail: entry.detail, href: pet("medical", "labs", str("lab") === "result" ? undefined : entry.id) };
     case "document":
       if (str("document") === "household") {
         const conversation = str("conversation_id");

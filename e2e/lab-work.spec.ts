@@ -106,7 +106,7 @@ async function fixture(page: Page) {
 }
 test('lab results reopen with private document link, failed edits retained, and explicit correction history',async({page})=>{
  const state=await fixture(page);await page.goto(`/hub/patient/${petId}?tab=medical`);
- await expect(page.getByText(/Antech selected · connection not configured/)).toBeVisible();
+ await expect(page.getByText(/They are not sent to the lab/)).toBeVisible();
  await page.getByRole('button',{name:'New lab order',exact:true}).click();
  await page.getByLabel('Test name',{exact:true}).fill('Synthetic chemistry');
  await page.getByLabel('Lab status',{exact:true}).selectOption('resulted');

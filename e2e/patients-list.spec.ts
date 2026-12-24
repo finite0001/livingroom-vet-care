@@ -7,6 +7,8 @@ const household = { id: "22222222-2222-4222-8222-222222222222", full_name: "Jane
 const pets = [
   { id: "33333333-3333-4333-8333-333333333333", name: "Juniper", species: "Dog", breed: "Mixed breed", sex: "female", client_id: household.id, archived_at: null, deceased_at: null, clients: household },
   { id: "33333333-3333-4333-8333-333333333334", name: "Maple", species: "Cat", breed: null, sex: "male", client_id: household.id, archived_at: "2026-01-02T00:00:00Z", deceased_at: null, clients: household },
+  { id: "33333333-3333-4333-8333-333333333335", name: "Biscuit", species: "dog", breed: null, sex: "male", client_id: "22222222-2222-4222-8222-222222222223", archived_at: null, deceased_at: null, clients: { id: "22222222-2222-4222-8222-222222222223", full_name: "Sam Sample" } },
+  { id: "33333333-3333-4333-8333-333333333336", name: "Clover", species: "Rabbit", breed: null, sex: "female", client_id: "22222222-2222-4222-8222-222222222223", archived_at: null, deceased_at: null, clients: { id: "22222222-2222-4222-8222-222222222223", full_name: "Sam Sample" } },
 ];
 
 async function mockBackend(page: Page) {
@@ -23,15 +25,15 @@ async function mockBackend(page: Page) {
     if (url.pathname === "/rest/v1/user_roles") return route.fulfill({ json: [{ role: "STAFF" }] });
     if (url.pathname === "/rest/v1/pets") {
       let rows = pets;
-      const name = url.searchParams.get("name");
-      if (name?.startsWith("ilike.")) {
-        const needle = name.slice("ilike.".length).replace(/%/g, "");
-        rows = rows.filter((p) => p.name.toLowerCase().includes(needle.toLowerCase()));
+      for (const [column, value] of [["name", (p: typeof pets[number]) => p.name], ["clients.full_name", (p: typeof pets[number]) => p.clients.full_name]] as const) {
+        const match = url.searchParams.get(column);
+        if (!match) continue;
+        const needle = match.slice("ilike.".length).replace(/%/g, "").toLowerCase();
+        rows = rows.filter((p) => value(p).toLowerCase().includes(needle));
       }
-      const species = url.searchParams.get("species");
-      if (species?.startsWith("eq.")) {
-        const value = species.slice("eq.".length);
-        rows = rows.filter((p) => p.species === value);
+      for (const species of url.searchParams.getAll("species")) {
+        const wanted = species.replace(/^(not\.)?ilike\./, "").toLowerCase();
+        rows = rows.filter((p) => (p.species.toLowerCase() === wanted) !== species.startsWith("not."));
       }
       const archivedAt = url.searchParams.get("archived_at");
       const deceasedAt = url.searchParams.get("deceased_at");
@@ -67,4 +69,20 @@ test("patients list filters by species and status", async ({ page }) => {
   await page.getByLabel("Patient status filter").selectOption("active");
   await expect(page.getByText("Juniper", { exact: true })).toBeVisible();
   await expect(page.getByText("Maple", { exact: true })).toHaveCount(0);
+});
+
+test("patients list finds pets by owner and ignores capitals in the species", async ({ page }) => {
+  await mockBackend(page);
+  await page.goto("/hub/patients");
+  await page.getByPlaceholder("Search pet or owner").fill("example");
+  await expect(page.getByText("Biscuit", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Juniper", { exact: true })).toBeVisible();
+  await expect(page.getByText("Maple", { exact: true })).toBeVisible();
+  await page.getByLabel("Search patients").fill("");
+  await page.getByLabel("Species filter").selectOption("Dog");
+  await expect(page.getByText("Maple", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Biscuit", { exact: true })).toBeVisible();
+  await page.getByLabel("Species filter").selectOption("Other");
+  await expect(page.getByText("Clover", { exact: true })).toBeVisible();
+  await expect(page.getByText("Biscuit", { exact: true })).toHaveCount(0);
 });

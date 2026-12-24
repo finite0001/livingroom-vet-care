@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ function ImagingWorkspace({ actor, petId, patientName, species, inactive, disabl
     persist(null); setEditor(null); setStorageProblem(false); choose(receipt.study.id);
     cache.setQueryData(["imaging-study", actor, petId, receipt.study.id], receipt);
     setNotice("Imaging action confirmed. The original study identity and prior versions are retained.");
-    await Promise.all([cache.invalidateQueries({ queryKey: listKey }), cache.invalidateQueries({ queryKey: ["imaging-study", actor, petId, receipt.study.id] }), cache.invalidateQueries({ queryKey: ["imaging-history", actor, petId, receipt.study.id] })]);
+    await Promise.all([patientRecordChanged(cache, petId), cache.invalidateQueries({ queryKey: listKey }), cache.invalidateQueries({ queryKey: ["imaging-study", actor, petId, receipt.study.id] }), cache.invalidateQueries({ queryKey: ["imaging-history", actor, petId, receipt.study.id] })]);
   }
   async function work(operation: () => Promise<void>) {
     if (lock.current) return;

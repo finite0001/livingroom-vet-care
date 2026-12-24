@@ -1,4 +1,4 @@
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatDay } from "@/hub/features/patient-360/model";
 import { practiceToday, weightInKg } from "./patient-details";
 import { toast } from "sonner";
 
@@ -23,7 +24,7 @@ export function WeightHistory({
   const { session } = useAuth();
   const cache = useQueryClient();
   const [weight, setWeight] = useState("");
-  const [unit, setUnit] = useState("kg");
+  const [chosenUnit, setChosenUnit] = useState<string | null>(null);
   const [date, setDate] = useState(practiceToday);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
@@ -67,6 +68,8 @@ export function WeightHistory({
         : undefined,
   });
   const measurements = query.data?.pages.flat() ?? [];
+  const latest = measurements[0];
+  const unit = chosenUnit ?? latest?.unit ?? "kg";
   const record = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pendingRef.current || disabled) return;
@@ -86,7 +89,8 @@ export function WeightHistory({
       });
       if (error) throw error;
       setWeight("");
-      await Promise.all([refreshPatientReleases(cache, petId), cache.invalidateQueries({ queryKey: ["patient-weights", petId] })]);
+      setChosenUnit(null);
+      await Promise.all([patientRecordChanged(cache, petId), cache.invalidateQueries({ queryKey: ["patient-weights", petId] })]);
       toast.success("Weight recorded");
     } catch (cause) {
       setSaveError(
@@ -105,6 +109,65 @@ export function WeightHistory({
         <CardTitle className="text-lg">Weight history</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {!disabled && (
+          <form onSubmit={record} className="space-y-3">
+            <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="weight-value">Weight</Label>
+                <Input
+                  id="weight-value"
+                  type="number"
+                  min="0.001"
+                  max="10000"
+                  step="any"
+                  required
+                  value={weight}
+                  onChange={(e) => {
+                    // Keep the unit staff saw while typing, even if history loads later.
+                    setChosenUnit(unit);
+                    setWeight(e.target.value);
+                  }}
+                />
+                {latest && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Last: {latest.weight} {latest.unit}, {formatDay(latest.measured_at)}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="weight-unit">Unit</Label>
+                <select
+                  id="weight-unit"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={unit}
+                  onChange={(e) => setChosenUnit(e.target.value)}
+                >
+                  <option value="kg">kg</option>
+                  <option value="lb">lb</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="weight-date">Measured on</Label>
+                <Input
+                  id="weight-date"
+                  type="date"
+                  required
+                  max={practiceToday()}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+            </fieldset>
+            {saveError && (
+              <p role="alert" className="text-sm text-destructive">
+                {saveError}
+              </p>
+            )}
+            <Button type="submit" variant="outline" disabled={pending}>
+              {pending ? "Recording…" : "Record weight"}
+            </Button>
+          </form>
+        )}
         {query.isLoading ? (
           <p role="status">Loading weights…</p>
         ) : query.isError ? (
@@ -190,56 +253,6 @@ export function WeightHistory({
           >
             Load older measurements
           </Button>
-        )}
-        {!disabled && (
-          <form onSubmit={record} className="space-y-3">
-            <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <Label htmlFor="weight-value">Weight</Label>
-                <Input
-                  id="weight-value"
-                  type="number"
-                  min="0.001"
-                  max="10000"
-                  step="any"
-                  required
-                  value={weight}
-                  onChange={(e) => setWeight(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="weight-unit">Unit</Label>
-                <select
-                  id="weight-unit"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                >
-                  <option value="kg">kg</option>
-                  <option value="lb">lb</option>
-                </select>
-              </div>
-              <div>
-                <Label htmlFor="weight-date">Measured on</Label>
-                <Input
-                  id="weight-date"
-                  type="date"
-                  required
-                  max={practiceToday()}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </div>
-            </fieldset>
-            {saveError && (
-              <p role="alert" className="text-sm text-destructive">
-                {saveError}
-              </p>
-            )}
-            <Button type="submit" variant="outline" disabled={pending}>
-              {pending ? "Recording…" : "Record weight"}
-            </Button>
-          </form>
         )}
       </CardContent>
     </Card>

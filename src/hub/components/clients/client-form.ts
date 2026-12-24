@@ -1,14 +1,13 @@
 import { z } from "zod";
+import { internationalPhone, phoneFromEntry } from "../../../lib/phone.ts";
 
-const phonePattern = /^\+[0-9 ().-]+$/;
-const normalizedPhonePattern = /^\+[1-9][0-9]{7,14}$/;
 const emailPattern = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
 
 const phoneSchema = z.string().trim()
   .min(1, "Phone number is required.")
   .max(50, "Phone must be 50 characters or fewer.")
-  .refine(value => phonePattern.test(value) && normalizedPhonePattern.test(value.replace(/[ ().-]/g, "")), "Enter a valid phone number with a country code, such as +1 303 555 0100.")
-  .transform(value => value.replace(/[ ().-]/g, ""));
+  .refine(value => phoneFromEntry(value) !== null, "Enter a valid phone number, such as 303-555-0100. Outside the US, start with + and the country code.")
+  .transform(value => phoneFromEntry(value)!);
 const emailSchema = z.string().trim().toLowerCase()
   .min(1, "Email address is required.")
   .max(254, "Email must be 254 characters or fewer.")
@@ -30,7 +29,8 @@ export interface ClientContacts {
 }
 
 export function hasCompleteClientContacts(contacts: ClientContacts): boolean {
-  return phoneSchema.safeParse(contacts.primary_phone).success && emailSchema.safeParse(contacts.primary_email).success;
+  // Saved numbers must already carry a country code; staff fix older ones by editing the client.
+  return internationalPhone(contacts.primary_phone ?? "") !== null && emailSchema.safeParse(contacts.primary_email).success;
 }
 
 export interface ClientFormValues {
