@@ -272,6 +272,7 @@ test("the reminder queue links the current visit and protects virtual wording", 
   const link = page.getByRole("link", { name: /Juniper · Teleconsult/ });
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute("href", `/hub/schedule?date=2030-01-10#appointment-${appointment}`);
+  await page.getByText("Reminder setup", { exact: true }).click();
   await page.getByRole("button", { name: "Review teleconsults sms policy" }).click();
   await page.getByLabel("Reviewed message wording").selectOption(other);
   await page.getByLabel("Enable this reviewed delivery policy").check();
