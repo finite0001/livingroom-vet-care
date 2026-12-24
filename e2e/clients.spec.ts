@@ -59,7 +59,9 @@ test("household creation and editing preserve separate mailing and housecall add
   await fillNewClient(page);
   await page.getByRole("button", { name: "Create Client", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New Client", exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/hub/client/${initialClient.id}$`));
   expect(backendState.saves).toHaveLength(1);
+  expect(backendState.saves[0]).toMatchObject({ p_primary_phone: "+13035550100" });
   expect(backendState.saves[0]).toMatchObject({ p_actor_id: user.id, p_client_id: null, p_mailing_address: "PO Box 10", p_housecall_address: "10 Pine Street" });
   await page.goto(`/hub/client/${initialClient.id}`);
   await page.getByRole("button", { name: "Edit client", exact: true }).click();
