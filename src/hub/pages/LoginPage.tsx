@@ -62,9 +62,7 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-sm space-y-8">
         <div className="flex flex-col items-center gap-3">
           <div className="rounded-2xl bg-card p-3 shadow-lg border border-border">
-            <div className="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center" role="img" aria-label="The Living Room Vet logo">
-              <span className="text-primary font-bold text-xl" aria-hidden="true">LRV</span>
-            </div>
+            <img src="/brand/living-room-vet-mark.svg" alt="The Living Room Vet logo" width={96} height={68} className="h-16 w-24 object-contain" />
           </div>
           <div className="text-center">
             <h1 className="text-xl font-bold text-foreground">The Living Room Vet</h1>

@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router-dom";
@@ -70,7 +71,7 @@ function RequestSession({ actorId }: RequestSessionProps) {
   return (
     <section className="mx-auto min-w-0 max-w-6xl space-y-6 p-4 [overflow-wrap:anywhere] md:p-6">
       <header>
-        <h1 className="font-display text-2xl">Records requests</h1>
+        <PageTitle>Records requests</PageTitle>
         <p className="text-muted-foreground">
           Track incoming records and review exactly what leaves each patient’s
           chart.

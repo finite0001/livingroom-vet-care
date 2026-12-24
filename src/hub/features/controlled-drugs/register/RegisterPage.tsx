@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,7 @@ export function RegisterPageWorkspace({ sessions, identity, config, fetcher = gl
     }).catch(() => { if (alive.current && sessions.isCurrent(identity)) setMessage("Report access could not be confirmed. Check the application connection and your staff login."); });
     return () => { alive.current = false; };
   }, [connection, identity, sessions]);
-  return <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><h1 className="font-display text-2xl">Narcotics reports and supporting files</h1>
+  return <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics reports and supporting files</PageTitle>
     <p className="text-sm text-muted-foreground">Create a saved register, download its verified CSV, print it, and retain original supporting files.</p>
     <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button></header>
     {!connection && <p role="alert">The report connection is unavailable.</p>}{connection && message && <p role="status">{message}</p>}

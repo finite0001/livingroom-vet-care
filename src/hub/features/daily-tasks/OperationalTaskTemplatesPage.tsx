@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -43,9 +44,9 @@ function ActorTemplates({ actor, reviewer }: ActorTemplatesProps) {
     <main className="space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl">
+          <PageTitle>
             Operational templates
-          </h1>
+          </PageTitle>
           <p className="text-sm text-muted-foreground">
             Reviewed cleaning, preparation, restocking and housecall checklists.
           </p>

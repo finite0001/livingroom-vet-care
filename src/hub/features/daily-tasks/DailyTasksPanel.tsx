@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -340,7 +341,7 @@ export default function DailyTasksPage() {
   return (
     <main className="space-y-5 p-4 md:p-6">
       <div>
-        <h1 className="font-display text-2xl md:text-3xl">Daily tasks</h1>
+        <PageTitle>Daily tasks</PageTitle>
         <p className="text-sm text-muted-foreground">
           Operational work, frozen checklists and recorded resource use.
         </p>

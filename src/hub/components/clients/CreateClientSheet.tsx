@@ -82,7 +82,7 @@ export function CreateClientSheet() {
   };
 
   return <Sheet open={open} onOpenChange={next => { if (!pending.current) setOpen(next); }}>
-    <SheetTrigger asChild><Button size="sm" variant="outline" className="h-8"><Plus className="h-4 w-4 mr-1" /> New</Button></SheetTrigger>
+    <SheetTrigger asChild><Button size="sm" className="h-8"><Plus className="h-4 w-4 mr-1" /> New</Button></SheetTrigger>
     <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
       <SheetHeader><SheetTitle>New Client</SheetTitle><SheetDescription>Add household contact details and an optional first pet.</SheetDescription></SheetHeader>
       <form className="mt-4" onSubmit={event => { event.preventDefault(); void handleSubmit(); }}>

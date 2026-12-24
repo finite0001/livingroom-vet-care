@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -579,7 +580,7 @@ export default function AppointmentCatalogPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
       <header className="space-y-2">
-        <h1 className="font-display text-2xl">Appointment catalog</h1>
+        <PageTitle>Appointment catalog</PageTitle>
         <p className="text-muted-foreground">
           Review visit lengths, species, staffing and shared resources before
           using them to book appointments.
@@ -602,14 +603,14 @@ export default function AppointmentCatalogPage() {
       </header>
       <div className="flex flex-wrap gap-2">
         <Button
-          variant={kind === "type" ? "default" : "outline"}
+          variant={kind === "type" ? "segmentActive" : "segment"}
           className="min-h-11"
           onClick={() => setKind("type")}
         >
           Appointment types
         </Button>
         <Button
-          variant={kind === "resource" ? "default" : "outline"}
+          variant={kind === "resource" ? "segmentActive" : "segment"}
           className="min-h-11"
           onClick={() => setKind("resource")}
         >

@@ -707,7 +707,8 @@ try {
       await page.goto("http://127.0.0.1:47281/hub/schedule?date=2030-01-06", {
         waitUntil: "domcontentloaded",
       });
-      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByRole("button", { name: /^More for / }).click();
+      await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
       await page
         .locator("#booking-catalog-type")
         .selectOption(current.published!.id);

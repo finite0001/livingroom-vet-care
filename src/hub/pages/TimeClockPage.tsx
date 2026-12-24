@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useState } from "react";
 import { Clock, Play, Square, Users } from "lucide-react";
 import { format } from "date-fns";
@@ -63,7 +64,7 @@ export default function TimeClockPage() {
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-40 flex h-14 items-center border-b bg-card px-4">
-        <h1 className="text-lg font-semibold">Time Clock</h1>
+        <PageTitle>Time Clock</PageTitle>
       </header>
 
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
@@ -87,7 +88,7 @@ export default function TimeClockPage() {
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">
                     {current ? "On the clock" : "Not clocked in"}
                   </p>
-                  <p className={current ? "mt-1 font-mono text-4xl font-bold tabular-nums text-primary" : "mt-1 font-mono text-4xl font-bold tabular-nums text-muted-foreground"}>
+                  <p className={current ? "mt-1 font-mono text-4xl font-bold tabular-nums text-success" : "mt-1 font-mono text-4xl font-bold tabular-nums text-muted-foreground"}>
                     {fmtClock(elapsed)}
                   </p>
                   {current && (
@@ -99,7 +100,7 @@ export default function TimeClockPage() {
                     <Square className="h-4 w-4" /> {clockOut.isPending ? "Clocking out…" : "Clock out"}
                   </Button>
                 ) : (
-                  <Button size="lg" className="w-full max-w-xs gap-2" disabled={clockIn.isPending} onClick={handleClockIn}>
+                  <Button size="lg" className="w-full max-w-xs gap-2 bg-success text-success-foreground hover:bg-success/90" disabled={clockIn.isPending} onClick={handleClockIn}>
                     <Play className="h-4 w-4" /> {clockIn.isPending ? "Clocking in…" : "Clock in"}
                   </Button>
                 )}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adminItems, isNavItemActive, navItems, tabItems } from "../../src/hub/components/layout/nav-items.ts";
+import { activeNavItem, adminItems, areaClass, isNavItemActive, navGroups, navItems, settingsItem, tabItems } from "../../src/hub/components/layout/nav-items.ts";
 
 const item = (path: string) => {
   const found = navItems.find((entry) => entry.path === path);
@@ -59,4 +59,20 @@ test("the ezyVet import tool is reachable from the admin section", () => {
 test("every nav item has a distinct icon", () => {
   const icons = navItems.map((entry) => entry.icon);
   assert.equal(new Set(icons).size, icons.length);
+});
+
+test("the grouped menu reaches every destination exactly once", () => {
+  const paths = [...navGroups(true).flatMap((group) => group.items), settingsItem].map((entry) => entry.path);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.deepEqual([...paths].sort(), navItems.map((entry) => entry.path).sort());
+});
+
+test("staff without the admin role are not shown the admin group", () => {
+  const paths = navGroups(false).flatMap((group) => group.items).map((entry) => entry.path);
+  for (const entry of adminItems) assert.equal(paths.includes(entry.path), false);
+});
+
+test("a detail page takes the color of the list it belongs to", () => {
+  assert.equal(areaClass[activeNavItem("/hub/patient/p1")!.area], "area-care");
+  assert.equal(activeNavItem("/hub/no-such-page"), undefined);
 });

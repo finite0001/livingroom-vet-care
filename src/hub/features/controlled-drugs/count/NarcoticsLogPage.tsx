@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
   }, [load, productId, siteId]);
   const scope = selected && selected.product_id === productId && selected.site_id === siteId ? selected : null;
   return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
-    <header className="space-y-2"><h1 className="font-display text-2xl">Narcotics log</h1><p className="text-sm text-muted-foreground">Controlled-drug records, independent counts, and reviewed stock corrections.</p>
+    <header className="space-y-2"><PageTitle>Narcotics log</PageTitle><p className="text-sm text-muted-foreground">Controlled-drug records, independent counts, and reviewed stock corrections.</p>
       <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory">Back to Inventory</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/records">Recorded movements and reviews</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/witness">Independent witness</Link></Button>

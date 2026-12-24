@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -258,9 +259,9 @@ export function CareRemindersPage() {
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {guard}
         <header>
-          <h1 className="text-2xl font-semibold">
+          <PageTitle>
             Care due dates and reminders
-          </h1>
+          </PageTitle>
           <p className="text-sm text-muted-foreground">
             Reviewed recurring care plans, vaccine plans and native lab due orders. Delivery status
             comes from the durable outbox; provider acceptance is distinct from

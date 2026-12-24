@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FilePenLine, Layers3, ListChecks, Plus, Search, Send } from "lucide-react";
@@ -53,7 +54,7 @@ function Library({ actor, reviewer }: LibraryProps) {
     <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       {guard}
       <header className="space-y-2">
-        <h1 className="font-display text-2xl md:text-3xl">Forms &amp; waivers</h1>
+        <PageTitle>Forms &amp; waivers</PageTitle>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           {canDisplay && library.can_manage
             ? "Manage shared consent, waivers and liability wording. Use By procedure to choose the sections clients see."

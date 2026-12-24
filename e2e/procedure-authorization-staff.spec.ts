@@ -164,7 +164,8 @@ test("schedule staff issue, separately verify and revoke an agent link before th
   const state = await fixture(page);
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/hub/schedule?date=2030-01-10");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Visit review, consent and follow-up", { exact: true }).click();
   await dialog.getByRole("button", { name: "Review and issue" }).click();
@@ -200,7 +201,8 @@ test("mobile scheduling queues a private link only for a verified signer and pro
   receipt.blocked = true;
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/hub/schedule?date=2030-01-10");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Visit review, consent and follow-up", { exact: true }).click();
   await dialog.getByText("Text a secure link", { exact: true }).click();

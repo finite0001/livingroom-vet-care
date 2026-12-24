@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Users, PawPrint } from "lucide-react";
@@ -25,7 +26,7 @@ export default function ClientsPage() {
     <div className="flex flex-col h-full">
       <div className="border-b px-4 py-3 space-y-3">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-bold">Clients</h1>
+          <PageTitle>Clients</PageTitle>
           <CreateClientSheet />
         </div>
         <div className="relative">
@@ -77,7 +78,7 @@ function ClientRow({ client, onClick }: ClientRowProps) {
   return (
     <div
       onClick={onClick}
-      className="flex items-center gap-3 border-b px-4 py-3 cursor-pointer hover:bg-accent/40 transition-colors"
+      className="flex items-center gap-3 border-b bg-card px-4 py-3 cursor-pointer hover:bg-accent/40 transition-colors"
       role="button"
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}

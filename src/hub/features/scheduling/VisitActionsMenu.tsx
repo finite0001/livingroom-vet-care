@@ -1,0 +1,86 @@
+import { CalendarCog, ClipboardList, FileText, Mic, MoreHorizontal, PackageCheck } from "lucide-react";
+import { useRef } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { Tables } from "@/integrations/supabase/types";
+import { appointmentDictationHref, appointmentEncounterHref } from "../clinical/appointment-dictation/model";
+
+interface VisitActionsMenuProps {
+  row: Tables<"appointments">;
+  petName: string;
+  /** Leave out where the visit card itself already opens the editor. */
+  onEdit?: () => void;
+  onUse?: () => void;
+}
+
+const itemClass = "min-h-11 gap-3 px-3";
+const iconClass = "h-4 w-4 text-muted-foreground";
+
+/** Everything staff can do with a visit besides its one next step. */
+export function VisitActionsMenu({ row, petName, onEdit, onUse }: VisitActionsMenuProps) {
+  const pendingDialog = useRef<(() => void) | null>(null);
+  const attended = row.status !== "CANCELLED" && row.status !== "NO_SHOW";
+  const showUse = onUse && row.visit_type !== "teleconsult";
+  if (!row.pet_id && !onEdit && !showUse) return null;
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="min-h-11" aria-label={`More for ${petName}`}>
+          <MoreHorizontal aria-hidden="true" /> More
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="min-w-52"
+        onCloseAutoFocus={(event) => {
+          // Open a chosen dialog only once the menu is gone, so the two never
+          // compete for focus or the Escape key.
+          const open = pendingDialog.current;
+          if (!open) return;
+          pendingDialog.current = null;
+          event.preventDefault();
+          open();
+        }}
+      >
+        {row.pet_id && attended && (
+          <>
+            <DropdownMenuItem asChild className={itemClass}>
+              <Link to={appointmentEncounterHref(row.pet_id, row.id)}>
+                <FileText className={iconClass} aria-hidden="true" /> Open encounter
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className={itemClass}>
+              <Link to={appointmentDictationHref(row.pet_id, row.id)}>
+                <Mic className={iconClass} aria-hidden="true" /> Open dictation
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
+        {row.pet_id && (
+          <DropdownMenuItem asChild className={itemClass}>
+            <Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>
+              <ClipboardList className={iconClass} aria-hidden="true" /> Visit treatments
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {showUse && (
+          <DropdownMenuItem className={itemClass} onSelect={() => { pendingDialog.current = onUse; }}>
+            <PackageCheck className={iconClass} aria-hidden="true" /> Resource use
+          </DropdownMenuItem>
+        )}
+        {onEdit && (
+          <DropdownMenuItem className={itemClass} onSelect={() => { pendingDialog.current = onEdit; }}>
+            <CalendarCog className={iconClass} aria-hidden="true" /> Edit
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

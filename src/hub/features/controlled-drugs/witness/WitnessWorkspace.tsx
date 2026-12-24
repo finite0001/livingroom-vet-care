@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,7 @@ export function WitnessWorkspace({ connection, fetcher }: WitnessWorkspaceProps)
   };
   if (!identity) return <p className="p-4">Sign in with your own staff account to review independent witness tasks.</p>;
   return <section className="mx-auto max-w-4xl space-y-5 p-4 md:p-6" aria-label="Independent controlled-stock witness">
-    <header><h1 className="font-display text-2xl">Independent stock witness</h1><p className="mt-2 text-sm text-muted-foreground">Use your own staff login. Attest only if you independently witnessed the exact action and basis shown. This is separate from later independent record review.</p></header>
+    <header><PageTitle>Independent stock witness</PageTitle><p className="mt-2 text-sm text-muted-foreground">Use your own staff login. Attest only if you independently witnessed the exact action and basis shown. This is separate from later independent record review.</p></header>
     {!parts && <p role="alert">The witness interface is unavailable. No action has been sent.</p>}
     {corrupt && <p role="alert" className="text-destructive">The stored witness operation cannot be read. Preserve this browser’s data and request recovery help.</p>}
     {shownError && <p role="alert" className="text-destructive">{shownError}</p>}

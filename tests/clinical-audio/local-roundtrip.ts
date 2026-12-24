@@ -760,7 +760,8 @@ try {
   });
   const scheduledDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(uiAppointment.scheduled_at));
   await page.goto(origin + "/hub/schedule?date=" + scheduledDay);
-  await page.locator('[data-appointment-id="' + uiAppointment.id + '"]').getByRole("link", { name: "Open dictation", exact: true }).click();
+  await page.locator('[data-appointment-id="' + uiAppointment.id + '"]').getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("menuitem", { name: "Open dictation", exact: true }).click();
   const confirmation = page.getByRole("region", { name: "Appointment dictation", exact: true });
   // Card uses accessible group semantics through an explicit region.
   await confirmation.getByText("Synthetic Browser Audio · Dog", { exact: true }).waitFor();
@@ -1025,7 +1026,8 @@ try {
   browserChecks++;
   await page.goto(origin + "/hub/schedule?date=" + scheduledDay);
   await page.getByRole("button", { name: "Week", exact: true }).click();
-  await page.locator('[data-appointment-id="' + uiAppointment.id + '"]').getByRole("link", { name: "Open dictation", exact: true }).click();
+  await page.locator('[data-appointment-id="' + uiAppointment.id + '"]').getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("menuitem", { name: "Open dictation", exact: true }).click();
   await confirmation.getByText("Synthetic Browser Audio · Dog", { exact: true }).waitFor();
   browserCheck(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.screenshot({ path: "tmp/clinical-audio-browser/mobile-appointment.png", fullPage: false });

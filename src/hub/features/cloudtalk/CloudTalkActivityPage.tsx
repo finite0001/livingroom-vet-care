@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -88,7 +89,7 @@ export default function CloudTalkActivityPage({ voicemailOnly = false }: CloudTa
   return (
     <div className="space-y-5 p-4 md:p-6 md:pr-[436px]">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{voicemailOnly ? "Voicemail" : "CloudTalk phone"}</h1>
+        <PageTitle>{voicemailOnly ? "Voicemail" : "CloudTalk phone"}</PageTitle>
         <p className="text-sm text-muted-foreground">Calls and texts recorded by CloudTalk appear here after its signed webhook is connected. Each one is also added to the matching household thread in the inbox, or to unmatched review when the number does not identify one household.</p>
         <div className="flex flex-wrap gap-2">
           {voicemailOnly ? <Button asChild variant="outline"><Link to="/hub/call">Open phone</Link></Button> : <Button asChild variant="outline"><Link to="/hub/voicemails">Voicemail</Link></Button>}

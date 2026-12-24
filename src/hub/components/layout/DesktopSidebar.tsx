@@ -8,11 +8,10 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { useUnreadCount } from "@/hub/hooks/use-conversations";
 import {
-  adminItems,
+  areaClass,
   isNavItemActive,
+  navGroups,
   settingsItem,
-  toolItems,
-  workspaceItems,
   type NavItem,
 } from "./nav-items";
 
@@ -27,8 +26,8 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     isPending: unreadPending,
   } = useUnreadCount();
 
-  const [workspaceOpen, setWorkspaceOpen] = useState(true);
-  const [toolsOpen, setToolsOpen] = useState(true);
+  // Setup screens are used rarely, so they start folded away.
+  const [folded, setFolded] = useState<Record<string, boolean>>({ setup: true });
 
   const renderItem = (item: NavItem & { badge?: number }) => {
     const active = isNavItemActive(item, location.pathname);
@@ -43,20 +42,21 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
             : undefined
         }
         className={cn(
-          "relative flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm font-medium transition-colors",
+          "relative flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+          areaClass[item.area],
           active
-            ? "bg-primary/15 text-terracotta-dark font-semibold"
-            : "text-sidebar-foreground hover:bg-gold/20 hover:text-foreground",
+            ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
+            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         )}
       >
-        <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-area" : "text-area-bright")} aria-hidden="true" />
         <span className="flex-1 text-left">{item.label}</span>
         {item.path === "/hub/chats" && unreadError && (
-          <span className="text-xs text-muted-foreground">?</span>
+          <span className="text-xs">?</span>
         )}
         {!(item.path === "/hub/chats" && unreadError) &&
           (item.badge ?? 0) > 0 && (
-            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-terracotta text-cream-light text-[10px] font-bold px-1.5">
+            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-terracotta px-1.5 text-[11px] font-bold text-primary-foreground">
               {item.badge! > 99 ? "99+" : item.badge}
             </span>
           )}
@@ -67,7 +67,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
   if (collapsed) return null;
 
   return (
-    <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar-background">
+    <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
         <img
           src="/brand/living-room-vet-mark.svg"
@@ -75,78 +75,58 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
           aria-hidden="true"
           width={36}
           height={36}
-          className="h-9 w-9 shrink-0 object-contain"
+          className="h-9 w-9 shrink-0 rounded-lg bg-sidebar-primary object-contain p-1"
         />
-        <span className="font-heading text-base font-bold text-terracotta-dark">
+        <span className="font-heading text-base font-semibold text-sidebar-accent-foreground">
           Hub
         </span>
         <span className="sr-only">The Living Room Vet staff hub</span>
       </div>
       <nav
-        className="flex-1 overflow-y-auto p-3 space-y-2"
+        className="flex-1 space-y-2 overflow-y-auto px-3 py-2"
         aria-label="Hub navigation"
       >
-        <div className="border-b border-sidebar-border/50 pb-2">
-          <button
-            onClick={() => setWorkspaceOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Workspace
-            <ChevronDown
-              className={cn(
-                "h-3 w-3 transition-transform duration-200",
-                workspaceOpen && "rotate-180",
-              )}
-            />
-          </button>
-          {workspaceOpen && (
-            <div className="mt-0.5 space-y-0.5">
-              {workspaceItems.map((item) =>
-                item.path === "/hub/chats"
-                  ? renderItem({ ...item, badge: unreadCount })
-                  : renderItem(item),
+        {navGroups(isAdmin).map((group) => {
+          const holdsPage = group.items.some((item) => isNavItemActive(item, location.pathname));
+          const open = holdsPage || !folded[group.key];
+          return (
+            <div key={group.key}>
+              <button
+                type="button"
+                aria-expanded={open}
+                disabled={holdsPage}
+                onClick={() => setFolded((v) => ({ ...v, [group.key]: open }))}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-1 text-xs font-semibold text-sidebar-foreground/75 transition-colors enabled:hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              >
+                {group.label}
+                {!holdsPage && (
+                  <ChevronDown
+                    className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+              {open && (
+                <div className="space-y-0.5">
+                  {group.items.map((item) =>
+                    item.path === "/hub/chats"
+                      ? renderItem({ ...item, badge: unreadCount })
+                      : renderItem(item),
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
-
-        <div className="border-b border-sidebar-border/50 pb-2">
-          <button
-            onClick={() => setToolsOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Tools
-            <ChevronDown
-              className={cn(
-                "h-3 w-3 transition-transform duration-200",
-                toolsOpen && "rotate-180",
-              )}
-            />
-          </button>
-          {toolsOpen && (
-            <div className="mt-0.5 space-y-0.5">
-              {toolItems.map(renderItem)}
-            </div>
-          )}
-        </div>
-
-        {isAdmin && (
-          <div className="space-y-0.5">
-            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Admin
-            </p>
-            {adminItems.map(renderItem)}
-          </div>
-        )}
+          );
+        })}
       </nav>
 
-      <div className="border-t p-3 space-y-0.5">
+      <div className="space-y-0.5 border-t border-sidebar-border px-3 py-2">
         {renderItem(settingsItem)}
         <button
           onClick={() => signOut()}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
-          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
           <span className="flex-1 text-left">Sign Out</span>
         </button>
       </div>

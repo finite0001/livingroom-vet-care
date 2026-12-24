@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -246,7 +247,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
       <Link to="/hub/chats" className="text-primary underline">
         Back to inbox
       </Link>
-      <h1 className="text-xl font-semibold">Communication processing</h1>
+      <PageTitle>Communication processing</PageTitle>
       <p className="text-sm text-muted-foreground">
         Provider callbacks awaiting processing, requiring review, or already
         processed. This queue does not send messages or prove recipient

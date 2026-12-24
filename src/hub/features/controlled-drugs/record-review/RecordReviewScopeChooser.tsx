@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ function StaffScopeChooser({ sessions, identity }: StaffScopeChooserProps) {
 export function RecordReviewScopeChooser() {
   const sessions = useReviewStaffSessions(), identity = useSyncExternalStore(sessions.subscribe, sessions.getSnapshot, sessions.getSnapshot);
   return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
-    <header className="space-y-3"><h1 className="font-display text-2xl">Controlled-drug records</h1>
+    <header className="space-y-3"><PageTitle>Controlled-drug records</PageTitle>
       <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button></header>
     {!identity ? <p role="status">Sign in with an active staff account to read records.</p> : <StaffScopeChooser key={`${identity.actorId}:${identity.sessionId}:${identity.generation}`} sessions={sessions} identity={identity} />}
   </main>;

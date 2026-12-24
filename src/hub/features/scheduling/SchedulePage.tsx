@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { DailyTasksPanel } from "../daily-tasks/DailyTasksPanel";
 import { ResourceUseWorkspace } from "../daily-tasks/ResourceUseWorkspace";
 import { OperationalRecovery } from "../daily-tasks/OperationalRecovery";
@@ -22,13 +23,13 @@ import {
 import { useScheduleDay } from "./use-schedule-day";
 import { visitTypeLabel } from "./visit-mode";
 import { useAppointmentStatus } from "./use-appointment-status";
-import { StatusChip } from "@/hub/components/shared/StatusChip";
+import { StatusChip, statusTone, statusToneClass } from "@/hub/components/shared/StatusChip";
 import { cn } from "@/lib/utils";
 import { householdHref, patientHref } from "@/hub/features/patient-360/model";
 import { AppointmentEditor } from "./AppointmentEditor";
 import { NextVisitWorkspace } from "./NextVisitWorkspace";
 import type { NextVisitContext } from "./next-visit-model";
-import { appointmentDictationHref, appointmentEncounterHref } from "../clinical/appointment-dictation/model";
+import { VisitActionsMenu } from "./VisitActionsMenu";
 type Appointment = Tables<"appointments">;
 
 /** Morning/Afternoon/Evening grouping for one-glance day reading. */
@@ -75,16 +76,16 @@ function AppointmentCard({
       id={`appointment-${row.id}`}
       data-appointment-id={row.id}
       className={cn(
-        "grid scroll-mt-24 items-center gap-3 rounded-2xl target:ring-2 target:ring-ring border bg-card p-4 shadow-card md:grid-cols-[92px_1fr_auto] md:gap-5 md:px-5",
+        "grid scroll-mt-24 items-center gap-3 rounded-2xl target:ring-2 target:ring-ring border bg-card p-3 shadow-card md:grid-cols-[112px_1fr_auto] md:gap-4",
         row.status === "CONFIRMED" && "border-primary/50",
-        subdued && "bg-muted/40 opacity-80",
+        subdued && "bg-card/60 shadow-none",
       )}
     >
-      <div className="tabular-nums">
-        <p className="text-lg font-bold leading-none text-foreground">
+      <div className={cn("self-stretch rounded-lg px-3 py-2.5 tabular-nums", subdued ? "tone-neutral" : statusToneClass[statusTone(row.status)])}>
+        <p className="text-lg font-bold leading-none">
           {formatDenverTime(row.scheduled_at)}
         </p>
-        <p className="mt-1.5 text-xs text-muted-foreground">
+        <p className="mt-1.5 text-xs">
           {row.duration_minutes} min · {visitTypeLabel(row.visit_type)}
         </p>
       </div>
@@ -145,16 +146,11 @@ function AppointmentCard({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 md:justify-end">
-        {row.pet_id && <Button asChild variant="outline" size="sm" className="relative min-h-11"><Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>Visit treatments</Link></Button>}
-        {row.pet_id && row.status !== "CANCELLED" && row.status !== "NO_SHOW" && <>
-          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentEncounterHref(row.pet_id, row.id)}>Open encounter</Link></Button>
-          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentDictationHref(row.pet_id, row.id)}>Open dictation</Link></Button>
-        </>}
         {row.status === "SCHEDULED" && (
           <Button
             size="sm"
             variant="outline"
-            className="guided-touch"
+            className="guided-touch min-h-11"
             disabled={busy}
             onClick={() =>
               update.mutate({ appointment: row, status: "CONFIRMED" })
@@ -166,7 +162,7 @@ function AppointmentCard({
         {row.status === "CONFIRMED" && (
           <Button
             size="sm"
-            className="guided-touch"
+            className="guided-touch min-h-11"
             disabled={busy}
             onClick={() =>
               update.mutate({ appointment: row, status: "COMPLETED" })
@@ -175,17 +171,7 @@ function AppointmentCard({
             Complete
           </Button>
         )}
-        {row.visit_type !== "teleconsult" && <Button
-          size="sm"
-          className="min-h-11"
-          variant="outline"
-          onClick={onUse}
-        >
-          Resource use
-        </Button>}
-        <Button size="sm" variant="ghost" onClick={onEdit}>
-          Edit
-        </Button>
+        <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"} onEdit={onEdit} onUse={onUse} />
       </div>
     </div>
   );
@@ -256,7 +242,7 @@ export default function SchedulePage() {
     <main className="space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl">Schedule</h1>
+          <PageTitle>Schedule</PageTitle>
           <p className="text-sm text-muted-foreground">
             Clinic, house calls and teleconsults · All times America/Denver
           </p>
@@ -291,18 +277,22 @@ export default function SchedulePage() {
             Today
           </Button>
         )}
+        <div className="flex gap-1 rounded-xl bg-muted p-1">
         <Button
-          variant={week ? "outline" : "default"}
+          size="sm"
+          variant={week ? "segment" : "segmentActive"}
           onClick={() => setWeek(false)}
         >
           Day
         </Button>
         <Button
-          variant={week ? "default" : "outline"}
+          size="sm"
+          variant={week ? "segmentActive" : "segment"}
           onClick={() => setWeek(true)}
         >
           Week
         </Button>
+        </div>
         <Button
           variant="outline"
           disabled={query.isFetching}
@@ -398,17 +388,15 @@ export default function SchedulePage() {
                               ? `Staff ${row.assigned_dvm_id.slice(0, 8)}`
                               : "Unassigned")}
                         </p>
-                        {row.pet_id && <Button asChild variant="outline" size="sm" className="relative mt-2 min-h-11"><Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>Visit treatments</Link></Button>}
-                        {row.pet_id && row.status !== "CANCELLED" && row.status !== "NO_SHOW" && <div className="relative mt-2 flex flex-wrap gap-2">
-                          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentEncounterHref(row.pet_id, row.id)}>Open encounter</Link></Button>
-                          <Button asChild variant="outline" size="sm" className="min-h-11"><Link to={appointmentDictationHref(row.pet_id, row.id)}>Open dictation</Link></Button>
-                        </div>}
                         <div className="pointer-events-none relative mt-1 flex items-center gap-2">
                           <StatusChip status={row.status} />
                           <span className="text-sm text-muted-foreground">
                             {row.duration_minutes} min ·{" "}
                             {visitTypeLabel(row.visit_type)}
                           </span>
+                        </div>
+                        <div className="relative mt-2 w-fit empty:hidden">
+                          <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"} />
                         </div>
                       </div>
                     ))}

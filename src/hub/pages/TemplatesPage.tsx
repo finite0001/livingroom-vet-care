@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { formVisitsPath } from "@/hub/features/form-library/links";
@@ -82,7 +83,7 @@ export default function TemplatesPage() {
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card px-4">
-        <h1 className="text-lg font-semibold">Message Templates</h1>
+        <PageTitle>Message Templates</PageTitle>
         <Button size="sm" className="h-8 gap-1 text-xs" onClick={openCreate}><Plus className="h-3.5 w-3.5" /> New</Button>
       </header>
 

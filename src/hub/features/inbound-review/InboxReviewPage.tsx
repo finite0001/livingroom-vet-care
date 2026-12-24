@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -288,9 +289,9 @@ function InboundReview({ actor }: { actor: string }) {
       <Link className="text-primary underline" to="/hub/chats">
         Back to inbox
       </Link>
-      <h1 className="text-xl font-semibold">
+      <PageTitle>
         Review unmatched incoming messages
-      </h1>
+      </PageTitle>
       <p className="text-sm text-muted-foreground">
         Choose an existing household and its conversation after reviewing the
         sender and plain-text message. Assignment does not change contact

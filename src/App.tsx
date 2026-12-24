@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import "./marketing-fonts.css";
+import { HubTheme } from "./hub/components/layout/HubTheme";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -96,7 +97,7 @@ function HubLoader() {
 const queryClient = new QueryClient();
 
 function RootShell() {
-  return <><ScrollToTop /><Suspense fallback={<HubLoader />}><Outlet /></Suspense>{cloudtalkEnabled && <CloudTalkPhoneDock />}</>;
+  return <><HubTheme /><ScrollToTop /><Suspense fallback={<HubLoader />}><Outlet /></Suspense>{cloudtalkEnabled && <CloudTalkPhoneDock />}</>;
 }
 
 // Data-router navigation supports the clinical editor's unsaved-change blocker,

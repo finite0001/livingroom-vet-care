@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { TreatmentAppointment } from "../treatments/appointment-links/TreatmentAppointment";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -158,7 +159,7 @@ export default function WhogotSourcePage() {
   return (
     <section className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
       <header>
-        <h1 className="font-display text-2xl">Received-care source</h1>
+        <PageTitle>Received-care source</PageTitle>
         <p className="mt-1 text-sm text-muted-foreground">
           Original recorded event and current correction history.
         </p>

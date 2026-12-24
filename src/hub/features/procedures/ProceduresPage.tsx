@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -81,7 +82,7 @@ export function ProceduresPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
       <header>
-        <h1 className="text-2xl font-display">Procedures</h1>
+        <PageTitle>Procedures</PageTitle>
         <p className="text-muted-foreground">
           Check the procedures Living Room Vet will provide. Use the appointment
           catalog to review booking rules for the visits that include them.

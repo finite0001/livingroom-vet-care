@@ -1,3 +1,4 @@
+import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { NativeReturnPolicySettings } from "@/hub/features/prescriptions/NativeReturnPolicySettings";
 import { PharmacyPortalSettings } from "@/hub/features/pharmacy/PharmacyPortalSettings";
 import { PracticeReminderSettings } from "@/hub/features/billing/reminders/PracticeReminderSettings";
@@ -41,7 +42,7 @@ export default function SettingsPage() {
     <div className="flex flex-col">
       {guard}
       <header className="sticky top-0 z-40 flex h-14 items-center border-b bg-card px-4">
-        <h1 className="text-lg font-semibold">Settings</h1>
+        <PageTitle>Settings</PageTitle>
       </header>
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
         <SignatureSection />
