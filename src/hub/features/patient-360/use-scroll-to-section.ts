@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { sectionAnchor } from "./model";
 import { seekSection } from "./section-seek";
 
 /**
@@ -16,7 +17,7 @@ export function useScrollToSection(tab: string, section: string | null) {
     if (!section) return;
     const stop = seekSection<HTMLElement>({
       find: () => {
-        const target = document.getElementById(`p360-${section}`);
+        const target = document.getElementById(sectionAnchor(section));
         // offsetParent is null while the owning tab is display:none.
         return target && !target.closest("[hidden]") && target.offsetParent !== null ? target : null;
       },

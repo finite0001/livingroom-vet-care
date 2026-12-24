@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { SPECIES_CHOICES } from "@/hub/features/patients/patient-details";
 import { ClientFormFields } from "./ClientFormFields";
 import { emptyClientForm, normalizeClientForm, isPotentialDuplicate } from "./client-form";
 
@@ -17,6 +18,7 @@ interface DuplicateClient { id: string; full_name: string; }
 
 export function CreateClientSheet() {
   const { session } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
@@ -76,6 +78,7 @@ export function CreateClientSheet() {
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       toast.success(`${fullName} added`);
       reset(); setOpen(false);
+      navigate(`/hub/client/${clientId}`);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : (error as { message?: string })?.message || "Failed to create client. Your entries are still here.");
     } finally { pending.current = false; setSaving(false); }
@@ -96,7 +99,7 @@ export function CreateClientSheet() {
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="new-client-pet">Pet name</Label><Input id="new-client-pet" value={petName} onChange={e => setPetName(e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor="new-client-species">Species</Label>
-                <Select value={petSpecies} onValueChange={setPetSpecies}><SelectTrigger id="new-client-species"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Dog">Dog</SelectItem><SelectItem value="Cat">Cat</SelectItem><SelectItem value="Bird">Bird</SelectItem><SelectItem value="Other">Other</SelectItem></SelectContent></Select>
+                <Select value={petSpecies} onValueChange={setPetSpecies}><SelectTrigger id="new-client-species"><SelectValue /></SelectTrigger><SelectContent>{SPECIES_CHOICES.map(species => <SelectItem key={species} value={species}>{species}</SelectItem>)}</SelectContent></Select>
               </div>
             </div>
           </div>

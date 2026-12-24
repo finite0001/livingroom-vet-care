@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Tables } from "@/integrations/supabase/types";
+import { patientHref } from "../patient-360/model";
 import { appointmentDictationHref, appointmentEncounterHref } from "../clinical/appointment-dictation/model";
 
 interface VisitActionsMenuProps {
@@ -74,7 +75,7 @@ export function VisitActionsMenu({ row, petName, onEdit, onUse, onClientConfirma
         )}
         {row.pet_id && (
           <DropdownMenuItem asChild className={itemClass}>
-            <Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>
+            <Link to={`${patientHref(row.pet_id, "medical", "treatments")}&usage_appointment=${row.id}`}>
               <ClipboardList className={iconClass} aria-hidden="true" /> Visit treatments
             </Link>
           </DropdownMenuItem>

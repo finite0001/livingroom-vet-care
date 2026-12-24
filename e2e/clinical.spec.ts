@@ -71,7 +71,7 @@ test('patient important history, SOAP conflict retention, signature and append-o
   await page.goto(`/hub/patient/${petId}?tab=medical`);
   await expect(page.getByRole('heading', { name: 'Synthetic Juniper' })).toBeVisible();
   await expect(page.getByLabel('Important patient history')).toContainText('Historical vaccine reaction (resolved)');
-  await page.getByRole('button', { name: 'New encounter', exact: true }).click();
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await expect(page.getByLabel('Visit location')).toHaveValue('2619 Spruce Street, Boulder, CO');
   await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
   await page.getByLabel('Subjective', { exact: true }).fill('First saved note');
@@ -107,7 +107,7 @@ test('patient important history, SOAP conflict retention, signature and append-o
 test('unsaved SOAP text blocks route navigation until staff explicitly discards it', async ({ page }) => {
   await fixture(page);
   await page.goto(`/hub/patient/${petId}?tab=medical`);
-  await page.getByRole('button', { name: 'New encounter', exact: true }).click();
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await page.getByLabel('Subjective', { exact: true }).fill('Do not lose this note');
   await page.getByRole('link', { name: 'Synthetic Household', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Leave with unsaved changes?');
@@ -124,7 +124,7 @@ test('saved clinical changes refresh the already-mounted record release sources'
   await expect(page.getByRole('heading', { name: 'Synthetic Juniper' })).toBeVisible({ timeout: 20000 });
   await expect.poll(() => state.sourceReads).toBe(1);
   await page.getByRole('tab', { name: 'Medical', exact: true }).click();
-  await page.getByRole('button', { name: 'New encounter', exact: true }).click();
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
   await page.getByLabel('Subjective', { exact: true }).fill('Clinical release refresh regression');
   let before = state.sourceReads;

@@ -12,6 +12,8 @@ interface Props {
   plannedAppointmentId?: string | null;
   plannedProcedureId?: string | null;
   plannedEncounterId?: string | null;
+  recordId?: string | null;
+  linkKey?: string;
 }
 /** One patient navigation signal combines both editors; peer editors cannot overwrite it. */
 export function PatientLabWorkspace({
@@ -21,6 +23,8 @@ export function PatientLabWorkspace({
   plannedAppointmentId,
   plannedProcedureId,
   plannedEncounterId,
+  recordId,
+  linkKey,
 }: Props) {
   const { session } = useAuth();
   const actor = session?.user.id ?? "";
@@ -101,6 +105,8 @@ export function PatientLabWorkspace({
         <PatientLabWork
           petId={petId}
           onDirtyChange={setLabDirty}
+          recordId={recordId}
+          linkKey={linkKey}
           plannedLab={plannedLab && plannedAppointmentId && plannedEncounterId ? {
             appointmentId: plannedAppointmentId,
             encounterId: plannedEncounterId,

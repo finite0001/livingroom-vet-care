@@ -95,7 +95,7 @@ export default function ClientProfilePage() {
   }
 
   const read = summary.data;
-  const shown = (value: HouseholdTab) => cn("mt-0 space-y-5", tab !== value && "hidden");
+  const shown = (value: HouseholdTab) => cn("mt-4 space-y-5", tab !== value && "hidden");
   const activePets = client.pets.filter((pet) => !pet.archived_at && !pet.deceased_at);
 
   return (
@@ -130,7 +130,7 @@ export default function ClientProfilePage() {
           <TabsContent value="overview" forceMount className={shown("overview")}>
             {visited.has("overview") && <>
               <NextSteps360 steps={steps} loading={summary.isPending} error={summary.isError} onRetry={() => void summary.refetch()} />
-              <div className="grid items-start gap-5 lg:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_2fr]">
                 <section aria-labelledby="household-details" className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
                   <h2 id="household-details" className="font-display text-lg">Household details</h2>
                   <dl className="space-y-2">

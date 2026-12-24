@@ -335,7 +335,7 @@ test("one patient navigation guard preserves multiple dirty panels and remains a
     .click();
   await page.getByLabel("Comfort", { exact: true }).fill("QOL draft retained");
   await page
-    .getByRole("button", { name: "New encounter", exact: true })
+    .getByRole("button", { name: "New visit note", exact: true })
     .click();
   await page
     .getByLabel("Subjective", { exact: true })

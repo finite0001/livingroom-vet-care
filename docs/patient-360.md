@@ -11,6 +11,8 @@ The 360 view is the default page for both routes. There are no new routes.
 | `/hub/patient/:id` | Patient 360, Overview tab |
 | `/hub/patient/:id?tab=medical\|communication\|billing\|schedule\|documents` | That tab |
 | `/hub/patient/:id?tab=medical&section=soap` | That tab, scrolled to and focused on the section |
+| `…&section=soap&new=1` | A blank visit note, or today's saved draft offered first |
+| `…&section=soap&record=<id>` (also `section=labs`) | That saved note or lab order, unless unsaved work is open |
 | `/hub/client/:id` | Household 360, Overview tab |
 | `/hub/client/:id?tab=patients\|communication\|billing\|schedule\|documents` | That tab |
 | `/hub/client/:id?tab=invoices\|estimates\|messages\|consent` | Old tab names still work. They open Billing or Communication at the matching section. |

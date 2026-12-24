@@ -1,3 +1,4 @@
+import { SPECIES_CHOICES } from "../patients/patient-details";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -314,7 +315,7 @@ export default function WhogotPage() {
                   onChange={(e) => change("species", e.target.value)}
                 >
                   <option value="">All species</option>
-                  {["Dog", "Cat", "Other"].map((s) => (
+                  {SPECIES_CHOICES.map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
@@ -489,9 +490,6 @@ export default function WhogotPage() {
                   <Button asChild size="sm" variant="outline">
                     <Link to={sourceHref(row)}>Open source record</Link>
                   </Button>
-                  <p className="mt-2 break-all text-xs text-muted-foreground">
-                    {row.id}
-                  </p>
                 </div>
               </article>
             ))}

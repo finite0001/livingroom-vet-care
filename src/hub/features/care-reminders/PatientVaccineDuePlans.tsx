@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
@@ -564,6 +565,7 @@ export function PatientVaccineDuePlans({
                     cache.invalidateQueries({
                       queryKey: ["vaccine-status", petId],
                     }),
+                    patientRecordChanged(cache, petId),
                   ]);
                 })
               }

@@ -1,3 +1,4 @@
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -54,6 +55,7 @@ export function ProcedureOutcomeReview({ actor, visit, item }: Props) {
       if (data !== id) throw new Error("Could not confirm the review.");
     },
     onSuccess: () => {
+      void patientRecordChanged(cache, visit.pet_id);
       setOpen(false);
       replay.current = null;
     },

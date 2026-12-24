@@ -1,5 +1,5 @@
 import { PerformedServices } from '../whogot/PerformedServices';
-import { refreshPatientReleases } from '../record-releases/refresh';
+import { patientRecordChanged } from '../patient-360/patient-record-changed';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,8 +12,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { encounterDraft, newEncounter, denverInstant, errorText, type EncounterDraft } from './editor-state';
+import { ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { encounterDraft, newEncounter, denverDateTime, denverInstant, errorText, type EncounterDraft } from './editor-state';
 import { useClinicalEncounters } from './queries';
+import { ANCHOR_OFFSET, recordAnchor } from '../patient-360/model';
+import { Section360 } from '../patient-360/Section360';
 import { PatientProblems } from './PatientProblems';
 import { ClinicalDictationAudio } from './dictation/audio/ClinicalDictationAudio';
 import { ClinicalDictationReview } from './dictation/ClinicalDictationReview';
@@ -25,10 +29,14 @@ import { EncounterAppointmentPlan } from './appointment-dictation/EncounterAppoi
 import { prepareAppointmentDictation } from './appointment-dictation/api';
 import type { AppointmentDictationContext, AppointmentEntryMode } from './appointment-dictation/model';
 
-interface ClinicalWorkspaceProps { petId: string; clientId?: string; appointmentId?: string | null; appointmentMode?: AppointmentEntryMode; disabled?: boolean; onDirtyChange?: (dirty: boolean) => void }
+interface ClinicalWorkspaceProps {
+  /** A link asked for a new note or one saved note. `linkKey` changes each time a link is followed. */
+  startNew?: boolean; recordId?: string | null; linkKey?: string; onNewStarted?: () => void;
+  petId: string; clientId?: string; appointmentId?: string | null; appointmentMode?: AppointmentEntryMode; disabled?: boolean; onDirtyChange?: (dirty: boolean) => void;
+}
 const dateTime = (value: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
-export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appointmentMode = 'dictation', disabled = false, onDirtyChange }: ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appointmentMode = 'dictation', disabled = false, onDirtyChange, startNew = false, recordId = null, linkKey = '', onNewStarted }: ClinicalWorkspaceProps) {
   const { session } = useAuth();
   const cache = useQueryClient();
   const encounters = useClinicalEncounters(petId);
@@ -57,6 +65,14 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [confirmSign, setConfirmSign] = useState(false);
+  const [offered, setOffered] = useState<Tables<'clinical_encounters'> | null>(null);
+  const [linkNotice, setLinkNotice] = useState('');
+  const [helpersOpen, setHelpersOpen] = useState(false);
+  const handledLink = useRef('');
+  const focusTarget = useRef<'text' | 'offer' | 'notice' | null>(null);
+  const subjective = useRef<HTMLTextAreaElement>(null);
+  const offer = useRef<HTMLDivElement>(null);
+  const notice = useRef<HTMLParagraphElement>(null);
   const dirty = !!draft && JSON.stringify(draft) !== baseline;
   const unsaved = appointmentBusy || dirty || !!addendum.trim() || problemDirty || serviceDirty || assistanceDirty || busy;
   useEffect(() => {
@@ -64,6 +80,9 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
     return () => onDirtyChange?.(false);
   }, [onDirtyChange, unsaved]);
   const signed = record?.status === 'signed';
+  // Recording, recovery and unreviewed drafts must stay in sight once they start.
+  useEffect(() => { if (assistanceDirty || assistanceBusy || (appointmentId && appointmentMode === 'dictation')) setHelpersOpen(true); }, [assistanceDirty, assistanceBusy, appointmentId, appointmentMode]);
+  const helpersShown = helpersOpen || assistanceDirty || assistanceBusy;
   const addenda = useQuery({ queryKey: ['clinical-addenda', record?.id], enabled: !!record, queryFn: async () => {
     const { data, error } = await supabase.from('clinical_addenda').select('*').eq('encounter_id', record!.id).order('created_at');
     if (error) throw error;
@@ -76,16 +95,23 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   } });
   const author = (id: string | null) => authors.data?.find(person => person.id === id)?.full_name || (id ? `Staff ${id}` : 'Unknown staff');
   const select = (row: Tables<'clinical_encounters'> | null) => {
-    if (appointmentBusy || busy || serviceDirty || assistanceBusy || ((dirty || addendum.trim() || assistanceDirty) && !window.confirm('Discard unsaved clinical changes?'))) return;
+    if (appointmentBusy || busy || serviceDirty || assistanceBusy || ((dirty || addendum.trim() || assistanceDirty) && !window.confirm('Discard unsaved clinical changes?'))) return false;
     const next = row ? encounterDraft(row) : newEncounter();
     setConfirmedAppointment(null);
-    setRecord(row); setDraft(next); setBaseline(JSON.stringify(next)); setAddendum(''); setError(''); setMessage('');
+    setRecord(row); setDraft(next); setBaseline(JSON.stringify(next)); setAddendum(''); setError(''); setMessage(''); setOffered(null); setLinkNotice('');
+    return true;
+  };
+  const openNote = (row: Tables<'clinical_encounters'> | null) => { if (select(row)) focusTarget.current = 'text'; };
+  const startNote = () => {
+    const today = denverDateTime(new Date()).slice(0, 10);
+    const saved = encounters.data?.find(row => row.status === 'draft' && denverDateTime(row.visit_at).slice(0, 10) === today);
+    if (saved) { setOffered(saved); setLinkNotice(''); focusTarget.current = 'offer'; } else openNote(null);
   };
   const adopt = (row: Tables<'clinical_encounters'>, sourceChanged = false) => {
     const next = encounterDraft(row);
     setRecord(row); setDraft(next); setBaseline(JSON.stringify(next));
     void cache.invalidateQueries({ queryKey: ['clinical-encounters', petId] });
-    if (sourceChanged) void refreshPatientReleases(cache, petId);
+    if (sourceChanged) void patientRecordChanged(cache, petId);
   };
   const run = async (action: () => Promise<void>) => {
     if (appointmentBusy || busyRef.current || assistanceDirty || assistanceBusy) return;
@@ -118,7 +144,7 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
     if (error) throw error;
     setAddendum(''); setMessage('Addendum saved.');
     void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
-    void refreshPatientReleases(cache, petId);
+    void patientRecordChanged(cache, petId);
   });
   const reload = () => run(async () => {
     if (!record || !window.confirm('Discard your local changes and load the latest saved encounter?')) return;
@@ -126,6 +152,27 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
     if (error) throw error;
     adopt(data, data.version !== record.version); setAddendum(''); setMessage('Latest saved encounter loaded.');
   });
+  // A link never discards open work: it opens the note, or says what is in the way.
+  const followLink = () => {
+    if ((!startNew && !recordId) || handledLink.current === linkKey || !encounters.data || encounters.isFetching) return;
+    handledLink.current = linkKey;
+    const explain = (text: string) => { setLinkNotice(text); focusTarget.current = 'notice'; };
+    const row = recordId ? encounters.data.find(saved => saved.id === recordId) : null;
+    if (row && row.id === record?.id) setLinkNotice('');
+    else if (recordId && !row) explain('That visit note was not found on this patient.');
+    else if (appointmentBusy || busy || dirty || addendum.trim() || serviceDirty || assistanceDirty || assistanceBusy) explain('You have unfinished work in the open visit note. Save it, then open the other note.');
+    else if (startNew && disabled) explain('A new visit note cannot be started while this patient is inactive or other work on this chart is unsaved.');
+    else if (startNew) startNote();
+    else select(row ?? null);
+    if (startNew) onNewStarted?.();
+  };
+  useEffect(followLink);
+  useEffect(() => {
+    const target = focusTarget.current ? { text: subjective, offer, notice }[focusTarget.current].current : null;
+    focusTarget.current = null;
+    target?.scrollIntoView({ block: 'center' });
+    target?.focus({ preventScroll: true });
+  }, [draft, offered, linkNotice]);
   const appointmentReady = !appointmentId || (confirmedAppointment?.appointment_id === appointmentId && confirmedAppointment.encounter_id === record?.id);
   const forDictation = appointmentMode === 'dictation';
   const beforeRecording = appointmentId && forDictation ? async () => {
@@ -144,34 +191,45 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
         target?.focus({ preventScroll: true });
       });
     }} />}
-    <PatientProblems petId={petId} disabled={disabled || appointmentBusy || callDirty || callBusy} onDirtyChange={setProblemDirty} />
-    <PerformedServices petId={petId} encounterId={record?.id ?? null} disabled={disabled || appointmentBusy || callDirty || callBusy} onDirtyChange={setServiceDirty} />
-    <Card><CardHeader className="flex flex-row items-center justify-between gap-3"><CardTitle className="text-lg">Clinical encounters</CardTitle><Button disabled={disabled || appointmentBusy || busy || serviceDirty || assistanceBusy} onClick={() => select(null)}>New encounter</Button></CardHeader><CardContent className="space-y-4">
+    <Card><CardHeader className="flex flex-row items-center justify-between gap-3"><CardTitle className="text-lg">Visit notes</CardTitle><Button disabled={disabled || appointmentBusy || busy || serviceDirty || assistanceBusy} onClick={startNote}>New visit note</Button></CardHeader><CardContent className="space-y-4">
       {disabled && <p className="text-sm text-muted-foreground">This patient is inactive. Existing drafts can be corrected; encounter history and signed-record addenda remain available.</p>}
-      {encounters.isPending && <p role="status">Loading encounters…</p>}
-      {encounters.isError && <p role="alert" className="text-destructive">Could not load encounters. <button className="underline" onClick={() => void encounters.refetch()}>Retry</button></p>}
-      {encounters.data?.length === 0 && <p className="text-sm text-muted-foreground">No clinical encounters recorded.</p>}
+      {encounters.isPending && <p role="status">Loading visit notes…</p>}
+      {encounters.isError && <p role="alert" className="text-destructive">Could not load visit notes. <button className="underline" onClick={() => void encounters.refetch()}>Retry</button></p>}
+      {encounters.data?.length === 0 && <p className="text-sm text-muted-foreground">No visit notes yet.</p>}
+      {linkNotice && <p ref={notice} id={recordId ? recordAnchor(recordId) : undefined} tabIndex={-1} role="alert" className={cn(ANCHOR_OFFSET, 'rounded-md border p-3 text-sm focus:outline-none')}>{linkNotice}</p>}
+      {offered && <div ref={offer} tabIndex={-1} role="group" aria-label="Today's draft" className="space-y-3 rounded-md border border-warning p-3 focus:outline-none">
+        <p className="text-sm">There is already a draft from today: {dateTime(offered.visit_at)} · {offered.visit_type}.</p>
+        <div className="flex flex-wrap gap-2"><Button disabled={appointmentBusy || busy || serviceDirty || assistanceBusy} onClick={() => openNote(offered)}>Continue today's draft</Button><Button variant="outline" disabled={disabled || appointmentBusy || busy || serviceDirty || assistanceBusy} onClick={() => openNote(null)}>Start a separate note</Button></div>
+      </div>}
       <div className="flex flex-wrap gap-2">{encounters.data?.map(row => <Button key={row.id} variant={record?.id === row.id ? 'secondary' : 'outline'} disabled={appointmentBusy || busy || serviceDirty || assistanceBusy} onClick={() => select(row)}>{dateTime(row.visit_at)} · {row.visit_type} · {row.status}</Button>)}</div>
-      {draft && <div className="space-y-4 border-t pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 ref={encounterHeading} tabIndex={-1} className="font-semibold">{signed ? 'Signed encounter' : record ? 'Edit draft encounter' : 'New encounter'}</h3><p role="status" className="text-sm text-muted-foreground">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : message || (record ? 'Saved record' : 'Not saved yet')}</p></div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {record && <Button size="sm" variant="outline" disabled={appointmentBusy || busy || assistanceDirty} onClick={() => void reload()}>Reload latest saved record</Button>}
-        {record && !signed && <p className="text-sm text-muted-foreground">Created by {author(record.created_by)} · Last updated by {author(record.updated_by)} on {dateTime(record.updated_at)} (America/Denver).</p>}
+      {draft && <div id={record ? recordAnchor(record.id) : undefined} tabIndex={-1} className={cn(ANCHOR_OFFSET, 'space-y-4 border-t pt-4 focus:outline-none')}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 ref={encounterHeading} tabIndex={-1} className="font-semibold">{signed ? 'Signed visit note' : record ? 'Draft visit note' : 'New visit note'}</h3></div>
         {signed && <p className="text-sm">Signed by {author(record.signed_by)} on {record.signed_at ? dateTime(record.signed_at) : 'unknown time'} (America/Denver). Original text is locked.</p>}
-        {record && <EncounterAppointmentPlan petId={petId} clientId={clientId} encounterId={record.id} showActions={!signed} blocked={!appointmentReady || disabled || unsaved || assistanceBusy} />}
-        {record && forDictation && <div ref={recorderSection} tabIndex={-1} className="rounded-md focus:outline-none focus:ring-2 focus:ring-ring">{!appointmentReady && <p role="status" className="mb-3 text-sm">Confirm the appointment above to record into its linked encounter.</p>}<ClinicalDictationAudio encounter={record} beforeStart={beforeRecording} blocked={!appointmentReady || appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || dictationDirty || dictationBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setAudioDirty} onBusyChange={setAudioBusy} /></div>}
-        {record && <ClinicalNoteDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || callDirty || callBusy} onDirtyChange={setNoteDirty} onBusyChange={setNoteBusy} />}
-        {record && <PatientCallDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || noteDirty || noteBusy} onDirtyChange={setCallDirty} onBusyChange={setCallBusy} onAccepted={adopt} />}
         <fieldset disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record)} className="space-y-4"><legend className="sr-only">Encounter details</legend><div className="grid gap-4 md:grid-cols-2"><div className="space-y-2"><Label htmlFor="visit-date">Visit date and time (America/Denver)</Label><Input readOnly={signed} id="visit-date" type="datetime-local" value={draft.visit_at} onChange={event => setDraft({ ...draft, visit_at: event.target.value })} /></div><div className="space-y-2"><Label htmlFor="visit-type">Visit type</Label><select disabled={signed} id="visit-type" className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-100" value={draft.visit_type} onChange={event => { const visit_type = event.target.value as typeof draft.visit_type; setDraft({ ...draft, visit_type, location: visit_type === 'clinic' ? practiceAddress : visit_type === 'teleconsult' ? 'Teleconsult' : '' }); }}><option value="clinic">Clinic</option><option value="housecall">Housecall</option><option value="teleconsult">Teleconsult</option></select></div></div>
           <div className="space-y-2"><Label htmlFor="visit-location">Visit location</Label><Input readOnly={signed || draft.visit_type === 'teleconsult'} id="visit-location" maxLength={1000} value={draft.location} onChange={event => setDraft({ ...draft, location: event.target.value })} /></div>
-          {(['subjective', 'objective', 'assessment', 'plan'] as const).map(field => <div key={field} className="space-y-2"><Label htmlFor={`soap-${field}`} >{field.charAt(0).toUpperCase() + field.slice(1)}</Label><Textarea readOnly={signed} id={`soap-${field}`} rows={5} maxLength={50000} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })} /></div>)}
+          {(['subjective', 'objective', 'assessment', 'plan'] as const).map(field => <div key={field} className="space-y-2"><Label htmlFor={`soap-${field}`} >{field.charAt(0).toUpperCase() + field.slice(1)}</Label><Textarea ref={field === 'subjective' ? subjective : undefined} readOnly={signed} id={`soap-${field}`} rows={5} maxLength={50000} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.value })} /></div>)}
         </fieldset>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <p role="status" className="text-sm text-muted-foreground">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : message || (record ? 'Saved record' : 'Not saved yet')}</p>
         {!signed && <div className="flex flex-wrap gap-2"><Button disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record) || (!!record && !dirty)} onClick={() => void save()}>Save draft</Button><Button variant="outline" disabled={appointmentBusy || busy || assistanceDirty || dirty || !record} onClick={() => setConfirmSign(true)}>Review and sign</Button><p className="w-full text-xs text-muted-foreground">Save explicitly. Clinical text is not automatically saved.</p></div>}
-
-        {record && <ClinicalDictationReview encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setDictationDirty} onBusyChange={setDictationBusy} onAccepted={adopt} />}
+        {record && <Button size="sm" variant="outline" disabled={appointmentBusy || busy || assistanceDirty} onClick={() => void reload()}>Reload latest saved record</Button>}
+        {record && !signed && <p className="text-sm text-muted-foreground">Created by {author(record.created_by)} · Last updated by {author(record.updated_by)} on {dateTime(record.updated_at)} (America/Denver).</p>}
         {signed && <div className="space-y-3"><h4 className="font-semibold">Addenda</h4>{addenda.isPending && <p role="status">Loading addenda…</p>}{addenda.isError && <p role="alert" className="text-destructive">Could not load addenda. <button className="underline" onClick={() => void addenda.refetch()}>Retry</button></p>}{addenda.data?.map(item => <article key={item.id} className="rounded-md border p-3"><p className="text-xs text-muted-foreground">{author(item.created_by)} · {dateTime(item.created_at)} (America/Denver)</p><p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p></article>)}<Label htmlFor="addendum">Append a correction or additional information</Label><Textarea id="addendum" value={addendum} maxLength={50000} disabled={appointmentBusy || busy || assistanceDirty} onChange={event => setAddendum(event.target.value)} /><Button disabled={appointmentBusy || busy || assistanceDirty || !addendum.trim()} onClick={() => void append()}>Save addendum</Button></div>}
+        {record && <EncounterAppointmentPlan petId={petId} clientId={clientId} encounterId={record.id} showActions={!signed} blocked={!appointmentReady || disabled || unsaved || assistanceBusy} />}
+        {record && <div className="border-t pt-4">
+          <Button type="button" variant="ghost" className="h-auto min-h-11 w-full justify-between whitespace-normal px-2 text-left" aria-expanded={helpersShown} aria-controls="note-helpers" disabled={assistanceDirty || assistanceBusy} onClick={() => setHelpersOpen(!helpersShown)}><span><span className="block font-semibold">Dictation and note helpers</span><span className="block text-xs font-normal text-muted-foreground">{assistanceDirty || assistanceBusy ? 'Finish or discard the open helper work to edit the note.' : 'Record or paste dictation, use a template, or draft from a call.'}</span></span><ChevronDown className={cn('h-4 w-4 shrink-0', helpersShown && 'rotate-180')} aria-hidden="true" /></Button>
+          {/* Hidden, never removed: recordings and recovery state live in these tools. */}
+          <div id="note-helpers" className={cn('mt-4 space-y-4', !helpersShown && 'hidden')}>
+            {record && forDictation && <div ref={recorderSection} tabIndex={-1} className="rounded-md focus:outline-none focus:ring-2 focus:ring-ring">{!appointmentReady && <p role="status" className="mb-3 text-sm">Confirm the appointment above to record into its linked encounter.</p>}<ClinicalDictationAudio encounter={record} beforeStart={beforeRecording} blocked={!appointmentReady || appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || dictationDirty || dictationBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setAudioDirty} onBusyChange={setAudioBusy} /></div>}
+            {record && <ClinicalNoteDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || callDirty || callBusy} onDirtyChange={setNoteDirty} onBusyChange={setNoteBusy} />}
+            {record && <PatientCallDrafts encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || dictationDirty || dictationBusy || noteDirty || noteBusy} onDirtyChange={setCallDirty} onBusyChange={setCallBusy} onAccepted={adopt} />}
+            {record && <ClinicalDictationReview encounter={record} blocked={appointmentBusy || disabled || dirty || !!addendum.trim() || problemDirty || serviceDirty || busy || audioDirty || audioBusy || noteDirty || noteBusy || callDirty || callBusy} onDirtyChange={setDictationDirty} onBusyChange={setDictationBusy} onAccepted={adopt} />}
+          </div>
+        </div>}
       </div>}
     </CardContent></Card>
+    <Section360 id="problems"><PatientProblems petId={petId} disabled={disabled || appointmentBusy || callDirty || callBusy} onDirtyChange={setProblemDirty} /></Section360>
+    <PerformedServices petId={petId} encounterId={record?.id ?? null} disabled={disabled || appointmentBusy || callDirty || callBusy} onDirtyChange={setServiceDirty} />
     <AlertDialog open={confirmSign} onOpenChange={setConfirmSign}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Sign this clinical encounter?</AlertDialogTitle><AlertDialogDescription>The saved SOAP record will be locked and attributed to your account. Review the text before signing. Later corrections must be recorded as addenda.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep reviewing</AlertDialogCancel><AlertDialogAction onClick={() => void sign()}>Sign saved encounter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </section>;
 }

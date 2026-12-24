@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { patientAge } from "@/hub/features/patients/patient-details";
 import { smsBlockedText, smsChipText, smsResumedText } from "@/hub/features/communications/sms-consent-status";
 import {
-  centsNumber, formatCents, householdHref, patientHref, scheduleHref, type Read360,
+  centsNumber, formatCents, householdHref, newVisitNoteHref, patientHref, scheduleHref, type Read360,
 } from "./model";
 
 interface Header360Props {
@@ -33,7 +33,7 @@ export function Header360({ read, manage, photo }: Header360Props) {
   const phone = household.primary_phone;
   const preferred = household.preferred_channel ? CHANNEL_LABEL[household.preferred_channel] ?? household.preferred_channel : "Text";
   return (
-    <section className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85" aria-label={patient ? "Patient summary" : "Household summary"}>
+    <section className="sticky top-0 z-20 border-b bg-card" aria-label={patient ? "Patient summary" : "Household summary"}>
       <div className="mx-auto max-w-6xl space-y-2 px-4 py-3 md:px-6">
         <div className="flex items-start gap-3">
           <Link
@@ -135,7 +135,7 @@ export function QuickActions360({ read }: { read: Read360 }) {
     ...(patient === null || active ? [{ label: "Book visit", to: scheduleHref({ book: true, clientId: household.id, petId: patient?.id ?? null }), icon: CalendarPlus }] : []),
     ...(patient
       ? [
-          ...(active ? [{ label: "New visit note", to: patientHref(patient.id, "medical", "soap"), icon: Stethoscope }] : []),
+          ...(active ? [{ label: "New visit note", to: newVisitNoteHref(patient.id), icon: Stethoscope }] : []),
           { label: "Record vaccine / treatment", to: patientHref(patient.id, "medical", "treatments"), icon: Syringe },
           { label: "Issue certificate", to: patientHref(patient.id, "documents", "certificates"), icon: Award },
           { label: "Release records", to: patientHref(patient.id, "documents", "releases"), icon: Send },

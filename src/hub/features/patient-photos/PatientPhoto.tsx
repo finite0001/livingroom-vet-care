@@ -1,3 +1,4 @@
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, PawPrint } from "lucide-react";
@@ -108,6 +109,7 @@ function PhotoWorkspace(
       photo.refetch(),
       document ? signed.refetch() : Promise.resolve(),
       cache.invalidateQueries({ queryKey: ["patient-documents", petId] }),
+      patientRecordChanged(cache, petId),
     ]);
   async function action(work: () => Promise<void>) {
     if (lock.current || disabled) return;

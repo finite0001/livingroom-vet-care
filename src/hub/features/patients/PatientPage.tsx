@@ -11,7 +11,7 @@ import { PatientCertificates } from "@/hub/features/certificates/PatientCertific
 import { PatientExternalRecords } from "@/hub/features/external-records/PatientExternalRecords";
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { PatientPrescriptions } from "@/hub/features/prescriptions/PatientPrescriptions";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,7 +42,7 @@ import { Timeline360 } from "@/hub/features/patient-360/Timeline360";
 import { Section360 } from "@/hub/features/patient-360/Section360";
 import { useScrollToSection } from "@/hub/features/patient-360/use-scroll-to-section";
 import {
-  deriveNextSteps, formatCents, formatDateTime, householdHref, resolvePatientTab, scheduleHref, conversationHref,
+  deriveNextSteps, formatCents, formatDateTime, householdHref, MEDICAL_SECTIONS, patientHref, resolvePatientTab, scheduleHref, conversationHref,
   type PatientTab,
 } from "@/hub/features/patient-360/model";
 
@@ -75,6 +75,16 @@ function PatientWorkspace({ petId }: { petId: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = resolvePatientTab(searchParams.get("tab"));
   const section = searchParams.get("section");
+  const { key: linkKey } = useLocation();
+  const recordId = searchParams.get("record");
+  const startNote = tab === "medical" && section === "soap" && searchParams.get("new") === "1";
+  const noteStarted = () => setSearchParams(previous => {
+    const params = new URLSearchParams(previous);
+    // Without a section the page leaves the cursor in the note.
+    params.delete("new");
+    params.delete("section");
+    return params;
+  }, { replace: true });
   const visitEncounter = searchParams.get("visit_encounter");
   const visitAppointment = searchParams.get("visit_appointment");
   const plannedProcedureId = searchParams.get("planned_procedure");
@@ -115,7 +125,7 @@ function PatientWorkspace({ petId }: { petId: string }) {
   const medicalDirty = nativePrescriptionDirty || importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || clinicalDirty || recapDirty || careDirty || dentalDirty || imagingDirty || labDirty || anesthesiaDirty || vaccineDueDirty || carePlanDirty;
   const documentsDirty = externalDirty || releaseDirty || certificateDirty;
   const navigationGuard = useUnsavedChanges(dirty);
-  useScrollToSection(tab, section);
+  useScrollToSection(tab, startNote ? null : recordId && (section === "soap" || section === "labs") ? `record-${recordId}` : section);
   const query = useQuery({ queryKey: ["patient", petId], enabled: !nativePrescriptionDirty, refetchOnWindowFocus: !dirty, refetchOnReconnect: !dirty, queryFn: async () => {
     const { data, error } = await supabase.from("pets").select("*").eq("id", petId).maybeSingle();
     if (error) throw error;
@@ -145,11 +155,10 @@ function PatientWorkspace({ petId }: { petId: string }) {
   const setTab = (next: PatientTab) => setSearchParams((previous) => {
     const params = new URLSearchParams(previous);
     if (next === "overview") params.delete("tab"); else params.set("tab", next);
-    params.delete("section");
-    params.delete("authorization");
+    for (const key of ["section", "record", "new", "authorization"]) params.delete(key);
     return params;
   });
-  const shown = (value: PatientTab) => cn("mt-0 space-y-5", tab !== value && "hidden");
+  const shown = (value: PatientTab) => cn("mt-4 space-y-5", tab !== value && "hidden");
   const read = summary.data;
   const clientId = patient.client_id;
   return <section aria-label="Patient workspace" className="h-full overflow-y-auto">
@@ -173,23 +182,26 @@ function PatientWorkspace({ petId }: { petId: string }) {
         <TabsContent value="overview" forceMount className={shown("overview")}>
           {visited.has("overview") && <>
             <NextSteps360 steps={steps} loading={summary.isPending} error={summary.isError} onRetry={() => void summary.refetch()} />
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"><WeightHistory petId={petId} legacyWeight={patient.weight_lbs} disabled={inactive} /><Card><CardHeader><CardTitle className="text-lg">Patient details</CardTitle></CardHeader><CardContent><dl className="grid grid-cols-2 gap-4">{details.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}{label === "Age" && patient.deceased_at ? " at death" : ""}</dt><dd className="break-words text-sm">{value}</dd></div>)}</dl></CardContent></Card></div>
             <Section360 id="vaccines"><PatientVaccineStatus key={`vaccine-status-${petId}`} petId={petId} /></Section360>
-            <div className="grid items-start gap-5 lg:grid-cols-2"><Card><CardHeader><CardTitle className="text-lg">Patient details</CardTitle></CardHeader><CardContent><dl className="grid grid-cols-2 gap-4">{details.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}{label === "Age" && patient.deceased_at ? " at death" : ""}</dt><dd className="break-words text-sm">{value}</dd></div>)}</dl></CardContent></Card><WeightHistory petId={petId} legacyWeight={patient.weight_lbs} disabled={inactive} /></div>
             <Timeline360 scope="patient" id={petId} clientId={clientId} title="Timeline" />
           </>}
         </TabsContent>
 
         <TabsContent value="medical" forceMount className={shown("medical")}>
           {visited.has("medical") && <>
+            <nav aria-label="Jump to" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+              {MEDICAL_SECTIONS.map(({ id, label }) => <Link key={id} to={patientHref(petId, "medical", id)} className="inline-flex min-h-11 shrink-0 items-center rounded-full border bg-background px-3 text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">{label}</Link>)}
+            </nav>
             <PatientAlerts petId={petId} />
             {patient.allergies?.trim() && <div role="note" className="flex gap-3 rounded-md border border-destructive bg-destructive/10 p-4 text-clinical-alert"><AlertTriangle className="h-5 w-5 shrink-0" /><div><h2 className="font-semibold">Allergy information from existing record</h2><p className="whitespace-pre-wrap text-sm">{patient.allergies}</p><p className="mt-1 text-xs">Review alongside the structured problem list below.</p></div></div>}
-            <Section360 id="soap"><ClinicalWorkspace petId={petId} clientId={patient.client_id} appointmentId={searchParams.get("encounter_appointment") ?? searchParams.get("dictation_appointment")} appointmentMode={searchParams.has("encounter_appointment") ? "encounter" : "dictation"} disabled={inactive || recapDirty || imagingDirty || nativePrescriptionDirty || importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || carePlanDirty} onDirtyChange={setClinicalDirty} /></Section360>
+            <Section360 id="soap"><ClinicalWorkspace petId={petId} clientId={patient.client_id} startNew={startNote} onNewStarted={noteStarted} recordId={section === "soap" ? recordId : null} linkKey={linkKey} appointmentId={searchParams.get("encounter_appointment") ?? searchParams.get("dictation_appointment")} appointmentMode={searchParams.has("encounter_appointment") ? "encounter" : "dictation"} disabled={inactive || recapDirty || imagingDirty || nativePrescriptionDirty || importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || carePlanDirty} onDirtyChange={setClinicalDirty} /></Section360>
             <Section360 id="recap"><Suspense fallback={<p role="status">Loading records recap…</p>}><PatientRecap key={`recap-${petId}`} petId={petId} blocked={otherRecapDirty} onDirtyChange={setRecapDirty} /></Suspense></Section360>
             <Section360 id="prescriptions"><PatientPrescriptions petId={petId} clientId={patient.client_id} appointmentContext={rxAppointmentContext} linkedAuthorization={authorizations.length ? { id: authorizations.length === 1 ? authorizations[0] : "", clear: clearAuthorization } : undefined} inactive={inactive} disabled={importedPrescriptionDirty || importedVaccinationDirty || importedHistoryDirty || externalDirty || releaseDirty || clinicalDirty || recapDirty || careDirty || dentalDirty || imagingDirty || labDirty || certificateDirty || anesthesiaDirty || vaccineDueDirty || carePlanDirty} onDirtyChange={setNativePrescriptionDirty} /></Section360>
             <Section360 id="treatments">{searchParams.get("usage_appointment") && <AppointmentTreatmentUsage petId={petId} appointmentId={searchParams.get("usage_appointment")!} />}<PatientTreatments petId={petId} clientId={patient.client_id} plannedAppointmentId={section === "treatments" && (plannedProcedureId !== null || plannedEncounterId !== null) ? searchParams.get("usage_appointment") : null} plannedProcedureId={section === "treatments" ? plannedProcedureId : null} plannedEncounterId={section === "treatments" ? plannedEncounterId : null} /></Section360>
             <Section360 id="care-plans"><PatientCarePlans petId={petId} inactive={inactive} disabled={dirty && !carePlanDirty} onDirtyChange={setCarePlanDirty} /></Section360>
             <Section360 id="vaccine-plans"><PatientVaccineDuePlans key={`vaccine-due-${petId}`} petId={petId} onDirtyChange={setVaccineDueDirty} /></Section360>
-            <Section360 id="labs"><Suspense fallback={<p role="status">Loading lab workspace…</p>}><PatientLabWorkspace key={`lab-${petId}`} petId={petId} disabled={inactive || (dirty && !labDirty)} onDirtyChange={setLabDirty} plannedAppointmentId={section === "labs" ? searchParams.get("planned_appointment") : null} plannedProcedureId={section === "labs" ? plannedProcedureId : null} plannedEncounterId={section === "labs" ? plannedEncounterId : null} /></Suspense></Section360>
+            <Section360 id="labs"><Suspense fallback={<p role="status">Loading lab workspace…</p>}><PatientLabWorkspace key={`lab-${petId}`} petId={petId} recordId={section === "labs" ? recordId : null} linkKey={linkKey} disabled={inactive || (dirty && !labDirty)} onDirtyChange={setLabDirty} plannedAppointmentId={section === "labs" ? searchParams.get("planned_appointment") : null} plannedProcedureId={section === "labs" ? plannedProcedureId : null} plannedEncounterId={section === "labs" ? plannedEncounterId : null} /></Suspense></Section360>
             <Section360 id="imaging"><Suspense fallback={<p role="status">Loading imaging workspace…</p>}><PatientImaging key={`imaging-${petId}`} petId={petId} patientName={patient.name} species={patient.species} inactive={inactive} disabled={dirty && !imagingDirty} onDirtyChange={setImagingDirty} /></Suspense></Section360>
             <Section360 id="care-charts"><PatientCareCharts petId={petId} onDirtyChange={setCareDirty} /></Section360>
             <Section360 id="dental"><PatientDentalChart key={`dental-${petId}`} petId={petId} species={patient.species} onDirtyChange={setDentalDirty} /></Section360>

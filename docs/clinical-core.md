@@ -12,7 +12,7 @@ Weights retain their measured date, original value/unit, actor and creation time
 
 Add a problem with onset, notes, active/resolved state and routine/high importance. High-importance history stays above the patient workspace even when resolved. Existing free-text allergies also remain visible. These alerts will need propagation into future scheduling, vaccination, prescribing and export workflows.
 
-Choose **New encounter**, record clinic or housecall location and Denver visit time, then enter SOAP. Saving is explicit, with unsaved/saving/saved/error status. Route/back navigation and tab closure warn about unsaved clinical text. A save includes the expected record version; a stale version preserves the local draft and requires review/reload. Server refresh never silently replaces that draft.
+Choose **New visit note**, record clinic or housecall location and Denver visit time, then enter SOAP. Saving is explicit, with unsaved/saving/saved/error status. Route/back navigation and tab closure warn about unsaved clinical text. A save includes the expected record version; a stale version preserves the local draft and requires review/reload. Server refresh never silently replaces that draft.
 
 **Review and sign** confirms that the saved version will be locked and attributed to the signed-in account. Assessment and plan must both be nonempty. Signed text stays readable/copyable; later corrections are append-only addenda. Active staff can currently author/sign; validate role responsibilities and the note workflow with the practice veterinarian before a pilot. This is account attribution, not an assertion about legal signature compliance.
 
