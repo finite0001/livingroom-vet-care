@@ -29,6 +29,8 @@ interface InvoiceReminderPanelProps {
   canEdit: boolean;
   disabled?: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  /** Unfinished work or an error. */
+  onAttentionChange?: (needed: boolean) => void;
 }
 export function InvoiceReminderPanel(props: InvoiceReminderPanelProps) {
   const { session, hasRole } = useAuth();
@@ -54,6 +56,7 @@ function ReminderSession({
   canEdit,
   disabled,
   onDirtyChange,
+  onAttentionChange,
 }: ReminderSessionProps) {
   const data = useQuery({
     queryKey: ["invoice-reminders", actor, invoiceId, clientId],
@@ -94,6 +97,11 @@ function ReminderSession({
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
+  const attention = Boolean(pending) || termsDirty || policyDirty || Boolean(error) || data.isError;
+  useEffect(() => {
+    onAttentionChange?.(attention);
+    return () => onAttentionChange?.(false);
+  }, [attention, onAttentionChange]);
   function load(value: Awaited<ReturnType<typeof readReminders>>) {
     const p = value.policy?.definition ?? defaultPolicy;
     const t = value.terms

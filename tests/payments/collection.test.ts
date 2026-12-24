@@ -168,6 +168,9 @@ function paymentState(): PaymentState {
     },
     payments: [],
     attempts: [],
+    in_person: [],
+    payment_methods: [],
+    online_method_label: "Card online",
     refund_requests: [],
     reconciliation_observations: [
       {

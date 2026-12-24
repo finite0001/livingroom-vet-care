@@ -212,7 +212,7 @@ for (const loss of ["before", "after"])
     await panel.getByRole("checkbox").check();
     await expect(
       payment.panel.getByRole("button", {
-        name: "Prepare $125.00 Checkout",
+        name: "Set up $125.00 card payment",
         exact: true,
       }),
     ).toBeDisabled();
@@ -314,7 +314,7 @@ test("resolved reconciliation history permits access while new unresolved eviden
     panel.getByRole("button", { name: "Prepare payment access", exact: true }),
   ).toBeEnabled();
   await payment.panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(
     payment.panel.getByText(/review resolved \(history\)/),
@@ -334,7 +334,7 @@ test("resolved reconciliation history permits access while new unresolved eviden
     panel.getByRole("button", { name: "Prepare payment access", exact: true }),
   ).toBeDisabled();
   await payment.panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(
     payment.panel.getByText(/Payment reconciliation is required/),

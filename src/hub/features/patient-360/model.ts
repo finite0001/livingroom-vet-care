@@ -554,6 +554,7 @@ const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   withdrawn: { label: "Withdrawn", tone: "neutral" },
   expired: { label: "Expired", tone: "neutral" },
   settled: { label: "Settled", tone: "success" },
+  undone: { label: "Undone", tone: "neutral" },
   applied: { label: "Applied", tone: "success" },
   scheduled: { label: "Scheduled", tone: "info" },
   pending: { label: "Queued", tone: "info" },
@@ -638,7 +639,7 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
       return { ...base, icon: "receipt", label: "Estimate", title: "Estimate", detail: entry.detail, href: billing("estimates") };
     case "invoice": {
       const outstanding = centsNumber(str("outstanding_cents"));
-      return { ...base, icon: "receipt", label: "Invoice", title: "Invoice", detail: entry.status === "issued" ? (outstanding > 0 ? `${formatCents(outstanding)} due` : "Paid in full") : null, href: billing("invoices") };
+      return { ...base, icon: "receipt", label: "Invoice", title: "Invoice", detail: entry.status === "issued" ? (outstanding > 0 ? `${formatCents(outstanding)} due` : "Paid in full") : entry.detail, href: billing("invoices") };
     }
     case "payment":
     case "refund":

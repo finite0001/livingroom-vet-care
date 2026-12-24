@@ -11,6 +11,8 @@ import {
   invoiceEmailDb as db,
   parseInvoiceEmailPreview,
 } from "./invoice-email-api";
+import { practice } from "@/config/practice";
+import { onlyActiveConversation } from "../payments/only-choice";
 import {
   invoiceEmailArgs,
   parseInvoiceEmail,
@@ -25,8 +27,9 @@ interface InvoiceEmailComposerProps {
   onDirtyChange: (dirty: boolean) => void;
   onPaymentHandoff?: (requestId: string | null) => void;
 }
+const defaultSubject = `Your invoice from ${practice.name}`;
 const defaultBody =
-  "Attached is your invoice from The Living Room Veterinary Care. Please contact the practice with any questions.";
+  `Attached is your invoice from ${practice.name}. Please contact the practice with any questions.`;
 const messageOf = (e: unknown) =>
   e && typeof e === "object" && "message" in e
     ? String(e.message)
@@ -53,11 +56,9 @@ function InvoiceEmailSession({
   const storageKey = `invoice-email-intent:${actorId}:${invoiceId}:${clientId}`;
   const handoffKey = `${storageKey}:payment-handoff`;
   const [handedOff, setHandedOff] = useState(false);
-  const [subject, setSubject] = useState(
-    "Your invoice from The Living Room Veterinary Care",
-  );
+  const [subject, setSubject] = useState(defaultSubject);
   const [body, setBody] = useState(defaultBody);
-  const [conversation, setConversation] = useState("");
+  const [pickedConversation, setConversation] = useState("");
   const [prepared, setPrepared] = useState<InvoiceEmailPreparation | null>(
     null,
   );
@@ -193,6 +194,8 @@ function InvoiceEmailSession({
       return data;
     },
   });
+  const currentConversation = onlyActiveConversation(conversations.data);
+  const conversation = pickedConversation || currentConversation;
   const dirty =
     busy ||
     uncertain ||
@@ -397,9 +400,8 @@ function InvoiceEmailSession({
         </p>
       )}
       <p className="text-sm text-muted-foreground">
-        Prepare and review an exact HTML invoice attachment before queueing.
-        Queueing does not mean delivered. This email contains an invoice
-        attachment; payment requests are reviewed separately.
+        Check the invoice and message, then send. This email attaches the
+        invoice; a payment link is sent separately below.
       </p>
       {recovery.isFetching && !hydrated.current && (
         <p role="status">Checking for a saved invoice email…</p>
@@ -430,6 +432,7 @@ function InvoiceEmailSession({
       )}
       <Button
         variant="outline"
+        className="h-auto whitespace-normal"
         disabled={
           busy || handedOff || disabled || (composing && !pending.current)
         }
@@ -451,11 +454,11 @@ function InvoiceEmailSession({
       {frozen?.receipt ? (
         <>
           <p role="status">
-            Saved queue receipt: {frozen.receipt.outbox_id} ·{" "}
-            {frozen.receipt.state}.{" "}
             {frozen.receipt.delivered
-              ? "Provider reports delivered."
-              : "Delivery is not confirmed."}
+              ? "Delivered."
+              : ["pending", "claimed", "queued"].includes(frozen.receipt.state)
+                ? "Waiting to send. Delivery is not confirmed."
+                : `Status: ${frozen.receipt.state}. Delivery is not confirmed.`}
           </p>
           {frozen.report_html && (
             <iframe
@@ -509,16 +512,14 @@ function InvoiceEmailSession({
                   )}
                 {conversations.data?.slice(0, 100).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.status} ·{" "}
-                    {new Date(c.created_at).toLocaleDateString("en-US", {
-                      timeZone: "America/Denver",
-                    })}{" "}
-                    · {c.id.slice(0, 8)}
+                    {c.id === currentConversation
+                      ? "Current conversation"
+                      : `${c.status} · ${new Date(c.created_at).toLocaleDateString("en-US", { timeZone: "America/Denver" })} · ${c.id.slice(0, 8)}`}
                   </option>
                 ))}
               </select>
             </div>
-            <Button
+            {!currentConversation && <Button
               variant="outline"
               onClick={() =>
                 void run(async () => {
@@ -538,7 +539,7 @@ function InvoiceEmailSession({
               }
             >
               Create or use active invoice conversation
-            </Button>
+            </Button>}
             <div>
               <Label htmlFor={`invoice-email-subject-${invoiceId}`}>
                 Invoice email subject
@@ -702,8 +703,8 @@ function InvoiceEmailSession({
                 onClick={() => void queue()}
               >
                 {uncertain
-                  ? "Recover or retry same invoice email queue"
-                  : "Queue reviewed invoice email"}
+                  ? "Check or retry sending this email"
+                  : "Send invoice email"}
               </Button>
             </>
           )}
@@ -721,7 +722,7 @@ function InvoiceEmailSession({
               variant="outline"
               disabled={busy || handedOff || disabled}
               onClick={() => {
-                setSubject("Your invoice from The Living Room Veterinary Care");
+                setSubject(defaultSubject);
                 setBody(defaultBody);
                 setConversation("");
                 clear();
