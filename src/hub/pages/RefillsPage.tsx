@@ -10,7 +10,8 @@ import { NativeRefillEditor } from "@/hub/features/refills/NativeRefillEditor";
 import type { NativeRefillRead } from "@/hub/features/refills/refill-api";
 import { useUnsavedChanges } from "@/hub/features/clinical/use-unsaved-changes";
 import { SendToClientDialog } from "@/hub/components/shared/SendToClientDialog";
-import { householdHref, patientHref } from "@/hub/features/patient-360/model";
+import { householdHref, patientHref, recordStatusLabel } from "@/hub/features/patient-360/model";
+import { refillChannelLabel } from "@/hub/features/refills/labels";
 import { pharmacyPath } from "@/hub/features/pharmacy/model";
 export default function RefillsPage() { const { user } = useAuth(); usePageTitle("Refills"); return user ? <RefillQueue key={user.id} actor={user.id} /> : null; }
 function RefillQueue({ actor }: { actor: string }) {
@@ -21,7 +22,7 @@ function RefillQueue({ actor }: { actor: string }) {
     {navigationGuard}
     <PageHeader title="Refill requests" description="Track requests separately from prescribing and dispensing." actions={
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={dirty || !!notify} onClick={() => { setNewSequence(n => n + 1); setSelection("new"); }}>New refill intake</Button>
+        <Button disabled={dirty || !!notify} onClick={() => { setNewSequence(n => n + 1); setSelection("new"); }}>New refill request</Button>
         <Button variant="link" asChild><Link to="/hub/tools/pharmacies">Pharmacy orders</Link></Button>
       </div>
     } />
@@ -38,13 +39,14 @@ function RefillQueue({ actor }: { actor: string }) {
   </section>;
 }
 
+const requestedDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", month: "short", day: "numeric", year: "numeric" });
 interface QueueCardProps { actor: string; row: NativeRefillRead; disabled: boolean; onOpen: () => void; onNotify: () => void }
 function RefillQueueCard({ actor, row, disabled, onOpen, onNotify }: QueueCardProps) {
   const names = useRefillIdentity(actor, row.refill.pet_id, row.refill.client_id);
-  return <article className="space-y-2 rounded-md border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-medium">{names.data?.patient || "Patient name unavailable"} · {names.data?.client || "Household name unavailable"}</h3><p>{row.refill.medication_requested}</p><p className="text-sm">Operational state: {row.refill.state} · request channel: {row.refill.channel.replace("_", " ")}</p><p className="break-all text-xs text-muted-foreground">Patient {row.refill.pet_id} · saved household {row.refill.client_id} · revision {row.refill.version}</p></div><Button variant="outline" disabled={disabled} onClick={onOpen}>Open request</Button></div>{!row.household_matches && <p className="text-sm text-clinical-alert">Patient household has changed. Review before acting.</p>}{row.authorization_status ? <p className="break-all text-sm">Linked order {row.authorization_status.authorization_id}: {row.authorization_status.state}, checked {row.authorization_status.checked_at}. Linking does not grant fill authority.</p> : <p className="text-sm">No signed order linked. No approval or dispensing is implied.</p>}<div className="flex flex-wrap items-center gap-3">
+  return <article className="space-y-2 rounded-md border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-medium">{names.data?.patient || "Patient name unavailable"} · {names.data?.client || "Household name unavailable"}</h3><p>{row.refill.medication_requested}</p><p className="text-sm text-muted-foreground">{recordStatusLabel(row.refill.state)} · {refillChannelLabel(row.refill.channel)} · requested {requestedDay.format(new Date(row.refill.created_at))}</p></div><Button variant="outline" disabled={disabled} onClick={onOpen}>Open request</Button></div>{!row.household_matches && <p className="text-sm text-clinical-alert">Patient household has changed. Review before acting.</p>}{row.authorization_status ? <p className="text-sm">Signed prescription linked: {recordStatusLabel(row.authorization_status.state).toLowerCase()}. The link alone does not approve a refill.</p> : <p className="text-sm">No signed prescription linked yet. This request is not an approval.</p>}<div className="flex flex-wrap items-center gap-3">
     {!disabled && row.household_matches && row.authorization_status && row.authorization_usage?.version === 2 && row.authorization_usage.allowance_basis === "external_unknown" &&
       <Link className="inline-flex min-h-11 items-center text-sm text-primary underline" to={pharmacyPath(row.authorization_status.authorization_id, row.refill.pet_id, row.refill.client_id)}>
         Review pharmacy order
       </Link>}
-    <Link className="text-sm text-primary underline" to={patientHref(row.refill.pet_id, "medical", "prescriptions")}>Patient prescriptions</Link><Link className="text-sm text-primary underline" to={householdHref(row.refill.client_id)}>Household</Link><Button variant="outline" disabled={disabled || !row.household_matches} onClick={onNotify}>Compose neutral client update</Button></div></article>;
+    <Link className="text-sm text-primary underline" to={patientHref(row.refill.pet_id, "medical", "prescriptions")}>Patient prescriptions</Link><Link className="text-sm text-primary underline" to={householdHref(row.refill.client_id)}>Household</Link><Button variant="outline" disabled={disabled || !row.household_matches} onClick={onNotify}>Message client</Button></div></article>;
 }

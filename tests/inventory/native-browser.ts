@@ -26,7 +26,7 @@ export async function inventoryBrowserProof({status,vet,staff,productId,sql,fixt
   await context.route("**/*",route=>[origin,status.API_URL].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
   const faults: {path:string;status:number}[]=[];context.on("response",response=>{if(response.status()>=400&&new URL(response.url()).origin===origin)faults.push({path:new URL(response.url()).pathname,status:response.status()});});
   const page=await context.newPage(),errors:string[]=[];page.setDefaultTimeout(30000);page.on("pageerror",e=>errors.push(e.message));page.on("dialog",dialog=>void dialog.accept());
-  await page.goto(origin+"/hub/inventory");await page.getByRole("button",{name:"Open supplier products",exact:true}).click();
+  await page.goto(origin+"/hub/inventory");await page.getByRole("button",{name:"Open inventory setup",exact:true}).click();await page.getByRole("button",{name:"Open supplier products",exact:true}).click();
   await page.getByRole("button",{name:"New supplier scope",exact:true}).waitFor();checks++;
   const suffix=randomUUID().slice(0,8),account="Browser supplier "+suffix,packageName="Browser vial "+suffix;
   await page.getByRole("button",{name:"New supplier scope",exact:true}).click();
@@ -46,7 +46,7 @@ export async function inventoryBrowserProof({status,vet,staff,productId,sql,fixt
   await page.route(status.API_URL+"/rest/v1/rpc/execute_inventory_identity_review",async route=>{const response=await route.fetch();if(dropAcknowledgement&&response.ok()){await response.body();dropped=true;await route.abort("failed");}else await route.fulfill({response});});
   await page.getByRole("button",{name:"Save supplier review",exact:true}).click();await page.getByRole("button",{name:"Check saved supplier review",exact:true}).waitFor();assert.equal(dropped,true);dropAcknowledgement=false;checks++;
   await page.reload();
-  await page.getByRole("button",{name:"Open supplier products",exact:true}).click();
+  await page.getByRole("button",{name:"Open inventory setup",exact:true}).click();await page.getByRole("button",{name:"Open supplier products",exact:true}).click();
   const recovery=page.getByRole("region",{name:"Product package recovery",exact:true});
   await recovery.getByRole("button",{name:"Check saved supplier review",exact:true}).waitFor();checks++;
   let recoveryWrites=0;
@@ -74,7 +74,7 @@ export async function inventoryBrowserProof({status,vet,staff,productId,sql,fixt
   await page.getByRole("button",{name:"Close supplier review",exact:true}).click();await page.getByRole("dialog").waitFor({state:"hidden"});
   assert.deepEqual(errors,[]);checks++;
   const staffContext=await browser.newContext({permissions:["camera"],viewport:{width:1280,height:900}});await staffContext.addInitScript(({value,key})=>localStorage.setItem(key,JSON.stringify(value)),{value:await token(staff.db),key:storageKey});await staffContext.route("**/*",route=>[origin,status.API_URL].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
-  const staffPage=await staffContext.newPage();staffPage.on("pageerror",error=>errors.push(error.message));await staffPage.goto(origin+"/hub/inventory");await staffPage.getByRole("button",{name:"Open supplier products",exact:true}).click();assert.equal(await staffPage.getByRole("button",{name:"New supplier scope",exact:true}).count(),0);checks++;
+  const staffPage=await staffContext.newPage();staffPage.on("pageerror",error=>errors.push(error.message));await staffPage.goto(origin+"/hub/inventory");await staffPage.getByRole("button",{name:"Open inventory setup",exact:true}).click();await staffPage.getByRole("button",{name:"Open supplier products",exact:true}).click();assert.equal(await staffPage.getByRole("button",{name:"New supplier scope",exact:true}).count(),0);checks++;
   await staffPage.getByLabel("Supplier code or barcode",{exact:true}).fill("000987");await staffPage.getByLabel("Lookup supplier scope",{exact:true}).selectOption(scopeId);await staffPage.getByRole("button",{name:"Look up reviewed code",exact:true}).click();await staffPage.getByRole("region",{name:"Supplier product lookup",exact:true}).getByText(packageName,{exact:true}).waitFor();checks++;
   await staffPage.getByRole("button",{name:"Scan product barcode",exact:true}).click();await staffPage.getByRole("dialog").getByRole("button",{name:"Start camera",exact:true}).click();await staffPage.getByRole("region",{name:"Scanned product codes",exact:true}).waitFor();checks++;
   await staffPage.getByRole("button",{name:"Use code 1 for lookup",exact:true}).click();await staffPage.getByRole("dialog").waitFor({state:"hidden"});assert.equal(normalizedGtin(await staffPage.getByLabel("Supplier code or barcode",{exact:true}).inputValue()),gtin);checks++;

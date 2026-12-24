@@ -1,4 +1,4 @@
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { refreshStock } from "./refresh";
 import { snapshotControlledLegacyIntent } from "../controlled-drugs/entry/legacy-intent";
 import { useControlledWriterIdentity } from "../controlled-drugs/entry/use-controlled-writer-identity";
 import { ControlledStockWriteError } from "../controlled-drugs/entry/gateway";
@@ -77,15 +77,9 @@ export function useStockMutation(scope = "inventory") {
       pendingRequests.delete(storageKey);
       setUncertain(false);
       setSuccess("Saved.");
-      void queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      void queryClient.invalidateQueries({ queryKey: ["treatments"] });
+      void refreshStock(queryClient);
       if (name === "correct_patient_treatment")
         void queryClient.invalidateQueries({ queryKey: ["treatment-appointment", user.id] });
-      void refreshPatientReleases(queryClient);
-      void queryClient.invalidateQueries({ queryKey: ["vaccine-status"] });
-      void queryClient.invalidateQueries({ queryKey: ["billing"] });
-      for (const prefix of ["household-invoices", "invoice", "invoice-details"])
-        void queryClient.invalidateQueries({ queryKey: [prefix] });
       return true;
     } catch (failure) {
       const definitive = failure instanceof ControlledStockWriteError
