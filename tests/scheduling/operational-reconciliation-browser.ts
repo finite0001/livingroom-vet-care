@@ -329,9 +329,9 @@ export async function reconciliationBrowserProof(
       "Synthetic dirty draft for close and back guards",
     );
     await page.getByRole("button", {
-      name: "Close operational review",
+      name: "Close",
       exact: true,
-    }).click();
+    }).last().click();
     await page.evaluate(
       (value) =>
         localStorage.setItem("sb-127-auth-token", JSON.stringify(value)),
