@@ -12,6 +12,7 @@ import {
   stripeRetryIntent,
   type StripeRetryPreview,
   stripeRetryPreview,
+  stripeRetryStorageKey,
   type StripeRetryRow,
   stripeQueuePage,
   type StripeQueueCursor,
@@ -44,7 +45,7 @@ function RetrySession({ actor }: { actor: string }) {
     [receipt, setReceipt] = useState<StripeRetryCycle | null>(null);
   const active = useRef(true),
     lock = useRef(false),
-    key = `invoice-payment-intent:${actor}:stripe-event-retry`;
+    key = stripeRetryStorageKey(actor);
   const run = async (action: () => Promise<void>) => {
     if (lock.current) return;
     lock.current = true;

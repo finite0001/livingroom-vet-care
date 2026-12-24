@@ -5,14 +5,14 @@ import { PracticeReminderSettings } from "@/hub/features/billing/reminders/Pract
 import { useUnsavedChanges } from "@/hub/features/clinical/use-unsaved-changes";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Pen, Database, Clock, Syringe } from "lucide-react";
+import { Pen, Clock, Syringe } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useSignature, useUpdateSignature } from "@/hub/hooks/use-signature";
@@ -49,7 +49,9 @@ export default function SettingsPage() {
         {isAdmin && session && (
           <PharmacyPortalSettings key={session.user.id} actor={session.user.id} onDirtyChange={setPortalDirty} />
         )}
-        <NativeReturnPolicySettings onDirtyChange={setReturnPolicyDirty} />
+        {canManageSetup(hasRole) && (
+          <NativeReturnPolicySettings onDirtyChange={setReturnPolicyDirty} />
+        )}
         <PracticeReminderSettings onDirtyChange={setReminderDirty} />
         {isAdmin ? (
           <ClinicSettings />
@@ -114,31 +116,11 @@ function ClinicSettings() {
   const { data: settings, isLoading } = useAppSettings();
   const update = useUpdateAppSetting();
 
-  // Local mirror of the editable numeric fields (booleans toggle immediately).
-  const [archiveDays, setArchiveDays] = useState("365");
-  const [purgeDays, setPurgeDays] = useState("730");
   const [dueSoonDays, setDueSoonDays] = useState(String(DEFAULT_DUE_SOON_DAYS));
   useEffect(() => {
     if (!settings) return;
     setDueSoonDays(String(dueSoonWindow(settings[DUE_SOON_SETTING_KEY]).days));
-    if (settings.retention_archive_days)
-      setArchiveDays(settings.retention_archive_days);
-    if (settings.retention_purge_days)
-      setPurgeDays(settings.retention_purge_days);
   }, [settings]);
-
-  const isOn = (key: string) => settings?.[key] === "true";
-
-  const toggle = (key: string, label: string) => (next: boolean) => {
-    update.mutate(
-      { key, value: String(next) },
-      {
-        onSuccess: () =>
-          toast.success(`${label} ${next ? "enabled" : "disabled"}`),
-        onError: () => toast.error(`Failed to update ${label.toLowerCase()}`),
-      },
-    );
-  };
 
   const saveValue = (key: string, value: string, label: string) => {
     update.mutate(
@@ -162,80 +144,6 @@ function ClinicSettings() {
 
   return (
     <>
-      {/* Data retention */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Database className="h-4 w-4 text-primary" /> Data retention
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Auto archive &amp; purge</p>
-              <p className="text-xs text-muted-foreground">
-                Archive inactive conversations, then purge old archived ones.
-              </p>
-            </div>
-            <Switch
-              checked={isOn("retention_enabled")}
-              onCheckedChange={toggle("retention_enabled", "Data retention")}
-              aria-label="Enable data retention"
-            />
-          </div>
-          {isOn("retention_enabled") && (
-            <div className="space-y-3 border-t pt-3">
-              <div className="flex items-center justify-between gap-3">
-                <Label className="text-sm text-muted-foreground">
-                  Archive after
-                </Label>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    type="number"
-                    min={30}
-                    value={archiveDays}
-                    onChange={(e) => setArchiveDays(e.target.value)}
-                    className="h-8 w-20 text-right text-sm"
-                  />
-                  <span className="text-xs text-muted-foreground">days</span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <Label className="text-sm text-muted-foreground">
-                  Purge after
-                </Label>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    type="number"
-                    min={30}
-                    value={purgeDays}
-                    onChange={(e) => setPurgeDays(e.target.value)}
-                    className="h-8 w-20 text-right text-sm"
-                  />
-                  <span className="text-xs text-muted-foreground">days</span>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-full"
-                disabled={update.isPending}
-                onClick={() => {
-                  saveValue(
-                    "retention_archive_days",
-                    archiveDays,
-                    "Archive period",
-                  );
-                  saveValue("retention_purge_days", purgeDays, "Purge period");
-                }}
-              >
-                Save retention periods
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -308,6 +216,8 @@ function ClinicSettings() {
         </CardContent>
       </Card>
 
+      {/* NOTE: The automatic archive and purge switch was removed because nothing runs it.
+          Stored retention values and functions are untouched. */}
       {/* NOTE: AI triage and after-hours toggles are intentionally omitted until
           their backend handlers are ported from vet-connect-hub — a persisted
           toggle with no consumer would mislead admins into thinking it does

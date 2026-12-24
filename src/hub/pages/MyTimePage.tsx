@@ -17,6 +17,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { AllStaffTimesheet } from "@/hub/components/timesheet/AllStaffTimesheet";
+import { MyTimeTabs } from "@/hub/features/time-clock/MyTimeTabs";
+import { myTimeName } from "@/hub/features/time-clock/my-time";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { useMyShiftsRange } from "@/hub/hooks/use-time-clock";
 
@@ -49,7 +51,7 @@ function endOfDay(d: Date) {
 }
 
 export default function MyTimePage() {
-  usePageTitle("Timesheet");
+  usePageTitle(myTimeName);
   const { hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
   // Admins can flip to an all-staff view; everyone else only sees their own.
@@ -123,14 +125,16 @@ export default function MyTimePage() {
   return (
     <PageShell className="max-w-4xl space-y-6">
       <PageHeader
-        title="Timesheet"
+        title={myTimeName}
         description={showAll ? "Clock-in/out history for all staff." : "Your clock-in/out history."}
       />
+
+      <MyTimeTabs />
 
       {isAdmin && (
         <Tabs value={view} onValueChange={(v) => setView(v as "mine" | "all")}>
           <TabsList>
-            <TabsTrigger value="mine">My time</TabsTrigger>
+            <TabsTrigger value="mine">Just me</TabsTrigger>
             <TabsTrigger value="all">All staff</TabsTrigger>
           </TabsList>
         </Tabs>

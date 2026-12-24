@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { cn } from "@/lib/utils";
 import { useUnsavedChanges } from "../clinical/use-unsaved-changes";
@@ -22,7 +23,7 @@ export function FormLibraryPage() {
   usePageTitle("Forms & waivers");
   const { session, hasRole } = useAuth();
   const actor = session?.user.id;
-  const reviewer = hasRole("ADMIN") || hasRole("DVM");
+  const reviewer = canManageSetup(hasRole);
   return actor ? <Library key={actor + String(reviewer)} actor={actor} reviewer={reviewer} /> : null;
 }
 

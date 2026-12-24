@@ -28,6 +28,14 @@ interface WorkforceFormProps {
   button?: string;
   description?: string;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Shown beside the button once the save is confirmed. */
+  success?: string;
+  /** Changing this reloads the starting values without losing the last result. */
+  valuesKey?: string | number;
+  /** Values to fill in for other fields when this field changes. */
+  autofill?: (name: string, value: string) => Record<string, string>;
+  /** Why this form cannot be used yet. Replaces the fields. */
+  unavailable?: string;
 }
 export function WorkforceForm({
   title,
@@ -37,6 +45,10 @@ export function WorkforceForm({
   button = "Save",
   description,
   onDirtyChange,
+  success = "Saved.",
+  valuesKey,
+  autofill,
+  unavailable,
 }: WorkforceFormProps) {
   const { session } = useAuth();
   const pointerKey = `lrv:staff-form-request:${session?.user.id}:${title}`;
@@ -61,11 +73,30 @@ export function WorkforceForm({
   const id = useId();
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  if (unavailable)
+    return (
+      <section className="space-y-2 rounded-xl border bg-card p-4">
+        <h2 className="font-display text-lg">{title}</h2>
+        <p>{unavailable}</p>
+      </section>
+    );
   return (
     <form
-      key={`${id}-${revision}`}
+      key={`${id}-${valuesKey ?? ""}-${revision}`}
       className="space-y-3 rounded-xl border bg-card p-4"
-      onChange={() => onDirtyChange?.(true)}
+      onChange={(event) => {
+        setSent(false);
+        onDirtyChange?.(true);
+        const changed = event.target;
+        if (!autofill || !(changed instanceof HTMLSelectElement)) return;
+        for (const [name, value] of Object.entries(
+          autofill(changed.name, changed.value),
+        )) {
+          const field = event.currentTarget.elements.namedItem(name);
+          if (field instanceof HTMLInputElement) field.value = value;
+        }
+      }}
       onSubmit={async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -80,7 +111,9 @@ export function WorkforceForm({
         );
         try {
           setError("");
+          setSent(false);
           if (await submit(values, requestId)) {
+            setSent(true);
             setRevision((v) => v + 1);
             setRequestId(newRequestId());
             onDirtyChange?.(false);
@@ -93,11 +126,6 @@ export function WorkforceForm({
       <h2 className="font-display text-lg">{title}</h2>
       {description && (
         <p className="text-sm text-muted-foreground">{description}</p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
       )}
       <div className="grid gap-3 md:grid-cols-2">
         {fields.map((f) => (
@@ -144,6 +172,17 @@ export function WorkforceForm({
           </div>
         ))}
       </div>
+      {/* The result sits beside the button so it is in view on a phone. */}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {sent && (
+        <p role="status" className="text-sm font-medium text-success">
+          {success}
+        </p>
+      )}
       <Button disabled={pending} type="submit">
         {pending ? "Saving…" : button}
       </Button>
@@ -160,6 +199,7 @@ export function WorkforceForm({
             setRequestId(newRequestId());
             setRevision((v) => v + 1);
             setError("");
+            setSent(false);
             onDirtyChange?.(false);
           }
         }}

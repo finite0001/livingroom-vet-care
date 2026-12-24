@@ -47,7 +47,7 @@ test.beforeEach(async ({ page }) => {
 
 test("password setup is a public route and invalid links offer recovery", async ({ page }, testInfo) => {
   await page.goto("/hub/reset-password#error=access_denied&error_code=otp_expired&error_description=Expired");
-  await expect(page.getByRole("heading", { name: "Set your password" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("expired or is invalid");
   await expect(page.getByRole("button", { name: "Save password" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("expired-reset-link.png"), fullPage: true });

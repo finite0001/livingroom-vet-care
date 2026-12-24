@@ -13,7 +13,12 @@ import { denverLocal } from "@/hub/features/scheduling/time";
 import { scheduleHref } from "@/hub/features/patient-360/model";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { activeNavItem } from "@/hub/components/layout/nav-items";
+import { StripeRetryPanel } from "@/hub/features/payments/StripeRetryPanel";
+import { stripeRetryStorageKey } from "@/hub/features/payments/StripeRetryState";
 import * as api from "./OperationsApi";
+import { NeedsAttention } from "./NeedsAttention";
+import type { AttentionSection } from "./attention";
 import { OperationalReconciliationPanel } from "../daily-tasks/OperationalReconciliationPanel";
 import { OperationalRecovery } from "../daily-tasks/OperationalRecovery";
 import {
@@ -249,42 +254,122 @@ function Overview() {
     </section>
   );
 }
-function OperationsSession() {
+interface DisclosureProps {
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}
+/** Loads its contents the first time it opens, then keeps them so nothing half done is lost. */
+function Disclosure({ title, open, onOpenChange, children }: DisclosureProps) {
+  const [seen, setSeen] = useState(open);
+  useEffect(() => {
+    if (open) setSeen(true);
+  }, [open]);
+  return (
+    <details
+      className="rounded-xl border p-4"
+      open={open}
+      onToggle={(event) => {
+        // React also reports a nested disclosure's toggle here.
+        if (event.target === event.currentTarget)
+          onOpenChange(event.currentTarget.open);
+      }}
+    >
+      <summary className="min-h-11 cursor-pointer py-2 text-lg font-semibold">
+        {title}
+      </summary>
+      {seen && <div className="space-y-5 pt-3">{children}</div>}
+    </details>
+  );
+}
+const sectionLabels: Record<AttentionSection["section"], string> = {
+  outgoing: "Outgoing work",
+  blocks: "Blocked reminder handoffs",
+  runs: "Scheduler runs",
+  jobs: "Scheduled jobs",
+  payments: "Payment processing recovery",
+};
+/** Pages in the menu take their name from the menu. */
+const menuPages = ["/hub/tools/care-reminders", "/hub/tools/task-templates"];
+interface OperationsSessionProps {
+  actor: string;
+}
+function OperationsSession({ actor }: OperationsSessionProps) {
   const [filter, setFilter] = useState("attention");
+  const [unconfirmedPaymentRetry] = useState(
+    () => sessionStorage.getItem(stripeRetryStorageKey(actor)) !== null,
+  );
+  // An unfinished payment retry must never sit out of sight.
+  const [technical, setTechnical] = useState(unconfirmedPaymentRetry);
+  const [payments, setPayments] = useState(unconfirmedPaymentRetry);
+  const [target, setTarget] = useState<AttentionSection | null>(null);
+  useEffect(() => {
+    if (!target) return;
+    // The section may only just have been opened, so wait for it to be drawn.
+    const timer = setTimeout(() => {
+      const section = document.querySelector<HTMLElement>(
+        `section[aria-label="${sectionLabels[target.section]}"]`,
+      );
+      if (!section) return;
+      section.tabIndex = -1;
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [target]);
   const loadOutbox = useCallback(
     (cursor: Cursor | null) => api.outbox(cursor, filter),
     [filter],
   );
   return (
     <div className="space-y-5 p-4 md:p-6">
-      <header className="space-y-2">
+      <header>
         <PageTitle>Operations</PageTitle>
-        <p>
-          Observed unfinished work and scheduler evidence. Counts and pages can
-          change between reads. Empty queues do not confirm deployment,
-          scheduling or provider readiness.
-        </p>
-        <nav
-          aria-label="Operations workflows"
-          className="flex flex-wrap gap-4 text-primary underline"
-        >
-          <Link to="/hub/admin/outbox">Recorded outgoing retries</Link>
-          <Link to="/hub/inbox/review">Review unmatched messages</Link>
-          <Link to="/hub/inbox/processing">Review incoming processing</Link>
-          <Link to="/hub/tools/care-reminders">Care reminders</Link>
-          <Link
-            className="inline-flex min-h-11 items-center"
-            to="/hub/tools/task-templates"
-          >
-            Operational templates
-          </Link>
-          <Link to="/hub/admin">
-            Payment processing recovery (Admin dashboard)
-          </Link>
-        </nav>
       </header>
-      <Overview />
+      <NeedsAttention
+        actor={actor}
+        unconfirmedPaymentRetry={unconfirmedPaymentRetry}
+        onOpen={(next) => {
+          setTechnical(true);
+          if (next.section === "payments") setPayments(true);
+          if (next.section === "outgoing") setFilter(next.filter);
+          setTarget({ ...next });
+        }}
+      />
       <OperationalRecovery />
+      <nav
+        aria-label="Operations workflows"
+        className="flex flex-wrap gap-x-4 text-primary underline [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center"
+      >
+        <Link to="/hub/inbox/review">Unknown senders</Link>
+        <Link to="/hub/inbox/processing">Incoming messages to review</Link>
+        <Link to="/hub/admin/outbox">Sending retries</Link>
+        {menuPages.map((path) => (
+          <Link key={path} to={path}>
+            {activeNavItem(path)?.label}
+          </Link>
+        ))}
+        <Link to="/hub/tools/ezyvet">ezyVet import</Link>
+      </nav>
+      <Disclosure
+        title="Technical details"
+        open={technical}
+        onOpenChange={setTechnical}
+      >
+      <p className="text-sm text-muted-foreground">
+        Observed unfinished work and scheduler evidence. Counts and pages can
+        change between reads. Empty queues do not confirm deployment, scheduling
+        or provider readiness.
+      </p>
+      <Disclosure
+        title="Payment notifications"
+        open={payments}
+        onOpenChange={setPayments}
+      >
+        <StripeRetryPanel />
+      </Disclosure>
+      <Overview />
       <OperationalReconciliationPanel />
       <QueueSection
         key={filter}
@@ -510,13 +595,14 @@ function OperationsSession() {
           deliver until its own gate is switched on.
         </p>
       </QueueSection>
+      </Disclosure>
     </div>
   );
 }
 export default function OperationsPage() {
   const { session, profile, hasRole } = useAuth();
   return session && profile?.is_active && hasRole("ADMIN")
-    ? <OperationsSession key={session.user.id} />
+    ? <OperationsSession key={session.user.id} actor={session.user.id} />
     : <p className="p-4">Administrator access required.</p>;
 }
 

@@ -1,5 +1,6 @@
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Clock, Play, Square, Users } from "lucide-react";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { MyTimeTabs } from "@/hub/features/time-clock/MyTimeTabs";
+import { fixTimeHref, isLikelyForgotten, myTimeName } from "@/hub/features/time-clock/my-time";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { timeClockTotals } from "@/hub/features/time-clock/time-totals";
 import {
@@ -31,7 +34,8 @@ function fmtHm(totalSeconds: number): string {
 }
 
 export default function TimeClockPage() {
-  usePageTitle("Time Clock");
+  usePageTitle(myTimeName);
+  const navigate = useNavigate();
   const { hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
   const { data: current, isLoading, isError: currentFailed, refetch: refetchCurrent } = useCurrentShift();
@@ -48,6 +52,7 @@ export default function TimeClockPage() {
   }, []);
 
   const elapsed = current ? durationSeconds(current, now) : 0;
+  const forgotten = current && isLikelyForgotten(elapsed) ? current : null;
   const isOpen = (s: TimeEntry) => !s.clock_out_at;
   const { today: todaySeconds, week: weekSeconds } = timeClockTotals(shifts, now);
 
@@ -57,17 +62,21 @@ export default function TimeClockPage() {
     onError: (e) => toast.error(errMsg(e, "Failed to clock in")),
   });
   const handleClockOut = () => clockOut.mutate(undefined, {
-    onSuccess: () => toast.success("Clocked out"),
+    onSuccess: () => {
+      toast.success("Clocked out");
+      if (forgotten) navigate(fixTimeHref(forgotten.id));
+    },
     onError: (e) => toast.error(errMsg(e, "Failed to clock out")),
   });
 
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-40 flex h-14 items-center border-b bg-card px-4">
-        <PageTitle>Time Clock</PageTitle>
+        <PageTitle>{myTimeName}</PageTitle>
       </header>
 
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
+        <MyTimeTabs />
         {/* Clock in/out */}
         <Card>
           <CardContent className="flex flex-col items-center gap-4 p-6">
@@ -95,6 +104,11 @@ export default function TimeClockPage() {
                     <p className="mt-1 text-xs text-muted-foreground">Since {format(new Date(current.clock_in_at), "h:mm a")}</p>
                   )}
                 </div>
+                {forgotten && (
+                  <p role="status" className="w-full rounded-lg border border-warning p-3 text-sm">
+                    Still clocked in from {format(new Date(forgotten.clock_in_at), "EEE h:mm a")}. Forgot to clock out? Clock out now, then send the correct time.
+                  </p>
+                )}
                 {current ? (
                   <Button size="lg" variant="destructive" className="w-full max-w-xs gap-2" disabled={clockOut.isPending} onClick={handleClockOut}>
                     <Square className="h-4 w-4" /> {clockOut.isPending ? "Clocking out…" : "Clock out"}
@@ -158,11 +172,20 @@ export default function TimeClockPage() {
                     </div>
                     {isOpen(s)
                       ? <Badge variant="secondary" className="gap-1.5"><span className="inline-block h-2 w-2 rounded-full bg-success animate-pulse" />Active</Badge>
-                      : <span className="tabular-nums text-muted-foreground">{fmtHm(durationSeconds(s, now))}</span>}
+                      : (
+                        <div className="flex items-center gap-3">
+                          <span className="tabular-nums text-muted-foreground">{fmtHm(durationSeconds(s, now))}</span>
+                          <Link className="inline-flex min-h-11 items-center text-primary underline" to={fixTimeHref(s.id)} aria-label={`Fix a time for ${format(new Date(s.clock_in_at), "EEE, MMM d, h:mm a")}`}>Fix a time</Link>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>
             )}
+            <p className="border-t px-4 py-2 text-sm text-muted-foreground">
+              Forgot to clock in?{" "}
+              <Link className="inline-flex min-h-11 items-center text-primary underline" to={fixTimeHref()}>Add a missed shift</Link>
+            </p>
           </CardContent>
         </Card>
       </div>
