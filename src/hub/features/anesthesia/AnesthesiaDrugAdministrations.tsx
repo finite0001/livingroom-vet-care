@@ -7,6 +7,7 @@ import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StockField } from "../inventory/InventoryPage";
+import { refreshStock } from "../inventory/refresh";
 import { lots } from "../inventory/api";
 import {
   denverDate,
@@ -147,15 +148,7 @@ export function AnesthesiaDrugAdministrations({
       form.reset();
       setMessage("Drug recorded, stock debited and invoice line added.");
       void cache.invalidateQueries({ queryKey: anesthesiaDrugsKey(record.id) });
-      for (const prefix of [
-        "inventory",
-        "treatments",
-        "billing",
-        "household-invoices",
-        "invoice",
-        "invoice-details",
-      ])
-        void cache.invalidateQueries({ queryKey: [prefix] });
+      void refreshStock(cache);
     } catch (failure) {
       const definitive = failure instanceof ControlledStockWriteError
         ? failure.definitive && (!uncertain || failure.code === "CONTROLLED_ENTRY_CANCELLED")

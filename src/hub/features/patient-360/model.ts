@@ -7,6 +7,7 @@
  * module decides what staff should do next and where each fact is resolved.
  */
 
+import { refillChannelLabel } from "../refills/labels.ts";
 import { smsBlockedText, type SmsConsentStatus } from "../communications/sms-consent-status.ts";
 
 export type Scope = "patient" | "household";
@@ -512,6 +513,7 @@ const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   issued: { label: "Issued", tone: "success" },
   superseded: { label: "Superseded", tone: "neutral" },
   replaced: { label: "Replaced", tone: "neutral" },
+  active: { label: "Active", tone: "success" },
   open: { label: "Open", tone: "warning" },
   closed: { label: "Closed", tone: "success" },
   denied: { label: "Denied", tone: "destructive" },
@@ -539,6 +541,11 @@ const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   queued: { label: "Queued", tone: "info" },
   prepared: { label: "Prepared", tone: "success" },
 };
+
+/** The shared wording for a record status, for screens outside the timeline. */
+export function recordStatusLabel(status: string): string {
+  return STATUS_TONES[status]?.label ?? status.replace(/_/g, " ");
+}
 
 function statusFor(kind: TimelineKind, status: string | null): TimelineView["status"] {
   if (!status) return null;
@@ -598,7 +605,7 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
     case "prescription":
       return { ...base, icon: "pill", label: "Prescription", title: title ?? "Prescription", detail: entry.detail, href: pet("medical", "prescriptions") };
     case "refill":
-      return { ...base, icon: "pill", label: "Refill request", title: title ?? "Refill request", detail: entry.detail ? `Via ${entry.detail.replace(/_/g, " ")}` : null, href: str("refill") === "legacy" ? "/hub/tools/refills" : pet("medical", "prescriptions") };
+      return { ...base, icon: "pill", label: "Refill request", title: title ?? "Refill request", detail: entry.detail ? `Via ${refillChannelLabel(entry.detail).toLowerCase()}` : null, href: str("refill") === "legacy" ? "/hub/tools/refills" : pet("medical", "prescriptions") };
     case "estimate":
       return { ...base, icon: "receipt", label: "Estimate", title: "Estimate", detail: entry.detail, href: billing("estimates") };
     case "invoice": {

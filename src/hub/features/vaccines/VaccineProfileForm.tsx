@@ -4,6 +4,7 @@ import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { refreshProducts } from "../inventory/refresh";
 import { errorMessage, isDefinitiveRejection } from "../inventory/stock-policy";
 import {
   readVaccineProfiles,
@@ -77,9 +78,7 @@ export function VaccineProfileForm({
       pending.current = null;
       setUncertain(false);
       setSaved("Vaccine information saved.");
-      await cache.invalidateQueries({
-        queryKey: ["inventory", "vaccine-profiles"],
-      });
+      await refreshProducts(cache);
     } catch (failure) {
       const definitive = isDefinitiveRejection(failure);
       if (definitive) pending.current = null;

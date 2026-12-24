@@ -851,7 +851,7 @@ test("client dialog reload restores saved email subject and body instead of new 
     }),
   );
   await page.goto("/hub/tools/refills");
-  await page.getByRole("button", { name: "Compose neutral client update" }).click();
+  await page.getByRole("button", { name: "Message client" }).click();
   const dialog = page.getByRole("dialog", { name: "Send to client" });
   await dialog.getByRole("button", { name: "Email", exact: true }).click();
   await dialog
@@ -865,7 +865,7 @@ test("client dialog reload restores saved email subject and body instead of new 
     dialog.getByRole("button", { name: "Restore saved draft" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Compose neutral client update" }).click();
+  await page.getByRole("button", { name: "Message client" }).click();
   await dialog.getByRole("button", { name: "Restore saved draft" }).click();
   await page.getByRole("button", { name: "Replace with saved draft" }).click();
   await expect(dialog.getByPlaceholder("Subject", { exact: true })).toHaveValue(
