@@ -3,6 +3,7 @@ import type { ConversationEmailReview } from "@/hub/features/communications/conv
 import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
+import { refreshMessages } from "@/hub/hooks/refresh-messages";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -230,14 +231,7 @@ export function useMessageQueue(scope: string, active = true) {
       const selectedTransport = review ? withConversationEmailReview(transport, supabase, scope, check, review) : transport;
       const result = await intents.send(key, payload, selectedTransport);
       check();
-      await Promise.all(
-        [
-          "messages",
-          "conversation",
-          "conversations",
-          "communication-outbox",
-        ].map((name) => queryClient.invalidateQueries({ queryKey: [name] })),
-      );
+      await refreshMessages(queryClient);
       if (current.current === actor) await recover().catch(() => {});
       return result;
     } catch (error) {

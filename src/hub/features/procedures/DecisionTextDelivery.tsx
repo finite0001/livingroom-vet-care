@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { householdHref } from "../patient-360/model";
+import { refreshMessages } from "@/hub/hooks/refresh-messages";
+import { deliveryLabel } from "../communications/delivery-status";
 import { smsBlockedReason } from "../communications/sms-consent-status";
 import {
-  mayQueueText, parseTextReview, textQueuedSchema, textStates,
+  mayQueueText, parseTextReview, textQueuedSchema,
   type DecisionTextReview, type DecisionTextTarget,
 } from "./decision-text";
 
@@ -69,7 +71,7 @@ function TextReview(props: Props & { actorId: string }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: ["procedure-visit", actorId] }),
-        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+        refreshMessages(queryClient),
       ]);
     },
   });
@@ -103,7 +105,7 @@ function TextReview(props: Props & { actorId: string }) {
       {review.body_template.replace("{{" + family + "_link}}", "[private link]")}
     </blockquote>
     {family === "authorization" && <p>Give the verification code separately by phone or in person. Keep it out of messages.</p>}
-    {last && <p role="status">{textStates[last.state]} · {last.recipient} · {deliveryTime(last.updated_at)} MT</p>}
+    {last && <p role="status">{deliveryLabel(last.state)} · {last.recipient} · {deliveryTime(last.updated_at)} MT</p>}
     {last?.state === "uncertain" && <p role="alert">Check the provider receipt in Messages before retrying. This text may have reached the recipient.</p>}
     {last?.state === "failed" && last.attempted && <p>Review the existing failed attempt in Messages before retrying.</p>}
     {review.block_reason && <p role="alert">

@@ -37,9 +37,9 @@ test("range validates real calendar dates and the server bound", () => {
   );
 });
 test("accepted labels cannot imply confirmed delivery", () => {
-  assert.match(statusLabels.accepted, /delivery unconfirmed/);
+  assert.match(statusLabels.accepted, /delivery not confirmed/);
   assert.equal(statusLabels.delivered, "Delivered");
-  assert.match(statusLabels.uncertain, /uncertain/i);
+  assert.match(statusLabels.uncertain, /not sure/i);
 });
 const row = {
   source: "outbox",

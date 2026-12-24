@@ -16,6 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { templateBlanksHelp } from "@/hub/features/communications/message-template";
 import { usePageTitle } from "@/hooks/use-page-title";
 import {
   useTemplates, useCreateTemplate, useUpdateTemplate, useDeleteTemplate,
@@ -161,7 +162,7 @@ export default function TemplatesPage() {
             <div className="space-y-1.5">
               <Label className="text-sm">Content</Label>
               <Textarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} placeholder="Hi {{client_name}}, this is a reminder…" rows={6} />
-              <p className="text-xs text-muted-foreground">Use {"{{client_name}}"}, {"{{pet_name}}"}, {"{{date}}"} as placeholders.</p>
+              <p className="text-xs text-muted-foreground">{templateBlanksHelp}</p>
             </div>
             <Button className="w-full" onClick={handleSave} disabled={saving}>
               {saving ? "Saving…" : editing ? "Save changes" : "Create template"}
