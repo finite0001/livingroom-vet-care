@@ -29,7 +29,7 @@ test("no site key: form is enabled, shows no widget, and submits without a token
   const send = page.getByRole("button", { name: "Send Message" });
   await expect(send).toBeEnabled();
   await send.click();
-  await expect(page.getByText("Request received. This is not a confirmed appointment.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Thank you. We have your message." })).toBeVisible();
   expect(s.bodies).toHaveLength(1);
   expect(s.bodies[0].action).toBe("submit");
   expect("token" in s.bodies[0]).toBe(false);

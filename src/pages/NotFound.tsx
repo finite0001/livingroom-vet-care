@@ -1,5 +1,6 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
+import { practice } from "@/config/practice";
 import { usePageMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -10,7 +11,7 @@ const NotFound = () => {
   const location = useLocation();
   usePageMetadata({
     title: "Page Not Found",
-    description: "The requested page could not be found on The Living Room Vet website.",
+    description: `The requested page could not be found on ${practice.name} website.`,
     noIndex: true,
   });
 

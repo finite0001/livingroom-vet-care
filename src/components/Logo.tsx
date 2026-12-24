@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { practice } from "@/config/practice";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {
@@ -36,7 +37,7 @@ export function Logo({ stacked = false, inverse = false, className }: LogoProps)
         </span>
         {stacked && (
           <span className="text-xs font-medium leading-relaxed tracking-wide">
-            Where wellness feels at home
+            {practice.tagline}
           </span>
         )}
       </span>

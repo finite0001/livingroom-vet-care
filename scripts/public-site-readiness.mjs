@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 const files = {
   practice: 'src/config/practice.ts',
   publicSite: 'src/config/public-site.ts',
+  services: 'src/config/services.ts',
   contact: 'src/pages/Contact.tsx',
   robots: 'public/robots.txt',
   sitemap: 'public/sitemap.xml',
@@ -103,7 +104,7 @@ if (!/Sitemap:\s*https:\/\/thelivingroom\.vet\/sitemap\.xml/.test(robots)) {
   addFinding(findings, 'blocker', 'seo-robots', 'robots.txt must point to the public launch sitemap.', files.robots);
 }
 
-const routePaths = extractPublicRoutePaths(publicSite);
+const routePaths = extractPublicRoutePaths(publicSite + read(files.services));
 const sitemapPaths = extractSitemapPaths(sitemap);
 const missingFromSitemap = routePaths.filter((path) => !sitemapPaths.includes(path));
 const extraSitemapPaths = sitemapPaths.filter((path) => !routePaths.includes(path));
@@ -152,6 +153,7 @@ const riskyClaimPatterns = [
 
 const publicCopyFiles = [
   'src/pages/Services.tsx',
+  'src/config/services.ts',
   'src/pages/Experience.tsx',
   'src/pages/About.tsx',
   'src/pages/services/Diagnostics.tsx',

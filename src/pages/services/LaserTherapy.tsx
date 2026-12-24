@@ -1,172 +1,57 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Zap, Dog, Heart, Stethoscope } from "lucide-react";
-import laserImage from "@/assets/service-laser.jpg";
+import { carePlans } from "@/config/care-plans";
 
 const LaserTherapy = () => {
-  usePublicRouteMetadata("/services/laser-therapy");
-
   return (
     <ServiceDetailLayout
-      title="Laser Therapy"
-      subtitle="Drug-Free Pain Relief"
-      description="Therapeutic laser therapy uses light energy to reduce inflammation, accelerate healing, and provide drug-free pain relief. It's non-invasive, painless, and many pets find the treatment relaxing—some even fall asleep during sessions."
-      heroImage={laserImage}
-      heroImageAlt="Dog receiving comfortable laser therapy treatment"
-      icon={Zap}
+      path="/services/laser-therapy"
+      subtitle="A Planned Option for Some Pets"
+      description={`We plan to offer therapeutic laser at our clinic. ${carePlans.laserEvidence}`}
+      heroImageAlt="Concept image of a dog having laser therapy"
       benefits={[
-        "Drug-free pain relief for chronic conditions",
-        "Reduced inflammation and swelling",
-        "Accelerated healing after surgery or injury",
-        "Improved mobility and range of motion",
-        "No known side effects",
-        "Relaxing, spa-like experience for pets",
-        "Can reduce need for pain medications",
-        "Cumulative benefits with regular treatments",
+        "An exam first, to see whether laser suits your pet",
+        "A clear talk about what the evidence does and doesn't show",
+        "Possible side effects explained before you decide",
+        "A plan that fits with your pet's other care",
       ]}
       whatToExpect={[
         {
-          title: "Initial Consultation",
-          description: "We'll assess your pet's condition and determine if laser therapy is appropriate. We'll explain the treatment plan and expected outcomes.",
+          title: "Exam and Discussion",
+          description: "We'll examine your pet and talk through whether laser therapy is a reasonable option.",
         },
         {
-          title: "Comfortable Treatment",
-          description: "Your pet relaxes on a soft bed while we apply the therapeutic laser. Sessions typically last 5-20 minutes depending on the area treated.",
+          title: "Treatment",
+          description: "We'll explain each step before we start. We may need to clip some hair.",
         },
         {
-          title: "Warm, Soothing Sensation",
-          description: "Most pets feel gentle warmth during treatment. Many relax deeply, and some even fall asleep! There's no pain, sedation, or shaving required.",
+          title: "Checking Progress",
+          description: "We'll ask how your pet is doing at home and decide with you whether to continue.",
         },
-        {
-          title: "Treatment Series",
-          description: "For best results, we typically recommend a series of treatments. Chronic conditions may benefit from ongoing maintenance sessions.",
-        },
-        {
-          title: "At-Home Care Guidance",
-          description: "We'll provide recommendations for exercises, supplements, and home care to maximize the benefits of laser therapy.",
-        },
-        {
-          title: "Progress Monitoring",
-          description: "We track your pet's improvement and adjust the treatment protocol as needed to ensure optimal results.",
-        },
-      ]}
-      conditions={[
-        "Arthritis & Joint Pain",
-        "Hip Dysplasia",
-        "Post-Surgical Healing",
-        "Soft Tissue Injuries",
-        "Sprains & Strains",
-        "Intervertebral Disc Disease",
-        "Chronic Pain",
-        "Wound Healing",
-        "Ear Infections",
-        "Hot Spots",
-        "Lick Granulomas",
-        "Gingivitis & Dental Pain",
       ]}
       faq={[
         {
           question: "How does laser therapy work?",
-          answer: "The laser emits light energy that penetrates tissue and is absorbed by cells. This stimulates cellular metabolism, increases blood flow, reduces inflammation, and promotes natural healing processes.",
+          answer: "Researchers are still studying how laser therapy works.",
         },
         {
           question: "Is laser therapy safe?",
-          answer: "Yes! Therapeutic laser therapy has been used in veterinary medicine for decades with an excellent safety profile. There are no known side effects when performed by trained professionals. We use protective eyewear for everyone in the room.",
+          answer: carePlans.laserRisk,
         },
         {
           question: "How many treatments will my pet need?",
-          answer: "This depends on the condition. Acute injuries may improve in 3-6 sessions, while chronic conditions like arthritis typically benefit from 6-10 initial treatments followed by maintenance sessions every 2-4 weeks.",
-        },
-        {
-          question: "Will my pet feel anything during treatment?",
-          answer: "Most pets feel a gentle, soothing warmth. The treatment is painless and many pets become so relaxed they fall asleep. No sedation is needed, and your pet can go home immediately after.",
+          answer: "Your veterinarian will suggest a schedule for your pet.",
         },
         {
           question: "Can laser therapy replace medications?",
-          answer: "In some cases, laser therapy can reduce or eliminate the need for pain medications, which is especially beneficial for pets who can't tolerate certain drugs. However, we'll develop a comprehensive pain management plan tailored to your pet.",
+          answer: "Don't change your pet's pain medicine without asking your veterinarian.",
         },
       ]}
       relatedServices={[
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/senior-care",
+        "/services/wellness",
+        "/services/diagnostics",
       ]}
-    >
-      {/* How It Works Section */}
-      <section className="py-20 bg-sage/10">
-        <div className="container">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
-              The Science Behind the Healing
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {[
-                {
-                  title: "Photobiomodulation",
-                  description: "Light energy is absorbed by cells, stimulating the mitochondria to produce more ATP (cellular energy), which accelerates healing and repair.",
-                },
-                {
-                  title: "Reduced Inflammation",
-                  description: "Laser therapy decreases inflammatory markers and swelling, providing relief from pain and stiffness without medications.",
-                },
-                {
-                  title: "Increased Circulation",
-                  description: "The laser promotes vasodilation, bringing more oxygen and nutrients to the treated area while removing waste products.",
-                },
-                {
-                  title: "Nerve Function",
-                  description: "Laser therapy can help normalize nerve signals, reducing pain perception and promoting proper nerve healing.",
-                },
-              ].map((item) => (
-                <div key={item.title} className="bg-cream-light rounded-2xl p-6 shadow-soft">
-                  <h3 className="font-heading font-bold text-foreground text-lg mb-2">{item.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{item.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Care planning */}
-      <section className="py-20 bg-background">
-        <div className="container">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
-              Care Planning Options
-            </h2>
-            <p className="text-muted-foreground text-lg mb-8">
-              Laser therapy pricing and package options will be confirmed before appointments open.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                { name: "Initial Treatment", sessions: "Visit plan TBD", best: "Trial or minor issues" },
-                { name: "Treatment Series", sessions: "Frequency TBD", best: "Acute injuries" },
-                { name: "Maintenance Plan", sessions: "Cadence TBD", best: "Chronic conditions" },
-              ].map((pkg) => (
-                <div 
-                  key={pkg.name} 
-                  className="rounded-2xl bg-cream-light p-6 shadow-soft"
-                >
-                  <h3 className="font-heading font-bold text-lg mb-1 text-foreground">
-                    {pkg.name}
-                  </h3>
-                  <p className="text-sm font-medium mb-2 text-primary">
-                    {pkg.sessions}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Best for: {pkg.best}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <p className="text-muted-foreground text-sm mt-6">
-              Final visit cadence, pricing, and household policies require owner approval.
-            </p>
-          </div>
-        </div>
-      </section>
-    </ServiceDetailLayout>
+    />
   );
 };
 

@@ -5,7 +5,8 @@
 | Information | Authoritative source |
 | --- | --- |
 | Practice name, canonical domain, contact details, business address, hours, emergency guidance, opening targets/status | `src/config/practice.ts` |
-| Public page list, page titles/descriptions and structured data | `src/config/public-site.ts` |
+| Service names, addresses and descriptions | `src/config/services.ts` (icons and photos: `src/components/service-visuals.ts`) |
+| Public page list, menus, page titles/descriptions and structured data | `src/config/public-site.ts` |
 | Page content | The corresponding public page/section components |
 | Crawler exclusions and summary formatting | `src/config/public-discovery.ts` |
 

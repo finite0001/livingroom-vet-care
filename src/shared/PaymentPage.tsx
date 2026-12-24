@@ -1,3 +1,4 @@
+import { practice } from "@/config/practice";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,7 +81,7 @@ export default function PaymentPage({ access }: Props) {
       <div className="mx-auto max-w-xl space-y-6">
         <header className="border-b border-border pb-6">
           <p className="text-sm font-medium text-muted-foreground">
-            The Living Room Vet
+            {practice.name}
           </p>
           <h1 className="mt-2 font-serif text-3xl">
             {access.kind === "collection" ? "Your payment" : "Payment status"}

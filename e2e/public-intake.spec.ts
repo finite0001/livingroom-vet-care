@@ -52,7 +52,7 @@ test("lost accepted response recovers after reload with opaque receipt only", as
   await fill(page);
   await page.getByRole("button", { name: "Send Message" }).click();
   await expect(
-    page.getByRole("button", { name: "Check request receipt" }),
+    page.getByRole("button", { name: "Check again" }),
   ).toBeVisible();
   await expect(page.getByLabel("Name", { exact: false })).toBeDisabled();
   const stored = await page.evaluate(() =>
@@ -64,7 +64,7 @@ test("lost accepted response recovers after reload with opaque receipt only", as
   await page.reload();
   await expect(
     page.getByText(
-      "Your earlier request was received. This is not a confirmed appointment.",
+      "We have your earlier message. This is not a confirmed appointment.",
     ),
   ).toBeVisible();
   expect(s.submitIds).toHaveLength(1);
@@ -81,12 +81,12 @@ test("retry of uncertain request retains original UUID and locked fields", async
   await fill(page);
   await page.getByRole("button", { name: "Send Message" }).click();
   await expect(
-    page.getByRole("button", { name: "Check request receipt" }),
+    page.getByRole("button", { name: "Check again" }),
   ).toBeVisible();
   s.lose = false;
   await page.getByRole("button", { name: "Send Message" }).click();
   await expect(
-    page.getByText("Request received", { exact: true }).first(),
+    page.getByRole("heading", { name: "Thank you. We have your message." }),
   ).toBeVisible();
   expect(s.submitIds).toHaveLength(2);
   expect(s.submitIds[0]).toBe(s.submitIds[1]);
@@ -135,10 +135,11 @@ test("failed receipt cleanup does not turn an accepted request into uncertainty"
   await page.goto("/contact");
   await fill(page);
   await page.getByRole("button", { name: "Send Message" }).click();
-  await expect(page.getByText("Request received. This is not a confirmed appointment.", { exact: true })).toBeVisible();
+  await expect(page.getByText("We'll reply by email or phone. This is not a confirmed appointment.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Send another message" }).click();
   await expect(page.getByLabel("Name", { exact: false })).toHaveValue("");
   await page.reload();
-  await expect(page.getByText("Your earlier request was received. This is not a confirmed appointment.", { exact: true })).toBeVisible();
+  await expect(page.getByText("We have your earlier message. This is not a confirmed appointment.", { exact: true })).toBeVisible();
   expect(s.submitIds).toHaveLength(1);
   expect(s.receiptIds).toContain(s.submitIds[0]);
 });
@@ -148,7 +149,7 @@ test("storage failure on retry preserves uncertainty about the earlier request",
   await page.goto("/contact");
   await fill(page);
   await page.getByRole("button", { name: "Send Message" }).click();
-  await expect(page.getByRole("button", { name: "Check request receipt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check again" })).toBeVisible();
   await page.evaluate(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -157,11 +158,11 @@ test("storage failure on retry preserves uncertainty about the earlier request",
     };
   });
   await page.getByRole("button", { name: "Send Message" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Your earlier request remains unconfirmed" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "We still can't confirm your earlier message" })).toBeVisible();
   await expect(page.getByLabel("Name", { exact: false })).toBeDisabled();
   expect(s.submitIds).toHaveLength(1);
-  await page.getByRole("button", { name: "Check request receipt" }).click();
-  await expect(page.getByText("Request received. This is not a confirmed appointment.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByText("We'll reply by email or phone. This is not a confirmed appointment.", { exact: true })).toBeVisible();
   expect(s.submitIds).toHaveLength(1);
 });
 
@@ -186,8 +187,9 @@ test("text consent is optional, unchecked, needs a phone and is sent as a boolea
   expect(s.submitIds).toHaveLength(0);
   await page.getByRole("textbox", { name: /^Phone/ }).fill("720-555-0100");
   await page.getByRole("button", { name: "Send Message" }).click();
-  await expect(page.getByText("Request received. This is not a confirmed appointment.", { exact: true })).toBeVisible();
+  await expect(page.getByText("We'll reply by email or phone. This is not a confirmed appointment.", { exact: true })).toBeVisible();
   expect(payloads[0]).toMatchObject({ phone: "720-555-0100", sms_consent: true });
+  await page.getByRole("button", { name: "Send another message" }).click();
   await expect(consent).not.toBeChecked();
   await fill(page);
   await page.getByRole("button", { name: "Send Message" }).click();

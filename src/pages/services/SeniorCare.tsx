@@ -1,117 +1,93 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Dog, Heart, Zap, Stethoscope } from "lucide-react";
-import seniorImage from "@/assets/service-senior.jpg";
+import { carePlans } from "@/config/care-plans";
 
 const SeniorCare = () => {
-  usePublicRouteMetadata("/services/senior-care");
-
   return (
     <ServiceDetailLayout
-      title="Senior Care"
-      subtitle="Golden Years Support"
-      description="As pets age, their needs change. Our senior care program is designed to maximize quality of life, manage age-related conditions, and help your beloved companion enjoy their golden years with comfort and dignity."
-      heroImage={seniorImage}
-      heroImageAlt="Gentle senior dog receiving compassionate care"
-      icon={Dog}
+      path="/services/senior-care"
+      subtitle="Care for Older Pets"
+      description={`As pets age, their needs change. We plan to help you look after an older pet's comfort, mobility and quality of life. ${carePlans.earlyCare}`}
+      heroImageAlt="Concept image of an older dog resting with a caregiver"
       benefits={[
-        "Early detection of age-related diseases",
-        "Personalized pain management strategies",
-        "Mobility support and joint health optimization",
-        "Cognitive health monitoring and support",
-        "Nutrition adjustments for senior needs",
-        "Quality of life assessments",
-        "Compassionate end-of-life guidance when needed",
-        "Extended comfort and vitality in their golden years",
+        "Checks for changes that come with age",
+        "Help managing pain",
+        "Support with mobility",
+        "Nutrition advice for older pets",
+        "Quality of life conversations",
+        "End-of-life support when it's needed",
       ]}
       whatToExpect={[
         {
-          title: "Senior Wellness Exam",
-          description: "A comprehensive exam focused on age-related changes including vision, hearing, mobility, and organ function assessment.",
+          title: "Senior Exam",
+          description: "We'll look for age-related changes, including vision, hearing and mobility.",
         },
         {
-          title: "Diagnostic Screening",
-          description: "Bloodwork and urinalysis to detect early kidney, liver, thyroid, and other issues common in senior pets before symptoms appear.",
+          title: "Tests, If Needed",
+          description: "We'll talk through whether blood or urine tests would help.",
         },
         {
-          title: "Quality of Life Discussion",
-          description: "An open conversation about your pet's daily comfort, happiness, and any changes you've noticed at home.",
+          title: "Quality of Life",
+          description: "We'll talk about your pet's daily comfort and any changes you've noticed at home.",
         },
         {
-          title: "Customized Senior Plan",
-          description: "A tailored care plan addressing pain management, supplements, diet modifications, and recommended follow-up care.",
+          title: "A Plan for Your Pet",
+          description: "We'll suggest next steps for comfort, diet and follow-up, and adjust them as needs change.",
         },
-        {
-          title: "Mobility Assessment",
-          description: "Evaluation of joint health, muscle mass, and mobility with recommendations for exercise, therapy, or pain relief.",
-        },
-        {
-          title: "Ongoing Partnership",
-          description: "We're here for the journey. We'll schedule regular check-ins and adjust care as your pet's needs evolve.",
-        },
-      ]}
-      conditions={[
-        "Arthritis & Joint Pain",
-        "Kidney Disease",
-        "Heart Disease",
-        "Diabetes",
-        "Thyroid Disorders",
-        "Cognitive Dysfunction",
-        "Cancer",
-        "Vision & Hearing Loss",
-        "Dental Disease",
-        "Mobility Issues",
-        "Chronic Pain",
-        "Incontinence",
       ]}
       faq={[
         {
           question: "When is my pet considered a senior?",
-          answer: "Generally, dogs and cats are considered seniors around age 7, though this varies by breed and size. Large breed dogs may be seniors as early as 5-6, while small breeds may not show age-related changes until 10-12.",
+          answer:
+            "There's no single age. For dogs, senior usually means about the last quarter of expected lifespan. For cats, it's over about 10 years.",
         },
         {
           question: "How often should senior pets be examined?",
-          answer: "We recommend semi-annual exams for senior pets. Since pets age faster than humans, six months is equivalent to 2-3 human years—a lot can change! Regular bloodwork helps us catch issues early.",
+          answer: `${carePlans.seniorChecks} Your veterinarian will suggest a schedule for yours.`,
         },
         {
           question: "What are signs of pain in older pets?",
-          answer: "Pets often hide pain. Watch for: reluctance to jump or climb stairs, decreased activity, changes in sleep patterns, decreased appetite, excessive panting, or changes in posture. If something seems 'off,' trust your instincts.",
+          answer:
+            "Pets often hide pain. Watch for reluctance to jump or climb stairs, less activity, changes in sleep or appetite, heavy panting, or changes in posture.",
+        },
+        {
+          question: "Which conditions will you help with?",
+          answer: "We're still finalizing the list. Tell us about your pet and we'll let you know.",
         },
         {
           question: "Can you help with end-of-life decisions?",
-          answer: "Yes, with compassion and without judgment. We provide quality of life assessments and can discuss hospice care, pain management, and when the time comes, peaceful in-home euthanasia options.",
+          answer: `We plan to talk with you about your pet's comfort and quality of life, without judgment. ${carePlans.endOfLife}`,
         },
       ]}
       relatedServices={[
-        { title: "Laser Therapy", href: "/services/laser-therapy", icon: Zap },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/laser-therapy",
+        "/services/wellness",
+        "/services/diagnostics",
       ]}
     >
       {/* Quality of Life Section */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
-              Quality of Life: Our Guiding Principle
+              Thinking About Quality of Life
             </h2>
             <p className="text-muted-foreground text-lg mb-8">
-              We use a holistic approach to assess your senior pet's wellbeing, considering these key factors:
+              These are the things we'll talk through with you:
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                { label: "Comfort", description: "Pain-free daily life" },
-                { label: "Hunger", description: "Good appetite & nutrition" },
-                { label: "Hydration", description: "Adequate fluid intake" },
-                { label: "Hygiene", description: "Clean & comfortable" },
-                { label: "Happiness", description: "Joy & engagement" },
-                { label: "Mobility", description: "Ability to move freely" },
-                { label: "More Good Days", description: "Than difficult ones" },
+                { label: "Comfort", description: "Help managing pain" },
+                { label: "Hunger", description: "Appetite and nutrition" },
+                { label: "Hydration", description: "Drinking enough" },
+                { label: "Hygiene", description: "Staying clean and comfortable" },
+                { label: "Happiness", description: "Interest and engagement" },
+                { label: "Mobility", description: "Getting around" },
+                { label: "Good Days", description: "Compared with difficult ones" },
                 { label: "Family Bond", description: "Connection with you" },
               ].map((item) => (
                 <div key={item.label} className="bg-cream-light rounded-xl p-4 shadow-soft text-center">
                   <h3 className="font-heading font-bold text-primary text-sm mb-1">{item.label}</h3>
-                  <p className="text-muted-foreground text-xs">{item.description}</p>
+                  <p className="text-muted-foreground text-sm">{item.description}</p>
                 </div>
               ))}
             </div>

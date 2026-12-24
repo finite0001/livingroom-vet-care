@@ -43,7 +43,7 @@ const privacySections: readonly LegalSection[] = [
   {
     title: "Updates",
     body: [
-      "This policy may be updated as the practice opens, confirms contact channels, and adds owner-approved services.",
+      "This policy may be updated as the practice opens, confirms contact channels, and adds services.",
       "Questions about this policy can be sent to {email}, by phone at {phone}, or through the contact form.",
     ],
   },

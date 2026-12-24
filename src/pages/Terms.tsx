@@ -1,4 +1,4 @@
-import { practice, practiceLaunchSummary } from "@/config/practice";
+import { practice, practiceLaunchStatement } from "@/config/practice";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -35,9 +35,9 @@ const termsSections: readonly LegalSection[] = [
   {
     title: "Text Message Program",
     body: [
-      "The {practiceName} client text message program is operated by The Living Room Vet PLLC. We send text messages only to clients who agree to receive them. Messages cover appointment confirmations and reminders, visit follow-ups, prescription and refill notices, and replies to questions you send us. We do not send marketing messages through this program.",
+      "The {practiceName} client text message program is operated by {legalName}. We send text messages only to clients who agree to receive them. Messages cover appointment confirmations and reminders, visit follow-ups, prescription and refill notices, and replies to questions you send us. We do not send marketing messages through this program.",
       "You can agree to receive text messages by entering your mobile number on our website contact form and checking the optional text message consent box. Consent to receive text messages is not a condition of any purchase or service.",
-      "Message frequency varies. Message and data rates may apply. Reply STOP to any message to opt out; you will receive one confirmation and no further messages. Reply HELP for help, or call us at (720) 764-6677.",
+      "Message frequency varies. Message and data rates may apply. Reply STOP to any message to opt out; you will receive one confirmation and no further messages. Reply HELP for help, or call us at {phone}.",
       "Mobile carriers are not liable for delayed or undelivered messages. Your mobile information is handled as described in our Privacy Policy and is never shared with third parties or affiliates for marketing purposes.",
     ],
   },
@@ -64,7 +64,7 @@ const Terms = () => {
               Terms
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              These terms cover the public website and text message program for {practice.name}. {practiceLaunchSummary}. Targets are subject to change.
+              These terms cover the public website and text message program for {practice.name}. {practiceLaunchStatement}
             </p>
             <p className="text-sm text-muted-foreground mt-6">
               Last updated September 27, 2026
@@ -81,7 +81,7 @@ const Terms = () => {
                 </h2>
                 <div className="space-y-4 text-muted-foreground leading-relaxed">
                   {section.body.map((paragraph) => (
-                    <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name)}</p>
+                    <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name).replace("{legalName}", practice.legalName).replace("{phone}", practice.phone ?? "the number on our contact page")}</p>
                   ))}
                 </div>
               </section>
