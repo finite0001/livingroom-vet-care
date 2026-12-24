@@ -419,7 +419,7 @@ export default function HubHomePage() {
     },
     {
       key: "inquiries",
-      accessibleLabel: "New inquiries",
+      accessibleLabel: navLabel("/hub/inquiries"),
       title:
         (inquiries.data ?? 0) === 1
           ? "1 new inquiry to look at"

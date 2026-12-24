@@ -262,6 +262,7 @@ test("admin selects only same-channel reviewed wording and saves exact template 
     p_enabled: true,
   });
   await page.reload();
+  await page.getByText("Reminder setup", { exact: true }).click();
   await page
     .getByRole("button", {
       name: "Review clinic appointments email policy",

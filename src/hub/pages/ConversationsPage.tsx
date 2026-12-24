@@ -174,105 +174,105 @@ export default function ConversationsPage() {
         {filtersOpen && (
           <div id="inbox-filters" className="space-y-2">
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <div>
-            <Label htmlFor="inbox-status">Status</Label>
-            <select
-              id="inbox-status"
-              className={selectClass}
-              value={filters.status}
-              onChange={(e) =>
-                set({ status: e.target.value as InboxFilters["status"] })
-              }
+              <div>
+                <Label htmlFor="inbox-status">Status</Label>
+                <select
+                  id="inbox-status"
+                  className={selectClass}
+                  value={filters.status}
+                  onChange={(e) =>
+                    set({ status: e.target.value as InboxFilters["status"] })
+                  }
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="ARCHIVED">Archived</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="inbox-assignment">Assigned staff</Label>
+                <select
+                  id="inbox-assignment"
+                  className={selectClass}
+                  value={filters.assignment ?? "all"}
+                  onChange={(e) => set({ assignment: e.target.value })}
+                >
+                  <option value="all">Anyone</option>
+                  <option value="unassigned">Unassigned</option>
+                  {profiles.data?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name}
+                    </option>
+                  ))}
+                </select>
+                {profiles.isError && (
+                  <p className="text-xs text-destructive">Staff list unavailable</p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="inbox-priority">Priority</Label>
+                <select
+                  id="inbox-priority"
+                  className={selectClass}
+                  value={filters.priority ?? ""}
+                  onChange={(e) =>
+                    set({
+                      priority:
+                        (e.target.value as InboxFilters["priority"]) || null,
+                    })
+                  }
+                >
+                  <option value="">Any priority</option>
+                  <option value="URGENT">Urgent</option>
+                  <option value="NORMAL">Normal</option>
+                  <option value="LOW">Low</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="inbox-channel">Channel</Label>
+                <select
+                  id="inbox-channel"
+                  className={selectClass}
+                  value={filters.channel ?? ""}
+                  onChange={(e) =>
+                    set({
+                      channel: (e.target.value as InboxFilters["channel"]) || null,
+                    })
+                  }
+                >
+                  <option value="">Any channel</option>
+                  <option value="EMAIL">Email</option>
+                  <option value="SMS">SMS</option>
+                  <option value="CALL_INBOUND">Incoming call</option>
+                  <option value="CALL_OUTBOUND">Outgoing call</option>
+                  <option value="VOICEMAIL">Voicemail</option>
+                  <option value="NOTE">Note</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="inbox-tag">Tag</Label>
+                <Input
+                  id="inbox-tag"
+                  className="h-9"
+                  maxLength={40}
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value)}
+                  placeholder="Exact tag"
+                />
+              </div>
+            </div>
+            <Button
+              variant="link"
+              size="sm"
+              className="px-0"
+              onClick={() => {
+                setFilters({ status: "ACTIVE" });
+                setSearch("");
+                setTag("");
+              }}
             >
-              <option value="ACTIVE">Active</option>
-              <option value="PENDING">Pending</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="inbox-assignment">Assigned staff</Label>
-            <select
-              id="inbox-assignment"
-              className={selectClass}
-              value={filters.assignment ?? "all"}
-              onChange={(e) => set({ assignment: e.target.value })}
-            >
-              <option value="all">Anyone</option>
-              <option value="unassigned">Unassigned</option>
-              {profiles.data?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.full_name}
-                </option>
-              ))}
-            </select>
-            {profiles.isError && (
-              <p className="text-xs text-destructive">Staff list unavailable</p>
-            )}
-          </div>
-          <div>
-            <Label htmlFor="inbox-priority">Priority</Label>
-            <select
-              id="inbox-priority"
-              className={selectClass}
-              value={filters.priority ?? ""}
-              onChange={(e) =>
-                set({
-                  priority:
-                    (e.target.value as InboxFilters["priority"]) || null,
-                })
-              }
-            >
-              <option value="">Any priority</option>
-              <option value="URGENT">Urgent</option>
-              <option value="NORMAL">Normal</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="inbox-channel">Channel</Label>
-            <select
-              id="inbox-channel"
-              className={selectClass}
-              value={filters.channel ?? ""}
-              onChange={(e) =>
-                set({
-                  channel: (e.target.value as InboxFilters["channel"]) || null,
-                })
-              }
-            >
-              <option value="">Any channel</option>
-              <option value="EMAIL">Email</option>
-              <option value="SMS">SMS</option>
-              <option value="CALL_INBOUND">Incoming call</option>
-              <option value="CALL_OUTBOUND">Outgoing call</option>
-              <option value="VOICEMAIL">Voicemail</option>
-              <option value="NOTE">Note</option>
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="inbox-tag">Tag</Label>
-            <Input
-              id="inbox-tag"
-              className="h-9"
-              maxLength={40}
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-              placeholder="Exact tag"
-            />
-          </div>
-        </div>
-        <Button
-          variant="link"
-          size="sm"
-          className="px-0"
-          onClick={() => {
-            setFilters({ status: "ACTIVE" });
-            setSearch("");
-            setTag("");
-          }}
-        >
-          Clear filters
-        </Button>
+              Clear filters
+            </Button>
           </div>
         )}
         <p className="text-sm text-muted-foreground" aria-live="polite">

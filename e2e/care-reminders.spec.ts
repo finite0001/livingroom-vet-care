@@ -143,7 +143,7 @@ test('mobile administrator approves wording without enabling provider dispatch',
  await page.getByRole('button',{name:'Save reviewed care settings',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Reviewed care settings saved.'})).toBeVisible();
  expect(state.settings).toHaveLength(1);expect(state.settings[0].days_before).toBe(7);
- await expect(page.getByText(/provider acceptance is distinct from delivery/)).toBeVisible();
+ await expect(page.getByText(/Sent does not mean delivered until it says so/)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 

@@ -341,10 +341,10 @@ export function CareRemindersPage() {
         </p>
         </section>
         <section className="space-y-3">
-          <h2 className="font-display text-xl">Care reminders</h2>
+          <h2 className="font-display text-xl">Reminders for due care</h2>
           <p className="text-sm text-muted-foreground">
             The latest 30 vaccine, lab and care reminders, and what happened to
-            each one.
+            each one. Sent does not mean delivered until it says so.
           </p>
           {jobs.isError && (
             <p role="alert">

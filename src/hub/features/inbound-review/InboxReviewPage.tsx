@@ -381,7 +381,7 @@ function InboundReview({ actor }: { actor: string }) {
             </li>
           ))}
         </ul>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             disabled={dirty || !cursor}
