@@ -18,7 +18,7 @@ import {
   operationalSelectClass,
   operationalTimeLabel,
 } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 interface GenerationProps {
   close: () => void;
 }
@@ -58,7 +58,7 @@ function GenerationForm({ policy, close, reload }: GenerationFormProps) {
   );
   const action = useOperationalAction(actor, "policy", () => {
     setDone(true);
-    refreshOperationalFacts(cache, actor);
+    refreshScheduleFacts(cache, actor);
     close();
   });
   const frozen = action.busy || action.pending,

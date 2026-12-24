@@ -35,7 +35,7 @@ import {
   operationalLocal,
   operationalInstant,
 } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 interface TaskDetailProps {
   task: OperationalTask;
   close: () => void;
@@ -75,7 +75,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
   );
   const action = useOperationalAction(actor, "task", () => {
     setDone(true);
-    refreshOperationalFacts(cache, actor);
+    refreshScheduleFacts(cache, actor);
     close();
   });
   const frozen = action.busy || action.pending,

@@ -18,7 +18,7 @@ import {
   operationalSelectClass,
   operationalTimeLabel,
 } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 
 interface SettingsProps {
   close: () => void;
@@ -59,7 +59,7 @@ function ReconciliationForm({ policy, close, reload }: FormProps) {
   );
   const action = useOperationalAction(actor, "reconciliation_policy", () => {
     setDone(true);
-    refreshOperationalFacts(cache, actor);
+    refreshScheduleFacts(cache, actor);
     close();
   });
   const frozen = action.busy || action.pending;
