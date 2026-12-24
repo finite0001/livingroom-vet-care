@@ -538,6 +538,10 @@ WORKFORCE_EFFECTS = {
             "review_responses")},
         appended={"storage.buckets": 1}),
     231: dict(additions={"public.appointment_client_confirmations": 0, "public.automated_send_window": 1}),
+    232: dict(additions={
+        "public.payment_methods": 5, "public.invoice_in_person_entries": 0,
+        "public.invoice_in_person_reversals": 0, "public.billing_invoice_item_removals": 0,
+    }),
 }
 
 
