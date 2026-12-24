@@ -81,3 +81,13 @@ export async function householdConversations(id: string) {
     throw new Error("Household conversation differs");
   return data;
 }
+/** Opens an empty thread for a family that has none. Sends nothing. */
+export async function startConversation(clientId: string) {
+  const { data, error } = await supabase.rpc("ensure_active_conversation", {
+    p_client_id: clientId,
+  });
+  if (error) throw error;
+  if (data.client_id !== clientId)
+    throw new Error("Household conversation differs");
+  return data.id;
+}

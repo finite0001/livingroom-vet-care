@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { deliveryLabel } from "../src/hub/features/communications/delivery-status";
+import { navItems } from "../src/hub/components/layout/nav-items";
+
+const navLabel = (path: string) => navItems.find((item) => item.path === path)!.label;
 const backend = "http://127.0.0.1:54321";
 const staffId = "11111111-1111-4111-8111-111111111111",
   clientId = "33333333-3333-4333-8333-333333333333",
@@ -119,11 +123,11 @@ test("mobile daily filters, pagination and attempt history keep acceptance disti
   );
   await page.goto("/hub/deliveries");
   await expect(
-    page.getByRole("heading", { name: "Daily communications", exact: true }),
+    page.getByRole("heading", { name: navLabel("/hub/deliveries"), exact: true }),
   ).toBeVisible();
   await expect(
     page
-      .getByText("Provider accepted · delivery unconfirmed", { exact: true })
+      .getByText(deliveryLabel("accepted"), { exact: true })
       .last(),
   ).toBeVisible();
   expect(queries[0].p_from).toEqual(queries[0].p_to);

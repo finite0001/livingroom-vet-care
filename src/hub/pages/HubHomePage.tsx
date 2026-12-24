@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/hub/contexts/auth-context";
 import { PageShell } from "@/hub/components/shared/PageShell";
 import { areaClass, navItems } from "@/hub/components/layout/nav-items";
+import { navLabel } from "@/hub/components/shared/nav-label";
 import { useGuidedMode } from "@/hub/components/layout/guided-mode";
 import {
   StatusChip,
@@ -365,10 +366,8 @@ export default function HubHomePage() {
     path: patientHref(note.pet_id, "medical", "soap"),
   }));
 
-  // Admin-gated: the query stays disabled (and unread) for non-admins, and the
-  // item below is only built for admins, so the card can never get stuck on
-  // "Loading…" for staff without the admin role.
-  const outbox = useCount("outbox", !!actor && isAdmin, async () => {
+  // Everyone sees failed sends. Only administrators can resend, so others go to the list.
+  const outbox = useCount("outbox", !!actor, async () => {
     const { count, error } = await supabase
       .from("communication_outbox")
       .select("id", { count: "exact", head: true })
@@ -388,25 +387,21 @@ export default function HubHomePage() {
   });
 
   const attentionItems: AttentionItem[] = [
-    ...(isAdmin
-      ? [
-          {
-            key: "outbox",
-            accessibleLabel: "Outbox failures",
-            title:
-              (outbox.data ?? 0) === 1
-                ? "1 message failed to send"
-                : `${outbox.data ?? 0} messages failed to send`,
-            detail: "Something a client was waiting for never arrived.",
-            actionLabel: "Review and resend",
-            path: "/hub/admin/outbox",
-            tone: "destructive" as StatusTone,
-            icon: MailWarning,
-            clearLabel: "Every message and invoice went out on time.",
-            query: outbox,
-          },
-        ]
-      : []),
+    {
+      key: "outbox",
+      accessibleLabel: "Messages not delivered",
+      title:
+        (outbox.data ?? 0) === 1
+          ? "1 message was not delivered"
+          : `${outbox.data ?? 0} messages were not delivered`,
+      detail: "Something a client was waiting for never arrived.",
+      actionLabel: isAdmin ? "Review and resend" : "See what was not delivered",
+      path: isAdmin ? "/hub/admin/outbox" : "/hub/deliveries?status=failed",
+      tone: "destructive",
+      icon: MailWarning,
+      clearLabel: "No failed messages.",
+      query: outbox,
+    },
     {
       key: "unread",
       accessibleLabel: "Unread conversations for you",
@@ -415,7 +410,7 @@ export default function HubHomePage() {
           ? "1 conversation is waiting for a reply"
           : `${unread.data ?? 0} conversations are waiting for a reply`,
       detail: "Clients are waiting to hear back from the practice.",
-      actionLabel: "Open inbox",
+      actionLabel: `Open ${navLabel("/hub/chats")}`,
       path: "/hub/chats",
       tone: "info",
       icon: MessageSquare,

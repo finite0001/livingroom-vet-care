@@ -352,7 +352,7 @@ test("home distinguishes loading and failed reads from zero and supports retry",
     "Open refill requests",
     "Reminders due",
     "Unsigned notes",
-    "Outbox failures",
+    "Messages not delivered",
   ])
     await expect(
       page.getByRole("region", { name: label, exact: true }),
@@ -365,7 +365,7 @@ test("home distinguishes loading and failed reads from zero and supports retry",
     "Open refill requests",
     "Reminders due",
     "Unsigned notes",
-    "Outbox failures",
+    "Messages not delivered",
   ])
     await page
       .getByRole("button", { name: `Retry ${label.toLowerCase()}`, exact: true })
@@ -419,7 +419,7 @@ test("mobile navigation keeps schedule and care reminders while hiding unavailab
   await expect(page).toHaveURL(/\/hub\/tools\/care-reminders$/);
   await expect(
     page.getByRole("heading", {
-      name: "Care due dates and reminders",
+      name: "Care reminders",
       exact: true,
     }),
   ).toBeVisible();

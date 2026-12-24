@@ -11,17 +11,23 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { ClientFormFields } from "./ClientFormFields";
-import { emptyClientForm, normalizeClientForm, isPotentialDuplicate } from "./client-form";
+import { emptyClientForm, normalizeClientForm, isPotentialDuplicate, type ClientFormValues } from "./client-form";
 
 interface DuplicateClient { id: string; full_name: string; }
 
-export function CreateClientSheet() {
+interface CreateClientSheetProps {
+  /** Starts the form with details we already have, from a button with its own words. */
+  prefill?: { values: Partial<ClientFormValues>; triggerLabel: string };
+  onCreated?: (clientId: string) => void;
+}
+
+export function CreateClientSheet({ prefill, onCreated }: CreateClientSheetProps) {
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const queryClient = useQueryClient();
-  const [values, setValues] = useState(emptyClientForm);
+  const [values, setValues] = useState<ClientFormValues>({ ...emptyClientForm, ...prefill?.values });
   const [petName, setPetName] = useState("");
   const [petSpecies, setPetSpecies] = useState("Dog");
   const [duplicates, setDuplicates] = useState<DuplicateClient[]>([]);
@@ -29,7 +35,7 @@ export function CreateClientSheet() {
   const [createdClientId, setCreatedClientId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const reset = () => { setValues(emptyClientForm); setPetName(""); setPetSpecies("Dog"); setDuplicates([]); setReviewedValues(null); setCreatedClientId(null); setErrorMessage(null); };
+  const reset = () => { setValues({ ...emptyClientForm, ...prefill?.values }); setPetName(""); setPetSpecies("Dog"); setDuplicates([]); setReviewedValues(null); setCreatedClientId(null); setErrorMessage(null); };
   const handleSubmit = async () => {
     if (pending.current) return;
     pending.current = true; setSaving(true); setErrorMessage(null);
@@ -76,13 +82,16 @@ export function CreateClientSheet() {
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       toast.success(`${fullName} added`);
       reset(); setOpen(false);
+      onCreated?.(clientId);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : (error as { message?: string })?.message || "Failed to create client. Your entries are still here.");
     } finally { pending.current = false; setSaving(false); }
   };
 
   return <Sheet open={open} onOpenChange={next => { if (!pending.current) setOpen(next); }}>
-    <SheetTrigger asChild><Button size="sm" className="h-8"><Plus className="h-4 w-4 mr-1" /> New</Button></SheetTrigger>
+    <SheetTrigger asChild>{prefill
+      ? <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal"><Plus className="h-4 w-4 mr-1 shrink-0" /> {prefill.triggerLabel}</Button>
+      : <Button size="sm" className="h-8"><Plus className="h-4 w-4 mr-1" /> New</Button>}</SheetTrigger>
     <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
       <SheetHeader><SheetTitle>New Client</SheetTitle><SheetDescription>Add household contact details and an optional first pet.</SheetDescription></SheetHeader>
       <form className="mt-4" onSubmit={event => { event.preventDefault(); void handleSubmit(); }}>

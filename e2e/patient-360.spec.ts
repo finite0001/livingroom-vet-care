@@ -1,5 +1,6 @@
 import { procedureVisit } from "./fixtures/procedure-visit";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import { deliveryLabel } from "../src/hub/features/communications/delivery-status";
 
 const staff = "11111111-1111-4111-8111-111111111111";
 const client = "33333333-3333-4333-8333-333333333333";
@@ -690,7 +691,7 @@ test("visit review keeps a deferred procedure separate from estimate acceptance 
   await clinical.getByText("Visit review, consent and follow-up", {exact: true}).click();
   await expect(clinical.getByText("Form required", {exact: true})).toBeVisible();
   await expect(clinical.getByText("Accepted · Text delivered")).toBeVisible();
-  await expect(clinical.getByText("$95.50 outstanding · Text accepted by provider, delivery unconfirmed")).toBeVisible();
+  await expect(clinical.getByText(`$95.50 outstanding · Text ${deliveryLabel("accepted").toLowerCase()}`)).toBeVisible();
   await clinical.getByRole("button", {name: "Record outcome"}).click();
   const dialog = page.getByRole("dialog", {name});
   await expect(dialog.getByRole("option", {name: "Performed"})).toHaveJSProperty("disabled", true);

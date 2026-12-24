@@ -1,3 +1,4 @@
+import { navLabel } from "@/hub/components/shared/nav-label";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
@@ -245,9 +246,9 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
         </AlertDialogContent>
       </AlertDialog>
       <Link to="/hub/chats" className="text-primary underline">
-        Back to inbox
+        Back to {navLabel("/hub/chats")}
       </Link>
-      <PageTitle>Communication processing</PageTitle>
+      <PageTitle>Message import problems</PageTitle>
       <p className="text-sm text-muted-foreground">
         Provider callbacks awaiting processing, requiring review, or already
         processed. This queue does not send messages or prove recipient

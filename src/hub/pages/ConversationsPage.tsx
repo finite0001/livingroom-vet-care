@@ -2,7 +2,7 @@ import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { InquiryNavigationLink } from "@/hub/features/inquiries/WebsiteInquiriesPage";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, CheckCheck, Inbox, Plus, RefreshCw } from "lucide-react";
+import { Archive, CheckCheck, Inbox, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -19,17 +19,38 @@ import {
   type InboxFilters,
 } from "@/hub/hooks/use-conversations";
 import { useProfiles } from "@/hub/hooks/use-profiles";
+import { useAuth } from "@/hub/contexts/auth-context";
+import { navLabel } from "@/hub/components/shared/nav-label";
+import { UnknownSendersLink } from "@/hub/features/inbound-review/UnknownSendersLink";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { usePageTitle } from "@/hooks/use-page-title";
 
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 export default function ConversationsPage() {
-  usePageTitle("Messages");
+  usePageTitle(navLabel("/hub/chats"));
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState<InboxFilters>({ status: "ACTIVE" });
   const [tag, setTag] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [confirmReadAll, setConfirmReadAll] = useState(false);
   const [newMsgOpen, setNewMsgOpen] = useState(false);
   const [actionConv, setActionConv] = useState<ConversationWithClient | null>(
     null,
@@ -49,6 +70,23 @@ export default function ConversationsPage() {
   const markAll = useMarkAllRead();
   const profiles = useProfiles();
   const busy = toggle.isPending || metadata.isPending || markAll.isPending;
+  const { session, hasRole } = useAuth();
+  const me = session?.user.id;
+  const unreadOnly = filters.read === "unread";
+  const mineOnly = !!me && filters.assignment === me;
+  const chips: { label: string; on: boolean; change: Partial<InboxFilters> }[] = [
+    { label: "All", on: !unreadOnly && (filters.assignment ?? "all") === "all", change: { read: "all", assignment: "all" } },
+    { label: "Unread", on: unreadOnly, change: { read: unreadOnly ? "all" : "unread" } },
+    { label: "Mine", on: mineOnly, change: { assignment: mineOnly ? "all" : me } },
+  ];
+  // Filters set inside the panel, so a closed panel never hides why the list is short.
+  const panelFilters = [
+    filters.status !== "ACTIVE",
+    (filters.assignment ?? "all") !== "all" && !mineOnly,
+    !!filters.priority,
+    !!filters.channel,
+    !!tag.trim(),
+  ].filter(Boolean).length;
   const set = (change: Partial<InboxFilters>) =>
     setFilters((old) => ({ ...old, ...change }));
   const archive = (conversation: ConversationWithClient) =>
@@ -65,54 +103,77 @@ export default function ConversationsPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <PageTitle>Inbox</PageTitle>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-              <InquiryNavigationLink />
-              <Link to="/hub/inbox/review" className="text-sm text-primary underline">Review unmatched incoming messages</Link>
-              <Link to="/hub/inbox/processing" className="text-sm text-primary underline">Review communication processing</Link>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
-              {count.isError
-                ? "Your unread count is unavailable"
-                : count.isLoading
-                  ? "Loading your unread count…"
-                  : `${count.data ?? 0} active conversations unread for you`}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void list.refetch()}
-              disabled={list.isFetching}
-              aria-label="Refresh inbox"
-            >
-              <RefreshCw className="h-4 w-4" />
+        <div className="flex items-center justify-between gap-2">
+          <PageTitle>{navLabel("/hub/chats")}</PageTitle>
+          <div className="flex shrink-0 gap-2">
+            <Button onClick={() => setNewMsgOpen(true)}>
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" /> New
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => markAll.mutate()}
-              disabled={busy || count.isError || !count.data}
-            >
-              <CheckCheck className="mr-1 h-4 w-4" /> Read all active
-            </Button>
-            <Button size="sm" onClick={() => setNewMsgOpen(true)}>
-              <Plus className="mr-1 h-4 w-4" /> New
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="More message actions">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={list.isFetching}
+                  onSelect={() => void list.refetch()}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" /> Refresh
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={busy || count.isError || !count.data}
+                  onSelect={() => setConfirmReadAll(true)}
+                >
+                  <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" /> Mark all as read
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
-        <Label htmlFor="inbox-search">Search household, pet or message</Label>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <InquiryNavigationLink />
+          <UnknownSendersLink />
+          {hasRole("ADMIN") && (
+            <Link to="/hub/inbox/processing" className="inline-flex min-h-11 items-center text-sm text-primary underline md:min-h-0">
+              Message import problems
+            </Link>
+          )}
+        </div>
         <Input
-          id="inbox-search"
+          aria-label="Search household, pet or message"
           value={search}
           maxLength={200}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Name, phone, email or message text"
+          placeholder="Search name, phone, email or message"
         />
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show conversations">
+          {chips.map((chip) => (
+            <Button
+              key={chip.label}
+              size="sm"
+              variant={chip.on ? "segmentActive" : "outline"}
+              aria-pressed={chip.on}
+              onClick={() => set(chip.change)}
+            >
+              {chip.label}
+            </Button>
+          ))}
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={filtersOpen}
+            aria-controls="inbox-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal className="mr-1 h-4 w-4" aria-hidden="true" />
+            Filters{panelFilters ? ` (${panelFilters})` : ""}
+          </Button>
+        </div>
+        {filtersOpen && (
+          <div id="inbox-filters" className="space-y-2">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
           <div>
             <Label htmlFor="inbox-status">Status</Label>
             <select
@@ -126,21 +187,6 @@ export default function ConversationsPage() {
               <option value="ACTIVE">Active</option>
               <option value="PENDING">Pending</option>
               <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="inbox-read">Read status</Label>
-            <select
-              id="inbox-read"
-              className={selectClass}
-              value={filters.read ?? "all"}
-              onChange={(e) =>
-                set({ read: e.target.value as InboxFilters["read"] })
-              }
-            >
-              <option value="all">All</option>
-              <option value="unread">Unread for me</option>
-              <option value="read">Read by me</option>
             </select>
           </div>
           <div>
@@ -227,6 +273,15 @@ export default function ConversationsPage() {
         >
           Clear filters
         </Button>
+          </div>
+        )}
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {count.isError
+            ? "Your unread count is unavailable"
+            : count.isLoading
+              ? "Loading your unread count…"
+              : `${count.data ?? 0} active conversations unread for you`}
+        </p>
       </div>
       <div className="flex-1 overflow-y-auto" aria-busy={list.isFetching}>
         {list.isError && (
@@ -279,6 +334,21 @@ export default function ConversationsPage() {
           </div>
         )}
       </div>
+      <AlertDialog open={confirmReadAll} onOpenChange={setConfirmReadAll}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark every conversation as read?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This clears your unread mark on {count.data ?? 0} active conversations. It cannot be
+              undone. Other staff keep their own marks.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => markAll.mutate()}>Mark all as read</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <NewMessageSheet open={newMsgOpen} onOpenChange={setNewMsgOpen} />
       <ConversationActionSheet
         key={actionConv?.id}

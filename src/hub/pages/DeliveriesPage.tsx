@@ -1,7 +1,8 @@
+import { navLabel } from "@/hub/components/shared/nav-label";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -246,7 +247,7 @@ function CommunicationCard({
   );
 }
 export default function DeliveriesPage() {
-  usePageTitle("Daily communications");
+  usePageTitle(navLabel("/hub/deliveries"));
   const { session, hasRole } = useAuth();
   const actor = session?.user.id ?? "";
   return (
@@ -262,7 +263,8 @@ interface SessionProps {
   admin: boolean;
 }
 function DailyCommunicationsSession({ actor, admin }: SessionProps) {
-  const [draft, setDraft] = useState(initialFilters),
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(() => initialFilters(params.get("status"))),
     [applied, setApplied] = useState(draft);
   const [generation, setGeneration] = useState(0),
     [error, setError] = useState("");
@@ -296,7 +298,7 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
     <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <PageTitle>Daily communications</PageTitle>
+          <PageTitle>{navLabel("/hub/deliveries")}</PageTitle>
           <p className="text-sm text-muted-foreground">
             Scheduled reminders, outgoing messages and delivery outcomes.
           </p>
