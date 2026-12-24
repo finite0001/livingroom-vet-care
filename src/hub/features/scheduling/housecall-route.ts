@@ -1,10 +1,11 @@
+import { plannedHours, plannedHoursLabel, practiceAddress } from "../../../config/practice.ts";
 import { denverLocal } from "./time.ts";
 
-export const practiceBaseAddress = "2619 Spruce Street, Boulder, CO";
+export const practiceBaseAddress = practiceAddress;
 const minuteMs = 60_000;
-const plannedStartMinute = 9 * 60;
-const plannedEndMinute = 17 * 60;
-const plannedOperatingWeekdays = new Set([1, 2, 3, 4, 5, 6]);
+const plannedStartMinute = plannedHours.opensAt * 60;
+const plannedEndMinute = plannedHours.closesAt * 60;
+const plannedOperatingWeekdays = new Set(plannedHours.weekdays);
 
 export interface RouteAppointment {
   id: string;
@@ -122,11 +123,11 @@ function plannedHoursIssue(appointment: RouteAppointment, visitEndMs: number): s
   const startDay = startLocal.slice(0, 10);
   const endDay = endLocal.slice(0, 10);
   if (!plannedOperatingWeekdays.has(weekdayForLocalDay(startDay)))
-    return "Outside planned Monday–Saturday operating days; confirm this is an approved schedule exception.";
+    return `Outside planned ${plannedHours.daysLabel} operating days; confirm this is an approved schedule exception.`;
   const startMinute = localMinute(startLocal);
   const endMinute = localMinute(endLocal);
   if (startDay !== endDay || startMinute < plannedStartMinute || endMinute > plannedEndMinute)
-    return "Outside planned 9 am–5 pm Mountain Time; confirm this is an approved schedule exception.";
+    return `Outside planned ${plannedHoursLabel}; confirm this is an approved schedule exception.`;
   return null;
 }
 

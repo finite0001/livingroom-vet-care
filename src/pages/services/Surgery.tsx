@@ -1,20 +1,13 @@
 import { practice } from "@/config/practice";
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Scissors, Dog, Heart, Zap, Stethoscope } from "lucide-react";
-import surgeryImage from "@/assets/service-surgery.jpg";
 
 const Surgery = () => {
-  usePublicRouteMetadata("/services/surgery");
-
   return (
     <ServiceDetailLayout
-      title="Surgery"
+      path="/services/surgery"
       subtitle="Compassionate Surgical Care"
       description="When your pet needs surgery, you want a team that combines technical expertise with genuine compassion. Surgical services, monitoring equipment, and clinic-only availability will be confirmed before appointments open."
-      heroImage={surgeryImage}
       heroImageAlt="Veterinary surgical team in a modern, well-equipped operating suite"
-      icon={Scissors}
       benefits={[
         "Board-experienced surgical team",
         "Advanced anesthetic monitoring throughout",
@@ -54,7 +47,7 @@ const Surgery = () => {
         {
           title: "Going Home",
           description:
-            "We'll walk you through aftercare instructions, medications, activity restrictions, and the approved follow-up channels before your pet goes home.",
+            "We'll walk you through aftercare instructions, medications, activity restrictions, and how to follow up with us before your pet goes home.",
         },
       ]}
       faq={[
@@ -76,7 +69,7 @@ const Surgery = () => {
         {
           question: "When can I take my pet home?",
           answer:
-            "Discharge timing and pickup communication will depend on the procedure, your pet's recovery, and the approved clinic workflow.",
+            "Going-home time will depend on the procedure and your pet's recovery.",
         },
         {
           question: "What if there's an emergency after hours?",
@@ -85,20 +78,20 @@ const Surgery = () => {
         },
       ]}
       relatedServices={[
-        { title: "Laser Therapy", href: "/services/laser-therapy", icon: Zap },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
+        "/services/laser-therapy",
+        "/services/diagnostics",
+        "/services/wellness",
       ]}
     >
       {/* Surgical Services List */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
               Planned Surgical Scope
             </h2>
             <p className="text-muted-foreground text-lg mb-8">
-              Final procedure availability will depend on owner-approved launch scope, staffing, equipment, and whether the visit requires the clinic setting.
+              We'll share details and prices before we open.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[

@@ -1,19 +1,12 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Stethoscope, Dog, Heart, Zap, Scissors } from "lucide-react";
-import diagnosticsImage from "@/assets/service-diagnostics.jpg";
 
 const Diagnostics = () => {
-  usePublicRouteMetadata("/services/diagnostics");
-
   return (
     <ServiceDetailLayout
-      title="Diagnostics"
+      path="/services/diagnostics"
       subtitle="Answers When You Need Them"
       description="When your pet isn't feeling well, getting answers quickly matters. We are planning diagnostic workflows to support clear next steps, with final equipment, timing, and visit suitability to be confirmed before scheduling opens."
-      heroImage={diagnosticsImage}
       heroImageAlt="Veterinarian reviewing diagnostic imaging results in a modern lab"
-      icon={Stethoscope}
       benefits={[
         "Planned lab workflows for timely answers",
         "Imaging availability to be confirmed",
@@ -84,13 +77,13 @@ const Diagnostics = () => {
         },
       ]}
       relatedServices={[
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Surgery", href: "/services/surgery", icon: Scissors },
+        "/services/wellness",
+        "/services/senior-care",
+        "/services/surgery",
       ]}
     >
       {/* Diagnostic Capabilities */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">

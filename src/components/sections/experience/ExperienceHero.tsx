@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
-import { practice, practiceLaunchSummary } from "@/config/practice";
+import { practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import catRoomImage from "@/assets/experience-cat-room.jpg";
 
 const ExperienceHero = () => {
   return (
-    <section className="relative pt-32 pb-20 lg:pb-32 overflow-hidden bg-cream">
+    <section className="relative pt-32 pb-12 md:pb-20 overflow-hidden bg-cream">
       <div className="container">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Content */}
@@ -34,7 +34,7 @@ const ExperienceHero = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.35 }}
             >
-              We're planning a more comfortable vet visit, from housecalls to private, living room inspired clinic spaces.
+              We're planning more comfortable {visitTypes}, with private, living room inspired clinic spaces.
             </motion.p>
             <motion.p
               className="text-lg text-muted-foreground leading-relaxed mb-8"
@@ -42,7 +42,7 @@ const ExperienceHero = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.5 }}
             >
-              {practiceLaunchSummary}. These images illustrate our vision for the future clinic; final spaces and services may change.
+              {practiceLaunchStatement} These images illustrate our vision for the future clinic; final spaces and services may change.
             </motion.p>
             <motion.div
               className="flex flex-col sm:flex-row gap-4"
@@ -51,7 +51,7 @@ const ExperienceHero = () => {
               transition={{ duration: 0.5, delay: 0.65 }}
             >
               <Button variant="default" size="lg" asChild>
-                <Link to={practice.contactPath}>Request a Visit</Link>
+                <Link to={practice.contactPath}>{visitButtonLabel}</Link>
               </Button>
               <Button variant="outline" size="lg" asChild>
                 <Link to="/services">Explore Planned Services</Link>

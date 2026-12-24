@@ -1,4 +1,4 @@
-import { practiceLaunchSummary } from "@/config/practice";
+import { launchHeadline, practice, practiceLaunchStatement } from "@/config/practice";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -77,7 +77,7 @@ const About = () => {
                   <span className="text-gradient-warm">For Pet Lovers</span>
                 </h1>
                 <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-                  The Living Room Vet was born from a simple frustration: why do vet visits have to be
+                  {practice.name} was born from a simple frustration: why do vet visits have to be
                   so stressful? We knew there had to be a better way—we are building one.
                 </p>
                 <p className="text-lg text-muted-foreground leading-relaxed mb-8">
@@ -118,8 +118,8 @@ const About = () => {
                 A Better Way to Care
               </h2>
               <div className="text-muted-foreground text-lg leading-relaxed space-y-6 text-left">
-                <p>We are building The Living Room Vet around comfortable care and a lasting relationship with each pet and family. Housecalls will bring that approach into your home, with our future Boulder clinic as the practice home base.</p>
-                <p>{practiceLaunchSummary}. These are target windows, and we will share confirmed availability before scheduling visits.</p>
+                <p>We are building {practice.name} around comfortable care and a lasting relationship with each pet and family. {launchHeadline}</p>
+                <p>{practiceLaunchStatement} We will share confirmed availability before scheduling visits.</p>
               </div>
             </ScrollReveal>
           </div>

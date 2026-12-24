@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
 
 interface Props {
   children: ReactNode;
@@ -42,6 +43,6 @@ export class MarketingErrorBoundary extends Component<Props, State> {
       );
     }
 
-    return this.props.children;
+    return <MotionConfig reducedMotion="user">{this.props.children}</MotionConfig>;
   }
 }

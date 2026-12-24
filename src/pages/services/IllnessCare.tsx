@@ -1,19 +1,12 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Activity, Heart, Dog, Stethoscope, Scissors } from "lucide-react";
-import diagnosticsImage from "@/assets/service-diagnostics.jpg";
 
 const IllnessCare = () => {
-  usePublicRouteMetadata("/services/illness-care");
-
   return (
     <ServiceDetailLayout
-      title="Illness Care"
+      path="/services/illness-care"
       subtitle="Thoughtful Care When Your Pet Isn't Feeling Well"
       description="When something feels off with your pet, you need answers and a plan. Our planned illness visits will center on careful listening, thorough exams, and clear next steps, with availability and urgent-care boundaries confirmed before scheduling opens."
-      heroImage={diagnosticsImage}
-      heroImageAlt="Veterinarian gently examining a pet during a sick visit"
-      icon={Activity}
+      heroImageAlt="Veterinarian sitting on the floor beside a resting dog"
       benefits={[
         "Illness appointments for sick pets when availability allows",
         "Thoughtful, unhurried exams that let us listen first",
@@ -84,10 +77,10 @@ const IllnessCare = () => {
         },
       ]}
       relatedServices={[
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Surgery", href: "/services/surgery", icon: Scissors },
+        "/services/diagnostics",
+        "/services/wellness",
+        "/services/senior-care",
+        "/services/surgery",
       ]}
     />
   );

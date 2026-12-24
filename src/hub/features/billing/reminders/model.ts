@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { practice } from "../../../../config/practice.ts";
 const uuid = z.string().guid();
 export const policySchema = z
   .object({
@@ -74,7 +75,7 @@ export const defaultPolicy: z.infer<typeof policySchema> = {
     "Our records show an unpaid balance of ${{amount_due}} for invoice reference {{invoice_reference}}, due on {{due_date}}. Please contact {{practice_contact}} to arrange payment. If you recently paid, please contact us so we can review the payment.",
   sms_body:
     "The Living Room Vet: invoice {{invoice_reference}} has an unpaid balance of ${{amount_due}}, due {{due_date}}. Please contact {{practice_contact}} to arrange payment.",
-  practice_contact: "admin@thelivingroom.vet",
+  practice_contact: practice.email ?? "",
 };
 export const detailSchema = z.object({
   invoice_id: uuid,

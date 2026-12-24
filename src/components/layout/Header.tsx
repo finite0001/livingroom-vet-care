@@ -1,18 +1,11 @@
 import { Logo } from "@/components/Logo";
-import { practice } from "@/config/practice";
+import { practice, visitButtonLabel } from "@/config/practice";
+import { mainMenu } from "@/config/public-site";
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "The Experience", href: "/experience" },
-  { label: "Services", href: "/services" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
 
 const Header = React.forwardRef<HTMLElement>((_, ref) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -35,7 +28,7 @@ const Header = React.forwardRef<HTMLElement>((_, ref) => {
 
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-8" aria-label="Main navigation">
-          {navLinks.map((link) => (
+          {mainMenu.map((link) => (
             <Link
               key={link.href}
               to={link.href}
@@ -56,7 +49,7 @@ const Header = React.forwardRef<HTMLElement>((_, ref) => {
         <div className="hidden lg:flex items-center gap-4">
           <Button asChild variant="default" size="default">
             <Link to={practice.contactPath}>
-              Request a Visit
+              {visitButtonLabel}
             </Link>
           </Button>
         </div>
@@ -77,7 +70,7 @@ const Header = React.forwardRef<HTMLElement>((_, ref) => {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-cream-light border-t border-border animate-fade-in">
           <nav id="mobile-main-navigation" className="container py-6 flex flex-col gap-4" aria-label="Mobile main navigation">
-            {navLinks.map((link) => (
+            {mainMenu.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
@@ -96,7 +89,7 @@ const Header = React.forwardRef<HTMLElement>((_, ref) => {
             <hr className="border-border my-2" />
             <Link to={practice.contactPath} onClick={() => setMobileMenuOpen(false)}>
               <Button variant="default" size="lg" className="mt-2 w-full">
-                Request a Visit
+                {visitButtonLabel}
               </Button>
             </Link>
           </nav>

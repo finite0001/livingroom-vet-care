@@ -35,9 +35,9 @@ const stats = [
 
 const WhyItMatters = () => {
   return (
-    <section className="py-24 bg-cream">
+    <section className="py-12 md:py-20 bg-cream">
       <div className="container">
-        <ScrollReveal className="text-center max-w-2xl mx-auto mb-16">
+        <ScrollReveal className="text-center max-w-2xl mx-auto mb-10 md:mb-16">
           <p className="text-primary font-medium mb-3">Why It Matters</p>
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4">
             The Difference is Real
@@ -49,7 +49,7 @@ const WhyItMatters = () => {
         </ScrollReveal>
 
         {/* Comparison Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-10 md:mb-16">
           <ScrollReveal variant="fadeRight">
             <Card variant="outline" className="border-destructive/30 bg-destructive/5">
               <CardContent className="p-8">

@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { DoorOpen, Sofa, ShieldCheck, Heart, Dog, Sparkles } from "lucide-react";
+import { getService } from "@/config/services";
 import ScrollReveal, { StaggerContainer, StaggerItem } from "@/components/ScrollReveal";
 
 const features = [
@@ -30,13 +31,13 @@ const features = [
   },
   {
     icon: Dog,
-    title: "Senior Care",
+    title: getService("/services/senior-care").name,
     description: "Planned support for aging pets including mobility support, pain management, and quality of life assessments for their golden years.",
     highlight: "Extended quality of life",
   },
   {
     icon: Sparkles,
-    title: "Laser Therapy",
+    title: getService("/services/laser-therapy").name,
     description: "We are exploring therapeutic laser as part of our future care offering. Availability will be confirmed before scheduling.",
     highlight: "Planned service",
   },

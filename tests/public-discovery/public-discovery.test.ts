@@ -16,7 +16,7 @@ test("one public source updates contact, launch status and new page discovery to
   settings.launchStages = [{ serviceMode: "housecall", label: "Housecalls", status: "open", targetWindow: "Old estimate" }];
   const routes = [...publicRoutes, { path: "/new-guide", title: "New guide", description: "A new public guide.", changeFrequency: "monthly" as const, priority: 0.5 }];
   const files = renderDiscoveryFiles(settings, routes);
-  assert.match(files["llms.txt"], /Housecalls: open/);
+  assert.match(files["llms.txt"], /Housecalls now open/);
   assert.match(files["llms.txt"], /\(720\) 555-0199/);
   assert.doesNotMatch(files["llms.txt"], /Old estimate/);
   assert.match(files["llms-full.txt"], /A new public guide\./);
@@ -72,7 +72,7 @@ test("a programmatic Vite build generates every public route and an unindexed pr
       assert.ok(html.includes(`rel="canonical" href="https://thelivingroom.vet${route.path}"`));
       assert.equal((html.match(/<title>/g) ?? []).length, 1);
       assert.ok(html.includes('data-seo-json-ld="route"'));
-      assert.doesNotMatch(html, /late October 2026/);
+      assert.doesNotMatch(html, /late October 2026|early 2027|early may/);
     }
     const fallback = await readFile(join(root, "dist/spa.html"), "utf8");
     assert.match(fallback, /noindex, nofollow/);

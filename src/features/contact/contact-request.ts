@@ -58,6 +58,26 @@ export function clearContactPointer(): void {
     // A later reload can safely recover the same already-received reference.
   }
 }
+export class ContactResponseError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super("Receipt is not confirmed. Check this request before retrying.");
+    this.status = status;
+  }
+}
+// The intake function answers 400, 403 and 429 only before it saves anything.
+// Everything else (timeouts, dropped connections, 5xx) may hide a saved message.
+export function submitDefinitelyNotSaved(error: unknown): boolean {
+  return error instanceof ContactResponseError && [400, 403, 429].includes(error.status);
+}
+// Optional, but a number we are given must be one staff can use.
+export function contactPhoneError(phone: string): string | null {
+  if (!phone.trim()) return null;
+  const digits = phone.replace(/\D/g, "");
+  return digits.length === 10 || (digits.length === 11 && digits.startsWith("1"))
+    ? null
+    : "Enter a 10-digit phone number.";
+}
 export async function contactRequest(
   endpoint: string,
   pointer: ContactPointer,
@@ -77,12 +97,7 @@ export async function contactRequest(
     redirect: "error",
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok)
-    throw new Error(
-      response.status === 429
-        ? "The request form is temporarily busy. Please retry later."
-        : "Receipt is not confirmed. Check this request before retrying.",
-    );
+  if (!response.ok) throw new ContactResponseError(response.status);
   const value = await response.json();
   if (typeof value?.received !== "boolean")
     throw new Error("Receipt is not confirmed.");

@@ -5,6 +5,7 @@ import { paymentRoute, validPaymentAccess } from "./shared/payment-client";
 import { bootstrapEstimateDecisionAccess } from "./shared/estimate-decision-public-api";
 import { bootstrapProcedureAuthorizationAccess } from "./shared/ProcedureAuthorizationAccess";
 import { bootstrapPrescriptionVerification } from "./shared/PrescriptionVerificationAccess";
+import { practice } from "./config/practice";
 
 // Strip private access before importing a page, staff auth or marketing.
 const verificationAccess = bootstrapPrescriptionVerification(window, {
@@ -27,7 +28,7 @@ if (verificationAccess) {
   robots.name = "robots";
   robots.content = "noindex, nofollow, noarchive";
   document.head.appendChild(robots);
-  document.title = "Prescription verification · The Living Room Vet";
+  document.title = `Prescription verification · ${practice.name}`;
   void import("./shared/PrescriptionVerificationPage.tsx").then(
     ({ default: PrescriptionVerificationPage }) => {
       createRoot(document.getElementById("root")!).render(
@@ -50,7 +51,7 @@ if (verificationAccess) {
   robots.name = "robots";
   robots.content = "noindex, nofollow, noarchive";
   document.head.appendChild(robots);
-  document.title = "Visit forms · The Living Room Vet";
+  document.title = `Visit forms · ${practice.name}`;
   void import("./shared/ProcedureAuthorizationPage.tsx").then(
     ({ default: ProcedureAuthorizationPage }) => {
       createRoot(document.getElementById("root")!).render(
@@ -73,7 +74,7 @@ if (verificationAccess) {
   robots.name = "robots";
   robots.content = "noindex, nofollow, noarchive";
   document.head.appendChild(robots);
-  document.title = "Your estimate · The Living Room Vet";
+  document.title = `Your estimate · ${practice.name}`;
   void import("./shared/EstimateDecisionPage.tsx").then(
     ({ default: EstimateDecisionPage }) => {
       createRoot(document.getElementById("root")!).render(
@@ -112,7 +113,7 @@ if (verificationAccess) {
   robots.name = "robots";
   robots.content = "noindex, nofollow, noarchive";
   document.head.appendChild(robots);
-  document.title = "Your payment · The Living Room Vet";
+  document.title = `Your payment · ${practice.name}`;
   void import("./shared/PaymentPage.tsx").then(({ default: PaymentPage }) => {
     createRoot(document.getElementById("root")!).render(
       <PaymentPage access={paymentAccess} />,
@@ -127,7 +128,7 @@ if (verificationAccess) {
   referrer.name = "referrer";
   referrer.content = "no-referrer";
   document.head.appendChild(referrer);
-  document.title = "Your documents · The Living Room Vet";
+  document.title = `Your documents · ${practice.name}`;
   void import("./shared/SharedDocumentsPage.tsx").then(
     ({ default: SharedDocumentsPage }) => {
       createRoot(document.getElementById("root")!).render(

@@ -1,4 +1,5 @@
-import { MessageCircle, DoorOpen, Sofa, Heart, CheckCircle, Users } from "lucide-react";
+import { MessageCircle, DoorOpen, Sofa, CheckCircle } from "lucide-react";
+import { practice } from "@/config/practice";
 import ScrollReveal from "@/components/ScrollReveal";
 import textArrivalImage from "@/assets/experience-text-arrival.jpg";
 import vetFloorImage from "@/assets/experience-vet-floor.jpg";
@@ -34,66 +35,41 @@ const steps = [
   {
     number: "03",
     icon: Sofa,
-    title: "Settle Into Your Space",
-    description: "Your private exam room looks and feels like a living room—complete with a comfortable sofa, warm lighting, and calming décor. Your pet can explore at their own pace.",
+    title: "Settle In Together",
+    description: "Your private exam room looks and feels like a living room—complete with a comfortable sofa, warm lighting, and calming décor. Your pet can explore at their own pace. You're welcome to stay through the entire appointment. No back-room exams, no separation.",
     details: [
-      "Comfortable seating for you",
-      "Cozy spots for your pet to relax",
       "No cold metal exam tables",
+      "No exams behind closed doors",
+      "Treats and positive reinforcement",
+      "Low-stress handling techniques",
     ],
     image: vetFloorImage,
     imageAlt: "Veterinarian sitting at floor level with relaxed dog",
-  },
-  {
-    number: "04",
-    icon: Users,
-    title: "Stay With Your Pet",
-    description: "You're welcome to stay through the entire appointment. No back-room exams, no separation. We work alongside you so you can ask questions and your pet has their person right there.",
-    details: [
-      "No exams behind closed doors",
-      "Ask questions in real time",
-      "Your pet stays with their person",
-    ],
-    image: vetFloorImage,
-    imageAlt: "Pet parent staying with their dog during the exam",
-  },
-  {
-    number: "05",
-    icon: Heart,
-    title: "Experience Comfort-Focused Care",
-    description: "Our planned approach combines gentle handling, treats, and patience, with care adapted to each pet’s comfort.",
-    details: [
-      "Treats and positive reinforcement",
-      "Low-stress handling techniques",
-      "Your pet's comfort comes first",
-    ],
-    image: vetFloorImage,
-    imageAlt: "Gentle veterinary care in comfortable setting",
   },
 ];
 
 const HowItWorks = () => {
   return (
-    <section className="py-24 bg-background">
+    <section className="py-12 md:py-20 bg-background">
       <div className="container">
         {/* Section Header */}
-        <ScrollReveal className="text-center max-w-2xl mx-auto mb-20">
+        <ScrollReveal className="text-center max-w-2xl mx-auto mb-10 md:mb-16">
           <p className="text-primary font-medium mb-3">How It Works</p>
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4">
             Your Visit, Step by Step
           </h2>
           <p className="text-muted-foreground text-lg leading-relaxed">
             From parking lot to peaceful exam—here's exactly what to expect 
-            when you visit The Living Room Vet.
+            when you visit {practice.name}.
           </p>
         </ScrollReveal>
 
         {/* Steps */}
-        <div className="space-y-24 lg:space-y-32">
+        <div className="space-y-12 md:space-y-20">
           {steps.map((step, index) => (
             <div
               key={step.number}
-              className={`grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center ${
+              className={`grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-20 items-center ${
                 index % 2 === 1 ? "lg:flex-row-reverse" : ""
               }`}
             >

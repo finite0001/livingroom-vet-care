@@ -1,19 +1,12 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Dog, Heart, Zap, Stethoscope } from "lucide-react";
-import seniorImage from "@/assets/service-senior.jpg";
 
 const SeniorCare = () => {
-  usePublicRouteMetadata("/services/senior-care");
-
   return (
     <ServiceDetailLayout
-      title="Senior Care"
+      path="/services/senior-care"
       subtitle="Golden Years Support"
       description="As pets age, their needs change. Our senior care program is designed to maximize quality of life, manage age-related conditions, and help your beloved companion enjoy their golden years with comfort and dignity."
-      heroImage={seniorImage}
       heroImageAlt="Gentle senior dog receiving compassionate care"
-      icon={Dog}
       benefits={[
         "Early detection of age-related diseases",
         "Personalized pain management strategies",
@@ -83,13 +76,13 @@ const SeniorCare = () => {
         },
       ]}
       relatedServices={[
-        { title: "Laser Therapy", href: "/services/laser-therapy", icon: Zap },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/laser-therapy",
+        "/services/wellness",
+        "/services/diagnostics",
       ]}
     >
       {/* Quality of Life Section */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">

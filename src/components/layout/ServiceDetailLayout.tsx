@@ -1,20 +1,21 @@
-import { practice, practiceLaunchSummary } from "@/config/practice";
+import { practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { getService, type ServicePath } from "@/config/services";
+import { serviceVisuals } from "@/components/service-visuals";
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, CheckCircle, ArrowRight, LucideIcon } from "lucide-react";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { ArrowLeft, CheckCircle, ArrowRight } from "lucide-react";
+import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 
 interface ServiceDetailLayoutProps {
-  title: string;
+  path: ServicePath;
   subtitle: string;
   description: string;
-  heroImage: string;
   heroImageAlt: string;
-  icon: LucideIcon;
   benefits: string[];
   whatToExpect: {
     title: string;
@@ -25,21 +26,15 @@ interface ServiceDetailLayoutProps {
     question: string;
     answer: string;
   }[];
-  relatedServices: {
-    title: string;
-    href: string;
-    icon: LucideIcon;
-  }[];
+  relatedServices: ServicePath[];
   children?: ReactNode;
 }
 
 const ServiceDetailLayout = ({
-  title,
+  path,
   subtitle,
   description,
-  heroImage,
   heroImageAlt,
-  icon: Icon,
   benefits,
   whatToExpect,
   conditions,
@@ -47,13 +42,15 @@ const ServiceDetailLayout = ({
   relatedServices,
   children,
 }: ServiceDetailLayoutProps) => {
-  usePageTitle(`${title} in Boulder, CO`, description.slice(0, 155));
+  usePublicRouteMetadata(path);
+  const title = getService(path).name;
+  const { icon: Icon, image: heroImage } = serviceVisuals[path];
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
       <main id="main-content" className="flex-grow">
         {/* Hero Section */}
-        <section className="pt-32 pb-16 bg-cream">
+        <section className="pt-32 pb-12 md:pb-16 bg-cream">
           <div className="container">
             {/* Breadcrumb */}
             <Link
@@ -79,19 +76,12 @@ const ServiceDetailLayout = ({
                 <p className="text-lg text-muted-foreground leading-relaxed mb-8">
                   {description}
                 </p>
-                <p className="text-sm text-muted-foreground mb-6">Planned service: availability, equipment, and suitability for housecalls or clinic visits will be confirmed before scheduling. {practiceLaunchSummary}.</p>
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <Button asChild variant="default" size="lg">
-                    <Link to={practice.contactPath}>
-                      Ask About This Service
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="lg">
-                    <Link to={practice.contactPath}>
-                      Ask a Question
-                    </Link>
-                  </Button>
-                </div>
+                <p className="text-sm text-muted-foreground mb-6">Planned service: availability, equipment, and suitability for {visitTypes} will be confirmed before scheduling. {practiceLaunchStatement}</p>
+                <Button asChild variant="default" size="lg">
+                  <Link to={practice.contactPath}>
+                    Ask About This Service
+                  </Link>
+                </Button>
               </div>
 
               {/* Image */}
@@ -108,7 +98,7 @@ const ServiceDetailLayout = ({
         </section>
 
         {/* Benefits Section */}
-        <section className="py-20 bg-background">
+        <section className="py-12 md:py-20 bg-background">
           <div className="container">
             <div className="max-w-3xl mx-auto">
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
@@ -130,16 +120,16 @@ const ServiceDetailLayout = ({
         </section>
 
         {/* What to Expect */}
-        <section className="py-20 bg-cream">
+        <section className="py-12 md:py-20 bg-cream">
           <div className="container">
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-12 text-center">
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 md:mb-12 text-center">
               What to Expect
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
               {whatToExpect.map((item, index) => (
                 <Card key={index} variant="warm" className="h-full">
-                  <CardContent className="p-8">
-                    <div className="w-10 h-10 rounded-full bg-gradient-warm flex items-center justify-center mb-4 text-primary-foreground font-heading font-bold">
+                  <CardContent className="p-6 md:p-8">
+                    <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center mb-4 text-primary-foreground font-heading font-bold">
                       {index + 1}
                     </div>
                     <h3 className="font-heading text-lg font-semibold text-foreground mb-2">
@@ -157,7 +147,7 @@ const ServiceDetailLayout = ({
 
         {/* Conditions Treated (if provided) */}
         {conditions && conditions.length > 0 && (
-          <section className="py-20 bg-background">
+          <section className="py-12 md:py-20 bg-background">
             <div className="container">
               <div className="max-w-4xl mx-auto">
                 <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
@@ -183,53 +173,54 @@ const ServiceDetailLayout = ({
 
         {/* FAQ (if provided) */}
         {faq && faq.length > 0 && (
-          <section className="py-20 bg-cream">
+          <section className="py-12 md:py-20 bg-cream">
             <div className="container">
               <div className="max-w-3xl mx-auto">
                 <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
                   Frequently Asked Questions
                 </h2>
-                <div className="space-y-4">
-                  {faq.map((item, index) => (
-                    <Card key={index} variant="default">
-                      <CardContent className="p-6">
-                        <h3 className="font-heading font-semibold text-foreground mb-2">
-                          {item.question}
-                        </h3>
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                          {item.answer}
-                        </p>
-                      </CardContent>
-                    </Card>
+                <Accordion type="multiple" className="rounded-2xl bg-card px-6 shadow-card">
+                  {faq.map((item) => (
+                    <AccordionItem key={item.question} value={item.question} className="last:border-b-0">
+                      <AccordionTrigger className="gap-4 text-left font-heading font-semibold text-foreground">
+                        {item.question}
+                      </AccordionTrigger>
+                      <AccordionContent className="text-base text-muted-foreground leading-relaxed">
+                        {item.answer}
+                      </AccordionContent>
+                    </AccordionItem>
                   ))}
-                </div>
+                </Accordion>
               </div>
             </div>
           </section>
         )}
 
         {/* Related Services */}
-        <section className="py-20 bg-background">
+        <section className="py-12 md:py-20 bg-background">
           <div className="container">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
               Related Services
             </h2>
             <div className="flex flex-wrap justify-center gap-4">
-              {relatedServices.map((service) => (
-                <Link key={service.title} to={service.href}>
+              {relatedServices.map((related) => {
+                const RelatedIcon = serviceVisuals[related].icon;
+                return (
+                <Link key={related} to={related}>
                   <Card variant="elevated" className="group">
                     <CardContent className="p-6 flex items-center gap-4">
                       <div className="w-10 h-10 rounded-xl bg-sage/30 flex items-center justify-center group-hover:bg-gradient-warm transition-colors">
-                        <service.icon className="h-5 w-5 text-sage-dark group-hover:text-primary-foreground transition-colors" />
+                        <RelatedIcon className="h-5 w-5 text-sage-dark group-hover:text-primary-foreground transition-colors" />
                       </div>
                       <span className="font-heading font-semibold text-foreground group-hover:text-primary transition-colors">
-                        {service.title}
+                        {getService(related).name}
                       </span>
                       <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </CardContent>
                   </Card>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -242,21 +233,21 @@ const ServiceDetailLayout = ({
         </aside>
 
         {/* CTA */}
-        <section className="py-20 bg-gradient-warm">
+        <section className="py-12 md:py-20 bg-primary">
           <div className="container">
             <div className="max-w-2xl mx-auto text-center">
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-primary-foreground mb-4">
                 Ready to Get Started?
               </h2>
-              <p className="text-primary-foreground/80 text-lg mb-8">
-                {practiceLaunchSummary}. Contact us to discuss your pet’s needs and planned availability.
+              <p className="text-primary-foreground text-lg mb-8">
+                {practiceLaunchStatement} Contact us to discuss your pet’s needs and planned availability.
               </p>
               <Button asChild
                   size="xl" 
                   className="bg-cream-light text-charcoal hover:bg-cream-light/90 shadow-elevated font-semibold"
                 >
                 <Link to={practice.contactPath}>
-                  Request a Visit
+                  {visitButtonLabel}
                 </Link>
               </Button>
             </div>

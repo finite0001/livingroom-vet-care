@@ -1,19 +1,12 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Heart, Dog, Zap, Stethoscope } from "lucide-react";
-import wellnessImage from "@/assets/service-wellness.jpg";
 
 const WellnessCare = () => {
-  usePublicRouteMetadata("/services/wellness");
-
   return (
     <ServiceDetailLayout
-      title="Wellness Care"
+      path="/services/wellness"
       subtitle="Preventive Health"
       description="Comprehensive preventive care is the foundation of a long, healthy life for your pet. Our wellness programs are designed to catch potential issues early, keep vaccinations current, and ensure your pet thrives at every life stage."
-      heroImage={wellnessImage}
       heroImageAlt="Veterinarian examining happy puppies during wellness checkup"
-      icon={Heart}
       benefits={[
         "Early detection of health issues before they become serious",
         "Personalized vaccination schedules based on lifestyle",
@@ -57,20 +50,20 @@ const WellnessCare = () => {
         },
       ]}
       relatedServices={[
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Vaccinations", href: "/services/vaccinations", icon: Heart },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/senior-care",
+        "/services/vaccinations",
+        "/services/diagnostics",
       ]}
     >
       {/* Wellness Packages Section */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
               Planned Wellness Options
             </h2>
             <p className="text-muted-foreground text-lg mb-8">
-              Final package availability, contents, and pricing require owner approval before launch.
+              We'll share details and prices before we open.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
