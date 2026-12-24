@@ -13,8 +13,11 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"34000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 insert into fx select 'client',id from public.save_client(auth.uid(),null,null,'Stock','Family','+13035553970','fixture-3970@example.test','EMAIL',null,null);
 insert into fx select 'pet',id from public.save_patient(null,(select id from fx where k='client'),null,'Stockdog','Dog',null,null,'unknown',null,'unknown','unknown',null,null,null);
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('34000000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 insert into fx select 'product',id from public.save_catalog_product(null,null,'Rabies vaccine','vaccine','Manufacturer','dose',3500,true);
 insert into fx select 'service',id from public.save_catalog_product(null,null,'Exam','service','','visit',9000,true);
+reset role;delete from public.user_roles where user_id='34000000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 select lives_ok($$select public.receive_inventory('35000000-0000-4000-8000-000000000001','35000000-0000-4000-8000-000000000002',(select id from fx where k='product'),'LOT-1',current_date+365,'Clinic',10,'Opening stock')$$,'Receive vaccine stock');
 select lives_ok($$select public.receive_inventory('35000000-0000-4000-8000-000000000001','35000000-0000-4000-8000-000000000002',(select id from fx where k='product'),'LOT-1',current_date+365,'Clinic',10,'Opening stock')$$,'Receipt retry idempotent');
 select is((select sum(quantity) from public.inventory_movements),10::numeric,'Retry does not duplicate stock');
