@@ -47,7 +47,7 @@ async function fillNewClient(page: Page) {
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByLabel("First name", { exact: false }).fill("Jane");
   await page.getByLabel("Last name", { exact: false }).fill("Example");
-  await page.getByLabel("Phone", { exact: true }).fill("+1 (303) 555-0100");
+  await page.getByLabel("Phone", { exact: true }).fill("303-555-0100");
   await page.getByLabel("Email", { exact: true }).fill("jane@example.test");
   await page.getByLabel("Mailing address", { exact: true }).fill("PO Box 10");
   await page.getByLabel("Housecall address", { exact: true }).fill("10 Pine Street");
