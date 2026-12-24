@@ -2,6 +2,7 @@ import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { roleLabels, staffRoles, type StaffRole } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
       (task) =>
         (!role ||
           task.enrollment.definition.eligible_roles.includes(
-            role as "STAFF" | "TECH" | "DVM" | "ADMIN",
+            role as StaffRole,
           )) &&
         (filter === "all" ||
           (filter === "open" && openStates.includes(task.current.state)) ||
@@ -188,10 +189,11 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             onChange={(e) => setRole(e.target.value)}
           >
             <option value="">All roles</option>
-            <option value="STAFF">Staff</option>
-            <option value="TECH">Technician</option>
-            <option value="DVM">Veterinarian</option>
-            <option value="ADMIN">Administrator</option>
+            {staffRoles.map((value) => (
+              <option key={value} value={value}>
+                {roleLabels[value]}
+              </option>
+            ))}
           </select>
         </div>
         <div>

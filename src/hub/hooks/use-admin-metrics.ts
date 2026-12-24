@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { ANSWER_TARGET_MINUTES } from "@/hub/lib/staff-settings";
 
 // Admin analytics for the communications platform, adapted to Living Room Vet's
 // schema. Source metrics come from response_metrics (auto-tracked on staff replies),
@@ -55,7 +56,7 @@ export interface AdminMetrics {
 
 export type DateRange = "7d" | "30d" | "90d" | "all";
 
-const SLA_THRESHOLD_SECONDS = 900; // respond within 15 min
+const SLA_THRESHOLD_SECONDS = ANSWER_TARGET_MINUTES * 60;
 const OUTLIER_THRESHOLD_SECONDS = 28800; // skip > 8h (overnight) outliers
 
 export const RANGE_DAYS: Record<DateRange, number | null> = {

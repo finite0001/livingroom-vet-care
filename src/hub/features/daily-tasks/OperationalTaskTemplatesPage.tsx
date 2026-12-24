@@ -2,6 +2,7 @@ import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
@@ -172,7 +173,7 @@ export default function OperationalTaskTemplatesPage() {
     <ActorTemplates
       key={session.user.id}
       actor={session.user.id}
-      reviewer={hasRole("DVM") || hasRole("ADMIN")}
+      reviewer={canManageSetup(hasRole)}
     />
   ) : null;
 }
