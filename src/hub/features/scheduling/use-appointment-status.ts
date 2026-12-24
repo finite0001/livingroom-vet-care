@@ -7,7 +7,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { useNextVisitReview } from "./use-next-visit-review";
 import { nextVisitCompletionRequest } from "./next-visit-api";
 import type { NextVisitContext } from "./next-visit-model";
-import { statusLabel } from "@/hub/components/shared/StatusChip";
+import { visitActions } from "./visit-status";
 
 type Appointment = Tables<"appointments">;
 export type AppointmentStatus = Appointment["status"];
@@ -93,7 +93,7 @@ export function useAppointmentStatus({ onCompleted }: StatusOptions = {}) {
         appointment.pet_id,
         appointment.client_id,
       );
-      toast.success(status === "CONFIRMED" ? "Checked in" : `${statusLabel(status)} saved`);
+      toast.success(status === "SCHEDULED" ? "Visit updated" : visitActions[status].done);
     },
     onError: (error) => toast.error(failureMessage(error)),
   });

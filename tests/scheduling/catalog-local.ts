@@ -4,13 +4,19 @@ import { execFileSync, spawn } from "node:child_process";
 import { readFileSync, realpathSync, mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 import { parseOwnedRuntimeStatus } from "../estimates/owned-runtime-status.ts";
 import {
   catalogEntrySchema,
   bookingReceiptSchema,
   bindingSchema,
 } from "../../src/hub/features/scheduling/catalog-model.ts";
+async function chooseHousehold(page: Page) {
+  await page.locator("#booking-client").fill("Synthetic Catalog household");
+  await page
+    .getByRole("button", { name: "Synthetic Catalog household", exact: true })
+    .click();
+}
 const project = process.env.SCHEDULING_TEST_PROJECT;
 assert.ok(
   project && process.env.SCHEDULING_RUN_SYNTHETIC_LOCAL === "true",
@@ -616,7 +622,7 @@ try {
     await page
       .getByRole("button", { name: "Book appointment", exact: true })
       .click();
-    await page.locator("#booking-client").selectOption(client);
+    await chooseHousehold(page);
     await page.locator("#booking-pet").selectOption(pet);
     await page
       .locator("#booking-catalog-type")
@@ -722,7 +728,7 @@ try {
       browserChecks++;
       await page
         .getByRole("button", {
-          name: "Restore original reviewed settings",
+          name: "Keep the original visit type",
           exact: true,
         })
         .click();
@@ -736,12 +742,13 @@ try {
       await page
         .locator("#booking-catalog-type")
         .selectOption(current.published!.id);
-      await page.locator("#booking-client").selectOption(client);
+      await page.getByRole("button", { name: "Change", exact: true }).click();
+      await chooseHousehold(page);
       check(await page.locator("#booking-pet").isDisabled(), false);
       browserChecks++;
       await page
         .getByRole("button", {
-          name: "Restore original reviewed settings",
+          name: "Keep the original visit type",
           exact: true,
         })
         .click();

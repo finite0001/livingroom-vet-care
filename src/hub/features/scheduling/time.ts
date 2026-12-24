@@ -35,6 +35,24 @@ export function formatDenverDayLabel(day: string): string {
     day: "numeric",
   }).format(new Date(Date.UTC(year, month - 1, date)));
 }
+/** "Tue Dec 29, 9:00 AM" for a practice-local YYYY-MM-DDTHH:mm. */
+export function shortLocalLabel(local: string): string {
+  const wall = new Date(`${local}:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(wall);
+  return `${part({ weekday: "short" })} ${part({ month: "short", day: "numeric" })}, ${part({ hour: "numeric", minute: "2-digit" }).replace("\u202f", " ")}`;
+}
+
+/** A new booking starts at 9:00 AM, or at the next half hour when that has passed today. */
+export function defaultBookingTime(day: string, now: Date = new Date()): string {
+  const morning = `${day}T09:00`;
+  const current = denverLocal(now);
+  if (!current.startsWith(day) || current < morning) return morning;
+  const [hour, minute] = current.slice(11).split(":").map(Number);
+  const next = hour * 60 + (Math.floor(minute / 30) + 1) * 30;
+  if (next >= 24 * 60) return morning;
+  return `${day}T${String(Math.floor(next / 60)).padStart(2, "0")}:${next % 60 ? "30" : "00"}`;
+}
 /** Reject skipped and repeated wall-clock times rather than silently shifting an appointment. */
 export function denverInstant(local: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local))

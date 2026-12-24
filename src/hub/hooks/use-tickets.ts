@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hub/contexts/auth-context";
+import { refreshScheduleFacts } from "@/hub/features/scheduling/refresh-schedule-facts";
 
 export type TicketStatus = "OPEN" | "DVM_REVIEW" | "READY_FOR_SCHEDULING" | "CLOSED";
 export type TicketFormType = "WELLNESS" | "ILLNESS" | "EUTHANASIA" | "HEALTH_CERTIFICATE";
@@ -35,21 +37,38 @@ export interface Ticket {
   notes: string | null;
 }
 
+/** Everything staff can edit on a ticket. */
+export type TicketFields = Omit<Ticket, "id" | "created_at" | "updated_at" | "conversation_id" | "form_type">;
+/** ACTIVE is every ticket that is not closed. */
+export type TicketFilter = TicketStatus | "ACTIVE" | "ALL";
+
 export const TICKET_STATUSES: TicketStatus[] = ["OPEN", "DVM_REVIEW", "READY_FOR_SCHEDULING", "CLOSED"];
 export const TICKET_FORM_TYPES: TicketFormType[] = ["WELLNESS", "ILLNESS", "EUTHANASIA", "HEALTH_CERTIFICATE"];
 
-export const statusLabel = (s: string) =>
-  ({ OPEN: "Open", DVM_REVIEW: "DVM review", READY_FOR_SCHEDULING: "Ready", CLOSED: "Closed" } as Record<string, string>)[s] ?? s;
+interface TicketStatusMeta {
+  label: string;
+  className: string;
+}
+/** The one place for ticket status names and colors. */
+const TICKET_STATUS: Record<TicketStatus, TicketStatusMeta> = {
+  OPEN: { label: "Open", className: "bg-info/10 text-info" },
+  DVM_REVIEW: { label: "Vet review", className: "bg-warning/10 text-warning" },
+  READY_FOR_SCHEDULING: { label: "Ready to book", className: "bg-success/10 text-success" },
+  CLOSED: { label: "Closed", className: "bg-muted text-muted-foreground" },
+};
+export const statusLabel = (s: string) => TICKET_STATUS[s as TicketStatus]?.label ?? s;
+export const statusClass = (s: string) => TICKET_STATUS[s as TicketStatus]?.className;
 export const formTypeLabel = (t: string) =>
   ({ WELLNESS: "Wellness", ILLNESS: "Illness", EUTHANASIA: "Euthanasia", HEALTH_CERTIFICATE: "Health cert" } as Record<string, string>)[t] ?? t;
 
-export function useTickets(status: TicketStatus | "ALL" = "ALL") {
+export function useTickets(status: TicketFilter = "ALL") {
   return useQuery<Ticket[]>({
     queryKey: ["tickets", status],
     staleTime: 20 * 1000,
     queryFn: async () => {
       let q = supabase.from("tickets").select("*").order("created_at", { ascending: false });
-      if (status !== "ALL") q = q.eq("status", status);
+      if (status === "ACTIVE") q = q.neq("status", "CLOSED");
+      else if (status !== "ALL") q = q.eq("status", status);
       const { data, error } = await q;
       if (error) throw error;
       return (data ?? []) as Ticket[];
@@ -70,6 +89,7 @@ export function useTicket(id: string | undefined) {
 }
 
 export function useCreateTicket() {
+  const { session } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: Partial<Ticket> & { form_type: TicketFormType; client_name: string; client_contact: string; pet_name: string }) => {
@@ -77,23 +97,37 @@ export function useCreateTicket() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tickets"] }),
+    onSuccess: () => refreshScheduleFacts(queryClient, session?.user.id ?? ""),
   });
 }
 
+interface TicketUpdate {
+  id: string;
+  /** The version the changes were checked against. */
+  expectedUpdatedAt: string;
+  /** Only the fields this person changed, so a colleague's edits are never sent back. */
+  changes: Partial<TicketFields>;
+}
+
+/** Resolves to null, saving nothing, when the ticket changed after it was checked. */
 export function useUpdateTicket() {
+  const { session } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string } & Partial<Ticket>) => {
-      const { error } = await supabase
+    mutationFn: async ({ id, expectedUpdatedAt, changes }: TicketUpdate) => {
+      const { data, error } = await supabase
         .from("tickets")
-        .update({ ...updates, updated_at: new Date().toISOString() })
-        .eq("id", id);
+        .update({ ...changes, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("updated_at", expectedUpdatedAt)
+        .select("*")
+        .maybeSingle();
       if (error) throw error;
+      return data as Ticket | null;
     },
-    onSuccess: (_d, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
-      queryClient.invalidateQueries({ queryKey: ["ticket", vars.id] });
+    onSuccess: (saved, { id }) => {
+      if (saved) queryClient.setQueryData(["ticket", id], saved);
+      refreshScheduleFacts(queryClient, session?.user.id ?? "");
     },
   });
 }

@@ -162,17 +162,21 @@ test("housecall booking shows alerts, retains conflicts and saves Denver instant
   await page
     .getByRole("button", { name: "Book appointment", exact: true })
     .click();
-  await page.getByLabel("Household", { exact: true }).selectOption(client);
-  await page.getByLabel("Patient", { exact: true }).selectOption(pet);
+  // A search that finds nothing offers nothing to choose.
+  await page.getByLabel("Household", { exact: true }).fill("No match");
+  await expect(page.getByText("No household matches that name.")).toBeVisible();
+  await page.getByLabel("Household", { exact: true }).fill("Family");
+  await page.getByRole("button", { name: "Synthetic Family", exact: true }).click();
+  // The only pet is already chosen.
+  await expect(page.getByLabel("Patient", { exact: true })).toHaveValue(pet);
   await expect(
     page.getByRole("note").filter({ hasText: "Important patient history" }),
   ).toContainText("Historical vaccine reaction (resolved)");
   await expect(page.getByLabel("Recorded patient allergies")).toContainText(
     "Legacy penicillin reaction",
   );
-  await page.getByLabel("Find household by name").fill("No match");
   await expect(page.getByLabel("Household", { exact: true })).toHaveValue(
-    client,
+    "Synthetic Family",
   );
   await expect(page.getByLabel("Patient", { exact: true })).toHaveValue(pet);
   await expect(

@@ -1,6 +1,5 @@
 import { practice } from "@/config/practice";
 import { useLayoutEffect, useRef, useState } from "react";
-import { practice } from "@/config/practice";
 import { Button } from "@/components/ui/button";
 import {
   fetchPayment,

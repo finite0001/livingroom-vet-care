@@ -8,8 +8,9 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { navItems } from "@/hub/components/layout/nav-items";
 import { StatusChip } from "@/hub/components/shared/StatusChip";
-import { denverLocal, denverInstant, shiftDay } from "../scheduling/time";
+import { denverLocal, denverInstant, formatDenverDayLabel, formatDenverTime, shiftDay } from "../scheduling/time";
 import { catalogList } from "../scheduling/catalog-api";
 import {
   operationalTasksPage,
@@ -27,8 +28,18 @@ interface DailyTasksProps {
 interface ActorTasksProps extends DailyTasksProps {
   actor: string;
 }
+const compactLimit = 5;
+/** "Due 9:00 AM · overdue"; the date too when it isn't today. */
+function dueLabel(task: OperationalTask, now: number) {
+  const due = task.current.due_at;
+  if (!due) return "Due time needs review";
+  const sameDay = denverLocal(due).slice(0, 10) === denverLocal(new Date(now)).slice(0, 10);
+  return `Due ${sameDay ? formatDenverTime(due) : operationalTimeLabel(due)}${Date.parse(due) < now ? " · overdue" : ""}`;
+}
 const openStates = ["pending", "started", "blocked", "needs_review"];
 function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
+  const { hasRole } = useAuth(),
+    setupStaff = hasRole("DVM") || hasRole("ADMIN");
   const [filter, setFilter] = useState("open"),
     [role, setRole] = useState(""),
     [resource, setResource] = useState(""),
@@ -62,11 +73,13 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
   });
   const policy = useQuery({
     queryKey: ["operational", actor, "policy"],
+    enabled: full && setupStaff,
     queryFn: operationalGenerationPolicy,
     refetchOnWindowFocus: !selected,
   });
   const catalog = useQuery({
     queryKey: ["operational", actor, "resource-catalog"],
+    enabled: full,
     queryFn: () => catalogList("resource"),
     refetchOnWindowFocus: !selected,
   });
@@ -81,6 +94,11 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
     if (linked.data && link && link !== closedLink && !selected)
       setSelected(linked.data);
   }, [linked.data, link, closedLink, selected]);
+  const title = day === denverLocal(new Date()).slice(0, 10)
+    ? "Today's tasks"
+    : range
+      ? `Tasks for ${formatDenverDayLabel(day)}`
+      : "Tasks";
   const rows = query.data?.pages.flatMap((page) => page.items) ?? [],
     now = Date.now();
   const visible = rows
@@ -114,51 +132,55 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
     );
   return (
     <section
-      aria-label="Daily operational tasks"
+      aria-label={title}
       className="space-y-4 rounded-2xl border bg-card p-4 shadow-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl">Daily operational tasks</h2>
-          <p className="text-xs text-muted-foreground">
-            {day} · Denver · Includes earlier unfinished work.
-          </p>
+          <h2 className="font-display text-xl">{title}</h2>
+          {full && (
+            <p className="text-xs text-muted-foreground">
+              Includes unfinished tasks from earlier days.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            className="min-h-11 h-auto max-w-full whitespace-normal break-words"
-            variant="outline"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Refresh tasks
-          </Button>
+          {full && (
+            <Button
+              className="min-h-11 h-auto max-w-full whitespace-normal break-words"
+              variant="outline"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Refresh tasks
+            </Button>
+          )}
           {!full && (
             <Button
               className="min-h-11 h-auto max-w-full whitespace-normal break-words"
               variant="outline"
               asChild
             >
-              <Link to={`/hub/tasks?date=${day}`}>Open full task list</Link>
+              <Link to={`/hub/tasks?date=${day}`}>See all tasks</Link>
             </Button>
           )}
         </div>
       </div>
-      {policy.isError ? (
-        <p role="alert">Generation status unavailable.</p>
+      {full && setupStaff && (policy.isError ? (
+        <p role="alert">Couldn't check whether new tasks are being made.</p>
       ) : policy.isPending ? (
-        <p role="status">Loading generation status…</p>
+        <p role="status">Checking task setup…</p>
       ) : (
         <p className="text-sm text-muted-foreground">
           {policy.data?.enabled
-            ? "New task generation is enabled for its reviewed effective interval."
-            : "New task generation is off. Existing obligations and their source updates remain visible."}{" "}
+            ? "New tasks are being made from the checklists."
+            : "New tasks are not being made. Tasks already here still need finishing."}{" "}
           <Link className="underline" to="/hub/tools/task-templates">
-            Review templates and generation.
+            {navItems.find((item) => item.path === "/hub/tools/task-templates")?.label}
           </Link>
         </p>
-      )}
-      <div className="grid gap-3 md:grid-cols-3">
+      ))}
+      {full && <div className="grid gap-3 md:grid-cols-3">
         <div>
           <Label htmlFor={`task-view-${full ? "full" : "panel"}`}>
             Task view
@@ -175,12 +197,12 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             <option value="needs_review">Needs review</option>
             <option value="overdue">Overdue</option>
             <option value="completed">Completed</option>
-            <option value="all">All states</option>
+            <option value="all">All tasks</option>
           </select>
         </div>
         <div>
           <Label htmlFor={`task-role-${full ? "full" : "panel"}`}>
-            Eligible role
+            Who can do it
           </Label>
           <select
             className={operationalSelectClass}
@@ -188,7 +210,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             value={role}
             onChange={(e) => setRole(e.target.value)}
           >
-            <option value="">All roles</option>
+            <option value="">Anyone</option>
             {staffRoles.map((value) => (
               <option key={value} value={value}>
                 {roleLabels[value]}
@@ -198,7 +220,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
         </div>
         <div>
           <Label htmlFor={`task-resource-${full ? "full" : "panel"}`}>
-            Resource
+            Room or equipment
           </Label>
           <select
             className={operationalSelectClass}
@@ -206,34 +228,34 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             value={resource}
             onChange={(e) => setResource(e.target.value)}
           >
-            <option value="">All resources</option>
+            <option value="">All rooms and equipment</option>
             {catalog.data?.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.published?.definition.name ??
                   item.current.definition.name}
-                {item.published ? "" : " · retained resource"}
+                {item.published ? "" : " · no longer in use"}
               </option>
             ))}
           </select>
           {catalog.isError && (
             <p role="alert" className="text-xs">
-              Resource list unavailable.{" "}
+              Room and equipment list unavailable.{" "}
               <Button
                 className="min-h-11 h-auto max-w-full whitespace-normal break-words"
                 variant="outline"
                 onClick={() => void catalog.refetch()}
               >
-                Retry resource list
+                Try again
               </Button>
             </p>
           )}
         </div>
-      </div>
+      </div>}
       {link && linked.isError && <p role="alert">Linked task unavailable.</p>}
       {!range ? (
         <p role="alert">Choose a valid calendar day.</p>
       ) : query.isPending ? (
-        <p role="status">Loading operational tasks…</p>
+        <p role="status">Loading tasks…</p>
       ) : query.isError ? (
         <p role="alert">
           Tasks unavailable.{" "}
@@ -246,7 +268,24 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
           </Button>
         </p>
       ) : visible.length === 0 ? (
-        <p className="text-sm">No matching tasks in the loaded pages.</p>
+        <p className="text-sm">
+          {query.hasNextPage ? "No matching tasks found so far." : full ? "No matching tasks." : "No tasks left to finish."}
+        </p>
+      ) : !full ? (
+        <ul className="divide-y">
+          {visible.slice(0, compactLimit).map((task) => (
+            <li key={task.id} className="flex items-center justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold break-words">{task.enrollment.definition.name}</h3>
+                <p className="text-sm text-muted-foreground">{dueLabel(task, now)}</p>
+              </div>
+              <Button className="min-h-11 shrink-0" variant="outline" aria-label={`Open ${task.enrollment.definition.name}`}
+                onClick={() => setSelected(task)}>
+                Open
+              </Button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <ul className="space-y-3">
           {visible.map((task) => (
@@ -257,7 +296,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
                     {task.enrollment.definition.name}
                   </h3>
                   <p className="text-sm break-words">
-                    {task.resource_name || "Retained resource"} ·{" "}
+                    {task.resource_name || "Room or equipment no longer listed"} ·{" "}
                     {task.assignee_name || "Unassigned"}
                   </p>
                   <p className="text-sm">
@@ -282,25 +321,28 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                {task.actor_name || "Recorded system/staff action"} ·{" "}
+                {task.actor_name || "Added automatically"} ·{" "}
                 {operationalTimeLabel(task.current.recorded_at)}
               </p>
               <Button
                 className="min-h-11 h-auto max-w-full whitespace-normal break-words"
                 variant="outline"
+                aria-label={`Open checklist: ${task.enrollment.definition.name}`}
                 onClick={() => setSelected(task)}
               >
-                Open checklist for {task.enrollment.definition.name}
+                Open checklist
               </Button>
             </li>
           ))}
         </ul>
       )}
-      {query.hasNextPage && (
+      {!full && (visible.length > compactLimit || query.hasNextPage) && (
+        <p className="text-sm text-muted-foreground">More tasks are in the full list.</p>
+      )}
+      {full && query.hasNextPage && (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            More tasks are available. Filters describe the loaded pages until
-            all pages are loaded.
+            There are more tasks. The filters only cover the ones loaded so far.
           </p>
           <Button
             className="min-h-11 h-auto max-w-full whitespace-normal break-words"
@@ -308,7 +350,7 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
             disabled={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
-            Load more operational tasks
+            Load more tasks
           </Button>
         </div>
       )}
@@ -345,11 +387,11 @@ export default function DailyTasksPage() {
       <div>
         <PageTitle>Daily tasks</PageTitle>
         <p className="text-sm text-muted-foreground">
-          Operational work, frozen checklists and recorded resource use.
+          Checklists to finish today
         </p>
       </div>
       <div className="max-w-xs">
-        <Label htmlFor="operational-task-day">Task day</Label>
+        <Label htmlFor="operational-task-day">Day</Label>
         <Input
           className="min-h-11 h-auto max-w-full whitespace-normal break-words"
           id="operational-task-day"
