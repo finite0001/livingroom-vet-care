@@ -19,7 +19,7 @@ $$;
 create function pg_temp.product(p_kind text) returns uuid language sql as $$select id from fx where kind=p_kind$$;
 -- Saves a product again with chosen changes.
 create function pg_temp.edit(p_kind text,p_changes jsonb) returns integer language sql as $$
- select (public.save_catalog_product(c.id,c.version,coalesce(p_changes->>'name',c.name),c.kind,coalesce(p_changes->>'maker',c.manufacturer),c.unit,
+ select (public.save_catalog_product(c.id,c.version,coalesce(p_changes->>'name',c.name),coalesce(p_changes->>'kind',c.kind),coalesce(p_changes->>'maker',c.manufacturer),coalesce(p_changes->>'unit',c.unit),
   coalesce((p_changes->>'price')::bigint,c.unit_price_cents),coalesce((p_changes->>'active')::boolean,c.active))).version
  from public.catalog_products c where c.id=pg_temp.product(p_kind)
 $$;
@@ -56,6 +56,8 @@ select throws_ok($$select public.create_inventory_product(gen_random_uuid(),'New
 select throws_ok($$select public.configure_catalog_source_item(auth.uid(),(select id from public.catalog_source_items limit 1),gen_random_uuid(),'From list','medication','','tablet',100)$$,'42501',null,'Catalog setup follows the same rule');
 select throws_ok($$select pg_temp.edit('exam','{"name":"Synthetic surgery"}')$$,'42501',null,'Staff cannot rename a priced service');
 select throws_ok($$select pg_temp.edit('exam','{"active":false}')$$,'42501',null,'Staff cannot retire a service');
+select throws_ok($$select pg_temp.edit('drug','{"unit":"bottle"}')$$,'23514','Product kind and stock unit are immutable','Staff cannot change what a price buys');
+select throws_ok($$select pg_temp.edit('drug','{"kind":"service"}')$$,'23514','Product kind and stock unit are immutable','Staff cannot turn an item into a service');
 select throws_ok($$select public.save_procedure_billing_review(auth.uid(),gen_random_uuid(),(select id from public.procedures where provided limit 1),1,null,'included',null,null,'Make it free')$$,'42501',null,'Staff cannot decide what a procedure bills');
 select throws_ok($$select pg_temp.permit('c2200000-0000-4000-8000-000000000001',2,0,true)$$,'42501','Administrator access required','Staff cannot approve themselves');
 
