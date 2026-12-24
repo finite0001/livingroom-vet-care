@@ -1,0 +1,34 @@
+name: Current database tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/current-database.yml'
+      - 'scripts/current-database-tests.py'
+      - 'supabase/config.toml'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current-database-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  current-database:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.118.0
+      - name: Run database tests with every migration applied
+        run: python3 -B scripts/current-database-tests.py

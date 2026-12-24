@@ -42,6 +42,9 @@ import {
 } from "@/hub/features/scheduling/housecall-route";
 import { useScheduleDay } from "@/hub/features/scheduling/use-schedule-day";
 import { useAppointmentStatus } from "@/hub/features/scheduling/use-appointment-status";
+import { ClientConfirmedMark } from "@/hub/features/scheduling/ClientConfirmation";
+import { useClientConfirmations } from "@/hub/features/scheduling/use-client-confirmations";
+import { useCompletionCheck } from "@/hub/features/scheduling/use-completion-check";
 import { cn } from "@/lib/utils";
 import { householdHref, patientHref } from "@/hub/features/patient-360/model";
 import { visitTypeLabel } from "@/hub/features/scheduling/visit-mode";
@@ -262,8 +265,10 @@ export default function HubHomePage() {
   const schedule = useScheduleDay(today, 1);
   const [nextVisit,setNextVisit]=useState<NextVisitContext|null>(null);
   const updateStatus = useAppointmentStatus({onCompleted:setNextVisit});
+  const completion = useCompletionCheck();
 
   const visits = schedule.data?.appointments ?? [];
+  const confirmations = useClientConfirmations(visits);
   const liveVisits = visits.filter(
     (visit) => !TERMINAL_STATUSES.includes(visit.status),
   );
@@ -605,6 +610,12 @@ export default function HubHomePage() {
         </p>
       </header>
 
+      {completion.dialog}
+      {confirmations.isError && (
+        <p role="alert" className="text-sm">
+          Client confirmations couldn't load. Refresh to try again.
+        </p>
+      )}
       {guided && <StartYourDayChecklist steps={checklistSteps} />}
 
       <div className="grid items-start gap-5 lg:grid-cols-[1.9fr_1fr]">
@@ -652,6 +663,7 @@ export default function HubHomePage() {
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                <ClientConfirmedMark className="mt-2 text-sm" confirmation={confirmations.data?.get(hero.id)} />
                 {heroAddress && (
                   <p className="mt-3 text-sm">
                     <span className="mr-2 inline-grid h-7 w-7 place-items-center rounded-lg bg-card align-middle text-area">
@@ -691,11 +703,12 @@ export default function HubHomePage() {
                   {heroHappening && (
                     <Button
                       className="guided-touch"
-                      disabled={updateStatus.isPending}
+                      disabled={updateStatus.isPending || completion.checking}
                       onClick={() =>
-                        updateStatus.mutate({
-                          appointment: hero,
-                          status: "COMPLETED",
+                        void completion.check({
+                          saved: hero.pet_id ? { id: hero.id, petId: hero.pet_id, clientId: hero.client_id } : null,
+                          reviewConsent: `/hub/schedule?date=${today}&visit=${hero.id}`,
+                          proceed: () => updateStatus.mutate({ appointment: hero, status: "COMPLETED" }),
                         })
                       }
                     >
@@ -831,7 +844,10 @@ export default function HubHomePage() {
                           {subtitle}
                         </p>
                       </div>
-                      <StatusChip status={visit.status} />
+                      <div className="flex flex-col items-end gap-1">
+                        <StatusChip status={visit.status} />
+                        <ClientConfirmedMark confirmation={confirmations.data?.get(visit.id)} />
+                      </div>
                     </li>
                   );
                 })}

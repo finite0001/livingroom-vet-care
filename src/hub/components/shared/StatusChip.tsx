@@ -22,8 +22,9 @@ interface StatusMeta {
 const STATUS_META: Record<string, StatusMeta> = {
   // Booked, awaiting the client — info blue.
   SCHEDULED: { label: "Booked", tone: "info" },
-  // Confirmed / checked in — the visit that is happening; terracotta.
-  CONFIRMED: { label: "Confirmed", tone: "terracotta" },
+  // CONFIRMED means checked in: the visit that is happening; terracotta.
+  // A client saying they will come is recorded separately (ClientConfirmation).
+  CONFIRMED: { label: "Checked in", tone: "terracotta" },
   COMPLETED: { label: "Completed", tone: "success" },
   CANCELLED: { label: "Cancelled", tone: "destructive" },
   NO_SHOW: { label: "No show", tone: "warning" },

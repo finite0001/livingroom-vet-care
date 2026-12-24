@@ -1,0 +1,31 @@
+# Database tests that fail on the current database; they pass only on the older
+# database used by ci.yml. Remove a line once its test passes. Never add a new test.
+anesthesia_drug_administrations.test.sql
+care_plan_sources.test.sql
+certificate_due_plans.test.sql
+controlled_draft_configuration.test.sql
+explicit_staff_rpc_grants.test.sql
+inventory_billing.test.sql
+inventory_product_locking.test.sql
+inventory_read_models.test.sql
+invoice_reminders.test.sql
+native_dispense_corrections.test.sql
+native_dispense_finance.test.sql
+native_dispense_returns.test.sql
+native_fulfillment.test.sql
+native_record_releases.test.sql
+native_return_reconciliation_releases.test.sql
+native_return_reconciliation.test.sql
+no_retryable_sqlstates.test.sql
+payment_collection_access.test.sql
+procedures_catalog.test.sql
+rabies_certificate_serial.test.sql
+record_release_history.test.sql
+record_requests.test.sql
+stock_handoff_provenance.test.sql
+stock_writer_provenance.test.sql
+supplier_product_identity.test.sql
+treatment_alert_review.test.sql
+vaccine_certificates.test.sql
+vaccine_status_and_catalog.test.sql
+whogot.test.sql

@@ -537,6 +537,7 @@ WORKFORCE_EFFECTS = {
             "pay_rates", "bonuses", "payroll_snapshots", "benefits", "review_cycles", "review_eligibility",
             "review_responses")},
         appended={"storage.buckets": 1}),
+    231: dict(additions={"public.appointment_client_confirmations": 0, "public.automated_send_window": 1}),
 }
 
 

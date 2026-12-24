@@ -50,7 +50,7 @@ type Appointment = Tables<"appointments">;
 const baseAddress = practiceBaseAddress;
 const statusLabels = {
   SCHEDULED: "Booked",
-  CONFIRMED: "Confirmed",
+  CONFIRMED: "Checked in",
   COMPLETED: "Completed",
   CANCELLED: "Canceled",
   NO_SHOW: "No show",
@@ -58,6 +58,7 @@ const statusLabels = {
 const selectClass =
   "flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 import { toast } from "sonner";
+import { useCompletionCheck } from "./use-completion-check";
 interface EditorProps {
   appointment: Appointment | null;
   initialDay: string;
@@ -289,8 +290,11 @@ export function AppointmentEditor({
         );
     },
   );
+  const completion = useCompletionCheck();
+  const visitReview = useRef<HTMLDivElement>(null);
   const blocked =
     busy ||
+    completion.checking ||
     managed.busy ||
     managed.unconfirmed ||
     followupAction.busy ||
@@ -469,6 +473,19 @@ export function AppointmentEditor({
         };
     return booking;
   }
+  async function saveCompleted() {
+    try {
+      await completionAction.save({
+        id: appointment?.id ?? null,
+        expected_version: appointment?.version ?? null,
+        booking: reviewedBooking("COMPLETED"),
+      });
+    } catch {
+      completionAction.setError(
+        "Review the completed appointment before saving.",
+      );
+    }
+  }
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (
@@ -504,18 +521,16 @@ export function AppointmentEditor({
       return;
     }
     if (status === "COMPLETED") {
-      try {
-        await completionAction.save({
-          id: appointment?.id ?? null,
-          expected_version: appointment?.version ?? null,
-          booking: reviewedBooking("COMPLETED"),
-        });
-      } catch {
-        completionAction.setError(
-          "Review the completed appointment before saving.",
-        );
-      }
-      return;
+      if (appointment?.status === "COMPLETED") return saveCompleted();
+      const planIds = (rows: { id: string }[]) => rows.map(({ id }) => id).sort().join();
+      return completion.check({
+        saved: visit && petId === visit.petId ? { id: visit.appointmentId, petId, clientId } : null,
+        unsavedProcedures: Boolean(selectedType) && planIds(planned) !== planIds(originalProcedures),
+        // The visit is not completed yet, so the form goes back to its saved status.
+        onWarning: () => { if (appointment) setStatus(appointment.status); },
+        reviewConsent: () => visitReview.current?.scrollIntoView({ block: "start" }),
+        proceed: () => void saveCompleted(),
+      });
     }
     if (selectedType) {
       try {
@@ -1336,11 +1351,14 @@ export function AppointmentEditor({
               <TeleconsultJoiningInstructions visit={visit} disabled={changed} onEditing={setEditingInstructions} />
             )}
             <SavedReminderPreview visit={visit} disabled={dirty} />
-            <ProcedureVisitPanel appointmentId={visit.appointmentId} petId={visit.petId}
-              clientId={appointment.client_id} disabled={dirty || !binding.isSuccess || !lookups.isSuccess || !catalog.isSuccess} />
+            <div ref={visitReview}>
+              <ProcedureVisitPanel appointmentId={visit.appointmentId} petId={visit.petId}
+                clientId={appointment.client_id} disabled={dirty || !binding.isSuccess || !lookups.isSuccess || !catalog.isSuccess} />
+            </div>
           </>}
         </DialogContent>
       </Dialog>
+      {completion.dialog}
       {guard}
     </>
   );
