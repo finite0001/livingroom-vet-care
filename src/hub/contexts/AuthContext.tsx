@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { clearAllDrafts } from "@/hub/features/communications/message-drafts";
 import { clearInvoiceEmailSession } from "./session-draft-retention";
 import { createAuthRequestState } from "./auth-request-state";
 import type { AuthRequest } from "./auth-request-state";
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearInvoiceEmailSession(nextSession?.user.id ?? null);
       const request = requests.current.begin(nextSession?.user.id ?? null);
       if (request.identityChanged) queryClient.clear();
+      if (request.identityChanged || !nextSession) clearAllDrafts();
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       if (!request.preserveAccess) {
@@ -129,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     reviewSessions.suspend();
     requests.current.invalidate();
     clearInvoiceEmailSession(null);
+    clearAllDrafts();
     const { error } = await supabase.auth.signOut();
     if (intent !== authIntent.current) return;
     if (error) {
