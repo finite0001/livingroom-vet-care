@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import type { LoginRedirectState } from "@/hub/lib/safe-redirect";
 import { takePasswordSetupLink } from "@/hub/lib/password-setup-link";
 import { preparePasswordSetup, PasswordSetupPolicyError, type PasswordSetupSession } from "@/hub/lib/password-setup-session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+const EXPIRED = "This link has expired or is invalid. Links work once and only for a short time.";
+// Another staff member may be signed in on this browser, so always show the sign-in page.
+const toSignIn: LoginRedirectState = { stay: true };
+const toNewLink: LoginRedirectState = { stay: true, reset: true };
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -20,21 +26,20 @@ export default function ResetPasswordPage() {
     let alive = true;
     live.current = true;
     const link = takePasswordSetupLink();
-    const invalid = "This link has expired or is invalid. Request a new password reset from sign in.";
     if (!link) {
-      setError(invalid);
+      setError(EXPIRED);
       setChecking(false);
     } else {
       void preparePasswordSetup(link, () => alive && live.current).then(result => {
         if (alive && live.current) setSetup(result);
-      }).catch(() => { if (alive) setError(invalid); })
+      }).catch(() => { if (alive) setError(EXPIRED); })
         .finally(() => { if (alive) setChecking(false); });
     }
     // A new fragment never silently changes the reviewed password target.
     const invalidate = () => {
       live.current = false;
       window.history.replaceState(null, "", "/hub/reset-password");
-      setSetup(null); setPassword(""); setConfirmation(""); setError(invalid); setChecking(false);
+      setSetup(null); setPassword(""); setConfirmation(""); setError(EXPIRED); setChecking(false);
     };
     window.addEventListener("hashchange", invalidate);
     window.addEventListener("pagehide", invalidate);
@@ -67,13 +72,15 @@ export default function ResetPasswordPage() {
     } finally { if (live.current) setSaving(false); }
   };
 
+  const needsNewLink = !checking && !complete && !setup;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <section className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-6">
-        <h1 className="text-xl font-semibold text-foreground">{complete ? "Password saved" : "Set your password"}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{complete ? "Password saved" : needsNewLink && error === EXPIRED ? "This link has expired" : "Set your password"}</h1>
         {checking && <p role="status" className="text-sm text-muted-foreground">Verifying your link…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {complete ? <><p className="text-sm text-muted-foreground">Your password is saved. Sign in with your email and new password.</p><Button asChild><Link to="/hub/login">Return to sign in</Link></Button></> : setup && (
+        {complete ? <><p className="text-sm text-muted-foreground">Your password is saved. Sign in with your email and new password.</p><Button asChild><Link to="/hub/login" state={toSignIn}>Return to sign in</Link></Button></> : setup && (
           <form onSubmit={submit} className="space-y-4">
             <p className="text-sm text-muted-foreground">Account: <strong className="break-all text-foreground">{setup.email}</strong>. Only save a password if this is the account you intended to use.</p>
             <p className="text-sm text-muted-foreground">For new invitations and password resets, choose a password with at least 12 characters.</p>
@@ -82,7 +89,8 @@ export default function ResetPasswordPage() {
             <Button className="w-full" disabled={saving} type="submit">{saving ? "Saving…" : "Save password"}</Button>
           </form>
         )}
-        <Link className="block text-sm text-primary underline" to="/hub/login" onClick={() => { live.current = false; }}>Back to sign in</Link>
+        {needsNewLink && <Button asChild className="w-full"><Link to="/hub/login" state={toNewLink}>Send a new link</Link></Button>}
+        <Link className="block text-sm text-primary underline" to="/hub/login" state={toSignIn} onClick={() => { live.current = false; }}>Back to sign in</Link>
       </section>
     </main>
   );

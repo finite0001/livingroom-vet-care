@@ -1,33 +1,48 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
-import { loginRedirectFrom } from "@/hub/lib/safe-redirect";
+import { cameFromAuthLink } from "@/hub/lib/password-setup-link";
+import { loginRedirectFrom, type LoginRedirectState } from "@/hub/lib/safe-redirect";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [resetMode, setResetMode] = useState(false);
+  const [error, setError] = useState<{ wrongPassword: boolean; message: string } | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { toast } = useToast();
-  const { signIn } = useAuth();
+  const arrived = location.state as LoginRedirectState | null;
+  const [resetMode, setResetMode] = useState(arrived?.reset === true);
+  // An emailed link, or finishing a password for another account, must never
+  // drop somebody into the hub as whoever is already signed in here.
+  const [stay] = useState(() => arrived?.stay === true || cameFromAuthLink());
+  const { signIn, user, profile, roles } = useAuth();
+  const signedIn = Boolean(user && profile?.is_active && roles.length);
+
+  const showReset = (on: boolean) => {
+    setError(null);
+    setResetSent(false);
+    setResetMode(on);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError(null);
     try {
       const { error } = await signIn(email.trim(), password);
       if (error) throw new Error(error);
       navigate(loginRedirectFrom(location.state), { replace: true });
     } catch (cause) {
-      toast({ title: "Login failed", description: cause instanceof Error ? cause.message : "Unable to sign in. Try again.", variant: "destructive" });
+      const message = cause instanceof Error ? cause.message : "";
+      setError(/invalid login credentials/i.test(message)
+        ? { wrongPassword: true, message: "That email and password don't match." }
+        : { wrongPassword: false, message: `We couldn't sign you in. ${message || "Try again."}` });
     } finally {
       setLoading(false);
     }
@@ -35,11 +50,8 @@ export default function LoginPage() {
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) {
-      toast({ title: "Enter your email", description: "Please enter your email address first.", variant: "destructive" });
-      return;
-    }
     setLoading(true);
+    setError(null);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/hub/reset-password`,
@@ -47,11 +59,26 @@ export default function LoginPage() {
       if (error) throw error;
       setResetSent(true);
     } catch (cause) {
-      toast({ title: "Reset request failed", description: cause instanceof Error ? cause.message : "Unable to request a reset. Try again.", variant: "destructive" });
+      setError({ wrongPassword: false, message: `We couldn't send the link. ${cause instanceof Error ? cause.message : "Try again."}` });
     } finally {
       setLoading(false);
     }
   };
+
+  if (signedIn && !stay && !resetMode && !loading && !error)
+    return <Navigate to={loginRedirectFrom(location.state)} replace />;
+
+  const errorMessage = error && (
+    <p role="alert" className="text-sm text-destructive">
+      {error.message}
+      {error.wrongPassword && (
+        <>
+          {" "}Try again or{" "}
+          <button type="button" className="font-medium underline" onClick={() => showReset(true)}>reset your password</button>.
+        </>
+      )}
+    </p>
+  );
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center px-4 overflow-hidden">
@@ -81,7 +108,7 @@ export default function LoginPage() {
                 </div>
                 <h2 className="text-base font-semibold text-foreground">Check your email</h2>
                 <p className="text-sm text-muted-foreground">If an account exists, a password reset link will be sent to <strong className="text-foreground">{email}</strong></p>
-                <Button variant="ghost" size="sm" onClick={() => { setResetMode(false); setResetSent(false); }}>
+                <Button variant="ghost" size="sm" onClick={() => showReset(false)}>
                   Back to sign in
                 </Button>
               </div>
@@ -93,12 +120,13 @@ export default function LoginPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reset-email">Email</Label>
-                  <Input id="reset-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
+                  <Input id="reset-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
                 </div>
+                {errorMessage}
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? "Sending..." : "Send reset link"}
                 </Button>
-                <Button variant="ghost" size="sm" className="w-full" onClick={() => setResetMode(false)}>
+                <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => showReset(false)}>
                   Back to sign in
                 </Button>
               </form>
@@ -109,17 +137,18 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
+                <Input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <button type="button" onClick={() => setResetMode(true)} className="text-xs text-primary hover:text-primary/80 font-medium">
+                  <button type="button" onClick={() => showReset(true)} className="text-xs text-primary hover:text-primary/80 font-medium">
                     Forgot password?
                   </button>
                 </div>
-                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" />
+                <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" />
               </div>
+              {errorMessage}
               <Button type="submit" className="w-full shadow-sm hover:shadow-md transition-all" disabled={loading}>
                 {loading ? "Signing in..." : "Sign in"}
               </Button>
