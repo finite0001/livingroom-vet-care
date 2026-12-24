@@ -492,7 +492,7 @@ export interface TimelineView {
 
 const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   SCHEDULED: { label: "Booked", tone: "info" },
-  CONFIRMED: { label: "Confirmed", tone: "terracotta" },
+  CONFIRMED: { label: "Checked in", tone: "terracotta" },
   COMPLETED: { label: "Completed", tone: "success" },
   CANCELLED: { label: "Cancelled", tone: "destructive" },
   NO_SHOW: { label: "No show", tone: "warning" },

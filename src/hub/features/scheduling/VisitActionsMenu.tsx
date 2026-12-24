@@ -1,4 +1,4 @@
-import { CalendarCog, ClipboardList, FileText, Mic, MoreHorizontal, PackageCheck } from "lucide-react";
+import { CalendarCog, CalendarCheck, ClipboardList, FileText, Mic, MoreHorizontal, PackageCheck } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -17,17 +17,20 @@ interface VisitActionsMenuProps {
   /** Leave out where the visit card itself already opens the editor. */
   onEdit?: () => void;
   onUse?: () => void;
+  onClientConfirmation: () => void;
+  clientConfirmed: boolean;
 }
 
 const itemClass = "min-h-11 gap-3 px-3";
 const iconClass = "h-4 w-4 text-muted-foreground";
 
 /** Everything staff can do with a visit besides its one next step. */
-export function VisitActionsMenu({ row, petName, onEdit, onUse }: VisitActionsMenuProps) {
+export function VisitActionsMenu({ row, petName, onEdit, onUse, onClientConfirmation, clientConfirmed }: VisitActionsMenuProps) {
   const pendingDialog = useRef<(() => void) | null>(null);
   const attended = row.status !== "CANCELLED" && row.status !== "NO_SHOW";
   const showUse = onUse && row.visit_type !== "teleconsult";
-  if (!row.pet_id && !onEdit && !showUse) return null;
+  const booked = row.status === "SCHEDULED";
+  if (!row.pet_id && !onEdit && !showUse && !booked) return null;
 
   return (
     <DropdownMenu modal={false}>
@@ -49,6 +52,12 @@ export function VisitActionsMenu({ row, petName, onEdit, onUse }: VisitActionsMe
           open();
         }}
       >
+        {booked && (
+          <DropdownMenuItem className={itemClass} onSelect={() => { pendingDialog.current = onClientConfirmation; }}>
+            <CalendarCheck className={iconClass} aria-hidden="true" />
+            {clientConfirmed ? "Client confirmation" : "Mark client confirmed"}
+          </DropdownMenuItem>
+        )}
         {row.pet_id && attended && (
           <>
             <DropdownMenuItem asChild className={itemClass}>

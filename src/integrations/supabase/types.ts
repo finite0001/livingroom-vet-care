@@ -219,6 +219,54 @@ export type Database = {
         }
         Relationships: []
       }
+      appointment_client_confirmations: {
+        Row: {
+          appointment_id: string
+          cleared_reason: string | null
+          confirmed: boolean
+          method: string | null
+          recorded_at: string
+          recorded_by: string | null
+          scheduled_at: string
+          version: number
+        }
+        Insert: {
+          appointment_id: string
+          cleared_reason?: string | null
+          confirmed: boolean
+          method?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          scheduled_at: string
+          version: number
+        }
+        Update: {
+          appointment_id?: string
+          cleared_reason?: string | null
+          confirmed?: boolean
+          method?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          scheduled_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_client_confirmations_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_client_confirmations_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_reminders: {
         Row: {
           appointment_id: string
@@ -403,6 +451,24 @@ export type Database = {
           record_id?: string | null
           table_name?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      automated_send_window: {
+        Row: {
+          end_minute: number
+          id: boolean
+          start_minute: number
+        }
+        Insert: {
+          end_minute: number
+          id?: boolean
+          start_minute: number
+        }
+        Update: {
+          end_minute?: number
+          id?: boolean
+          start_minute?: number
         }
         Relationships: []
       }
@@ -19679,6 +19745,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "patient_treatments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_client_confirmation: {
+        Args: {
+          p_actor_id: string
+          p_appointment_id: string
+          p_confirmation_version: number
+          p_confirmed: boolean
+          p_expected_version: number
+          p_method?: string
+        }
+        Returns: {
+          appointment_id: string
+          cleared_reason: string | null
+          confirmed: boolean
+          method: string | null
+          recorded_at: string
+          recorded_by: string | null
+          scheduled_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "appointment_client_confirmations"
           isOneToOne: true
           isSetofReturn: false
         }

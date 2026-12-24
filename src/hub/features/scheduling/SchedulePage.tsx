@@ -30,6 +30,10 @@ import { AppointmentEditor } from "./AppointmentEditor";
 import { NextVisitWorkspace } from "./NextVisitWorkspace";
 import type { NextVisitContext } from "./next-visit-model";
 import { VisitActionsMenu } from "./VisitActionsMenu";
+import { ClientConfirmationDialog, ClientConfirmedMark } from "./ClientConfirmation";
+import type { ClientConfirmation } from "./client-confirmation";
+import { useClientConfirmations } from "./use-client-confirmations";
+import { useCompletionCheck } from "./use-completion-check";
 type Appointment = Tables<"appointments">;
 
 /** Morning/Afternoon/Evening grouping for one-glance day reading. */
@@ -47,18 +51,23 @@ interface ScheduleAppointment extends Tables<"appointments"> {
 }
 interface AppointmentCardProps {
   row: ScheduleAppointment;
+  confirmation: ClientConfirmation | undefined;
+  onClientConfirmation: () => void;
   onEdit: () => void;
   onUse: () => void;
   onCompleted: (context: NextVisitContext) => void;
 }
 function AppointmentCard({
   row,
+  confirmation,
+  onClientConfirmation,
   onEdit,
   onUse,
   onCompleted,
 }: AppointmentCardProps) {
   const update = useAppointmentStatus({ onCompleted });
-  const busy = update.isPending;
+  const completion = useCompletionCheck();
+  const busy = update.isPending || completion.checking;
   const address = row.visit_type === "teleconsult" ? null : visitAddress(row.address_snapshot);
   const directions = address
     ? drivingDirections(practiceBaseAddress, address)
@@ -136,8 +145,9 @@ function AppointmentCard({
             )}
           </p>
         )}
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <StatusChip status={row.status} />
+          <ClientConfirmedMark confirmation={confirmation} />
           {row.status === "COMPLETED" && (
             <span className="text-xs text-muted-foreground">
               This visit is done
@@ -165,14 +175,20 @@ function AppointmentCard({
             className="guided-touch min-h-11"
             disabled={busy}
             onClick={() =>
-              update.mutate({ appointment: row, status: "COMPLETED" })
+              void completion.check({
+                saved: row.pet_id ? { id: row.id, petId: row.pet_id, clientId: row.client_id } : null,
+                reviewConsent: onEdit,
+                proceed: () => update.mutate({ appointment: row, status: "COMPLETED" }),
+              })
             }
           >
             Complete
           </Button>
         )}
-        <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"} onEdit={onEdit} onUse={onUse} />
+        <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"} onEdit={onEdit} onUse={onUse}
+          onClientConfirmation={onClientConfirmation} clientConfirmed={Boolean(confirmation?.confirmed)} />
       </div>
+      {completion.dialog}
     </div>
   );
 }
@@ -183,11 +199,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default function SchedulePage() {
   usePageTitle("Schedule");
   // Deep links from the patient/household 360: ?date=YYYY-MM-DD opens that day;
-  // ?book=1&client=<id>&pet=<id> opens the booking form prefilled.
+  // ?book=1&client=<id>&pet=<id> opens the booking form prefilled;
+  // ?date=…&visit=<id> opens that day's visit for review.
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedDay = searchParams.get("date");
   const { hash } = useLocation();
-  const [booking] = useState(() => {
+  const [booking, setBooking] = useState(() => {
     const client = searchParams.get("client");
     const pet = searchParams.get("pet");
     return searchParams.get("book") === "1"
@@ -231,6 +248,23 @@ export default function SchedulePage() {
   const count = week ? 7 : 1;
   const query = useScheduleDay(day, count);
   const scheduleLoaded = query.isSuccess;
+  const confirmations = useClientConfirmations(query.data?.appointments ?? []);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const confirming = query.data?.appointments.find((row) => row.id === confirmingId && row.status === "SCHEDULED");
+  const linkedVisit = searchParams.get("visit");
+  useEffect(() => {
+    if (!linkedVisit || !query.isSuccess) return;
+    const visit = query.data.appointments.find((row) => row.id === linkedVisit);
+    if (visit) setEditing(visit);
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("visit");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [linkedVisit, query.data, query.isSuccess, setSearchParams]);
   useEffect(() => {
     const prefix = "#appointment-";
     if (scheduleLoaded && hash.startsWith(prefix) && UUID.test(hash.slice(prefix.length))) {
@@ -305,6 +339,11 @@ export default function SchedulePage() {
         <p role="alert">
           The schedule may be incomplete. Route planning is unavailable until
           the full period loads. Try Day view or refresh.
+        </p>
+      )}
+      {confirmations.isError && (
+        <p role="alert" className="text-sm">
+          Client confirmations couldn't load. Refresh the schedule to try again.
         </p>
       )}
       {query.isPending ? (
@@ -388,15 +427,18 @@ export default function SchedulePage() {
                               ? `Staff ${row.assigned_dvm_id.slice(0, 8)}`
                               : "Unassigned")}
                         </p>
-                        <div className="pointer-events-none relative mt-1 flex items-center gap-2">
+                        <div className="pointer-events-none relative mt-1 flex flex-wrap items-center gap-2">
                           <StatusChip status={row.status} />
+                          <ClientConfirmedMark confirmation={confirmations.data?.get(row.id)} />
                           <span className="text-sm text-muted-foreground">
                             {row.duration_minutes} min ·{" "}
                             {visitTypeLabel(row.visit_type)}
                           </span>
                         </div>
                         <div className="relative mt-2 w-fit empty:hidden">
-                          <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"} />
+                          <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"}
+                            onClientConfirmation={() => setConfirmingId(row.id)}
+                            clientConfirmed={Boolean(confirmations.data?.get(row.id)?.confirmed)} />
                         </div>
                       </div>
                     ))}
@@ -456,6 +498,8 @@ export default function SchedulePage() {
                           <AppointmentCard
                             key={row.id}
                             row={row}
+                            confirmation={confirmations.data?.get(row.id)}
+                            onClientConfirmation={() => setConfirmingId(row.id)}
                             onEdit={() => setEditing(row)}
                             onUse={() => setUseId(row.id)}
                             onCompleted={setNextVisit}
@@ -493,6 +537,8 @@ export default function SchedulePage() {
           close={() => {
             setEditing(undefined);
             setSiblingVisit(null);
+            // A link prefills one booking only; the next one starts empty.
+            setBooking(null);
             if (searchParams.has("book")) {
               setSearchParams(
                 (previous) => {
@@ -506,6 +552,14 @@ export default function SchedulePage() {
               );
             }
           }}
+        />
+      )}
+      {confirming && (
+        <ClientConfirmationDialog
+          visit={confirming}
+          petName={confirming.pets?.name ?? "this pet"}
+          confirmation={confirmations.data?.get(confirming.id)}
+          close={() => setConfirmingId(null)}
         />
       )}
       <OperationalRecovery />

@@ -5,6 +5,16 @@ import { parseProcedureVisit, type VisitTarget } from "./visit-model";
 
 const client = supabase as unknown as SupabaseClient;
 
+export async function readProcedureVisit(target: VisitTarget, signal?: AbortSignal) {
+  const request = client.rpc("read_procedure_visit", {
+    p_actor_id: target.actorId, p_appointment_id: target.appointmentId, p_pet_id: target.petId,
+    p_client_id: target.clientId ?? null, p_encounter_id: target.encounterId ?? null,
+  });
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
+  if (error) throw error;
+  return parseProcedureVisit(data, target);
+}
+
 export function useProcedureVisit(target: VisitTarget) {
   const { actorId, appointmentId, petId, clientId, encounterId } = target;
   return useQuery({
@@ -13,13 +23,6 @@ export function useProcedureVisit(target: VisitTarget) {
     retry: false,
     gcTime: 0,
     refetchInterval: 60_000,
-    queryFn: async () => {
-      const {data,error} = await client.rpc("read_procedure_visit", {
-        p_actor_id: actorId, p_appointment_id: appointmentId, p_pet_id: petId,
-        p_client_id: clientId ?? null, p_encounter_id: encounterId ?? null,
-      });
-      if (error) throw error;
-      return parseProcedureVisit(data,target);
-    },
+    queryFn: () => readProcedureVisit(target),
   });
 }

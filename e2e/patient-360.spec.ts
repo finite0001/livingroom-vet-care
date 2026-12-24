@@ -228,6 +228,11 @@ test("book visit quick action opens the existing booking form prefilled", async 
   await expect(dialog.getByLabel("Household", { exact: true })).toHaveValue(client);
   await dialog.getByRole("button", { name: /cancel|close/i }).first().click();
   await expect(page).toHaveURL(/\/hub\/schedule$/);
+
+  // The next booking starts empty: the earlier household and pet must not carry over.
+  await page.getByRole("button", { name: "Book appointment", exact: true }).click();
+  await expect(dialog.getByLabel("Household", { exact: true })).toHaveValue("");
+  await expect(dialog.getByLabel("Patient", { exact: true })).toHaveValue("");
 });
 
 test("reviewed booking saves only the chosen species-eligible planned procedures", async ({ page }) => {

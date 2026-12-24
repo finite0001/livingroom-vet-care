@@ -93,7 +93,7 @@ export function useAppointmentStatus({ onCompleted }: StatusOptions = {}) {
         appointment.pet_id,
         appointment.client_id,
       );
-      toast.success(`${statusLabel(status)} saved`);
+      toast.success(status === "CONFIRMED" ? "Checked in" : `${statusLabel(status)} saved`);
     },
     onError: (error) => toast.error(failureMessage(error)),
   });

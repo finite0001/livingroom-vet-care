@@ -2,6 +2,9 @@
 begin;
 \ir fixture.sql
 
+-- These checks must pass at any hour; the send window has its own test.
+update public.automated_send_window set start_minute=0,end_minute=1440;
+
 update public.clients set preferred_channel='SMS' where id=pg_temp.proc_id('client');
 insert into pg_temp.proc_fixture(label) values('other_pet');
 insert into public.pets(id,client_id,name,species) values

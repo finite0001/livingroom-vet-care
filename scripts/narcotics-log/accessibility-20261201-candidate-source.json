@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 46680,
-      "sha256": "0e19ce96e2bdb9073e278b52519ceb8f6dbe833e2fce281769ca5aefd4f761b2"
+      "bytes": 46788,
+      "sha256": "1b03cf4c83423b6af5681c352f6b32d5d949db5db9c312a8defb93c54db3e96e"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -442,8 +442,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 17254,
-      "sha256": "372ba814279fce64c283b7844a58f66cc885cfd5bfef8338435fb3bba2bdf293"
+      "bytes": 17303,
+      "sha256": "2100158b4d980b63510d4b87f1419b9d4c5a7cebfa172abb2cbe482a9677fadc"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -536,6 +536,10 @@
     "scripts/narcotics-log/restore-witness-check.sql": {
       "bytes": 4058,
       "sha256": "127d7297337266006408441111eb9ede9dd17e2823be04e6fd3958930269e696"
+    },
+    "scripts/narcotics-log/scheduling-safety-migration231.json": {
+      "bytes": 3220,
+      "sha256": "b5a9afcdeac45beb10fdfed2f136439f58f3a06752f53dab325a44ab0c22d0ae"
     },
     "scripts/narcotics-log/source_expectations.py": {
       "bytes": 2968,
@@ -886,8 +890,8 @@
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
     "scripts/workforce/frame-migrations.mjs": {
-      "bytes": 2097,
-      "sha256": "688a26edfa913703419b3c21b59159a792b2833c7f18754ed97fc48508abc833"
+      "bytes": 2139,
+      "sha256": "f0405e601e0bcda9cb8332d2e5a02019f0de825796f0723f3601d6dae691bc66"
     },
     "src/App.tsx": {
       "bytes": 16400,
@@ -1394,8 +1398,8 @@
       "sha256": "ffc371cf05339a7dfdc96a2be5f155125beb1747945487fdbaf8d5ba961a825b"
     },
     "src/hub/components/shared/StatusChip.tsx": {
-      "bytes": 3309,
-      "sha256": "de4fe054cf67130c75a6547336bdecc587c4ac3ae300a80df0fd9f625f3c8a45"
+      "bytes": 3392,
+      "sha256": "2fc3c0750242578354304d1dd51ee531367360e2766b485ca35f2499a772cafa"
     },
     "src/hub/components/timesheet/AllStaffTimesheet.tsx": {
       "bytes": 19663,
@@ -3250,8 +3254,8 @@
       "sha256": "9ff6409be64a79be2f9aa1902a548fcae6a730a014a945539a207174b31b9caf"
     },
     "src/hub/features/patient-360/model.ts": {
-      "bytes": 32876,
-      "sha256": "78821e1eed819d2afa74c1c768e1980365c654529ee88171819e38f9ae23acc0"
+      "bytes": 32877,
+      "sha256": "f0aad6dce7871b8f591d83257f282b969121f8376d8cebd4b8201bcf4f75187e"
     },
     "src/hub/features/patient-360/section-seek.ts": {
       "bytes": 2120,
@@ -3546,8 +3550,8 @@
       "sha256": "b7f8028858ea03f484ca76facc9fa2bb60f7aea3c9f47a2232c2c2de7f50d421"
     },
     "src/hub/features/procedures/use-procedure-visit.ts": {
-      "bytes": 1011,
-      "sha256": "3a34549017095f4350c6f3babac8fa9159a5cd6b12dd361adb9b923aff527b66"
+      "bytes": 1196,
+      "sha256": "8e7c756b4124665c36acbd5ef9bb50a0417c22d48a12650e0e0f6419ec457578"
     },
     "src/hub/features/procedures/visit-model.ts": {
       "bytes": 5413,
@@ -3630,8 +3634,12 @@
       "sha256": "eb91aa2ae99bb6810da0d68928a555948c1e9b37298301b92a65fe70ce62967f"
     },
     "src/hub/features/scheduling/AppointmentEditor.tsx": {
-      "bytes": 54565,
-      "sha256": "e319b46de6e5a3cdc45aa7176180879f509027aaad724ea4f34c9464aada0743"
+      "bytes": 55538,
+      "sha256": "e75dd05758067f71a4c1aaf836e939600cfd83fc33838c7cde6186897765fa91"
+    },
+    "src/hub/features/scheduling/ClientConfirmation.tsx": {
+      "bytes": 2424,
+      "sha256": "31510bff954cf2857c32f1c037518882d96d158839271281d2cf9fb453a4d5a9"
     },
     "src/hub/features/scheduling/HousecallDayRoute.tsx": {
       "bytes": 6143,
@@ -3650,16 +3658,16 @@
       "sha256": "99cdc9b63d039182d7d10e4e56de6d81a55f69a3489150092f0c650f69c324fe"
     },
     "src/hub/features/scheduling/SchedulePage.tsx": {
-      "bytes": 20299,
-      "sha256": "f2780c952c7749a81ba2cce40022f2651467f953d1ca96d3a85c69f6f949990a"
+      "bytes": 23020,
+      "sha256": "4bc89377740fe03268715630d23691f15e123a6dd1d19afc312c211aa91c4d61"
     },
     "src/hub/features/scheduling/TeleconsultJoiningInstructions.tsx": {
       "bytes": 4709,
       "sha256": "792bf64f453ad08bace1e6933a2142bf943318da08ac4fb99b7f714271ec18c4"
     },
     "src/hub/features/scheduling/VisitActionsMenu.tsx": {
-      "bytes": 3455,
-      "sha256": "c6b72a2a93f42ffa546696030e9e6f7f49c306d8dadcb8b8cfcc7cae77b0918f"
+      "bytes": 3960,
+      "sha256": "454a7e78af7c38b476de1f0f46d4304a9fd0842b68fba4c38cbf5cee690ecac6"
     },
     "src/hub/features/scheduling/appointment-review-api.ts": {
       "bytes": 3309,
@@ -3672,6 +3680,14 @@
     "src/hub/features/scheduling/catalog-model.ts": {
       "bytes": 9036,
       "sha256": "acde24e2c5d652a2357de16c7d189d782587cb44ac04c3149553549ece00813c"
+    },
+    "src/hub/features/scheduling/client-confirmation.ts": {
+      "bytes": 1345,
+      "sha256": "9add527e997d69251d9883a4ffab4bf2f49daad30912e91c4dea30a7a4af69ba"
+    },
+    "src/hub/features/scheduling/completion-check.ts": {
+      "bytes": 1254,
+      "sha256": "2fa3c646b159188badc9b9b9d4c0434de552b43c28895c8f0516076ffd55afe9"
     },
     "src/hub/features/scheduling/housecall-route.ts": {
       "bytes": 5698,
@@ -3706,8 +3722,16 @@
       "sha256": "ce0cb46c87f8652ac117fe20805afa9159ef7bef398d2865fe535dd0e3418c01"
     },
     "src/hub/features/scheduling/use-appointment-status.ts": {
-      "bytes": 4045,
-      "sha256": "75f3060665a04df1c96f57a36bf06ac1070a62c437f9d1ffb325cc12a7d5178d"
+      "bytes": 4085,
+      "sha256": "ac7bc54da1cdc80a89bade56e86b5c17efd9bb8cdd0edd09d52a2018ba8461f3"
+    },
+    "src/hub/features/scheduling/use-client-confirmations.ts": {
+      "bytes": 2519,
+      "sha256": "c16c12b55552e03f0f8d354b9a1ab03c95ade15ead1b022695e0e87b46fd65fd"
+    },
+    "src/hub/features/scheduling/use-completion-check.tsx": {
+      "bytes": 5220,
+      "sha256": "76ed0d7f41a5a1d5ab46f53770268dd2235622e5bbb526d1ccfb3e4ff1aa3a0b"
     },
     "src/hub/features/scheduling/use-next-visit-review.ts": {
       "bytes": 6191,
@@ -3982,8 +4006,8 @@
       "sha256": "2a7bd99680ad573a04b4c78954ba9436a2d55c7895b03ad47988014e820cee16"
     },
     "src/hub/pages/HubHomePage.tsx": {
-      "bytes": 34205,
-      "sha256": "155745a8fecbcf99d35cb3eb53dfe96c8e66f688dbdf9b4c8151002a90b48cab"
+      "bytes": 35317,
+      "sha256": "8c6140ccdd625b3d6b49152f27490d83a06455b136087c38439ada43bb045190"
     },
     "src/hub/pages/HubNotFoundPage.tsx": {
       "bytes": 1607,
@@ -4050,8 +4074,8 @@
       "sha256": "6b9469e7f0033bfb8902c2dc011d3025a7d985836c9c10dd9461c1d5b9e816ab"
     },
     "src/integrations/supabase/types.ts": {
-      "bytes": 672665,
-      "sha256": "43d1f4740934fee38bd7d2c452ff3ae9a6e3c52a8ee9aa4521df764fa98806cb"
+      "bytes": 675248,
+      "sha256": "06e44853c1f66570942e126922c907be67b4b7ed56431c54ad95d78ed227dd55"
     },
     "src/lib/utils.ts": {
       "bytes": 169,
@@ -5188,6 +5212,10 @@
     "supabase/migrations/20261223100100_workforce_people.sql": {
       "bytes": 16692,
       "sha256": "8f527bc9c295214117262907a0f0b1bc26db20828e846479351db8ff95d1d4d3"
+    },
+    "supabase/migrations/20261224100000_scheduling_safety.sql": {
+      "bytes": 14359,
+      "sha256": "ccb6910dac2c219de6d83c7aeb734660b4a66282582ad39eb1449688501d6492"
     },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
@@ -6370,8 +6398,8 @@
       "sha256": "4643af4967a59a98f1c5a33aefc69e7b34784f2b6808c7cdf29e310f25ce9cb0"
     },
     "tests/procedure-operations/scheduling.sql": {
-      "bytes": 31072,
-      "sha256": "2a8b3e73941fad5f5a2bfa4967c5e040433dfa027614448eaa13c86d4beb9e0b"
+      "bytes": 31218,
+      "sha256": "cbc519a474688407a254ab34ba6f5dcd37c44668ea9dd46fb094ec20417f9cb0"
     },
     "tests/procedure-operations/treatment.sql": {
       "bytes": 6414,
@@ -6402,8 +6430,8 @@
       "sha256": "7060e3172d519ee56120cb2e5bad63b772743559b70628c8f8b489b73d1d1880"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24427,
-      "sha256": "b5b3c0dadad54181084720980b2e4dad654db094e5ef64956177cc13e0cfda6a"
+      "bytes": 24471,
+      "sha256": "5b702f73d3a22d1d5883f6e3f89b37043d21013466febae72071022d49a026e9"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

@@ -14,6 +14,7 @@ const first = 229;
 const sources = [
   "20261223100000_workforce_time_and_leave.sql",
   "20261223100100_workforce_people.sql",
+  "20261224100000_scheduling_safety.sql",
 ];
 const args = process.argv.slice(2);
 assert(args.length === 1 && ["--check", "--write-candidate"].includes(args[0]));

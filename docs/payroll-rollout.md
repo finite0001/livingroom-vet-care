@@ -11,6 +11,7 @@ Main ends at 228, `20261213170000_prescription_seals.sql`. Apply these after it,
 | --- | --- | --- | --- |
 | 229 | `20261223100000_workforce_time_and_leave.sql` | Private `workforce` schema, time and leave records, `workforce_read` and `workforce_command`, one paused hourly job | In this branch |
 | 230 | `20261223100100_workforce_people.sql` | Pay rates, bonuses, payroll snapshots, benefit forms, peer reviews, private `staff-benefits` file bucket | In this branch |
+| 231 | `20261224100000_scheduling_safety.sql` | Scheduling, not payroll: client confirmations, text opt-out review, automated message hours. Moves after the payroll steps if they land first | In this branch |
 | 231 | `20261223110000_payroll_time_rules.sql` | Breaks, overtime and wage rules | Planned |
 | 232 | `20261223120000_payroll_sick_leave.sql` | Hours-based sick leave | Planned |
 | 233 | `20261223130000_payroll_handoff.sql` | Adjustments and payroll provider file | Planned |
