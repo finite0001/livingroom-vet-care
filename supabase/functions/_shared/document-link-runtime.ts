@@ -4,6 +4,7 @@ import {
   type DocumentLinkConfig,
 } from "./document-link-capability.ts";
 import type { LinkDependencies } from "./document-link-http.ts";
+import { practiceDetails } from "./practice-details.ts";
 export function documentLinkRuntime(): LinkDependencies {
   const url = Deno.env.get("SUPABASE_URL")!;
   const service = createClient(
@@ -43,10 +44,6 @@ export function documentLinkRuntime(): LinkDependencies {
         throw new Error("Original size differs");
       return new Uint8Array(await data.arrayBuffer());
     },
-    practice: {
-      name: "The Living Room Veterinary Care",
-      address: "2619 Spruce Street, Boulder, CO",
-      domain: "thelivingroom.vet",
-    },
+    practice: practiceDetails,
   };
 }

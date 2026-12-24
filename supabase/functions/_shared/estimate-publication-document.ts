@@ -30,13 +30,19 @@ const lineSchema = z.object({
   pricing_reason: text(1, 2000).nullable(),
 }).strict();
 
+/**
+ * Every name an estimate has been issued under. Add to this list, never edit it:
+ * an estimate must open and verify with the name the client saw.
+ */
+export const estimateIssuedNames = ["The Living Room Vet", "The Living Room Veterinary Care"] as const;
+
 /** An already frozen server snapshot. Parsing confers no publication authority. */
 export const estimatePublicationSnapshotSchema = z.object({
   schema_version: z.literal(1), preparation_id: uuid, prepared_at: instant,
   target: z.object({ estimate_id: uuid, client_id: uuid, pet_id: uuid }).strict(),
   draft_version: revision, draft_record_hash: hash,
   practice: z.object({
-    version: z.literal(1), name: z.literal("The Living Room Veterinary Care"),
+    version: z.literal(1), name: z.enum(estimateIssuedNames),
     address: z.literal("2619 Spruce Street, Boulder, CO"), domain: z.literal("thelivingroom.vet"),
   }).strict(),
   client: z.object({ id: uuid, version: revision, name: text(1, 301), mailing_address: text(0, 1000).nullable() }).strict(),
