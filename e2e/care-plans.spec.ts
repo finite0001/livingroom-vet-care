@@ -146,7 +146,7 @@ test("deceased patient retains history and disables new routine care", async ({ 
  await care(page).getByRole("button", { name: "Care plan history", exact: true }).click();await expect(care(page).getByText(/Version 1 · Reviewed current/)).toBeVisible();
 });
 test("DVM configures a reviewed default on a mobile screen without seeded intervals", async ({ page, baseURL }) => {
- await page.setViewportSize({ width: 390, height: 844 });const state = await fixture(page, baseURL);await page.goto("/hub/tools/care-reminders");
+ await page.setViewportSize({ width: 390, height: 844 });const state = await fixture(page, baseURL);await page.goto("/hub/tools/care-reminders");await page.getByText("Reminder setup", { exact: true }).click();
  const region = page.getByRole("region", { name: "Recurring care defaults", exact: true });await region.getByRole("button", { name: "New care default", exact: true }).click();
  await expect(region.getByLabel("Repeat every", { exact: true })).toHaveValue("");await region.getByLabel("Care name", { exact: true }).fill("Annual wellness");
  await region.getByLabel("Repeat every", { exact: true }).fill("1");await region.getByLabel("Calendar unit", { exact: true }).selectOption("years");
@@ -157,7 +157,7 @@ test("DVM configures a reviewed default on a mobile screen without seeded interv
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 test("ADMIN configures send hours while clinical approval remains unavailable", async ({ page, baseURL }) => {
- const state = await fixture(page, baseURL, "ADMIN");await page.goto("/hub/tools/care-reminders");
+ const state = await fixture(page, baseURL, "ADMIN");await page.goto("/hub/tools/care-reminders");await page.getByText("Reminder setup", { exact: true }).click();
  await expect(page.getByRole("button", { name: "New care default", exact: true })).toHaveCount(0);
  const region = page.getByRole("region", { name: "Recurring care delivery policies", exact: true });await region.getByRole("button", { name: "Review recurring care email delivery", exact: true }).click();
  await region.getByLabel("Recurring care message wording", { exact: true }).selectOption("cabe0000-0000-4000-8000-000000000008");

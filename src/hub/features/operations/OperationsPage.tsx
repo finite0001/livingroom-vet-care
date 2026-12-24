@@ -343,7 +343,7 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         className="flex flex-wrap gap-x-4 text-primary underline [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center"
       >
         <Link to="/hub/inbox/review">Unknown senders</Link>
-        <Link to="/hub/inbox/processing">Incoming messages to review</Link>
+        <Link to="/hub/inbox/processing">Message import problems</Link>
         <Link to="/hub/admin/outbox">Sending retries</Link>
         {menuPages.map((path) => (
           <Link key={path} to={path}>

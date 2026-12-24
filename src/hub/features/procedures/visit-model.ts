@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { formatCents } from "../payments/state.ts";
-import { textStates } from "./decision-text.ts";
+import { deliveryLabel, isDeliveryState } from "../communications/delivery-status.ts";
 
 const id = z.string().guid();
 const version = z.number().int().positive();
@@ -97,7 +97,7 @@ export function humanize(state: string) {
 
 export function describeText(state: string | null) {
   if (!state) return "";
-  return Object.prototype.hasOwnProperty.call(textStates, state) ? textStates[state as keyof typeof textStates] : humanize(state);
+  return isDeliveryState(state) ? deliveryLabel(state) : humanize(state);
 }
 
 export function describeRelease(value: z.infer<typeof release>) {

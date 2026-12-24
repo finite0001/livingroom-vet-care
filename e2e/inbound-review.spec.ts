@@ -58,6 +58,7 @@ async function fixture(page: Page) {
     failBefore: false,
     failAfter: false,
     failRecovery: false,
+    noConversation: false,
     race: false,
     selectedFields: [] as string[],
   };
@@ -123,15 +124,22 @@ async function fixture(page: Page) {
     if (path === "/rest/v1/conversations") {
       expect(url.searchParams.get("client_id")).toBe(`eq.${clientId}`);
       return route.fulfill({
-        json: [
-          {
-            id: conversationId,
-            client_id: clientId,
-            status: "ACTIVE",
-            last_message_at: date,
-          },
-        ],
+        json: state.noConversation
+          ? []
+          : [
+              {
+                id: conversationId,
+                client_id: clientId,
+                status: "ACTIVE",
+                last_message_at: date,
+              },
+            ],
       });
+    }
+    if (path === "/rest/v1/rpc/ensure_active_conversation") {
+      expect(route.request().postDataJSON()).toEqual({ p_client_id: clientId });
+      state.noConversation = false;
+      return route.fulfill({ json: { id: conversationId, client_id: clientId } });
     }
     if (path === "/rest/v1/rpc/assign_inbound_communication") {
       const b = route.request().postDataJSON();
@@ -314,7 +322,7 @@ test("navigation protects review draft and signout removes pending household ass
 }) => {
   const state = await fixture(page);
   await review(page);
-  await page.getByRole("link", { name: "Back to inbox", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Messages", exact: true }).click();
   await expect(
     page.getByRole("heading", {
       name: "Leave unfinished inbox review?",
@@ -346,7 +354,7 @@ test("navigation protects review draft and signout removes pending household ass
   await page.getByRole("button", { name: /sign out/i }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Review unmatched incoming messages",
+      name: "Unknown senders",
       exact: true,
     }),
   ).toHaveCount(0);
@@ -357,4 +365,20 @@ test("navigation protects review draft and signout removes pending household ass
       ),
     ),
   ).toBe(false);
+});
+test("a household without a conversation can start one and stays unassigned until reviewed", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  state.noConversation = true;
+  await page.goto("/hub/inbox/review");
+  await page.getByRole("button", { name: "Review unknown@example.test", exact: true }).click();
+  await page.getByLabel("Find existing household", { exact: true }).fill("Reviewed");
+  await page.getByRole("button", { name: "Search households for assignment", exact: true }).click();
+  await page.getByRole("button", { name: "Reviewed Household · verified@example.test", exact: true }).click();
+  await page.getByRole("button", { name: "Start a conversation for Reviewed Household" }).click();
+  await expect(page.getByLabel("This household’s conversation", { exact: true })).toHaveValue(conversationId);
+  await expect(page.getByLabel(/I reviewed the original sender and message/)).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Assign original incoming message", exact: true })).toBeDisabled();
+  expect(state.calls).toHaveLength(0);
 });

@@ -1,6 +1,6 @@
 import { useMessageQueue } from "@/hub/hooks/use-message-queue";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -13,10 +13,28 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MessageRecoveryPanel } from "./MessageRecoveryPanel";
 import type { MessageIntent } from "@/hub/features/communications/queue-intent";
+import { ChannelPicker } from "./ChannelPicker";
+import { useContactChannels } from "@/hub/hooks/use-contact-channels";
+import { useMessageDraft } from "@/hub/hooks/use-message-draft";
+import { clearDraft, hasDraftText } from "@/hub/features/communications/message-drafts";
+import { defaultChannel } from "@/hub/features/communications/contact-channels";
+import { queuedToast } from "@/hub/features/communications/delivery-status";
+import { blanksMessage } from "@/hub/features/communications/message-template";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 interface NewMessageSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -27,17 +45,16 @@ export function NewMessageSheet(props: NewMessageSheetProps) {
 }
 function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
   const { session } = useAuth();
-  const [recipient, setRecipient] = useState("");
-  const [body, setBody] = useState("");
-  const [subject, setSubject] = useState("");
-  const [channel, setChannel] = useState<"SMS" | "EMAIL">("SMS");
-  const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const { key: draftId, draft, update } = useMessageDraft("new-message");
+  const { content: body, subject, household } = draft;
+  const selected = household?.id ?? null;
+  const [search, setSearch] = useState(household?.name ?? "");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [restored, setRestored] = useState<MessageIntent>();
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
   const queue = useMessageQueue("new-message", open);
-  const client = useQueryClient();
+  const { client, channels, failed: contactFailed } = useContactChannels(open && selected ? selected : undefined);
   const lookup = useQuery({
     queryKey: ["message-households", session?.user.id, search],
     enabled: open && search.trim().length >= 2 && !selected,
@@ -52,14 +69,27 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
   const busy = sending || queue.pending;
   const blocked =
     !!queue.recovery && (queue.recovery.status !== "prepared" || !restored);
+  // Once contact details and consent are known, start on a channel that works.
+  const firstChannel = selected && channels.loaded
+    ? defaultChannel(channels, client?.preferred_channel === "EMAIL" ? "EMAIL" : "SMS")
+    : "NOTE";
+  useEffect(() => {
+    if (open && !draft.channel && firstChannel !== "NOTE") update({ channel: firstChannel });
+  }, [open, draft.channel, firstChannel, update]);
+  const channel = draft.channel === "NOTE" ? null : draft.channel;
+  const recipient = (restored ? restored.to : channel && channels[channel].to) ?? "";
+  const blanks = blanksMessage(channel === "EMAIL" ? subject : "", body);
+  // The server keeps an unconfirmed message, so closing loses nothing then.
+  const savedOnServer = queue.recovery?.payload?.body === body && queue.recovery.payload.subject === (channel === "EMAIL" ? subject : "");
   const reset = () => {
-    setRecipient("");
-    setBody("");
-    setSubject("");
+    clearDraft(draftId);
     setSearch("");
-    setSelected(null);
     setRestored(undefined);
-    setChannel("SMS");
+  };
+  const close = () => {
+    setConfirmDiscard(false);
+    onOpenChange(false);
+    reset();
   };
   const restore = async (saved: MessageIntent) => {
     const { data: thread, error } = await supabase
@@ -74,12 +104,13 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
       .eq("id", thread.client_id)
       .single();
     if (householdError) throw householdError;
-    setSelected(household.id);
     setSearch(household.full_name);
-    setRecipient(saved.to);
-    setChannel(saved.channel);
-    setSubject(saved.subject);
-    setBody(saved.body);
+    update({
+      household: { id: household.id, name: household.full_name },
+      channel: saved.channel,
+      subject: saved.subject,
+      content: saved.body,
+    });
     setRestored(saved);
   };
   const send = async () => {
@@ -87,10 +118,16 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
       sendingRef.current ||
       blocked ||
       !selected ||
+      !channel ||
       !recipient ||
-      !body.trim()
+      !body.trim() ||
+      blanks
     )
       return;
+    if (!restored && !channels[channel].allowed) {
+      toast.error("Not sent. This client cannot be reached this way.");
+      return;
+    }
     sendingRef.current = true;
     setSending(true);
     try {
@@ -112,10 +149,8 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
         };
       }
       const result = await queue.send(payload);
-      toast.success(`Message recorded: ${result.state}`);
-      await client.invalidateQueries({ queryKey: ["conversations"] });
-      onOpenChange(false);
-      reset();
+      toast.success(queuedToast(result.state, channel));
+      close();
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -132,15 +167,16 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
       open={open}
       onOpenChange={(v) => {
         if (busy) return;
-        onOpenChange(v);
-        if (!v) reset();
+        if (v) onOpenChange(true);
+        else if (hasDraftText(draft) && !savedOnServer) setConfirmDiscard(true);
+        else close();
       }}
     >
       <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto">
         <SheetHeader>
           <SheetTitle>New message</SheetTitle>
           <SheetDescription>
-            Choose an existing household. SMS requires recorded consent.
+            Choose a family, then how to reach them.
           </SheetDescription>
         </SheetHeader>
         <div className="mx-auto mt-4 max-w-xl space-y-4">
@@ -167,8 +203,7 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
             placeholder="Search existing client..."
             onChange={(e) => {
               setSearch(e.target.value);
-              setSelected(null);
-              setRecipient("");
+              update({ household: null, channel: null });
               setRestored(undefined);
             }}
           />
@@ -180,15 +215,12 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
                 className="h-auto w-full justify-start whitespace-normal text-left"
                 disabled={busy}
                 onClick={() => {
-                  setSelected(h.id);
                   setSearch(h.full_name);
-                  setRecipient(h.primary_phone ?? "");
-                  setChannel("SMS");
-                  setSubject("");
+                  update({ household: { id: h.id, name: h.full_name }, channel: null });
                   setRestored(undefined);
                 }}
               >
-                {h.full_name} · {h.primary_phone ?? "No phone recorded"}
+                {h.full_name} · {h.primary_phone ?? h.primary_email ?? "No contact details"}
               </Button>
             ))}
           {lookup.isError && (
@@ -196,10 +228,27 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
               Household search unavailable. Try again.
             </p>
           )}
-          <div>
-            <Label htmlFor="new-message-recipient">Recipient ({channel})</Label>
-            <Input id="new-message-recipient" value={recipient} readOnly />
-          </div>
+          {selected && contactFailed ? (
+            <p role="alert" className="text-sm text-destructive">Contact details could not be loaded. Choose the family again.</p>
+          ) : selected && !channels.loaded ? (
+            <p role="status" className="text-sm text-muted-foreground">Checking how to reach them…</p>
+          ) : selected && (
+            <ChannelPicker
+              channels={channels}
+              value={channel}
+              disabled={busy}
+              onChange={(next) => {
+                update({ channel: next });
+                setRestored(undefined);
+              }}
+            />
+          )}
+          {channel && (
+            <div>
+              <Label htmlFor="new-message-recipient">Recipient ({channel})</Label>
+              <Input id="new-message-recipient" value={recipient} readOnly />
+            </div>
+          )}
           {channel === "EMAIL" && (
             <div>
               <Label htmlFor="new-message-subject">Subject</Label>
@@ -208,7 +257,7 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
                 value={subject}
                 disabled={busy}
                 onChange={(e) => {
-                  setSubject(e.target.value);
+                  update({ subject: e.target.value });
                   setRestored(undefined);
                 }}
               />
@@ -222,10 +271,11 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
             value={body}
             rows={4}
             onChange={(e) => {
-              setBody(e.target.value);
+              update({ content: e.target.value });
               setRestored(undefined);
             }}
           />
+          {blanks && <p role="status" className="text-sm font-medium text-destructive">{blanks}</p>}
           <Button
             className="w-full"
             disabled={
@@ -234,13 +284,26 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
               !selected ||
               !recipient ||
               !body.trim() ||
+              !!blanks ||
               (channel === "EMAIL" && !subject.trim())
             }
             onClick={() => void send()}
           >
-            {sending ? "Queueing…" : `Send ${channel}`}
+            {sending ? "Queueing…" : channel === "EMAIL" ? "Send email" : channel === "SMS" ? "Send text" : "Send"}
           </Button>
         </div>
+        <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Discard this message?</AlertDialogTitle>
+              <AlertDialogDescription>It has not been sent. What you typed will be lost.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep writing</AlertDialogCancel>
+              <AlertDialogAction onClick={close}>Discard message</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </SheetContent>
     </Sheet>
   );

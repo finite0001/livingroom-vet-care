@@ -199,6 +199,7 @@ async function fixture(page: Page, baseURL: string | undefined, admin = true) {
 }
 async function openEmailPolicy(page: Page) {
   await page.goto("/hub/tools/care-reminders");
+  await page.getByText("Reminder setup", { exact: true }).click();
   await page
     .getByRole("button", {
       name: "Review clinic appointments email policy",
@@ -261,6 +262,7 @@ test("admin selects only same-channel reviewed wording and saves exact template 
     p_enabled: true,
   });
   await page.reload();
+  await page.getByText("Reminder setup", { exact: true }).click();
   await page
     .getByRole("button", {
       name: "Review clinic appointments email policy",
@@ -311,6 +313,7 @@ test("house calls start off, require separate wording and reset review after a s
   const homeId = "77777777-7777-4777-8777-777777777777";
   state.wording.push({ ...state.wording[0], id: homeId, name: "Home visit wording" });
   await page.goto("/hub/tools/care-reminders");
+  await page.getByText("Reminder setup", { exact: true }).click();
   await page.getByRole("button", { name: "Review house calls email policy" }).click();
   await expect(page.getByLabel("Enable this reviewed delivery policy")).not.toBeChecked();
   const select = page.getByLabel("Reviewed message wording");
@@ -473,8 +476,9 @@ test("staff can read care dashboard without administrator policy controls", asyn
   await expect(
     page.getByRole("button", { name: "New reviewed reminder wording" }),
   ).toHaveCount(0);
+  await expect(page.getByText("Reminder setup", { exact: true })).toHaveCount(0);
   expect(state.calls).toHaveLength(0);
   expect(state.readCalls).toContain("list_recurring_care_due");
-  expect(state.readCalls).toContain("list_recurring_care_templates");
+  expect(state.readCalls).not.toContain("list_recurring_care_templates");
   expect(state.readCalls).not.toContain("list_care_plan_delivery_windows");
 });

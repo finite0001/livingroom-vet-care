@@ -1,3 +1,5 @@
+import { clearOtherDrafts } from "../features/communications/message-drafts.ts";
+
 interface DraftStorage {
   length: number;
   key: (index: number) => string | null;
@@ -37,7 +39,9 @@ export function clearOtherInvoiceEmailIntents(
   }
 }
 
+/** The one place that forgets unsent work when the signed-in person changes. */
 export function clearInvoiceEmailSession(actorId: string | null): void {
+  clearOtherDrafts(actorId);
   try {
     clearOtherInvoiceEmailIntents(window.sessionStorage, actorId);
   } catch {

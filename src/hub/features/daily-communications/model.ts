@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deliveryLabel } from "../communications/delivery-status.ts";
 const uuid = z.string().guid();
 const instant = z.string().datetime({ offset: true });
 export const statuses = [
@@ -14,17 +15,9 @@ export const statuses = [
 ] as const;
 export const statusSchema = z.enum(statuses);
 export type CommunicationStatus = z.infer<typeof statusSchema>;
-export const statusLabels: Record<CommunicationStatus, string> = {
-  scheduled: "Scheduled",
-  queued: "Queued",
-  processing: "Processing",
-  accepted: "Provider accepted · delivery unconfirmed",
-  delivered: "Delivered",
-  failed: "Failed",
-  uncertain: "Delivery uncertain",
-  suppressed: "Suppressed",
-  cancelled: "Cancelled",
-};
+export const statusLabels = Object.fromEntries(
+  statuses.map((status) => [status, deliveryLabel(status)]),
+) as Record<CommunicationStatus, string>;
 export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a complete date")
@@ -121,7 +114,15 @@ export const detailSchema = z
     ),
   })
   .strict();
-export function initialFilters(): CommunicationFilters {
-  const today = denverDay();
-  return { from: today, to: today, channel: "", status: "", search: "" };
+/** Today, or the past year when opened for one status, e.g. from Home's failed count. */
+export function initialFilters(status?: string | null, now = new Date()): CommunicationFilters {
+  const parsed = statusSchema.safeParse(status);
+  const today = denverDay(now);
+  return {
+    from: parsed.success ? denverDay(new Date(now.getTime() - 364 * 86400000)) : today,
+    to: today,
+    channel: "",
+    status: parsed.success ? parsed.data : "",
+    search: "",
+  };
 }

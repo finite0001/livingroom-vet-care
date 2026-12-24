@@ -788,7 +788,9 @@ test("new-message sheet reopens its saved household draft with exact recipient",
   await page
     .getByLabel("Message", { exact: true })
     .fill("Synthetic sheet draft");
-  await page.getByRole("button", { name: "Send SMS", exact: true }).click();
+  // The household prefers email, so the text is a deliberate choice.
+  await page.getByRole("button", { name: "Text +13035550123" }).click();
+  await page.getByRole("button", { name: "Send text", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Restore saved draft" }),
   ).toBeVisible();

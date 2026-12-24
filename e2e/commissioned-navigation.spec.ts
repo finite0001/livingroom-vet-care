@@ -353,7 +353,7 @@ test("home distinguishes loading and failed reads from zero and supports retry",
     "Open refill requests",
     "Reminders due",
     "Unsigned notes",
-    "Outbox failures",
+    "Messages not delivered",
   ])
     await expect(
       page.getByRole("region", { name: label, exact: true }),
@@ -366,7 +366,7 @@ test("home distinguishes loading and failed reads from zero and supports retry",
     "Open refill requests",
     "Reminders due",
     "Unsigned notes",
-    "Outbox failures",
+    "Messages not delivered",
   ])
     await page
       .getByRole("button", { name: `Retry ${label.toLowerCase()}`, exact: true })

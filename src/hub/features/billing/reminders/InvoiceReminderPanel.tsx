@@ -1,3 +1,5 @@
+import { deliveryLabel } from "@/hub/features/communications/delivery-status";
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -392,12 +394,10 @@ function ReminderSession({
                 <p>
                   {j.offset_days}-day reminder · {money(Number(j.amount_cents))}{" "}
                   ·{" "}
-                  {j.state === "accepted"
-                    ? "Provider accepted; delivery unconfirmed"
-                    : j.state === "failed" &&
-                        j.last_error?.startsWith("invoice_reminder_")
-                      ? "Suppressed before sending"
-                      : j.state}
+                  {j.state === "failed" &&
+                  j.last_error?.startsWith("invoice_reminder_")
+                    ? "Suppressed before sending"
+                    : deliveryLabel(j.state)}
                 </p>
                 <p className="text-muted-foreground">
                   {new Date(j.created_at).toLocaleString("en-US", {
@@ -409,7 +409,7 @@ function ReminderSession({
                   <p>
                     {j.last_error.startsWith("invoice_reminder_")
                       ? "Invoice balance or reminder eligibility changed."
-                      : "Review the message in Daily communications before retrying."}
+                      : `Review the message in ${pageName("/hub/deliveries")} before retrying.`}
                   </p>
                 )}
               </li>
@@ -418,7 +418,7 @@ function ReminderSession({
           {data.data.has_more && (
             <p className="text-sm text-muted-foreground">
               Latest 20 reminders shown. Earlier delivery history remains in
-              Daily communications.
+              {pageName("/hub/deliveries")}.
             </p>
           )}
         </div>

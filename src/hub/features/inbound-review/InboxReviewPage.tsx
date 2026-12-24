@@ -18,6 +18,8 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { refreshMessages } from "@/hub/hooks/refresh-messages";
 import {
   assignmentIntent,
   assignmentOutcome,
@@ -32,6 +34,7 @@ import {
   assignInbound,
   households,
   householdConversations,
+  startConversation,
   listUnassigned,
   readAssignment,
   type Cursor,
@@ -145,10 +148,7 @@ function InboundReview({ actor }: { actor: string }) {
         setNotice(
           "The original incoming message is assigned. No new message or reply was sent.",
         );
-        await Promise.all([
-          cache.invalidateQueries({ queryKey: ["conversations"] }),
-          cache.invalidateQueries({ queryKey: ["unread-count"] }),
-        ]);
+        await refreshMessages(cache);
       } else if (status === "unassigned")
         setNotice(
           "The original message is still unassigned at the reviewed version. Retry the same assignment or discard the uncreated request.",
@@ -287,15 +287,15 @@ function InboundReview({ actor }: { actor: string }) {
         </AlertDialogContent>
       </AlertDialog>
       <Link className="text-primary underline" to="/hub/chats">
-        Back to inbox
+        Back to {pageName("/hub/chats")}
       </Link>
       <PageTitle>
-        Review unmatched incoming messages
+        Unknown senders
       </PageTitle>
       <p className="text-sm text-muted-foreground">
-        Choose an existing household and its conversation after reviewing the
-        sender and plain-text message. Assignment does not change contact
-        information, consent, or send a reply.
+        Messages from people we could not match to a family. Read each one, then
+        file it under the right family. Filing sends nothing and does not change
+        contact details or consent.
       </p>
       {error && (
         <p role="alert" className="text-destructive">
@@ -381,7 +381,7 @@ function InboundReview({ actor }: { actor: string }) {
             </li>
           ))}
         </ul>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             disabled={dirty || !cursor}
@@ -549,10 +549,30 @@ function InboundReview({ actor }: { actor: string }) {
                     ))}
                   </select>
                   {!conversations.length && (
-                    <p>
-                      No conversation exists for this household. Create one
-                      through the inbox, then return to this original message.
-                    </p>
+                    <div className="space-y-2">
+                      <p>
+                        {client.full_name} has no conversation yet. Starting one
+                        sends nothing.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-auto min-h-11 whitespace-normal"
+                        onClick={() =>
+                          void run(async () => {
+                            const id = await startConversation(client.id);
+                            const rows = await householdConversations(client.id);
+                            if (!alive.current) return;
+                            setConversations(rows);
+                            setConversation(rows.some((c) => c.id === id) ? id : "");
+                            setDraft(true);
+                            setChecked(false);
+                          })
+                        }
+                      >
+                        Start a conversation for {client.full_name}
+                      </Button>
+                    </div>
                   )}
                   {conversations.length === 100 && (
                     <p className="text-sm">
