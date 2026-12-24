@@ -11,6 +11,7 @@ import {
   benefitDownload,
 } from "./people-api";
 import { payrollCsv, dollarsToCents, type Payroll } from "./people-model";
+import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { denverInstant } from "../scheduling/time";
 export default function PeoplePage() {
@@ -39,6 +40,7 @@ export default function PeoplePage() {
     label: "Employee",
     options: d?.staff.map((s) => ({ value: s.id, label: s.name })) ?? [],
   };
+  /** Saves one command. Throws on refusal, so a form can show the reason beside its button. */
   async function perform(action: string, data: unknown, id?: string) {
     setPending(true);
     setError("");
@@ -46,14 +48,19 @@ export default function PeoplePage() {
     try {
       const r = await peopleCommand(action, data, id);
       if (r.snapshot) setPayroll(r.snapshot);
-      await cache.invalidateQueries({ queryKey: ["staff-people"] });
-      setNotice("Saved.");
+      await refreshStaffFacts(cache);
       return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
-      return false;
     } finally {
       setPending(false);
+    }
+  }
+  /** Buttons on a row have no form, so their result shows at the top of the page. */
+  async function performRow(action: string, data: unknown, id: string) {
+    try {
+      await perform(action, data, id);
+      setNotice("Saved.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
     }
   }
   async function upload(id: string, path: string, file: File) {
@@ -62,7 +69,7 @@ export default function PeoplePage() {
     try {
       await uploadBenefit(path, file);
       await peopleCommand("complete_benefit", {}, id);
-      await cache.invalidateQueries({ queryKey: ["staff-people"] });
+      await refreshStaffFacts(cache);
       setNotice("Completed PDF saved.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
@@ -208,7 +215,7 @@ export default function PeoplePage() {
                           variant="ghost"
                           disabled={pending}
                           onClick={() =>
-                            void perform("complete_benefit", {}, b.id)
+                            void performRow("complete_benefit", {}, b.id)
                           }
                         >
                           Confirm previously uploaded PDF
@@ -350,7 +357,7 @@ export default function PeoplePage() {
                             </span>
                             <Button
                               disabled={pending}
-                              onClick={() => void perform("payroll", {}, p.id)}
+                              onClick={() => void performRow("payroll", {}, p.id)}
                             >
                               {p.exported
                                 ? "Open frozen summary"
@@ -447,7 +454,7 @@ export default function PeoplePage() {
                       Date.parse(c.ends_at) <= Date.now() && (
                         <Button
                           disabled={pending}
-                          onClick={() => void perform("close_review", {}, c.id)}
+                          onClick={() => void performRow("close_review", {}, c.id)}
                         >
                           Close & release eligible results
                         </Button>
