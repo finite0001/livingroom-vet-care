@@ -32,6 +32,7 @@ import {
 } from "@/hub/hooks/use-time-clock";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatDenverDayLabel, formatDenverTime, denverLocal } from "@/hub/features/scheduling/time";
@@ -47,11 +48,11 @@ import { useClientConfirmations } from "@/hub/features/scheduling/use-client-con
 import { useCompletionCheck } from "@/hub/features/scheduling/use-completion-check";
 import { cn } from "@/lib/utils";
 import { householdHref, patientHref } from "@/hub/features/patient-360/model";
+import { VisitNextStep } from "@/hub/features/scheduling/VisitNextStep";
+import { isOpenVisit, todaySummary } from "@/hub/features/scheduling/visit-status";
 import { visitTypeLabel } from "@/hub/features/scheduling/visit-mode";
 
 const client = supabase;
-
-const TERMINAL_STATUSES = ["COMPLETED", "CANCELLED", "NO_SHOW"];
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -269,9 +270,7 @@ export default function HubHomePage() {
 
   const visits = schedule.data?.appointments ?? [];
   const confirmations = useClientConfirmations(visits);
-  const liveVisits = visits.filter(
-    (visit) => !TERMINAL_STATUSES.includes(visit.status),
-  );
+  const liveVisits = visits.filter(isOpenVisit);
   const nowMs = Date.now();
   const hero =
     liveVisits.find((visit) => visit.status === "CONFIRMED") ??
@@ -287,9 +286,6 @@ export default function HubHomePage() {
     liveVisits[0] ??
     null;
   const restOfDay = visits.filter((visit) => visit.id !== hero?.id);
-  const plannedToday = visits.filter(
-    (visit) => visit.status === "SCHEDULED" || visit.status === "CONFIRMED",
-  ).length;
 
   // --- Attention counts (same queries the old count cards used) ---
   const unread = useUnreadCount();
@@ -487,6 +483,13 @@ export default function HubHomePage() {
     },
   ];
 
+  // Guided steps never say "nothing to do" for a count that is not known yet.
+  const uncheckedStep = (count: { isError: boolean; data: number | undefined }, what: string) =>
+    count.isError
+      ? { title: `Couldn't check ${what}`, detail: "Open the page to check, or try again in a moment." }
+      : Number.isFinite(count.data)
+        ? {}
+        : { title: `Checking ${what}…`, detail: "One moment." };
   const countReady = (key: string) =>
     attentionItems.some((item) => item.key === key && !item.query.isError && Number.isFinite(item.query.data));
   const problems = attentionItems.filter(
@@ -511,13 +514,18 @@ export default function HubHomePage() {
       title: "Clock in for your shift",
       detail: onDuty
         ? `On duty since ${formatDenverTime(shiftEntry.clock_in_at)}.`
-        : "Tap the button so the team knows you're here.",
+        : shift.isError
+          ? "Couldn't check whether you're clocked in."
+          : "Tap the button so the team knows you're here.",
       done: onDuty,
       action: onDuty
         ? undefined
         : {
             label: clockIn.isPending ? "Clocking in…" : "Clock in",
-            onClick: () => clockIn.mutate(undefined),
+            onClick: () =>
+              clockIn.mutate(undefined, {
+                onError: () => toast.error("You're not clocked in yet. Please try again."),
+              }),
           },
     },
     ...(isAdmin
@@ -533,7 +541,8 @@ export default function HubHomePage() {
                 ? "An invoice or reminder never reached its client."
                 : "Everything sent overnight arrived.",
             done: (outbox.data ?? 0) === 0 && countReady("outbox"),
-            action: { label: "Resend now", path: "/hub/admin/outbox" },
+            ...uncheckedStep(outbox, "failed messages"),
+            action: { label: countReady("outbox") ? "Resend now" : "Open", path: "/hub/admin/outbox" },
           },
         ]
       : []),
@@ -548,7 +557,8 @@ export default function HubHomePage() {
           ? "Someone asked about appointments and isn't matched to a household yet."
           : "The website inbox is handled.",
       done: (inquiries.data ?? 0) === 0 && countReady("inquiries"),
-      action: { label: "Match inquiry", path: "/hub/inquiries" },
+      ...uncheckedStep(inquiries, "new inquiries"),
+      action: { label: countReady("inquiries") ? "Match inquiry" : "Open", path: "/hub/inquiries" },
     },
     {
       key: "refills",
@@ -561,9 +571,12 @@ export default function HubHomePage() {
           ? "A pet's medication is ready to be prepared once you approve it."
           : "Every refill request is handled.",
       done: (refills.data ?? 0) === 0 && countReady("refills"),
-      action: { label: "Approve refills", path: "/hub/tools/refills" },
+      ...uncheckedStep(refills, "refill requests"),
+      action: { label: countReady("refills") ? "Approve refills" : "Open", path: "/hub/tools/refills" },
     },
   ];
+
+  const consentLink = (visitId: string) => `/hub/schedule?date=${today}&visit=${visitId}`;
 
   // --- Right now hero ---
   const heroAddress = hero && hero.visit_type !== "teleconsult" ? visitAddress(hero.address_snapshot) : null;
@@ -572,12 +585,11 @@ export default function HubHomePage() {
     : null;
   const heroTime = hero ? formatDenverTime(hero.scheduled_at) : null;
   const heroHappening = hero?.status === "CONFIRMED";
+  const heroLate = !!hero && nowMs - Date.parse(hero.scheduled_at) >= 60_000;
 
   const firstName = profile?.first_name || "there";
-  const visitLine =
-    plannedToday === 0
-      ? "No visits on the books today"
-      : `${plannedToday} ${plannedToday === 1 ? "visit" : "visits"} today`;
+  // Never "no visits" while the schedule is still loading or could not load.
+  const visitLine = schedule.data ? todaySummary(visits) : "Today's visits aren't loaded yet";
 
   return (
     <PageShell className="max-w-6xl space-y-6">
@@ -600,7 +612,7 @@ export default function HubHomePage() {
                     {problems.length === 1 ? "thing needs" : "things need"} your
                     attention
                   </strong>
-                  {" before the first house call."}
+                  .
                 </>
               )}
               {problems.length === 0 &&
@@ -646,7 +658,7 @@ export default function HubHomePage() {
             ) : hero ? (
               <>
                 <p className="text-sm font-semibold text-area">
-                  {heroHappening ? "Right now" : "Up next"} · {heroTime}
+                  {heroHappening ? "Right now" : heroLate ? "Not checked in yet" : "Up next"} · {heroTime}
                 </p>
                 <h2 className="mt-1 font-display text-2xl md:text-3xl">
                   {hero.pets?.name ?? "Patient"} — {hero.appointment_type}
@@ -686,35 +698,8 @@ export default function HubHomePage() {
                   </p>
                 )}
                 <div className="mt-4 flex flex-wrap gap-3">
-                  {hero.status === "SCHEDULED" && (
-                    <Button
-                      className="guided-touch"
-                      disabled={updateStatus.isPending}
-                      onClick={() =>
-                        updateStatus.mutate({
-                          appointment: hero,
-                          status: "CONFIRMED",
-                        })
-                      }
-                    >
-                      Check in for this visit
-                    </Button>
-                  )}
-                  {heroHappening && (
-                    <Button
-                      className="guided-touch"
-                      disabled={updateStatus.isPending || completion.checking}
-                      onClick={() =>
-                        void completion.check({
-                          saved: hero.pet_id ? { id: hero.id, petId: hero.pet_id, clientId: hero.client_id } : null,
-                          reviewConsent: `/hub/schedule?date=${today}&visit=${hero.id}`,
-                          proceed: () => updateStatus.mutate({ appointment: hero, status: "COMPLETED" }),
-                        })
-                      }
-                    >
-                      Complete visit
-                    </Button>
-                  )}
+                  <VisitNextStep full visit={hero} update={updateStatus} completion={completion}
+                    reviewConsent={consentLink(hero.id)} />
                   {hero.pet_id ? (
                     <Button variant="outline" asChild>
                       <Link to={patientHref(hero.pet_id)}>
@@ -847,6 +832,8 @@ export default function HubHomePage() {
                       <div className="flex flex-col items-end gap-1">
                         <StatusChip status={visit.status} />
                         <ClientConfirmedMark confirmation={confirmations.data?.get(visit.id)} />
+                        <VisitNextStep visit={visit} petName={visit.pets?.name ?? "this visit"} update={updateStatus}
+                          completion={completion} reviewConsent={consentLink(visit.id)} />
                       </div>
                     </li>
                   );

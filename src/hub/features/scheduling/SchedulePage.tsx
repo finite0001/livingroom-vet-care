@@ -30,6 +30,8 @@ import { AppointmentEditor } from "./AppointmentEditor";
 import { NextVisitWorkspace } from "./NextVisitWorkspace";
 import type { NextVisitContext } from "./next-visit-model";
 import { VisitActionsMenu } from "./VisitActionsMenu";
+import { VisitNextStep } from "./VisitNextStep";
+import { daySummary, isOpenVisit, visitActions } from "./visit-status";
 import { ClientConfirmationDialog, ClientConfirmedMark } from "./ClientConfirmation";
 import type { ClientConfirmation } from "./client-confirmation";
 import { useClientConfirmations } from "./use-client-confirmations";
@@ -67,15 +69,11 @@ function AppointmentCard({
 }: AppointmentCardProps) {
   const update = useAppointmentStatus({ onCompleted });
   const completion = useCompletionCheck();
-  const busy = update.isPending || completion.checking;
   const address = row.visit_type === "teleconsult" ? null : visitAddress(row.address_snapshot);
   const directions = address
     ? drivingDirections(practiceBaseAddress, address)
     : null;
-  const subdued =
-    row.status === "COMPLETED" ||
-    row.status === "CANCELLED" ||
-    row.status === "NO_SHOW";
+  const subdued = !isOpenVisit(row);
   const staffName =
     row.profiles?.full_name?.trim() ||
     (row.assigned_dvm_id ? `Staff ${row.assigned_dvm_id.slice(0, 8)}` : null);
@@ -156,35 +154,7 @@ function AppointmentCard({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 md:justify-end">
-        {row.status === "SCHEDULED" && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="guided-touch min-h-11"
-            disabled={busy}
-            onClick={() =>
-              update.mutate({ appointment: row, status: "CONFIRMED" })
-            }
-          >
-            Check in
-          </Button>
-        )}
-        {row.status === "CONFIRMED" && (
-          <Button
-            size="sm"
-            className="guided-touch min-h-11"
-            disabled={busy}
-            onClick={() =>
-              void completion.check({
-                saved: row.pet_id ? { id: row.id, petId: row.pet_id, clientId: row.client_id } : null,
-                reviewConsent: onEdit,
-                proceed: () => update.mutate({ appointment: row, status: "COMPLETED" }),
-              })
-            }
-          >
-            Complete
-          </Button>
-        )}
+        <VisitNextStep visit={row} update={update} completion={completion} reviewConsent={onEdit} />
         <VisitActionsMenu row={row} petName={row.pets?.name ?? "this visit"} onEdit={onEdit} onUse={onUse}
           onClientConfirmation={onClientConfirmation} clientConfirmed={Boolean(confirmation?.confirmed)} />
       </div>
@@ -281,7 +251,7 @@ export default function SchedulePage() {
             Clinic, house calls and teleconsults · All times America/Denver
           </p>
           <p className="guided-only mt-1 text-sm font-medium text-terracotta-dark">
-            Tap Check in when you arrive, Complete when you leave.
+            Tap {visitActions.CONFIRMED.label} when the visit starts, {visitActions.COMPLETED.label} when it's finished.
           </p>
         </div>
         <Button onClick={() => setEditing(null)}>Book appointment</Button>
@@ -364,9 +334,6 @@ export default function SchedulePage() {
             const entries = query.data.appointments.filter((row) =>
               denverLocal(row.scheduled_at).startsWith(date),
             );
-            const housecalls = entries.filter(
-              (row) => row.visit_type === "housecall",
-            ).length;
             if (week) {
               return (
                 <section
@@ -473,9 +440,7 @@ export default function SchedulePage() {
                     </span>
                   )}
                   <p className="text-sm text-muted-foreground">
-                    {entries.length
-                      ? `${entries.length} ${entries.length === 1 ? "visit" : "visits"} · ${housecalls} house ${housecalls === 1 ? "call" : "calls"}`
-                      : "Nothing scheduled"}
+                    {daySummary(entries)}
                   </p>
                 </div>
                 {!entries.length && (
@@ -524,6 +489,7 @@ export default function SchedulePage() {
       {editing !== undefined && (
         <AppointmentEditor
           key={editing?.id ?? "new"}
+          shownDays={Array.from({ length: count }, (_, index) => shiftDay(day, index))}
           onCompleted={setNextVisit}
           appointment={editing}
           siblingVisit={siblingVisit}

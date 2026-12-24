@@ -8,6 +8,7 @@
  */
 
 import { smsBlockedText, type SmsConsentStatus } from "../communications/sms-consent-status.ts";
+import { visitStatuses } from "../scheduling/visit-status.ts";
 
 export type Scope = "patient" | "household";
 
@@ -491,11 +492,7 @@ export interface TimelineView {
 }
 
 const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
-  SCHEDULED: { label: "Booked", tone: "info" },
-  CONFIRMED: { label: "Checked in", tone: "terracotta" },
-  COMPLETED: { label: "Completed", tone: "success" },
-  CANCELLED: { label: "Cancelled", tone: "destructive" },
-  NO_SHOW: { label: "No show", tone: "warning" },
+  ...visitStatuses,
   draft: { label: "Draft", tone: "warning" },
   signed: { label: "Signed", tone: "success" },
   administered: { label: "Given", tone: "success" },
@@ -544,7 +541,8 @@ function statusFor(kind: TimelineKind, status: string | null): TimelineView["sta
   if (!status) return null;
   if (kind === "message" || kind === "call" || kind === "voicemail") return null;
   if (kind === "reminder" && status === "accepted") return STATUS_TONES.accepted_delivery;
-  return STATUS_TONES[status] ?? { label: status.replace(/_/g, " "), tone: "neutral" };
+  const known = STATUS_TONES[status];
+  return known ? { label: known.label, tone: known.tone } : { label: status.replace(/_/g, " "), tone: "neutral" };
 }
 
 const MESSAGE_LABEL: Record<string, { inbound: string; outbound: string }> = {

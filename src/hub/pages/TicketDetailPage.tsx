@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarPlus, MessageSquare } from "lucide-react";
@@ -103,6 +103,7 @@ function TicketDetail({ id }: TicketDetailProps) {
   const [sendOpen, setSendOpen] = useState(false);
   const form = ticket ? ticketForm(ticket, edits) : null;
   const dirty = Object.keys(edits).length > 0;
+  const conflictPanel = useRef<HTMLDivElement>(null);
   const conflicts = ticket ? conflictingFields(ticket, edits) : [];
   const guard = useUnsavedChanges(dirty, "You have unsaved changes to this ticket.");
 
@@ -120,6 +121,8 @@ function TicketDetail({ id }: TicketDetailProps) {
         return;
       }
       if (conflictingFields(latest.data, edits).length) {
+        // The question is at the top of the page; Save is also at the bottom.
+        requestAnimationFrame(() => conflictPanel.current?.scrollIntoView({ block: "center" }));
         toast.error("Someone else changed this ticket. Choose which version to keep, then save.");
         return;
       }
@@ -152,9 +155,9 @@ function TicketDetail({ id }: TicketDetailProps) {
   return (
     <div className="flex flex-col">
       {guard}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-card px-3">
+      <header className="sticky top-0 z-40 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-3 py-2">
         <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/hub/tickets")} aria-label="Back"><ArrowLeft className="h-4 w-4" /></Button>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-3/4 sm:basis-0">
           <p className="truncate text-sm font-semibold">{ticket?.pet_name ?? "Ticket"}</p>
           <p className="truncate text-xs text-muted-foreground">
             {linkedClientId && ticket?.client_name ? (
@@ -190,7 +193,7 @@ function TicketDetail({ id }: TicketDetailProps) {
         ) : (
           <>
             {conflicts.length > 0 && (
-              <div role="alert" className="space-y-3 rounded-lg border border-warning bg-card p-4 text-sm">
+              <div ref={conflictPanel} role="alert" className="space-y-3 rounded-lg border border-warning bg-card p-4 text-sm">
                 <p className="font-semibold">Someone else changed this ticket while you were editing.</p>
                 {conflicts.map((key) => (
                   <div key={key} className="space-y-2">

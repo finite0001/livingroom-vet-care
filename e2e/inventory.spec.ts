@@ -503,8 +503,9 @@ test("saving an important diagnosis refreshes treatment and booking alerts in th
   await page
     .getByRole("button", { name: "Book appointment", exact: true })
     .click();
-  await page.getByLabel("Household", { exact: true }).selectOption(client);
-  await page.getByLabel("Patient", { exact: true }).selectOption(pet);
+  await page.getByLabel("Household", { exact: true }).fill("Synthetic");
+  await page.getByRole("button", { name: "Synthetic Family", exact: true }).click();
+  await expect(page.getByLabel("Patient", { exact: true })).toHaveValue(pet);
   await expect(
     page.getByRole("note").filter({ hasText: "Important patient history" }),
   ).toContainText("Newly flagged reaction");

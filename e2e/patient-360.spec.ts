@@ -225,7 +225,7 @@ test("book visit quick action opens the existing booking form prefilled", async 
   await expect(page).toHaveURL(/\/hub\/schedule\?book=1/);
   const dialog = page.getByRole("dialog", { name: "Book appointment" });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await expect(dialog.getByLabel("Household", { exact: true })).toHaveValue(client);
+  await expect(dialog.getByLabel("Household", { exact: true })).toHaveValue("Ada Lovelace");
   await dialog.getByRole("button", { name: /cancel|close/i }).first().click();
   await expect(page).toHaveURL(/\/hub\/schedule$/);
 
