@@ -1,4 +1,5 @@
-import { practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { anyStageOpen, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { carePlans } from "@/config/care-plans";
 import { getService, type ServicePath } from "@/config/services";
 import { serviceVisuals } from "@/components/service-visuals";
 import { ReactNode } from "react";
@@ -16,12 +17,13 @@ interface ServiceDetailLayoutProps {
   subtitle: string;
   description: string;
   heroImageAlt: string;
+  /** Shown above the description, for safety information people must see first. */
+  notice?: string;
   benefits: string[];
   whatToExpect: {
     title: string;
     description: string;
   }[];
-  conditions?: string[];
   faq?: {
     question: string;
     answer: string;
@@ -35,9 +37,9 @@ const ServiceDetailLayout = ({
   subtitle,
   description,
   heroImageAlt,
+  notice,
   benefits,
   whatToExpect,
-  conditions,
   faq,
   relatedServices,
   children,
@@ -73,6 +75,11 @@ const ServiceDetailLayout = ({
                 <h1 className="font-heading text-4xl sm:text-5xl font-bold text-foreground mb-6">
                   {title}
                 </h1>
+                {notice && (
+                  <p role="note" className="mb-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 font-medium text-foreground">
+                    {notice}
+                  </p>
+                )}
                 <p className="text-lg text-muted-foreground leading-relaxed mb-8">
                   {description}
                 </p>
@@ -102,7 +109,7 @@ const ServiceDetailLayout = ({
           <div className="container">
             <div className="max-w-3xl mx-auto">
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
-                Why This Matters for Your Pet
+                {anyStageOpen ? "What We Offer" : "What We're Planning"}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {benefits.map((benefit, index) => (
@@ -123,9 +130,9 @@ const ServiceDetailLayout = ({
         <section className="py-12 md:py-20 bg-cream">
           <div className="container">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 md:mb-12 text-center">
-              What to Expect
+              {anyStageOpen ? "What to Expect" : "What to Expect Once We Open"}
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 ${whatToExpect.length % 3 === 0 ? "lg:grid-cols-3" : ""}`}>
               {whatToExpect.map((item, index) => (
                 <Card key={index} variant="warm" className="h-full">
                   <CardContent className="p-6 md:p-8">
@@ -144,29 +151,6 @@ const ServiceDetailLayout = ({
             </div>
           </div>
         </section>
-
-        {/* Conditions Treated (if provided) */}
-        {conditions && conditions.length > 0 && (
-          <section className="py-12 md:py-20 bg-background">
-            <div className="container">
-              <div className="max-w-4xl mx-auto">
-                <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
-                  Conditions We Treat
-                </h2>
-                <div className="flex flex-wrap justify-center gap-3">
-                  {conditions.map((condition, index) => (
-                    <span
-                      key={index}
-                      className="px-4 py-2 rounded-full bg-sage/20 text-sage-dark font-medium text-sm"
-                    >
-                      {condition}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* Custom content slot */}
         {children}
@@ -226,7 +210,7 @@ const ServiceDetailLayout = ({
         </section>
 
         <aside aria-label="Payment information" className="container py-8 text-center text-sm text-muted-foreground">
-          Questions about costs? We can discuss your estimate before treatment.{" "}
+          Questions about costs? {carePlans.estimate}{" "}
           <Link to="/payment-options" className="text-primary underline underline-offset-4">
             Explore payment options
           </Link>.

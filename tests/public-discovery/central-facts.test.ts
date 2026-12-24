@@ -12,6 +12,7 @@ import {
   plannedHoursLabel,
   practice,
 } from "../../src/config/practice.ts";
+import { carePlans } from "../../src/config/care-plans.ts";
 import { renderDiscoveryFiles } from "../../src/config/public-discovery.ts";
 import { services } from "../../src/config/services.ts";
 import { contactPhoneError, ContactResponseError, submitDefinitelyNotSaved } from "../../src/features/contact/contact-request.ts";
@@ -73,6 +74,49 @@ test("launch wording follows launchStages", () => {
 test("the checked-in public files match src/config", () => {
   for (const [name, text] of Object.entries(renderDiscoveryFiles()))
     assert.equal(readFileSync(join(root, "public", name), "utf8"), text, `run npm run generate:discovery (${name})`);
+});
+
+// Claims removed on December 24, 2026 because they could not be backed up. Do not add
+// them back without evidence and the veterinarian's written confirmation.
+const removedClaims = [
+  /\b(?:93|100)\s?%/, /unit: "min"|\b0 min\b/i, /zero waiting/i, /studies show that/i, /difference is real/i,
+  /crowded lobby/i, /pet stays calm|keep your pet calm/i, /complete privacy/i, /whole visit|entire appointment|back-room|behind closed doors/i,
+  /cold metal|sterile exam/i, /stress[- ]free/i, /barely notice/i, /360°/, /exactly what to expect/i,
+  /board[- ](?:experienced|certified|eligible|qualified)/i, /our surgeon/i, /wide range|and more\./i, /very safe|safest|safe for anesthesia/i,
+  /advanced anesthetic/i, /dedicated? (?:a )?technician/i, /follow-up included/i, /best pain relief/i,
+  /no known side effects/i, /drug-free/i, /accelerat\w* healing/i, /post-surgical healing/i, /painless/i, /replace or eliminate|reduce or eliminate/i,
+  /optimal results|expected outcomes/i, /photobiomodulation|mitochondria/i, /hot spots|lick granuloma|gingivitis/i, /exploring therapeutic laser/i,
+  /per state law/i, /extremely rare/i, /as alternative/i, /\b16 weeks\b/i, /no lifestyle vaccines/i,
+  /human years/i, /pain-free/i, /peaceful in-home/i, /healthier longer|extended (?:comfort|quality)/i, /around age 7|7\+ years/i,
+  /faster diagnosis/i, /12-hour fast/i, /tests immediately/i, /unhurried/i, /cost savings/i, /peace of mind/i, /thriv(?:es|ing) at every/i,
+  /every aspect of the vet/i, /specialized care/i, /complete care for/i, /comprehensive veterinary/i, /under one roof/i, /tiered options|best-value/i,
+];
+
+test("claims that could not be backed up stay off the public website", () => {
+  // Staff tools and code comments are not public claims.
+  const pages = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+    .filter((path) => /^(?:pages|components|config)\/.*\.tsx?$/.test(path) && !path.startsWith("components/ui/"))
+    .map((path) => ({ path, text: readFileSync(join(root, "src", path), "utf8") }));
+  assert.ok(pages.length > 30, "the scan must see the public pages");
+  const files = [
+    ...pages,
+    ...["llms.txt", "llms-full.txt"].map((name) => ({ path: name, text: readFileSync(join(root, "public", name), "utf8") })),
+    { path: "index.html", text: readFileSync(join(root, "index.html"), "utf8") },
+  ];
+  const found = files.flatMap(({ path, text }) => {
+    // Sizes such as width="100%" are not claims; wrapped lines are joined first.
+    const copy = text.replace(/(?:className|width|height)=(?:"[^"]*"|\{`[^`]*`\})/g, "").replace(/\s+/g, " ");
+    return removedClaims.flatMap((claim) => copy.match(claim)?.map((words) => `${path}: ${words}`) ?? []);
+  });
+  assert.deepEqual(found, []);
+});
+
+test("emergency advice comes before any promise of help", () => {
+  assert.ok(carePlans.emergency.startsWith(practice.emergencyInstructions));
+  assert.match(practice.emergencyInstructions, /24-hour emergency veterinary hospital.*Don't wait for a reply/);
+  assert.match(carePlans.emergency, /Once our clinic opens, and only during opening hours, we plan to stabilize/);
+  assert.match(carePlans.titer, /does not replace a rabies vaccine/);
+  assert.match(carePlans.endOfLife, /isn't available yet/);
 });
 
 test("only refusals made before saving unlock the contact form", () => {

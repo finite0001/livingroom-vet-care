@@ -364,6 +364,9 @@ const Contact = () => {
                     <h2 className="font-heading text-2xl font-bold text-foreground mb-6">
                       {visitButtonLabel}
                     </h2>
+                    <p className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm font-medium text-foreground">
+                      This form is not monitored for emergencies. {practice.emergencyInstructions}
+                    </p>
                     <p className="text-sm text-muted-foreground mb-6">
                       Submitting this form requests follow-up; it is not a confirmed appointment. Please avoid including medical records or sensitive payment information.
                     </p>
@@ -689,9 +692,6 @@ const Contact = () => {
                     <p className="text-sm text-muted-foreground">
                       {practice.hours ??
                         "Opening hours will be announced before launch."}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-4">
-                      This form is not monitored for emergencies. {practice.emergencyInstructions}
                     </p>
                   </CardContent>
                 </Card>

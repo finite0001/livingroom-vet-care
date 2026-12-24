@@ -16,11 +16,10 @@ const ServicesSection = React.forwardRef<HTMLElement>((_, ref) => {
           <div className="max-w-xl">
             <p className="text-primary font-medium mb-3">Our Services</p>
             <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4">
-              Complete Care for Every Stage
+              Planned Services
             </h2>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              From puppy vaccinations to senior wellness, we provide comprehensive 
-              veterinary services in a stress-free environment.
+              From puppy and kitten vaccines to senior care, here's what we plan to offer.
             </p>
           </div>
           <Button asChild variant="outline" size="lg" className="group">

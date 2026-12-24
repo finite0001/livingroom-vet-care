@@ -43,7 +43,7 @@ export const practice: PracticeSettings = {
   phone: "(720) 764-6677",
   email: "admin@thelivingroom.vet",
   emergencyPhone: null,
-  emergencyInstructions: "If you can’t reach us, contact your nearest local 24-hour emergency veterinary service.",
+  emergencyInstructions: "If your pet may be having an emergency now, or at any time we are closed, go to a 24-hour emergency veterinary hospital. Don't wait for a reply from us.",
   domain: "thelivingroom.vet",
   hours: `${plannedHours.daysLabel}, ${plannedHoursLabel}`,
   contactPath: "/contact#contact-form",

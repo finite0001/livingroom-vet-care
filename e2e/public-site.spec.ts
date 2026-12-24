@@ -78,7 +78,7 @@ test("service questions open and close, and each block has one contact button", 
   const question = page.getByRole("button", { name: "How does laser therapy work?" });
   await expect(question).toHaveAttribute("aria-expanded", "false");
   await question.click();
-  await expect(page.getByText(/The laser emits light energy/)).toBeVisible();
+  await expect(page.getByText(/Researchers are still studying/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ask a Question", exact: true })).toHaveCount(0);
 });
 

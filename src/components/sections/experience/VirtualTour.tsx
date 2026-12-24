@@ -9,7 +9,7 @@ import vetFloorImage from "@/assets/experience-vet-floor.jpg";
 const tourImages = [
   { src: heroImage, alt: "Concept of a living room exam space with comfortable sofa", label: "Dog Exam Room" },
   { src: catRoomImage, alt: "Concept of a cat-friendly exam room with window seat", label: "Cat Suite" },
-  { src: vetFloorImage, alt: "Concept image of a veterinarian sitting with a dog", label: "Care in Action" },
+  { src: vetFloorImage, alt: "Concept image of a veterinarian sitting with a dog", label: "Exam on the Floor" },
 ];
 
 const VirtualTour = () => {
@@ -22,7 +22,7 @@ const VirtualTour = () => {
             What We're Creating
           </h2>
           <p className="text-muted-foreground text-lg leading-relaxed">
-            Concept images of the calm, home-like rooms we're planning. The finished clinic may look different.
+            See our design concepts. These images show our plans, not finished rooms.
           </p>
         </ScrollReveal>
 

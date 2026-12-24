@@ -21,8 +21,8 @@ const Services = () => {
             <div className="max-w-3xl">
               <p className="text-primary font-medium mb-3 animate-fade-up motion-reduce:animate-none">Our Services</p>
               <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 animate-fade-up motion-reduce:animate-none" style={{ animationDelay: "0.1s" }}>
-                Complete Care for{" "}
-                <span className="text-gradient-warm">Every Stage of Life</span>
+                Planned{" "}
+                <span className="text-gradient-warm">Services</span>
               </h1>
               <p className="text-lg text-muted-foreground leading-relaxed mb-8 animate-fade-up motion-reduce:animate-none" style={{ animationDelay: "0.2s" }}>
                 {practiceLaunchStatement} Explore our planned services below; availability and suitability for {visitTypes} will be confirmed before scheduling.
@@ -40,7 +40,7 @@ const Services = () => {
         <section className="py-12 md:py-20 bg-background">
           <div className="container">
             <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-10 md:mb-16">
-              <p className="text-primary font-medium mb-3">Planned Services</p>
+              <p className="text-primary font-medium mb-3">What to Look Forward To</p>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground mb-4">
                 Care We're Planning
               </h2>

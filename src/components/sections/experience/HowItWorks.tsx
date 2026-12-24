@@ -1,5 +1,6 @@
 import { MessageCircle, DoorOpen, Sofa, CheckCircle } from "lucide-react";
 import { practice } from "@/config/practice";
+import { carePlans } from "@/config/care-plans";
 import ScrollReveal from "@/components/ScrollReveal";
 import textArrivalImage from "@/assets/experience-text-arrival.jpg";
 import vetFloorImage from "@/assets/experience-vet-floor.jpg";
@@ -9,42 +10,37 @@ const steps = [
   {
     number: "01",
     icon: MessageCircle,
-    title: "Arrive With Less Waiting",
-    description: "Our clinic concept is designed around a calmer arrival, with final check-in details to be shared before opening.",
+    title: "A Calmer Arrival",
+    description: carePlans.arrival,
     details: [
-      "No need to come inside and wait",
-      "Your pet stays calm in familiar surroundings",
-      "Room preparation details will be confirmed before opening",
+      "We'll share check-in details before we open.",
     ],
     image: textArrivalImage,
-    imageAlt: "Pet parent texting from their car with happy dog",
+    imageAlt: "Concept image of a pet parent texting from their car with happy dog",
   },
   {
     number: "02",
     icon: DoorOpen,
     title: "Walk Straight In",
-    description: "The planned flow helps pets move from arrival into a private living room-style space with less waiting-room stress.",
+    description: carePlans.privateRooms,
     details: [
-      "Dedicated cat entrance on one side",
-      "Dedicated dog entrance on the other",
-      "Zero waiting room time",
+      "Final room details will be shared before we open",
     ],
     image: heroImage,
-    imageAlt: "Welcoming entrance to private exam room",
+    imageAlt: "Concept image of a private exam room",
   },
   {
     number: "03",
     icon: Sofa,
     title: "Settle In Together",
-    description: "Your private exam room looks and feels like a living room—complete with a comfortable sofa, warm lighting, and calming décor. Your pet can explore at their own pace. You're welcome to stay through the entire appointment. No back-room exams, no separation.",
+    description: `We're planning exam rooms that feel like a living room, with a sofa and warm lighting. ${carePlans.stay}`,
     details: [
-      "No cold metal exam tables",
-      "No exams behind closed doors",
-      "Treats and positive reinforcement",
-      "Low-stress handling techniques",
+      "We'll examine many pets on the floor, a sofa or a soft surface when that suits them.",
+      carePlans.handling,
+      "We'll use treats when we can.",
     ],
     image: vetFloorImage,
-    imageAlt: "Veterinarian sitting at floor level with relaxed dog",
+    imageAlt: "Concept image of a veterinarian sitting at floor level with relaxed dog",
   },
 ];
 
@@ -59,8 +55,7 @@ const HowItWorks = () => {
             Your Visit, Step by Step
           </h2>
           <p className="text-muted-foreground text-lg leading-relaxed">
-            From parking lot to peaceful exam—here's exactly what to expect 
-            when you visit {practice.name}.
+            Here's what we're planning for your visit to {practice.name}.
           </p>
         </ScrollReveal>
 
