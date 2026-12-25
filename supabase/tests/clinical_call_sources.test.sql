@@ -85,6 +85,7 @@ select throws_ok($$select read_clinical_call_source(auth.uid(),pg_temp.cc_id('ca
 select throws_ok($$select read_clinical_call_capture(auth.uid(),pg_temp.cc_id('capture'))$$,'PT403',null,'Staff recovery cannot reveal call source');
 reset role;
 select set_config('request.jwt.claims',jsonb_build_object('sub',pg_temp.cc_id('admin'),'role','authenticated','session_id',pg_temp.cc_id('sid'))::text,true);set local role authenticated;
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select sign_clinical_encounter(pg_temp.cc_id('enc'),1);
 select throws_ok($$select reserve_clinical_call_capture(auth.uid(),gen_random_uuid(),(select v from cc_fx where k='intent'))$$,'PT409',null,'Signed destination cannot capture a new source');
 select is(read_clinical_call_source(auth.uid(),pg_temp.cc_id('capture'))->>'id',pg_temp.cc_id('capture')::text,'Signed destination does not erase authorized historical evidence');

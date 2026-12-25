@@ -56,6 +56,7 @@ select is((select raw_sha256 from public.stripe_event_receipts where id=(select 
 select is((select count(*) from public.invoice_payments where invoice_id=(select id from fx where k='invoice')),1::bigint,'Atomic completion posts exactly one payment');
 select is((select state from public.stripe_event_work where receipt_id=(select id from fx where k='receipt')),'completed','Work terminalized with payment');
 set local role authenticated;
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'ADMIN') on conflict do nothing;set local role authenticated;
 select public.credit_billing_invoice(gen_random_uuid(),(select id from fx where k='invoice'),2000,'Refund fixture');
 insert into fx select 'payment',id from public.invoice_payments where invoice_id=(select id from fx where k='invoice');
 select public.prepare_invoice_refund((select id from fx where k='refund'),(select id from fx where k='invoice'),(select id from fx where k='payment'),2000,'Reviewed adjustment');

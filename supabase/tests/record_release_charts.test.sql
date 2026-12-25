@@ -69,6 +69,7 @@ select is((select snapshot from public.record_releases),(select v->'snapshot' fr
 select lives_ok($$select pg_temp.confirm_charts('69000000-0000-4000-8000-000000000007',(select v from data where k='preview'))$$,'Exact original confirmation retry still resolves after invalidation');
 -- A pre-extension v1 package must continue to validate using its original snapshot format.
 insert into fx select 'soap',id from public.save_clinical_encounter(null,(select id from fx where k='pet'),null,now(),'clinic','','S','O','A','P');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select public.sign_clinical_encounter((select id from fx where k='soap'),1);
 reset role;
 insert into data select 'old_selection',jsonb_build_object('encounter_ids',jsonb_build_array((select id from fx where k='soap')));

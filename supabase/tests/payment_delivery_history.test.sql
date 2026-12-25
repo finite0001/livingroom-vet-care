@@ -104,6 +104,7 @@ reset role;
 select is((select provider_config from public.communication_outbox where id=(select id from fx where k='attached-outbox')),'{"from":"billing@thelivingroom.vet","reply_to":"billing@thelivingroom.vet"}'::jsonb,'Proof fields stripped before provider metadata persistence');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"73700000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'ADMIN') on conflict do nothing;set local role authenticated;
 select public.credit_billing_invoice(gen_random_uuid(),(select id from fx where k='invoice'),100,'Synthetic adjustment');
 set local role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);

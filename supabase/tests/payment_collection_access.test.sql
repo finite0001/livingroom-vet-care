@@ -70,6 +70,7 @@ select is((select v#>>'{attempt,success_url}' from snapshots where k='activated'
 select is((select (v#>>'{attempt,session_expires_at}')::timestamptz-(v#>>'{attempt,created_at}')::timestamptz from snapshots where k='activated'),interval '2 hours','Immutable session lifetime two hours');
 select is((select (v#>>'{attempt,retry_before}')::timestamptz-(v#>>'{attempt,created_at}')::timestamptz from snapshots where k='activated'),interval '23 hours','Immutable retry horizon 23 hours');
 set local role authenticated;
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'ADMIN') on conflict do nothing;set local role authenticated;
 select throws_ok($$select public.credit_billing_invoice(gen_random_uuid(),(select id from fx where k='invoice'),100,'Race with checkout')$$,'23514','Resolve existing checkout first','Activated attempt blocks competing credit');
 set local role service_role;
 select public.apply_checkout_evidence('evt_collection_expired',(select id from fx where k='active'),'acct_test',false,'session_expired','cs_test_first',null,10000,'usd',(select v->>'source_hash' from snapshots where k='before'));

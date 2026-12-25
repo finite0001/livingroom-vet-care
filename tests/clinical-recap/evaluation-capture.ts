@@ -112,7 +112,7 @@ const created = await service.auth.admin.createUser({ id: requestedAuthor, email
 if (created.error) throw Error("Synthetic local author creation failed.");
 const actor = uuid.parse(created.data.user?.id);
 assert.equal(actor, requestedAuthor);
-sql(`update profiles set is_active=true,full_name='SYNTHETIC RECAP AUTHOR'where id='${actor}';insert into user_roles(user_id,role)values('${actor}','ADMIN')on conflict do nothing;`);
+sql(`update profiles set is_active=true,full_name='SYNTHETIC RECAP AUTHOR'where id='${actor}';insert into user_roles(user_id,role)values('${actor}','ADMIN'),('${actor}','DVM')on conflict do nothing;`);
 const staff = createClient(status.API_URL, status.ANON_KEY, options);
 const signedIn = await staff.auth.signInWithPassword({ email, password });
 if (signedIn.error || !signedIn.data.session) throw Error("Synthetic local author authentication failed.");

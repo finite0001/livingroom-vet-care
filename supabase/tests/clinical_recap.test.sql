@@ -16,6 +16,7 @@ insert into cr_fx(k,id)select'pet',id from save_patient(null,pg_temp.cr_id('clie
 insert into cr_fx(k,id)select'other_pet',id from save_patient(null,pg_temp.cr_id('client'),null,'Other Recap','Dog','Mixed',null,'unknown','','unknown','unknown','',null,null);
 insert into cr_fx(k,id)select'enc',id from save_clinical_encounter(null,pg_temp.cr_id('pet'),null,now(),'clinic','Test','Fictional cough.','Not examined.','Possible historical cough.','CBC declined.');
 insert into cr_fx(k,id)select'draft',id from save_clinical_encounter(null,pg_temp.cr_id('pet'),null,now(),'clinic','Test','Unsigned source.','','','');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select sign_clinical_encounter(pg_temp.cr_id('enc'),1);
 insert into cr_fx(k,id)select'add',id from add_clinical_addendum(pg_temp.cr_id('enc'),'Historical clarification, not a new exam.');
 insert into cr_fx(k,id)select'problem',id from save_patient_problem(null,pg_temp.cr_id('pet'),null,'Historical cough','Owner reported',null,'resolved','high');

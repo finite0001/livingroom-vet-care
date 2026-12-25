@@ -43,6 +43,8 @@ async function user(label: string) {
 }
 const doctor = await user('DVM'), staff = await user('staff');
 sql(`insert into public.user_roles(user_id,role) values(${quote(doctor.id)},'DVM'),(${quote(doctor.id)},'ADMIN') on conflict do nothing; update public.profiles set full_name='Synthetic DVM',is_active=true where id=${quote(doctor.id)};`);
+// Credits and refunds are an administrator's.
+sql(`insert into public.user_roles(user_id,role) values(${quote(staff.id)},'ADMIN') on conflict do nothing;`);
 sql(`update public.profiles set full_name='Synthetic dispensing staff' where id=${quote(staff.id)};`);
 async function rpc(name: string, args: Record<string, unknown>, headers: Record<string, string> = doctor.headers) {
   const r = await post(`/rest/v1/rpc/${name}`, args, headers);
