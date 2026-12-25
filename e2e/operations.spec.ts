@@ -18,7 +18,7 @@ async function setup(page: Page, baseURL: string | undefined) {
         json: [{ role: state.admin ? "ADMIN" : "STAFF" }],
       });
     if (name === "communication_outbox")
-      return route.fulfill({ json: [{ id, state: "uncertain", last_error: null, first_attempt_at: time, created_at: time }] });
+      return route.fulfill({ json: [{ id, state: "uncertain", last_error: null, first_attempt_at: time, created_at: time, revision: 1 }] });
     if (name === "reminder_outbox_links")
       return route.fulfill({ status: 200, body: "", headers: { "access-control-expose-headers": "content-range", "content-range": "*/0" } });
     if (!name.startsWith("operations_") && !name.includes("stripe_event"))
@@ -117,6 +117,24 @@ async function setup(page: Page, baseURL: string | undefined) {
               status_code: 202,
               error_message: null,
               stale: false,
+            },
+            {
+              job: "workforce-hourly",
+              requested_at: null,
+              outcome: "disabled",
+              status_code: null,
+              error_message: null,
+              stale: false,
+              cadence_seconds: 3600,
+            },
+            {
+              job: "purge-expired-email-payloads",
+              requested_at: time,
+              outcome: "ok",
+              status_code: null,
+              error_message: null,
+              stale: false,
+              cadence_seconds: 86400,
             },
             {
               job: "process-inbound",
@@ -232,8 +250,8 @@ test("Home and Operations report the same stuck messages, late queues and jobs t
   const messages = page.getByRole("region", { name: "Messages not delivered" });
   await expect(messages).toContainText("2 messages may not have reached their clients", { timeout: 30_000 });
   await expect(messages.getByRole("link", { name: "Check messages" })).toHaveAttribute("href", "/hub/deliveries?show=problems");
-  // On hold payment, two unhealthy jobs and three that never ran.
-  await expect(page.getByRole("region", { name: "Background work" })).toContainText("6 background checks need a look");
+  // On hold payment, two unhealthy jobs and five that never ran.
+  await expect(page.getByRole("region", { name: "Background work" })).toContainText("8 background checks need a look");
   await expect(page.getByText("No failed or stuck messages.")).toHaveCount(0);
   expect(filters[0]).toMatch(/failed,uncertain.*claimed.*pending/);
   for (const width of [1280, 390]) {
@@ -369,6 +387,10 @@ test("old blocked source and unresolved scheduler evidence have stable reference
     exact: true,
   });
   await expect(jobs).toContainText("dispatch-outbox");
+  await expect(jobs).toContainText("Switched off, so it did nothing");
+  await expect(jobs).toContainText("No run recorded");
+  await expect(jobs).toContainText("Cadence: every day when active.");
+  await expect(page.getByText("Switched off, so not running: Leave and automatic clock-out.")).toBeVisible();
   await expect(jobs).toContainText("Worker accepted the call");
   await expect(jobs).toContainText("HTTP 202");
   await expect(jobs).toContainText("Installed but not configured");

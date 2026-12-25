@@ -142,6 +142,8 @@ export const blockSchema = z.object({
   created_at: time,
   invalidated_at: time.nullable(),
 });
+/** Run inside the database, so there is no HTTP answer to show. */
+export const databaseJobs: readonly string[] = ["scheduler-reconcile", "purge-expired-email-payloads", "workforce-hourly"];
 export const schedulerJobSchema = z
   .object({
     job: z.enum([
@@ -151,9 +153,14 @@ export const schedulerJobSchema = z
       "queue-reminders",
       "cleanup-abandoned-attachment",
       "reconcile-operational-tasks",
+      "queue-invoice-reminders",
+      "purge-expired-email-payloads",
+      "scheduler-reconcile",
+      "workforce-hourly",
     ]),
-    requested_at: time,
-    outcome: z.enum(["dispatched", "ok", "failed", "configuration_missing"]),
+    // Only a switched-off job can be listed without ever having run.
+    requested_at: time.nullable(),
+    outcome: z.enum(["dispatched", "ok", "failed", "configuration_missing", "disabled"]),
     status_code: z.number().int().nullable(),
     error_message: z.string().nullable(),
     stale: z.boolean(),
@@ -165,10 +172,14 @@ export const schedulerJobSchema = z
     // has not been answered yet carries no status, and "ok" means a 2xx.
     if (
       (j.outcome === "ok" &&
-        (j.status_code === null ||
-          j.status_code < 200 ||
-          j.status_code > 299 ||
-          j.error_message !== null)) ||
+        (j.error_message !== null ||
+          (databaseJobs.includes(j.job)
+            ? j.status_code !== null
+            : j.status_code === null ||
+              j.status_code < 200 ||
+              j.status_code > 299))) ||
+      (j.outcome === "disabled" && (j.stale || j.error_message !== null)) ||
+      (j.requested_at === null && j.outcome !== "disabled") ||
       (j.outcome === "configuration_missing" &&
         (j.status_code !== null || j.error_message === null)) ||
       (j.outcome === "dispatched" && j.status_code !== null) ||
@@ -182,6 +193,11 @@ export const schedulerJobSchema = z
       });
     }
   });
+export function cadenceText(seconds: number): string {
+  if (seconds === 86_400) return "day";
+  if (seconds === 3_600) return "hour";
+  return seconds === 60 ? "minute" : `${seconds / 60} minutes`;
+}
 export const schedulerStatusSchema = z.object({
   observed_at: time,
   jobs: z.array(schedulerJobSchema).max(20),
