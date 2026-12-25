@@ -783,13 +783,13 @@ test("new-message sheet reopens its saved household draft with exact recipient",
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByLabel("Household", { exact: true }).fill("Synthetic");
   await page
-    .getByRole("button", { name: "Synthetic Household · +13035550123" })
+    .getByRole("button", { name: "Synthetic Household · (303) 555-0123" })
     .click();
   await page
     .getByLabel("Message", { exact: true })
     .fill("Synthetic sheet draft");
   // The household prefers email, so the text is a deliberate choice.
-  await page.getByRole("button", { name: "Text +13035550123" }).click();
+  await page.getByRole("button", { name: "Text (303) 555-0123" }).click();
   await page.getByRole("button", { name: "Send text", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Restore saved draft" }),
@@ -804,7 +804,7 @@ test("new-message sheet reopens its saved household draft with exact recipient",
     "Synthetic Household",
   );
   await expect(page.getByLabel("Recipient (SMS)", { exact: true })).toHaveValue(
-    "+13035550123",
+    "(303) 555-0123",
   );
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
     "Synthetic sheet draft",

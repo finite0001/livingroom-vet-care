@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { messageProblemsPath } from "@/hub/features/message-problems/model";
 import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
 import { systemItems } from "@/hub/features/operations/attention";
@@ -467,13 +468,13 @@ export default function HubHomePage() {
       accessibleLabel: "Visits with no reminder",
       title: `No reminder will go out for ${noReminderCount === 1 ? "1 coming visit" : `${noReminderCount} coming visits`}`,
       detail: noReminderVisits.length === 1
-        ? `${noReminderReason(noReminderVisits[0].channel)} ${noReminderVisits[0].phone ? `Call ${noReminderVisits[0].client_name} at ${noReminderVisits[0].phone}` : `Contact ${noReminderVisits[0].client_name}`} to confirm.`
+        ? `${noReminderReason(noReminderVisits[0].channel)} ${noReminderVisits[0].phone ? `Call ${noReminderVisits[0].client_name} at ${displayPhone(noReminderVisits[0].phone)}` : `Contact ${noReminderVisits[0].client_name}`} to confirm.`
         : "These clients can't be sent one. Call each client to confirm.",
       actionLabel: noReminderCount > 1 ? "Open the next visit" : "Open the visit",
       path: noReminderVisits[0] ? visitLink(noReminderVisits[0]) : "/hub/schedule",
       links: noReminderVisits.map((visit) => ({
         key: visit.id,
-        label: `${visit.client_name}${visit.phone ? ` · ${visit.phone}` : ""} · ${formatDenverDayLabel(denverLocal(visit.scheduled_at).slice(0, 10))}`,
+        label: `${visit.client_name}${visit.phone ? ` · ${displayPhone(visit.phone)}` : ""} · ${formatDenverDayLabel(denverLocal(visit.scheduled_at).slice(0, 10))}`,
         path: visitLink(visit),
       })),
       tone: "warning" as const,

@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { EzyVetMigrationRuns } from "./EzyVetMigrationRuns";
 import { EzyVetAttachmentImports } from "./EzyVetAttachmentImports";
@@ -203,7 +204,7 @@ export function EzyVetImportPage() {
         return data.map((row) => ({
           id: row.id,
           version: row.version,
-          label: `${row.full_name} · ${row.primary_email || row.primary_phone || "No contact details"}`,
+          label: `${row.full_name} · ${row.primary_email || displayPhone(row.primary_phone) || "No contact details"}`,
         }));
       }
       const { data, error } = await supabase

@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
@@ -548,7 +549,7 @@ function DeliverySession({
           </label>
           <p>
             Primary recipient:{" "}
-            {(attachment?.recipient ?? contact[channel]) || "Unavailable"}
+            {displayPhone(attachment?.recipient ?? contact[channel]) || "Unavailable"}
           </p>
           <label className="block text-sm">
             Payment conversation
@@ -630,7 +631,7 @@ function DeliverySession({
       {saved && (
         <div className="space-y-3">
           <p>
-            Saved {saved.request.channel} recipient: {saved.request.recipient}
+            Saved {saved.request.channel} recipient: {displayPhone(saved.request.recipient)}
           </p>
           {saved.receipt ? (
             <p role="status">
@@ -665,7 +666,7 @@ function DeliverySession({
                 From: {preview.sender}
                 {preview.replyTo && ` · Reply to: ${preview.replyTo}`}
               </p>
-              <p>To: {preview.recipient}</p>
+              <p>To: {displayPhone(preview.recipient)}</p>
               {preview.subject && <p>Subject: {preview.subject}</p>}
               <pre className="whitespace-pre-wrap break-all text-sm">
                 {preview.message}

@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { NativeSelect } from "@/components/ui/native-select";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { LoadingState } from "@/hub/components/shared/LoadingState";
@@ -126,7 +127,7 @@ function CommunicationCard({
             {row.patient_name && ` · ${row.patient_name}`}
           </p>
           <p className="break-all text-xs text-muted-foreground">
-            {row.recipient ?? "No current destination"}
+            {displayPhone(row.recipient) ?? "No current destination"}
           </p>
         </div>
         <p className="text-xs text-muted-foreground">

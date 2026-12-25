@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -426,7 +427,7 @@ function Composer({
                 {new Date(item.created_at).toLocaleString("en-US", {
                   timeZone: "America/Denver",
                 })}{" "}
-                Mountain · {item.receipt_state ?? item.state} · {item.recipient}
+                Mountain · {item.receipt_state ?? item.state} · {displayPhone(item.recipient)}
               </option>
             ))}
           </select>
@@ -525,7 +526,7 @@ function Composer({
               Retry same document preparation
             </Button>
           )}
-          <p>Frozen recipient: {saved.grant.recipient}</p>
+          <p>Frozen recipient: {displayPhone(saved.grant.recipient)}</p>
           <p>
             Expires:{" "}
             {new Date(saved.grant.expires_at).toLocaleString("en-US", {

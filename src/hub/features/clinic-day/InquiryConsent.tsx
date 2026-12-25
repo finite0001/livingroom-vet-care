@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -45,10 +46,10 @@ export function InquiryConsent({ actor, inquiryId, clientId, clientName }: Inqui
       <h3 className="font-semibold">Text consent from the website</h3>
       {consent.isPending ? <p role="status">Checking…</p>
         : !data ? <p role="alert">Could not check. <button type="button" className="underline" onClick={() => void consent.refetch()}>Retry</button></p>
-        : saved ? <p role="status">Saved. {clientName} can get texts at {data.phone}.</p>
+        : saved ? <p role="status">Saved. {clientName} can get texts at {displayPhone(data.phone)}.</p>
         : data.reason ? <p>{reasons[data.reason]}</p>
         : <>
-          <p>{clientName} agreed to texts at {data.phone} on {formatDateTime(data.agreed_at!)}. They agreed to:</p>
+          <p>{clientName} agreed to texts at {displayPhone(data.phone)} on {formatDateTime(data.agreed_at!)}. They agreed to:</p>
           <blockquote className="border-l-2 pl-3 text-muted-foreground">{data.wording}</blockquote>
           <Button disabled={busy} className="min-h-11" onClick={() => void save()}>{busy ? "Saving…" : "Save this text consent"}</Button>
         </>}

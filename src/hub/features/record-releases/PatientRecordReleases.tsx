@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useProcedureVisit } from "../procedures/use-procedure-visit";
 import { DocumentSmsComposer } from "../document-links/DocumentSmsComposer";
 import { ReleaseEmailComposer } from "./ReleaseEmailComposer";
@@ -574,7 +575,7 @@ function ReleaseWorkspace({ petId, clientId, visitEncounter, visitAppointment, o
             <div>
               <p>
                 {denverLocal(b.release.created_at).replace("T", " ")}{" "}
-                America/Denver · {b.release.channel} · {b.release.recipient}
+                America/Denver · {b.release.channel} · {displayPhone(b.release.recipient)}
               </p>
               <p className="text-xs text-muted-foreground">{b.release.id}</p>
               <p>
@@ -690,7 +691,7 @@ function ReleaseWorkspace({ petId, clientId, visitEncounter, visitAppointment, o
                   Email · {candidates.data.email || "not configured"}
                 </option>
                 <option value="SMS">
-                  Text · {candidates.data.phone || "not configured"}
+                  Text · {displayPhone(candidates.data.phone) || "not configured"}
                 </option>
               </select>
               <p className="text-sm">
