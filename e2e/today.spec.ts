@@ -392,7 +392,7 @@ test("Home and the visit say which way a reminder goes after a client stops text
   const none = page.getByRole("region", { name: "Visits with no reminder" });
   await expect(none).toContainText("No reminder will go out for 1 coming visit");
   await expect(none).toContainText("no email wording is approved for this kind of visit. An administrator can approve it in Care reminders.");
-  await expect(none).toContainText("Call Marcus Bell at +17205550102 to confirm.");
+  await expect(none).toContainText("Call Marcus Bell at (720) 555-0102 to confirm.");
   const email = page.getByRole("region", { name: "Reminders going by email instead of text" });
   await expect(email).toContainText("1 visit reminder will go by email, not text");
   await expect(email).toContainText("Priya Raman stopped texts. Nothing to do.");

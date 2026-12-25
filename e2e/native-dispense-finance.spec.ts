@@ -538,7 +538,7 @@ test("malformed closure leaves original request locked and recoverable", async (
 test("staff read the history but ask an administrator for a credit or refund", async ({ page }) => {
   const w = await workspace(page, false);
   await expect(page.getByText("Ask an administrator to give a credit or refund for this medication.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Credits and refunds/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Credits and refunds · Synthetic medication" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review before saving" })).toHaveCount(0);
   await expect(page.getByLabel("What do you want to do?")).toHaveCount(0);
   expect(w.calls).toHaveLength(0);
