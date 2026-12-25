@@ -9,7 +9,7 @@
     "tests/clinical-calls/evaluation-offline.ts": "0afcefb16009d0e4045b7c38d56dad2e1c9d889716a8b754b4b8211a85e50f53",
     "tests/clinical-calls/evaluation-cli.ts": "37796c84a3a44501370f519634fad3bcd43b750273024c18c2ac79a9ba364131",
     "tests/clinical-calls/evaluation-offline.test.ts": "9b2a1430b6e8234b3262cf7bf0e490163441e3e98973b145b55a9b52bd26eef0",
-    "package-lock.json": "b6df4f2d69d1103c9409c315f2e3133a2e9be1b9c87afc0ea86c94801174dafd",
+    "package-lock.json": "7b9615c1eae149d9d15f4bf7a7a4ec58d15bdba4ba3442d8c69cddc46d13f6f0",
     "supabase/functions/_shared/clinical-audio-model.ts": "68d4b929d2fa6113a637fc5c2d39fbdf8833a415ab21318b9efa53cb36f9e603",
     "supabase/functions/_shared/clinical-call-handler.ts": "4b3ee057ad27aba5d1c921812a3b2504eb525a34608502ed7f0c38c758af31e7",
     "supabase/functions/_shared/clinical-call-model.ts": "4901d8c131d2c22e6220f4a87f6387d63e3e39c222d68a805977945bd1a91986",
