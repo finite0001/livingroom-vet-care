@@ -4466,16 +4466,16 @@
       "sha256": "60ee4e2e33726e4a3011d5aff96bc8558b54a652a0354e79bc3f5dd61a52a008"
     },
     "src/pages/About.tsx": {
-      "bytes": 10844,
-      "sha256": "d8f22191fe9ebb36ed5cbfb9f7b18fc754c050298c374f0f5d66a2e40c21af7c"
+      "bytes": 10860,
+      "sha256": "d42a38d46a5095ea8631f084ea542d6518fb2cdbda651bd5369c5f51866862eb"
     },
     "src/pages/Contact.tsx": {
       "bytes": 32228,
       "sha256": "146a1645f0cac064534ab76e578858c74be16a39cbf6cc226cab7f10fd0d0cc7"
     },
     "src/pages/Experience.tsx": {
-      "bytes": 915,
-      "sha256": "16f24c9a3b7a448b1c1a5ef79c5ffbe09420045caed6bec3e0889722738f91f8"
+      "bytes": 931,
+      "sha256": "ee1298f599bbc67b1893c37df5738230d86558637c213b041f6c050efccb8b2f"
     },
     "src/pages/Index.tsx": {
       "bytes": 908,
