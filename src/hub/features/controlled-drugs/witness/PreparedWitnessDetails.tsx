@@ -34,7 +34,7 @@ export function PreparedWitnessDetails({ reply }: PreparedWitnessDetailsProps) {
         </article>;
       })}
     </section>
-    <p className="text-sm">Attesting does not change stock or add a new observation. The recorder must separately execute this exact prepared action. Your attestation logging time is not a replacement physical observation time.</p>
+    <p className="text-sm">Attesting does not post stock or add a new observation. The recorder must separately execute this exact prepared action. Your attestation logging time is not a replacement physical observation time.</p>
     <RecordDetails items={[{ label: "Medication ID", value: p.frozen.catalog.id }, { label: "Recorder ID", value: reply.data.recorder!.id },
       { label: "Observation time (UTC)", value: p.context.basis.observed_at }, { label: "Preparation expires (UTC)", value: p.expires_at }]} />
     <details><summary className="cursor-pointer font-medium">Complete original action</summary><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">{serializeEntryJson(p.canonical_arguments, 2097152)}</pre></details>
