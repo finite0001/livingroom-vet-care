@@ -33,8 +33,13 @@ import type {
 } from "./prescription-api";
 import { usePrescriptionOperation } from "./usePrescriptionOperation";
 import { PrescriptionOperationControls } from "./PrescriptionOperationControls";
-import { printedQuantity, printedTime } from "../../../../supabase/functions/_shared/native-prescription-renderer.ts";
+import { printedTime } from "../../../../supabase/functions/_shared/native-prescription-renderer.ts";
 import { renderReviewedPrescriptionCopy } from "./prescription-print";
+import { BoulderTime } from "../controlled-drugs/BoulderTime";
+import { RecordDetails } from "../controlled-drugs/RecordDetails";
+import { formatDateTime, formatDay } from "../patient-360/model";
+import { draftInvoiceNames, fillName, fillSummary, prescriptionStatus, quantityText } from "./labels";
+import { MoreActions, UsageEvidence } from "./PrescriptionParts";
 interface Props {
   evidenceRevision: number;
   onEvidenceChanged: () => void;
@@ -63,7 +68,7 @@ type Preview =
   | Awaited<ReturnType<FulfillmentApi["previewClose"]>>
   | Awaited<ReturnType<FulfillmentApi["previewPickup"]>>;
 const selectClass =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+  "h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
 const emptyHistory = (): History => ({
   dispenses: [],
   closures: [],
@@ -189,7 +194,7 @@ function FulfillmentWorkspace({
     } catch {
       if (alive.current)
         setError(
-          "Fulfillment evidence could not be confirmed. Your entered values and any uncertain request are retained. Retry the review or refresh when ready.",
+          "The dispensing record could not load. What you entered, and any save still being checked, are kept. Review again or refresh.",
         );
     } finally {
       reading.current = false;
@@ -454,24 +459,29 @@ function FulfillmentWorkspace({
     current?.usage.unopened_fill_slots !== null &&
     (current?.open_slot !== null ||
       (current?.usage.unopened_fill_slots ?? 0) > 0);
+  const unit = authorization.artifact.unit;
+  const idle = dirty || disabled || busy;
+  const panelOpen = correctionTarget !== null || returnTarget !== null || financeTarget !== null;
+  const pickupOf = (d: NativeDispense) => history.pickups.find((p) => p.dispense_id === d.id);
+  // Only the newest dispense can be the next step, and only once every pickup is on the page.
+  const newest = history.dispenses[0];
+  const awaitingPickup = loaded && newest && !cursors.pickups && !pickupOf(newest) ? newest : null;
+  const invoiceNames = draftInvoiceNames(invoices);
   return (
     <section
       className="space-y-4 rounded-md border p-4"
-      aria-label="Prescription fulfillment"
+      aria-label="Dispensing and pickup"
     >
       <h3 className="font-semibold">Dispensing and pickup</h3>
       {evidenceStale && (
         <p role="status">
-          Fulfillment evidence needs refresh after a saved change. Displayed
-          status and quantities may be stale; pending requests are retained.
+          Something was saved since this was read. Refresh dispensing, because the status and amounts may be out of date. Any save still being checked is kept.
         </p>
       )}
       <p className="text-sm text-muted-foreground">
-        Each recorded dispense uses stock and adds one draft invoice charge.
-        Pickup records physical handoff only. Signed directions and allowance
-        cannot be changed here.
+        Each dispense takes medicine out of stock and adds one charge to a draft invoice. Pickup only records who took it. The signed directions and amounts cannot be changed here.
       </p>
-      {busy && <p role="status">Loading fulfillment evidence…</p>}
+      {busy && <p role="status">Loading the dispensing record…</p>}
       {error && (
         <p role="alert" className="text-clinical-alert">
           {error}
@@ -480,106 +490,106 @@ function FulfillmentWorkspace({
       {current && (
         <div className="space-y-1 text-sm">
           <p>
-            Current order status: <strong>{status?.toUpperCase()}</strong>
+            Status: <strong>{prescriptionStatus(current.authorization.state)}</strong>
           </p>
+          <UsageEvidence usage={current.usage} unit={unit} state={status} />
           {status !== "active" && (
             <p className="text-clinical-alert">
-              This order does not permit new dispensing. Historical pickup and
-              remainder forfeiture may still be recorded after review.
+              You can still record a pickup, or close a part fill, after review.
             </p>
           )}
-          <p>
-            Native quantity dispensed: {current.usage.dispensed_quantity}{" "}
-            {authorization.artifact.unit} · forfeited:{" "}
-            {current.usage.forfeited_quantity} · slots used:{" "}
-            {current.usage.used_fill_slots}
-          </p>
-          {current.usage.allowance_basis === "external_unknown" ? (
-            <p>External pharmacy use and remaining allowance are unknown.</p>
-          ) : (
-            <p>
-              Unopened slots: {current.usage.unopened_fill_slots} · remaining
-              mathematical allowance: {current.usage.remaining_quantity}{" "}
-              {authorization.artifact.unit}. Current order status controls
-              whether it may be used.
+          {inactive && status === "active" && (
+            <p className="text-clinical-alert">
+              This patient's record is not active, so nothing can be dispensed.
             </p>
           )}
-          {current.open_slot && (
-            <p>
-              Open fill {current.open_slot.index + 1}:{" "}
-              {current.open_slot.remaining_quantity}{" "}
-              {authorization.artifact.unit} remains.
-            </p>
+          {authorization.artifact.fulfillment_mode === "external_pharmacy" && (
+            <p>An outside pharmacy fills this prescription, so it is not dispensed from practice stock.</p>
           )}
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          disabled={dirty || disabled || busy}
-          onClick={() => void refresh()}
-        >
-          Refresh fulfillment history
-        </Button>
-        <Button
-          disabled={dirty || disabled || busy || !eligible}
-          onClick={() => void begin("dispense")}
-        >
-          Record a dispense
-        </Button>
-        <Button
-          variant="outline"
-          disabled={
-            dirty || disabled || busy || !current?.open_slot || evidenceStale
-          }
-          onClick={() => void begin("close_slot")}
-        >
-          Forfeit open fill remainder
+        {eligible && !awaitingPickup && (
+          <Button disabled={idle} onClick={() => void begin("dispense")}>
+            Record a dispense
+          </Button>
+        )}
+        {eligible && awaitingPickup && (
+          <Button
+            disabled={idle || !loaded}
+            onClick={() => void begin("pickup", awaitingPickup)}
+          >
+            Record pickup of {quantityText(awaitingPickup.quantity, awaitingPickup.unit)}
+          </Button>
+        )}
+        {(!eligible || awaitingPickup) && (
+          <Button
+            variant="outline"
+            disabled={idle || !eligible}
+            onClick={() => void begin("dispense")}
+          >
+            Record a dispense
+          </Button>
+        )}
+        <Button variant="outline" disabled={idle} onClick={() => void refresh()}>
+          Refresh dispensing
         </Button>
       </div>
+      {current?.open_slot && (
+        <MoreActions about="the open fill">
+          <p className="text-sm">
+            Closing {fillName(current.open_slot.index).toLowerCase()} early gives up the {quantityText(current.open_slot.remaining_quantity, unit)} left
+            in it. That amount can never be dispensed on this prescription.
+          </p>
+          <Button
+            variant="outline"
+            disabled={idle || evidenceStale}
+            onClick={() => void begin("close_slot")}
+          >
+            Close this fill early
+          </Button>
+        </MoreActions>
+      )}
       {mode && (
         <section
           className="space-y-3 rounded border p-3"
-          aria-label="Fulfillment editor"
+          aria-label="Dispensing entry"
         >
           <h4 className="font-medium">
             {mode === "dispense"
               ? "Prepare a dispense"
               : mode === "close_slot"
-                ? "Close this fill and forfeit its remainder"
-                : "Record physical pickup"}
+                ? "Close this fill early"
+                : "Record pickup"}
           </h4>
           <fieldset disabled={locked} className="space-y-3">
             {mode === "dispense" && (
               <>
                 <p className="text-sm">
-                  Choose the exact draft invoice and lots. Quantities must be
-                  explicitly entered; the review will confirm current stock,
-                  prices and patient alerts.
+                  Choose the draft invoice and the lots you used, and enter each amount. The next step checks stock, prices and patient alerts.
                 </p>
-                <Label htmlFor="fill-invoice">Draft household invoice</Label>
+                <Label htmlFor="fill-invoice">Draft invoice for this client</Label>
                 <select
                   id="fill-invoice"
                   className={selectClass}
                   value={invoiceId}
                   onChange={(e) => setInvoiceId(e.target.value)}
                 >
-                  <option value="">Select a draft invoice</option>
+                  <option value="">Choose a draft invoice</option>
                   {invoiceId && !invoices.some((i) => i.id === invoiceId) && (
                     <option value={invoiceId}>
-                      Selected invoice · {invoiceId}
+                      The invoice already chosen (not in this list, reference ending {invoiceId.slice(-6)})
                     </option>
                   )}
                   {invoices.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.created_at} · {i.id}
+                      {invoiceNames.get(i.id)}
                     </option>
                   ))}
                 </select>
                 {!invoices.length && (
                   <p>
-                    No draft invoices found. Create a household draft invoice
-                    before dispensing.
+                    No draft invoices found. Create a draft invoice for this client before dispensing.
                   </p>
                 )}
                 <div className="flex gap-2">
@@ -612,7 +622,7 @@ function FulfillmentWorkspace({
                   onChange={(e) => setQuantity(e.target.value)}
                 />
                 <Label htmlFor="fill-lot-search">
-                  Find lots for this signed product
+                  Find a lot of this product
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -652,21 +662,18 @@ function FulfillmentWorkspace({
                           )
                         }
                       >
-                        <option value="">Select a lot</option>
+                        <option value="">Choose a lot</option>
                         {allocation.lotId &&
                           !availableLots
                             .slice(0, 100)
                             .some((l) => l.id === allocation.lotId) && (
                             <option value={allocation.lotId}>
-                              {knownLots[allocation.lotId]?.lot_number ??
-                                "Selected lot"}{" "}
-                              · {allocation.lotId}
+                              {knownLots[allocation.lotId]?.lot_number ?? `The lot already chosen (reference ending ${allocation.lotId.slice(-6)})`}{" "} · not in this list
                             </option>
                           )}
                         {availableLots.slice(0, 100).map((l) => (
                           <option key={l.id} value={l.id}>
-                            {l.lot_number} · expires {l.expires_on} ·{" "}
-                            {l.location}
+                            {l.lot_number} · expires {formatDay(l.expires_on)} ·{" "} {l.location}
                           </option>
                         ))}
                       </select>
@@ -722,33 +729,28 @@ function FulfillmentWorkspace({
                   onChange={(e) => setRefillId(e.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                  An existing request must already link to this exact order.
-                  Recording a dispense leaves that request open.
+                  Copy it from Record details on the refill request. That request must already be linked to this prescription. It stays open after you record the dispense.
                 </p>
               </>
             )}
             {mode === "close_slot" && (
               <p className="text-sm text-clinical-alert">
-                The remaining {current?.open_slot?.remaining_quantity}{" "}
-                {authorization.artifact.unit} in fill{" "}
-                {(current?.open_slot?.index ?? 0) + 1} will be forfeited. It
-                cannot be reopened or carried into another fill. Stock and
-                billing are unchanged.
+                The {quantityText(current?.open_slot?.remaining_quantity ?? "0", unit)} left in {fillName(current?.open_slot?.index ?? 0).toLowerCase()} will be given up for good. It cannot be reopened or moved to another fill. Stock and billing do not change.
               </p>
             )}
             {mode === "pickup" && (
               <>
                 <p>
-                  {selected && `${printedQuantity(selected.quantity, selected.unit)} dispensed on ${printedTime(selected.dispensed_at)}`}
+                  {selected && `${quantityText(selected.quantity, selected.unit)} dispensed on ${printedTime(selected.dispensed_at)}`}
                 </p>
-                <Label htmlFor="pickup-recipient">Recipient name</Label>
+                <Label htmlFor="pickup-recipient">Who picked it up?</Label>
                 <Input
                   id="pickup-recipient"
                   value={recipient}
                   onChange={(e) => setRecipient(e.target.value)}
                 />
                 <Label htmlFor="pickup-relationship">
-                  Recipient relationship
+                  Relationship to the client
                 </Label>
                 <Input
                   id="pickup-relationship"
@@ -756,8 +758,7 @@ function FulfillmentWorkspace({
                   onChange={(e) => setRelationship(e.target.value)}
                 />
                 <p className="text-sm">
-                  Recipient details are manually recorded, not independently
-                  verified. This does not dispense, debit stock or bill again.
+                  This records what you were told. The app does not check who the person is. It does not dispense, use stock or bill again.
                 </p>
                 {selected?.refill_id && (
                   <>
@@ -767,12 +768,12 @@ function FulfillmentWorkspace({
                         checked={closeRefill}
                         onChange={(e) => setCloseRefill(e.target.checked)}
                       />
-                      Close the originally linked refill request
+                      Also close the refill request linked to this dispense
                     </label>
                     {closeRefill && (
                       <>
                         <Label htmlFor="pickup-refill-reason">
-                          Reason to close refill request
+                          Reason for closing the refill request
                         </Label>
                         <Textarea
                           id="pickup-refill-reason"
@@ -786,7 +787,7 @@ function FulfillmentWorkspace({
               </>
             )}
             <Label htmlFor="fill-reason">
-              Reason for this fulfillment record
+              Reason for this entry
             </Label>
             <Textarea
               id="fill-reason"
@@ -797,8 +798,7 @@ function FulfillmentWorkspace({
           {!operation.dirty && (
             <div className="flex gap-2">
               <Button disabled={disabled || busy} onClick={() => void review()}>
-                Review fulfillment evidence
-              </Button>
+                Review before saving </Button>
               <Button
                 variant="outline"
                 disabled={disabled || busy}
@@ -808,7 +808,7 @@ function FulfillmentWorkspace({
                   setAck(false);
                 }}
               >
-                Discard fulfillment edits
+                Discard changes
               </Button>
             </div>
           )}
@@ -817,9 +817,9 @@ function FulfillmentWorkspace({
       {preview && (
         <section
           className="space-y-3 rounded border p-3"
-          aria-label="Frozen fulfillment review"
+          aria-label="Check before saving"
         >
-          <h4 className="font-medium">Review exact fulfillment evidence</h4>
+          <h4 className="font-medium">Check before saving</h4>
           <p>
             {authorization.artifact.patient.name} ·{" "}
             {authorization.artifact.household.name} ·{" "}
@@ -829,31 +829,26 @@ function FulfillmentWorkspace({
             Signed directions: {authorization.artifact.medication.directions}
           </p>
           <p>
-            Current reviewed order status:{" "}
-            <strong>{preview.context.authorization.state.toUpperCase()}</strong>
+            Prescription status:{" "} <strong>{prescriptionStatus(preview.context.authorization.state)}</strong>
           </p>
           {preview.context.authorization.state !== "active" && (
             <p className="text-clinical-alert">
-              This order is not active. Confirm that this records historical
-              handoff or forfeiture only.
+              This prescription is not active. Only record a pickup or an early close that really happened.
             </p>
           )}
           {"charge" in preview.context && (
             <>
               <p>
-                {preview.context.charge.quantity} {preview.context.product.unit}{" "}
-                · charge {cents(preview.context.charge.amount_cents)} · draft
+                {quantityText(preview.context.charge.quantity, preview.context.product.unit)}{" "} · charge {cents(preview.context.charge.amount_cents)} · draft
                 invoice total after charge{" "}
                 {cents(preview.context.charge.projected_invoice_total_cents)}
               </p>
               <p>
-                Invoice {preview.context.invoice.id} · stock product{" "}
-                {preview.context.product.name}
+                From practice stock: {preview.context.product.name}</p> <RecordDetails items={[{ label: "Invoice ID", value: preview.context.invoice.id }]} /> <p>{invoiceNames.get(preview.context.invoice.id)}
               </p>
               {preview.context.lots.map((l) => (
                 <p key={l.id}>
-                  Lot {l.lot_number} · {l.quantity} of {l.balance} available ·
-                  expires {l.expires_on} · {l.location}
+                  Lot {l.lot_number} · {quantityText(l.quantity, unit)} of {quantityText(l.balance, unit)} available · expires {formatDay(l.expires_on)} · {l.location}
                 </p>
               ))}
               <h5 className="font-medium text-clinical-alert">
@@ -883,20 +878,14 @@ function FulfillmentWorkspace({
           )}
           {"slot" in preview.context && !("charge" in preview.context) && (
             <p>
-              Forfeit {preview.context.slot.remaining_quantity}{" "}
-              {authorization.artifact.unit} from fill{" "}
-              {preview.context.slot.index + 1}.
+              {fillName(preview.context.slot.index)}: give up the {quantityText(preview.context.slot.remaining_quantity, unit)} left. This is permanent.
             </p>
           )}
           {"dispense" in preview.context && (
             <p>
-              Pickup for {preview.context.dispense.quantity}{" "}
-              {preview.context.dispense.unit}, dispensed{" "}
-              {preview.context.dispense.dispensed_at}. Recipient: {recipient} (
-              {relationship}).{" "}
+              Pickup of {quantityText(preview.context.dispense.quantity, preview.context.dispense.unit)}, dispensed{" "} <BoulderTime at={preview.context.dispense.dispensed_at} />. Picked up by {recipient} ({relationship}).{" "}
               {closeRefill
-                ? `Close original refill: ${closeReason}`
-                : "Refill request remains unchanged."}
+                ? `The refill request will be closed: ${closeReason}` : "The refill request does not change."}
             </p>
           )}
           <p className="whitespace-pre-wrap">Reason: {reason}</p>
@@ -924,10 +913,10 @@ function FulfillmentWorkspace({
           notice={operation.notice}
           commitLabel={
             mode === "dispense"
-              ? "Confirm reviewed dispense"
+              ? "Save dispense"
               : mode === "close_slot"
-                ? "Confirm remainder forfeiture"
-                : "Confirm physical pickup"
+                ? "Close fill for good"
+                : "Save pickup"
           }
           reviewConfirmed={ack && !disabled && !busy}
           onCommit={operation.commit}
@@ -939,58 +928,60 @@ function FulfillmentWorkspace({
           }}
         />
       </fieldset>
-      <section className="space-y-3" aria-label="Fulfillment history">
-        <h4 className="font-medium">Saved dispensing history</h4>
-        {loaded && !history.dispenses.length && <p>No dispensing records.</p>}
-        {history.dispenses.map((d) => (
+      <section className="space-y-3" aria-label="Dispensing history">
+        <h4 className="font-medium">Dispensing history</h4>
+        {loaded && !history.dispenses.length && <p>Nothing dispensed yet.</p>}
+        {history.dispenses.map((d) => {
+          const pickup = pickupOf(d);
+          return (
           <article key={d.id} className="space-y-2 rounded border p-3">
-            <p>
-              {printedQuantity(d.quantity, d.unit)} · fill {d.slot_index + 1} · {printedTime(d.dispensed_at)}{" "}
+            <p className="font-medium">
+              {quantityText(d.quantity, d.unit)} · {fillName(d.slot_index)} · {printedTime(d.dispensed_at)}{" "}
               · {cents(d.amount_cents)}
             </p>
             {d.artifact.lots.map((l) => (
               <p key={l.id} className="text-sm">
-                Lot {l.number} · {l.quantity} · expiry {l.expires_on}
+                Lot {l.number} · {quantityText(l.quantity, d.unit)} · expires {formatDay(l.expires_on)}
               </p>
             ))}
-            <p className="text-sm whitespace-pre-wrap">{d.reason}</p>
-            <p className="break-all text-xs text-muted-foreground">
-              Dispense {d.id} · invoice {d.invoice_id}
-            </p>
+            <p className="text-sm whitespace-pre-wrap">Reason: {d.reason}</p>
+            {pickup && <p className="text-sm">Pickup already recorded: {pickup.recipient_name}, <BoulderTime at={pickup.picked_up_at} />.</p>}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={dirty || disabled || busy || correctionTarget !== null || returnTarget !== null || financeTarget !== null} onClick={() => setFinanceTarget(d)}>Review credits and refunds</Button>
-              <Button variant="outline" disabled={dirty || disabled || busy || correctionTarget !== null || returnTarget !== null || financeTarget !== null} onClick={() => setReturnTarget(d)}>Review physical returns and disposition</Button>
-              <Button variant="outline" disabled={dirty || disabled || busy || correctionTarget !== null || returnTarget !== null || financeTarget !== null} onClick={() => setCorrectionTarget(d)}>Review annotations and pickup amendments</Button>
+              {!pickup && (
+                <Button
+                  variant="outline"
+                  disabled={idle || !loaded}
+                  onClick={() => void begin("pickup", d)}
+                >
+                  Record pickup
+                </Button>
+              )}
               <Button
                 variant="outline"
-                disabled={
-                  dirty ||
-                  disabled ||
-                  busy ||
-                  !loaded ||
-                  history.pickups.some((p) => p.dispense_id === d.id)
-                }
-                onClick={() => void begin("pickup", d)}
-              >
-                Record pickup
-              </Button>
-              <Button
-                variant="outline"
-                disabled={dirty || disabled || busy}
-                onClick={() => void print(d, false)}
-              >
-                Preview this dispense label
-              </Button>
-              <Button
-                variant="outline"
-                disabled={dirty || disabled || busy}
+                disabled={idle}
                 onClick={() => void print(d, true)}
               >
-                Print this dispense label
+                Print label
+              </Button>
+              <Button
+                variant="outline"
+                disabled={idle}
+                onClick={() => void print(d, false)}
+              >
+                Preview label
               </Button>
             </div>
+            <MoreActions about={`${fillName(d.slot_index)}, ${printedTime(d.dispensed_at)}`}>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={idle || panelOpen} onClick={() => setFinanceTarget(d)}>Credits and refunds</Button>
+                <Button variant="outline" disabled={idle || panelOpen} onClick={() => setReturnTarget(d)}>Returned medicine</Button>
+                <Button variant="outline" disabled={idle || panelOpen} onClick={() => setCorrectionTarget(d)}>Notes and corrections</Button>
+              </div>
+            </MoreActions>
+            <RecordDetails items={[{ label: "Dispense ID", value: d.id }, { label: "Invoice ID", value: d.invoice_id }, { label: "Refill request ID", value: d.refill_id }, { label: "Dispensed (UTC)", value: d.dispensed_at }]} />
           </article>
-        ))}
+          );
+        })}
         {cursors.dispenses && (
           <Button
             variant="outline"
@@ -1000,12 +991,10 @@ function FulfillmentWorkspace({
             Load more dispensing records
           </Button>
         )}
-        <h4 className="font-medium">Fill slots</h4>
+        {slots.length > 0 && <h4 className="font-medium">Fills on this prescription</h4>}
         {slots.map((s) => (
           <p key={s.id}>
-            Fill {s.index + 1}: {s.state}
-            {s.closure_kind ? ` (${s.closure_kind})` : ""} · dispensed{" "}
-            {s.dispensed_quantity} · usable remainder {s.remaining_quantity}
+            {fillSummary(s, unit)}
           </p>
         ))}
         {slotCursor !== null && (
@@ -1021,14 +1010,13 @@ function FulfillmentWorkspace({
               })
             }
           >
-            Load more fill slots
+            Load more fills
           </Button>
         )}
-        <h4 className="font-medium">Forfeiture records</h4>
+        {history.closures.length > 0 && <h4 className="font-medium">Fills closed early</h4>}
         {history.closures.map((c) => (
           <p key={c.id} className="whitespace-pre-wrap">
-            Fill {c.before.index + 1}: {c.forfeited_quantity} forfeited on{" "}
-            {c.created_at} · {c.reason}
+            {fillName(c.before.index)}: {quantityText(c.forfeited_quantity, unit)} given up on{" "} <BoulderTime at={c.created_at} /> · {c.reason}
           </p>
         ))}
         {cursors.closures && (
@@ -1037,20 +1025,17 @@ function FulfillmentWorkspace({
             disabled={dirty || disabled || busy}
             onClick={() => void more("closures")}
           >
-            Load more forfeitures
+            Load more fills closed early
           </Button>
         )}
-        <h4 className="font-medium">Pickup acknowledgements</h4>
+        {history.pickups.length > 0 && <h4 className="font-medium">Pickups</h4>}
         {history.pickups.map((p) => (
           <div key={p.id}>
             <p>
-              {p.recipient_name} ({p.recipient_relationship}) · {p.picked_up_at}
+              {p.recipient_name} ({p.recipient_relationship}) · <BoulderTime at={p.picked_up_at} />
             </p>
             <p className="whitespace-pre-wrap text-sm">{p.reason}</p>
-            <p className="break-all text-xs text-muted-foreground">
-              Dispense {p.dispense_id}
-              {p.refill_id ? ` · closed refill ${p.refill_id}` : ""}
-            </p>
+            <RecordDetails items={[{ label: "Pickup ID", value: p.id }, { label: "Dispense ID", value: p.dispense_id }, { label: "Refill request closed with it", value: p.refill_id }]} />
           </div>
         ))}
         {cursors.pickups && (
@@ -1067,13 +1052,12 @@ function FulfillmentWorkspace({
       {financeTarget && <NativeDispenseFinance actor={actor} dispense={financeTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setFinanceDirty} onClose={() => { setFinanceTarget(null); setFinanceDirty(false); }} />}
       {returnTarget && <NativeDispenseReturns actor={actor} dispense={returnTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty || correctionDirty} onDirtyChange={setReturnDirty} onClose={() => { setReturnTarget(null); setReturnDirty(false); }} onConfirmed={() => { void refreshStock(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
       {printHtml && (
-        <section aria-label="Dispensing label copy">
+        <section aria-label="Label preview">
           <p className="text-sm">
-            This immutable dispense copy includes status at its displayed check
-            time. Printing fetches status again.
+            This label shows the status at the time printed on it. Printing checks the status again.
           </p>
           <iframe
-            title="Native dispensing label"
+            title="Dispensing label"
             sandbox=""
             srcDoc={printHtml}
             className="h-[36rem] w-full rounded border bg-background"

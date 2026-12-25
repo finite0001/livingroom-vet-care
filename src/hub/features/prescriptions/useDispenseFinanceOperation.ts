@@ -22,6 +22,7 @@ import {
   type PrescriptionOperation,
   type PrescriptionOperationState,
 } from "./prescription-state";
+import { saveWords } from "./labels.ts";
 interface Options {
   actor: string;
   target: DispenseFinanceTarget;
@@ -72,7 +73,7 @@ export function useDispenseFinanceOperation({
     [error, setError] = useState(initial.error),
     [notice, setNotice] = useState(
       initial.state.phase === "uncertain"
-        ? "An earlier financial request needs recovery. Its exact reviewed values are retained."
+        ? "An earlier credit or refund was never confirmed. Check whether it saved first. What was reviewed is locked."
         : "",
     ),
     [storageBlocked, setStorageBlocked] = useState(initial.blocked);
@@ -95,7 +96,7 @@ export function useDispenseFinanceOperation({
     try {
       parseOperation(op);
       if (loadFinanceIntent(hubTabStorage, actor, target, parseOperation))
-        throw new Error("Recover the earlier financial request first.");
+        throw new Error("Check whether the earlier credit or refund saved first.");
       update(reviewPrescriptionOperation(current.current, op));
       setError("");
       setNotice("");
@@ -120,7 +121,7 @@ export function useDispenseFinanceOperation({
     } catch {
       setStorageBlocked(true);
       setError(
-        "The operation is saved, but its browser recovery record could not be cleared. Do not create a replacement request.",
+        "This was saved, but this browser still lists it as unconfirmed. Do not enter it again.",
       );
     }
     update(
@@ -130,12 +131,12 @@ export function useDispenseFinanceOperation({
         operationId: op.id,
       }),
     );
-    setNotice("The exact financial operation was confirmed in the ledger.");
+    setNotice(saveWords.saved);
     try {
       onConfirmed(receipt);
     } catch {
       setError(
-        "The operation is saved, but related views could not refresh. Reopen its history; do not submit a replacement.",
+        saveWords.viewFailed,
       );
     }
   }
@@ -178,8 +179,8 @@ export function useDispenseFinanceOperation({
       update(next);
       setError(
         next.phase === "editing"
-          ? "The server rejected this operation. Review current evidence again; your draft is retained."
-          : "The financial result is uncertain. Recover this original request before retrying; its values remain locked.",
+          ? saveWords.refused
+          : saveWords.uncertain,
       );
     } finally {
       lock.current = false;
@@ -204,7 +205,7 @@ export function useDispenseFinanceOperation({
           }),
         );
         setNotice(
-          "No receipt found yet. Recover again or retry this identical request; the earlier transaction may still complete.",
+          saveWords.notFoundYet,
         );
       } else confirm(pending, receipt);
     } catch {

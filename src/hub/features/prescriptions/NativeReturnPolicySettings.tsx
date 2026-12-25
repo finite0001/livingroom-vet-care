@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { formatDateTime } from "../patient-360/model";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -116,27 +117,26 @@ function PolicyWorkspace({
   return (
     <section
       className="space-y-3 rounded border p-4"
-      aria-label="Native return policy"
+      aria-label="Return to stock rules"
     >
       <h2 className="font-semibold">Restocking returned medication</h2>
       <p>
-        This native pathway is disabled until explicitly reviewed. It does not
-        authorize reuse of all returned medication or replace Dr. Edler’s
-        clinical review. General audited inventory adjustment remains a separate
-        workflow.
+        This stays off until it is reviewed and turned on. It does not allow all
+        returned medicine to be reused, and it does not replace Dr. Edler’s
+        clinical review. Other stock changes are made in Inventory.
       </p>
       {policy && (
         <p>
-          {policy.enabled ? "Enabled with restrictive checks" : "Disabled"} ·
-          revision {policy.version}
+          {policy.enabled ? "On, with strict checks" : "Off"} ·
+          version {policy.version}
           {policy.review_reference && ` · ${policy.review_reference}`}{" "}
           {policy.actor_name &&
-            ` · reviewed by ${policy.actor_name} at ${policy.reviewed_at}`}
+            ` · reviewed by ${policy.actor_name}${policy.reviewed_at ? `, ${formatDateTime(policy.reviewed_at)}` : ""}`}
         </p>
       )}
       {!canConfigure && (
         <p>
-          Changing this policy requires both active administrator and DVM roles.
+          Only a person who is both an administrator and a veterinarian can change this.
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -145,13 +145,13 @@ function PolicyWorkspace({
         disabled={busy || operation.dirty}
         onClick={() => void load()}
       >
-        Refresh return policy
+        Refresh
       </Button>
       <fieldset
         disabled={!canConfigure || busy || !policy || operation.dirty}
         className="space-y-3"
       >
-        <label className="flex gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             checked={enabled}
@@ -160,11 +160,11 @@ function PolicyWorkspace({
               setModified(true);
             }}
           />
-          Enable guarded native restocking
+          Allow returned medicine back into stock, with strict checks
         </label>
         <div className="space-y-1">
           <label htmlFor={referenceId} className="block">
-            Policy review reference
+            Where is this decision written down?
           </label>
           <Textarea
             id={referenceId}
@@ -176,18 +176,19 @@ function PolicyWorkspace({
           />
         </div>
         <p>
-          Every restock still requires an active DVM, clinic-retained custody,
-          sealed intact packaging, controlled storage, no original pickup, an
-          active matching-unit product and unexpired lots.
+          Each time, a veterinarian must confirm it. The medicine must never have
+          left the clinic or been picked up, the package must be sealed and
+          intact, storage must have been controlled, the product must still be
+          active with the same unit, and the lot must not be expired.
         </p>
-        <Button onClick={review}>Review return policy decision</Button>
+        <Button onClick={review}>Review before saving</Button>
       </fieldset>
       {operation.state.phase === "review" && (
         <div className="space-y-2">
           <p>
-            Proposed policy:{" "}
-            {enabled ? "enable guarded restocking" : "disable restocking"}.
-            Review: {reference.trim()}
+            New rule:{" "}
+            {enabled ? "allow returned medicine back into stock, with strict checks" : "do not put returned medicine back in stock"}.
+            Written down in: {reference.trim()}
           </p>
           <label className="flex gap-2">
             <input
@@ -205,7 +206,7 @@ function PolicyWorkspace({
         state={operation.state}
         error={operation.error}
         notice={operation.notice}
-        commitLabel="Save reviewed return policy"
+        commitLabel="Save rules"
         reviewConfirmed={ack && canConfigure}
         onCommit={operation.commit}
         onRecover={operation.recoverOriginal}

@@ -1,3 +1,4 @@
+import { draftInvoiceNames } from "@/hub/features/prescriptions/labels";
 import { TreatmentAppointment } from "./appointment-links/TreatmentAppointment";
 import { alertAcknowledgmentMatches } from "../clinical/alert-review-policy";
 import { usePatientAlertReview } from "../clinical/alert-review";
@@ -482,7 +483,7 @@ export function PatientTreatments({
                       <option value="">Choose draft invoice</option>
                       {invoices.data?.slice(0, 100).map((i) => (
                         <option key={i.id} value={i.id}>
-                          {i.id} · {practiceTimestamp(i.created_at)}
+                          {draftInvoiceNames(invoices.data ?? []).get(i.id)}
                         </option>
                       ))}
                     </select>

@@ -1,3 +1,4 @@
+import { prescriptionStatus } from "../prescriptions/labels";
 import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -20,11 +21,6 @@ const filters = [
   { value: "follow_up", label: "Follow-up", empty: "No pharmacy orders need follow-up." },
   { value: "all", label: "All", empty: "Signed external prescriptions will appear here." },
 ] as const;
-
-const orderState: Record<PharmacyRow["state"], string> = {
-  active: "Active", future: "Starts later", expired: "Expired",
-  replaced: "Replaced", cancelled: "Cancelled", inactive: "Inactive",
-};
 
 function OrderRow({ row }: OrderRowProps) {
   const destination = row.pharmacy_name || (row.provider ? providerLabel(row.provider) : "No pharmacy selected");
@@ -49,7 +45,7 @@ function OrderRow({ row }: OrderRowProps) {
         </div>
         {row.state === "active"
           ? <p className="text-xs text-muted-foreground">Expires <time dateTime={row.expires_on}>{formatDay(row.expires_on)}</time></p>
-          : <p className="font-medium text-clinical-alert">Prescription · {orderState[row.state]}</p>}
+          : <p className="font-medium text-clinical-alert">Prescription · {prescriptionStatus(row.state)}</p>}
       </div>
       <Button asChild variant="outline" className="md:col-span-2 lg:col-span-1">
         <Link to={pharmacyPath(row.authorization_id, row.pet_id, row.client_id)}>

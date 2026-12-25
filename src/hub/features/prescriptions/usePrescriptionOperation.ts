@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { commitPrescriptionOperation, discardPrescriptionReview, emptyPrescriptionOperation, prescriptionOperationConfirmed, prescriptionOperationFailed, prescriptionOperationLocked, prescriptionRecoveryAbsent, prescriptionRecoveryFailed, recoverPrescriptionOperation, reviewPrescriptionOperation } from "./prescription-state";
 import { earlierWasSaved, forgetId, idAlreadySaved, rememberId, unconfirmedId } from "@/hub/lib/safe-retry";
+import { saveWords } from "./labels.ts";
 import type { PrescriptionOperation, PrescriptionOperationState } from "./prescription-state";
 interface Options<Receipt> {
   actor: string;
@@ -26,7 +27,7 @@ export function usePrescriptionOperation<Receipt>({ actor, patientId, execute, r
   const valid = () => alive.current && activeIdentity.current === identity && identityGeneration.current === generation;
   function confirmedView(receipt: Receipt) {
     try { onConfirmed(receipt); }
-    catch { setError("The operation is saved, but this view could not refresh. Reopen its saved history; do not submit a new operation."); }
+    catch { setError(saveWords.viewFailed); }
   }
   function review(operation: PrescriptionOperation) {
     if (!valid() || lock.current === generation || current.current.actor !== actor || current.current.patientId !== patientId) return;
@@ -55,14 +56,14 @@ export function usePrescriptionOperation<Receipt>({ actor, patientId, execute, r
       forgetId(actor, scope, kind);
       if (!valid()) return;
       update(prescriptionOperationConfirmed(pending, reply));
-      setNotice("The saved operation was confirmed."); confirmedView(receipt);
+      setNotice(saveWords.saved); confirmedView(receipt);
     } catch (failure) {
       if (!valid()) return;
       const next = prescriptionOperationFailed(pending, reply, failure); update(next);
       const alreadySaved = repeated && next.phase === "editing" && idAlreadySaved(failure);
       // A refusal of a repeated id says nothing about the first attempt, so keep the id.
       if (next.phase === "editing" && (!repeated || alreadySaved)) forgetId(actor, scope, kind);
-      setError(alreadySaved ? earlierWasSaved : next.phase === "editing" ? "The server rejected this operation. Refresh its current evidence and review again; your draft is retained." : "The operation result is uncertain. Recover the original request before retrying. Its reviewed values are locked.");
+      setError(alreadySaved ? earlierWasSaved : next.phase === "editing" ? saveWords.refused : saveWords.uncertain);
     } finally { if (lock.current === generation) lock.current = null; }
   }
   async function recoverOriginal() {
@@ -76,14 +77,14 @@ export function usePrescriptionOperation<Receipt>({ actor, patientId, execute, r
       if (!valid()) return;
       if (receipt === null) {
         update(prescriptionRecoveryAbsent(pending, reply));
-        setNotice("No saved receipt was found yet. Check again or retry this identical request. The original transaction may still be running.");
+        setNotice(saveWords.notFoundYet);
       } else {
         forgetId(actor, scope, pending.operation.kind);
         update(prescriptionOperationConfirmed(pending, reply));
-        setNotice("The original saved operation was recovered."); confirmedView(receipt);
+        setNotice(saveWords.recovered); confirmedView(receipt);
       }
     } catch {
-      if (valid()) { update(prescriptionRecoveryFailed(pending, reply)); setError("Recovery could not be confirmed. Keep the original request and check again."); }
+      if (valid()) { update(prescriptionRecoveryFailed(pending, reply)); setError(saveWords.checkFailed); }
     } finally { if (lock.current === generation) lock.current = null; }
   }
   const sameContext = stateGeneration === generation && state.actor === actor && state.patientId === patientId;
