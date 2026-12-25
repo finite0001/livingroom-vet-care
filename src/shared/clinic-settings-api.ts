@@ -5,7 +5,7 @@ import type { ClinicDetails } from "./clinic-details";
 import { reloadClinicDetails } from "./clinic-details-store";
 import {
   clinicDetailsRecordSchema, clinicDetailsVersionSchema, pricePermissionsSchema, pricePermissionVersionSchema,
-  recordsSignoffEntrySchema, recordsSignoffSchema, reminderDeliveryStatusSchema, staffDepartureSchema,
+  recordsSignerVersionSchema, recordsSignoffEntrySchema, recordsSignoffSchema, reminderDeliveryStatusSchema, staffDepartureSchema,
   staffRoleMismatchesSchema,
   type RecordsSignoffAction,
 } from "./clinic-settings-schemas";
@@ -76,6 +76,19 @@ export const saveRecordsSignoff = async (actor: string, save: RecordsSignoffSave
   recordsSignoffEntrySchema.parse(await rpc(supabase.rpc("save_record_release_signoff", {
     p_actor_id: actor, p_id: save.id, p_expected_version: save.expectedVersion,
     p_action: save.action, p_form_version: save.formVersion, p_note: save.note,
+  })));
+
+export interface RecordsSignerSave {
+  id: string;
+  staffId: string;
+  expectedVersion: number;
+  named: boolean;
+  reason: string;
+}
+export const saveRecordsSigner = async (actor: string, save: RecordsSignerSave) =>
+  recordsSignerVersionSchema.parse(await rpc(supabase.rpc("save_record_release_signer", {
+    p_actor_id: actor, p_id: save.id, p_staff_id: save.staffId, p_expected_version: save.expectedVersion,
+    p_named: save.named, p_reason: save.reason,
   })));
 
 export const readReminderDeliveryStatus = async (actor: string) =>

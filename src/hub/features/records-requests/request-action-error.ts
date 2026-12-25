@@ -1,6 +1,6 @@
 /** Shown with a link to the sign-off in Clinic settings. */
 export const signoffMissing =
-  "The practice has not signed off its records-release form and steps yet, so nobody can confirm this package. Your account is fine. A veterinarian needs to sign it off, then try again.";
+  "The practice has not signed off its records-release form and steps yet, so nobody can confirm this package. Your account is fine. A named veterinarian needs to sign it off, then try again.";
 
 /** Plain words for a refused or unconfirmed records-request save. */
 export function requestActionError(error: unknown): string {

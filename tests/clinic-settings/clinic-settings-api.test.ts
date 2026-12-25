@@ -121,9 +121,12 @@ test("a records sign-off sends the form that was on screen", async () => {
   reply = entry;
   assert.deepEqual(await api.saveRecordsSignoff(actor, { id: entry.id, expectedVersion: 0, action: "signed", formVersion: 14, note: entry.note }), entry);
   assert.deepEqual(calls[0].body, { p_actor_id: actor, p_id: entry.id, p_expected_version: 0, p_action: "signed", p_form_version: 14, p_note: entry.note });
-  const never = { form_version: 14, state: "never", signed_by: null, signed_at: null, signed_form_version: null, note: null, version: 0, can_sign: false, can_withdraw: false, signers: ["Synthetic Vet"], history: [] };
+  const never = { form_version: 14, state: "never", signed_by: null, signed_at: null, signed_form_version: null, note: null, version: 0, can_sign: false, can_withdraw: false, signers: ["Synthetic Vet"], history: [], signer_current: null, staff: null };
   reply = never;
   assert.deepEqual(await api.readRecordsSignoff(actor), never);
+  reply = { id: entry.id, staff_id: actor, version: 1, named: true, reason: "Synthetic", changed_at: at };
+  assert.deepEqual(await api.saveRecordsSigner(actor, { id: entry.id, staffId: actor, expectedVersion: 0, named: true, reason: "Synthetic" }), reply);
+  assert.deepEqual(calls[2].body, { p_actor_id: actor, p_id: entry.id, p_staff_id: actor, p_expected_version: 0, p_named: true, p_reason: "Synthetic" });
   reply = { ...never, state: "assumed" };
   await assert.rejects(api.readRecordsSignoff(actor));
 });

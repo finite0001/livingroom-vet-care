@@ -15,11 +15,8 @@ import type { RecordsSignoff, RecordsSignoffAction } from "@/shared/clinic-setti
 import {
   clinicSettingsKey, errorCode, notInstalled, readRecordsSignoff, refreshClinicSettings, saveRecordsSignoff,
 } from "@/shared/clinic-settings-api";
-import { recordsSignoffId, signoffState, signoffStatement } from "./records-signoff";
-
-const signedAt = (value: string) => new Date(value).toLocaleString("en-US", {
-  dateStyle: "medium", timeStyle: "short", timeZone: "America/Denver",
-});
+import { RecordsSigners } from "./RecordsSigners";
+import { firstSigner, recordsSignoffId, signedAt, signoffState, signoffStatement } from "./records-signoff";
 
 interface RecordsReleaseSignoffProps { actor: string }
 
@@ -41,8 +38,8 @@ export function RecordsReleaseSignoff({ actor }: RecordsReleaseSignoffProps) {
   const data = signoff.data;
   return (
     <div id={recordsSignoffId} ref={section} className="scroll-mt-24">
-      <SectionCard title="Records release sign-off" description="A veterinarian signs this once. Until then, staff can preview a records package but not confirm or send it.">
-        {data ? <Signoff data={data} onChoose={setAction} />
+      <SectionCard title="Records release sign-off" description="A named veterinarian signs this once. Until then, staff can preview a records package but not confirm or send it.">
+        {data ? <Signoff actor={actor} data={data} onChoose={setAction} />
           : notInstalled(signoff.error) ? <p className="text-sm">This can be signed here after the next database update.</p>
           : signoff.isError ? <LoadErrorState compact label="Records release sign-off" onRetry={() => void signoff.refetch()} />
           : <LoadingState compact label="Loading sign-off…" />}
@@ -52,8 +49,8 @@ export function RecordsReleaseSignoff({ actor }: RecordsReleaseSignoffProps) {
   );
 }
 
-interface SignoffProps { data: RecordsSignoff; onChoose: (action: RecordsSignoffAction) => void }
-function Signoff({ data, onChoose }: SignoffProps) {
+interface SignoffProps { actor: string; data: RecordsSignoff; onChoose: (action: RecordsSignoffAction) => void }
+function Signoff({ actor, data, onChoose }: SignoffProps) {
   const signed = data.state === "signed";
   return (
     <div className="space-y-4 text-sm">
@@ -65,16 +62,19 @@ function Signoff({ data, onChoose }: SignoffProps) {
           </p>
         )}
         {signed && <p className="whitespace-pre-wrap break-words text-muted-foreground">Reviewed: {data.note}</p>}
+        {signed && data.signer_current === false && (
+          <p>{data.signed_by} can no longer sign, but this sign-off still counts. It stops only when it is withdrawn or the package form changes.</p>
+        )}
       </div>
       <div className="space-y-1">
         <h3 className="font-medium">What is signed off</h3>
         <blockquote className="border-l-2 pl-3">{signoffStatement(data.form_version)}</blockquote>
         <p className="text-muted-foreground">It covers this form version and every earlier one. A newer version needs a new sign-off. Sending records to anyone other than the client needs a separate review.</p>
       </div>
-      {!signed && !data.can_sign && (
+      {!signed && !data.can_sign && (data.signers.length > 0 || !data.staff) && (
         <p className="break-words">
-          {data.signers.length ? `Ask a veterinarian to sign it here: ${data.signers.join(", ")}.`
-            : "No one on staff has the veterinarian role yet. Ask an administrator to check Staff accounts."}
+          {data.signers.length ? `Ask one of these people to sign it here: ${data.signers.join(", ")}.`
+            : `Nobody can sign this yet. Ask an administrator to name ${firstSigner} here.`}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -83,6 +83,7 @@ function Signoff({ data, onChoose }: SignoffProps) {
           <Button variant="outline" className="min-h-11" onClick={() => onChoose("withdrawn")}>Withdraw sign-off</Button>
         )}
       </div>
+      {data.staff && <RecordsSigners actor={actor} staff={data.staff} />}
       {data.history.length > 0 && (
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">Sign-off history</summary>
@@ -132,7 +133,7 @@ function SignoffDialog({ actor, data, action, onClose }: SignoffDialogProps) {
           <DialogTitle>{signing ? "Sign off records release?" : "Withdraw the records release sign-off?"}</DialogTitle>
           <DialogDescription>
             {signing ? "First open a patient chart and preview a complete records package. Previews work without this sign-off."
-              : "Staff will not be able to confirm or send records packages, and links already texted for them stop opening. Emails already sent cannot be recalled. Only a veterinarian can sign again."}
+              : "Staff will not be able to confirm or send records packages, and links already texted for them stop opening. Emails already sent cannot be recalled. Only a named veterinarian can sign again."}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>

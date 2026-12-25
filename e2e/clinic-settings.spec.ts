@@ -14,10 +14,12 @@ interface Options {
   installed?: boolean;
   canPrice?: boolean;
   stopped?: boolean;
+  /** Named records signers, as staff other than administrators see them. */
+  signers?: string[];
 }
 
 /** Synthetic people only. Nothing leaves this browser. */
-async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice = false, stopped = false }: Options = {}) {
+async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice = false, stopped = false, signers = ["Synthetic Blair"] }: Options = {}) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const user = { id: actor, aud: "authenticated", role: "authenticated", email: "synthetic@example.test", app_metadata: {}, user_metadata: {}, created_at: at };
   const claims = Buffer.from(JSON.stringify({ sub: actor, exp, role: "authenticated", aud: "authenticated" })).toString("base64url");
@@ -35,7 +37,7 @@ async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice 
     template: { id: uuid(50), name: "Vaccine email", channel: "email", days_before: 7, body: "{{patient_name}}: {{care_name}} is due {{due_date}}.", active: true, version: 3, updated_by: coworker, review_note: "Reviewed" },
     policies: ["vaccine", "appointment"].map((source_kind, i) => ({ id: uuid(60 + i), source_kind, channel: "EMAIL", message_template_id: uuid(50), message_template_version: 3, subject: `${source_kind} subject`, enabled: true, version: 2, approved_by: coworker, approved_at: at })),
     blairActive: !stopped,
-    signoffs: [] as Body[], loseSignoff: false,
+    signoffs: [] as Body[], loseSignoff: false, signer: [] as Body[],
   };
   const app = new URL(test.info().project.use.baseURL as string).origin;
   await page.route("**/*", (route) => new URL(route.request().url()).origin === app ? route.continue() : route.abort());
@@ -68,8 +70,16 @@ async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice 
       return route.fulfill({ json: {
         form_version: 14, state: last ? last.action : "never", signed_by: signed?.actor_name ?? null, signed_at: signed ? at : null,
         signed_form_version: signed ? 14 : null, note: signed?.note ?? null, version: state.signoffs.length,
-        can_sign: role === "DVM", can_withdraw: role === "DVM" || role === "ADMIN", signers: ["Synthetic Blair"], history: state.signoffs,
+        can_sign: role === "DVM", can_withdraw: role === "DVM" || role === "ADMIN", history: state.signoffs,
+        signers: role === "ADMIN" ? (state.signer[0]?.named ? ["Synthetic Blair"] : []) : signers, signer_current: signed ? state.signer[0]?.named !== false : null,
+        staff: role !== "ADMIN" ? null : [{ id: coworker, name: "Synthetic Blair", active: true, veterinarian: true, named: state.signer[0]?.named ?? false,
+          version: state.signer.length, history: state.signer }],
       } });
+    }
+    if (name === "save_record_release_signer") {
+      state.calls.push({ name, body });
+      state.signer = [{ id: body.p_id, named: body.p_named, reason: body.p_reason, changed_at: at, changed_by: "Synthetic Avery" }, ...state.signer];
+      return route.fulfill({ json: { id: body.p_id, staff_id: body.p_staff_id, version: state.signer.length, named: body.p_named, reason: body.p_reason, changed_at: at } });
     }
     if (name === "save_record_release_signoff") {
       state.calls.push({ name, body });
@@ -213,7 +223,7 @@ for (const width of [390, 1280]) {
     await page.goto("/hub/clinic-settings");
     await expect(page.getByText("Only administrators can change these.")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("textbox", { name: "Clinic name" })).toHaveCount(0);
-    await expect(page.getByText("Ask a veterinarian to sign it here: Synthetic Blair.")).toBeVisible();
+    await expect(page.getByText("Ask one of these people to sign it here: Synthetic Blair.")).toBeVisible();
     await expect(page.locator("#records-release").getByRole("button", { name: /sign/i })).toHaveCount(0);
     await shot(page, `clinic-settings-read-only-${width}`);
     await fits(page);
@@ -263,6 +273,45 @@ for (const width of [390, 1280]) {
     await fits(page);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`an administrator names and removes who signs off records at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const state = await fixture(page);
+    await page.goto("/hub/clinic-settings#records-release");
+    const section = page.locator("#records-release"), dialog = page.getByRole("dialog");
+    await expect(section.getByText("Nobody is named. Name Dr. Edler so the sign-off can be given.")).toBeVisible({ timeout: 30_000 });
+    await expect(section.getByRole("button", { name: "Review and sign off" })).toHaveCount(0);
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`records-signers-none-${width}.png`), animations: "disabled" });
+    await section.getByRole("button", { name: "Name Synthetic Blair to sign records release" }).click();
+    await dialog.getByLabel("Reason").fill("Synthetic veterinarian");
+    await dialog.getByRole("button", { name: "Name as signer" }).click();
+    await expect(section.getByText("Can sign. Named by Synthetic Avery")).toBeVisible();
+    await expect(section.getByText("Ask one of these people to sign it here: Synthetic Blair.")).toBeVisible();
+    // Signed by the named veterinarian, who is then removed.
+    state.signoffs = [{ id: uuid(80), version: 1, action: "signed", form_version: 14, note: "Synthetic review", actor_id: coworker, actor_name: "Synthetic Blair", created_at: at }];
+    await section.getByRole("button", { name: "Remove Synthetic Blair from records signers" }).click();
+    await expect(dialog.getByText("still counts until it is withdrawn")).toBeVisible();
+    await dialog.getByLabel("Reason").fill("Synthetic departure");
+    await dialog.getByRole("button", { name: "Remove" }).click();
+    await expect(section.getByText("Synthetic Blair can no longer sign, but this sign-off still counts.")).toBeVisible();
+    await section.getByText("Who was named, and when").click();
+    await expect(section.getByRole("list").getByText("Synthetic departure")).toBeVisible();
+    expect(state.calls.map((call) => call.body)).toMatchObject([
+      { p_actor_id: actor, p_staff_id: coworker, p_expected_version: 0, p_named: true, p_reason: "Synthetic veterinarian" },
+      { p_expected_version: 1, p_named: false, p_reason: "Synthetic departure" },
+    ]);
+    await page.screenshot({ path: test.info().outputPath(`records-signers-removed-${width}.png`), animations: "disabled" });
+    await fits(page);
+  });
+}
+
+test("with nobody named, staff are told to ask an administrator", async ({ page }) => {
+  await fixture(page, { role: "STAFF", signers: [] });
+  await page.goto("/hub/clinic-settings");
+  await expect(page.getByText("Nobody can sign this yet. Ask an administrator to name Dr. Edler here.")).toBeVisible({ timeout: 30_000 });
+});
 
 test("a change made by someone else keeps mine until I choose", async ({ page }) => {
   const state = await fixture(page);

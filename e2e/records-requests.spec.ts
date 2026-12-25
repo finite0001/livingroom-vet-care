@@ -517,7 +517,7 @@ for (const width of [390, 1280])
     await page.getByRole("button", { name: "Review package 1", exact: true }).click();
     await page.getByLabel("I reviewed this entire numbered package, originals and exact recipient.", { exact: true }).check();
     await page.getByRole("button", { name: "Confirm package 1", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("A veterinarian needs to sign it off");
+    await expect(page.getByRole("alert")).toContainText("A named veterinarian needs to sign it off");
     const link = page.getByRole("link", { name: "See the sign-off and who can give it" });
     await expect(link).toHaveAttribute("href", "/hub/clinic-settings#records-release");
     await link.scrollIntoViewIfNeeded();

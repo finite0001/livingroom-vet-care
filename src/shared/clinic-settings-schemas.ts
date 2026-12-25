@@ -24,6 +24,17 @@ export interface RecordsSignoffEntry {
   actor_name: string;
   created_at: string;
 }
+export interface RecordsSigner {
+  id: string;
+  name: string;
+  active: boolean;
+  veterinarian: boolean;
+  named: boolean;
+  /** Zero when no one has decided yet. Send it back as the expected version. */
+  version: number;
+  history: { id: string; named: boolean; reason: string; changed_at: string; changed_by: string }[];
+}
+export interface RecordsSignerVersion { id: string; staff_id: string; version: number; named: boolean; reason: string; changed_at: string }
 export interface RecordsSignoff {
   /** The newest package form, which is what a new sign-off covers. */
   form_version: number;
@@ -37,6 +48,10 @@ export interface RecordsSignoff {
   can_sign: boolean;
   can_withdraw: boolean;
   signers: string[];
+  /** False when the last signer may no longer sign. The sign-off still counts. */
+  signer_current: boolean | null;
+  /** Only an administrator gets the list. */
+  staff: RecordsSigner[] | null;
   history: RecordsSignoffEntry[];
 }
 
@@ -135,8 +150,16 @@ export const recordsSignoffEntrySchema = z.strictObject({
   id, version: z.number().int().positive(), action: z.enum(["signed", "withdrawn"]), form_version: z.number().int().positive(),
   note: z.string(), actor_id: id, actor_name: z.string(), created_at: z.string(),
 }) as z.ZodType<RecordsSignoffEntry>;
+export const recordsSignerVersionSchema = z.strictObject({
+  id, staff_id: id, version: z.number().int().positive(), named: z.boolean(), reason: z.string(), changed_at: z.string(),
+}) as z.ZodType<RecordsSignerVersion>;
 export const recordsSignoffSchema = z.strictObject({
   form_version: z.number().int().positive(), state: z.enum(["never", "signed", "withdrawn", "older_form", "later"]),
   signed_by: z.string().nullable(), signed_at: z.string().nullable(), signed_form_version: z.number().int().nullable(), note: z.string().nullable(),
   version: count, can_sign: z.boolean(), can_withdraw: z.boolean(), signers: z.array(z.string()), history: z.array(recordsSignoffEntrySchema),
+  signer_current: z.boolean().nullable(),
+  staff: z.array(z.strictObject({
+    id, name: z.string(), active: z.boolean(), veterinarian: z.boolean(), named: z.boolean(), version: count,
+    history: z.array(z.strictObject({ id, named: z.boolean(), reason: z.string(), changed_at: z.string(), changed_by: z.string() })),
+  })).nullable(),
 }) as z.ZodType<RecordsSignoff>;
