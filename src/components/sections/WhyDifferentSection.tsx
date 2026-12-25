@@ -1,45 +1,44 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { DoorOpen, Sofa, ShieldCheck, Heart, Dog, Sparkles } from "lucide-react";
-import { carePlans } from "@/config/care-plans";
 import { getService } from "@/config/services";
 import ScrollReveal, { StaggerContainer, StaggerItem } from "@/components/ScrollReveal";
 
 const features = [
   {
     icon: DoorOpen,
-    title: "No Shared Waiting Area",
-    description: carePlans.arrival,
+    title: "No Waiting Room",
+    description: "Our clinic concept centers on private exam spaces and a calm arrival experience. Final arrival details will be shared before opening.",
     highlight: "A calmer arrival, by design",
   },
   {
     icon: Sofa,
     title: "Living Room Exam Spaces",
-    description: "We're planning private exam rooms with sofas and warm lighting, designed to feel like a living room.",
-    highlight: "Home-like comfort",
+    description: "Forget sterile exam tables. Our planned rooms feature comfortable sofas, warm lighting, and calming decor—designed to feel like your living room at home.",
+    highlight: "Home-like comfort, not clinical anxiety",
   },
   {
     icon: ShieldCheck,
     title: "Comfort-Focused Handling",
-    description: `${carePlans.handling} We'll go gently and pause if your pet needs a break.`,
+    description: "Gentle handling, patience, and attention to each pet’s comfort are central to the practice we are building.",
     highlight: "Low-stress handling",
   },
   {
     icon: Heart,
     title: "Wellness-First Philosophy",
-    description: `We plan to focus on preventive care. ${carePlans.earlyCare}`,
+    description: "We focus on preventive care and proactive health management, keeping your pet healthier longer through education and early intervention.",
     highlight: "Prevention over reaction",
   },
   {
     icon: Dog,
     title: getService("/services/senior-care").name,
-    description: getService("/services/senior-care").description,
-    highlight: "Care for older pets",
+    description: "Planned support for aging pets including mobility support, pain management, and quality of life assessments for their golden years.",
+    highlight: "Extended quality of life",
   },
   {
     icon: Sparkles,
     title: getService("/services/laser-therapy").name,
-    description: getService("/services/laser-therapy").description,
+    description: "We are exploring therapeutic laser as part of our future care offering. Availability will be confirmed before scheduling.",
     highlight: "Planned service",
   },
 ];

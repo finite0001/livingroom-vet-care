@@ -148,4 +148,31 @@ export const more = {
     const boxes = a.locator(DLG).getByRole("checkbox"); for (let i = 0; i < await boxes.count(); i++) await boxes.nth(i).check(); await a.locator(DLG).getByRole("button", { name: /^Turn off/ }).last().click(); await sleep(2500);
     check("Blair's access is off", sql(`select is_active from profiles where id='${people.staffb.id}'`) === "f"); await b.reload(); check("and Blair can't open the hub", !(await sees(b, "Biscuit", 4000)) && /unavailable|sign in|login/i.test(await b.locator("body").innerText() + b.url()), await b.locator("body").innerText());
   },
+
+  // One person who is both the administrator and a veterinarian. Last, so the day before it is unchanged.
+  async ownerVeterinarian({ open, APP, sql, check, sees, shot, people, sleep, denver, DAY }) {
+    const a = await open("admin"), id = people.owner.id, name = "Olive Ownervet", BOTH = "Administrator and veterinarian";
+    const saved = () => sql(`select string_agg(role::text, ',' order by role::text) from user_roles where user_id='${id}'`), role = a.getByRole("combobox", { name: `Role for ${name}` });
+    const choose = async (option, yes) => { await role.click(); await a.getByRole("option", { name: option, exact: true }).click(); await a.getByRole("alertdialog").getByRole("button", { name: yes }).click(); await sleep(2000); };
+    await a.goto(`${APP}/hub/admin/staff`); await role.waitFor(); await choose("Administrator", "Make administrator"); await a.getByRole("button", { name: `Turn on access for ${name}` }).click(); await a.getByRole("button", { name: `Turn off access for ${name}` }).waitFor(); await sleep(1500);
+    await choose(BOTH, "Add veterinarian"); check("an administrator is made a veterinarian too", saved() === "ADMIN,DVM", saved());
+    check("the page shows both and lists no mismatch", (await role.innerText()) === BOTH && !(await a.locator("main").innerText()).includes("but the access saved for")); await shot(a, "staff-both-1280");
+    await a.getByRole("button", { name: `Turn off access for ${name}` }).click(); await sleep(1500); await a.getByRole("alertdialog").getByRole("button", { name: /^Turn off/ }).last().click(); await a.getByRole("button", { name: `Turn on access for ${name}` }).click(); await a.getByRole("button", { name: `Turn off access for ${name}` }).waitFor(); await sleep(1000);
+    check("off and on again keeps both", saved() === "ADMIN,DVM" && sql(`select is_active from profiles where id='${id}'`) === "t", saved());
+
+    const o = await open("owner"), rx = `${APP}/hub/patient/${pid}?tab=medical&section=prescriptions`; check("they sign in", await sees(o, /Olive/));
+    await o.goto(`${APP}/hub/settings`); await o.locator("textarea").first().fill("Olive, The Living Room Vet"); await o.getByRole("button", { name: "Save signature" }).click(); await sleep(1500);
+    check("an unrelated edit keeps both", sql(`select email_signature from profiles where id='${id}'`).includes("Olive") && saved() === "ADMIN,DVM", saved());
+    await o.goto(rx); const who = o.locator("#native-prescriber-user"); await who.waitFor(); await sleep(1500); await who.selectOption(id); await sleep(1500);
+    for (const [field, value] of [["license_number", "SYN-0002"], ["license_state", "CO"], ["license_expires_on", denver(700 * DAY).slice(0, 10)], ["practice_name", "The Living Room Vet"], ["practice_phone", "+17205550100"]]) await o.fill(`#prescriber-${field}`, value);
+    await o.fill("#prescriber-practice-address", "1 Synthetic Street, Boulder, CO"); await o.fill("#prescriber-review-note", "Synthetic credential review"); await o.getByLabel("Enable this reviewed prescriber configuration").check(); await o.getByLabel(/^I reviewed these credentials/).check();
+    await o.getByRole("button", { name: "Review configuration" }).click(); await sleep(1500); const save = o.getByRole("button", { name: /Save|Confirm/ }).filter({ hasText: /config/i }); if (await save.count()) await save.last().click(); await sleep(2500);
+    const field = (n) => o.locator(`#rx-${pid}-${n}`); await o.goto(rx); await o.getByRole("button", { name: "New prescription draft" }).click(); await sleep(1500);
+    await field("mode").selectOption({ label: "Practice stock" }); await sleep(500); await field("product").selectOption({ label: "Carprofen 75 mg · tablet" }); await sleep(500);
+    for (const [n, v] of [["medicationName", "Carprofen"], ["strength", "75 mg"], ["form", "tablet"], ["route", "By mouth"], ["quantity", "10"], ["refills", "0"], ["start", denver().slice(0, 10)], ["expiry", denver(360 * DAY).slice(0, 10)], ["directions", "Give 1/2 tablet by mouth once daily with food."]]) await field(n).fill(v);
+    if (await field("stockUnit").isEditable()) await field("stockUnit").fill("tablet"); await field("encounter").selectOption({ index: 1 });
+    await o.getByRole("button", { name: "Review draft save" }).click(); await o.getByRole("checkbox", { name: /I reviewed the draft values/ }).check(); await o.getByRole("button", { name: "Save reviewed draft" }).click(); await sleep(3000);
+    await o.getByRole("button", { name: "Review for signature" }).click(); await o.getByRole("checkbox", { name: /authorize signing/ }).check(); await o.getByRole("button", { name: "Sign reviewed prescription" }).click(); await sleep(3500);
+    check("they sign a prescription as the veterinarian", sql("select count(*) from native_prescription_authorizations") === "2", await o.locator("main").innerText());
+  },
 };

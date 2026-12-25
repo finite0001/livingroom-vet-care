@@ -8,7 +8,10 @@ import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { SectionCard } from "@/hub/components/shared/SectionCard";
 import { functionErrorMessage } from "@/hub/lib/function-error";
 import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
-import { isAdministrator, roleLabels, staffRoles, type StaffRole } from "@/hub/lib/roles";
+import {
+  administratorVeterinarian, isAdministrator, roleChoiceLabel, roleLabels, rolesInChoice, staffRoles,
+  type StaffRole, type StaffRoleChoice,
+} from "@/hub/lib/roles";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -41,12 +44,14 @@ interface StaffRow {
 interface PendingChange {
   row: StaffRow;
   /** The new role, or null when access is being turned off. */
-  role: StaffRole | null;
+  role: StaffRoleChoice | null;
+  /** They are an administrator and a veterinarian now. */
+  both: boolean;
 }
 
 const staffName = (row: StaffRow) => row.full_name || "This person";
 
-function confirmationText({ row, role }: PendingChange, ownAccount: boolean) {
+function confirmationText({ row, role, both }: PendingChange, ownAccount: boolean) {
   const name = staffName(row);
   const own = ownAccount ? " This is your own account." : "";
   if (role === null)
@@ -55,6 +60,23 @@ function confirmationText({ row, role }: PendingChange, ownAccount: boolean) {
       detail: `They will be signed out and can't use the hub until you turn it back on.${own}`,
       action: "Turn off access",
     };
+  if (role === administratorVeterinarian)
+    return {
+      title: `Make ${name} a veterinarian too?`,
+      detail: `They stay an administrator. They will also be able to do what only a veterinarian can, such as sign prescriptions and certificates.${own}`,
+      action: "Add veterinarian",
+    };
+  if (both) {
+    const lost = {
+      ADMIN: "They will no longer be a veterinarian, so they can't sign prescriptions or certificates. They stay an administrator.",
+      DVM: "They will no longer be an administrator, so they lose clinic settings, staff accounts and reports. They stay a veterinarian.",
+    };
+    return {
+      title: `Change ${name} to ${roleLabels[role]} only?`,
+      detail: `${role === "ADMIN" || role === "DVM" ? lost[role] : "They will no longer be an administrator or a veterinarian, so they lose clinic settings, staff accounts and reports, and can't sign prescriptions or certificates."}${own}`,
+      action: role === "ADMIN" ? "Remove veterinarian" : role === "DVM" ? "Remove administrator" : "Remove both roles",
+    };
+  }
   if (role === "ADMIN")
     return {
       title: `Make ${name} an administrator?`,
@@ -126,6 +148,22 @@ export default function AdminStaffPage() {
     retry: (failures, failure) => !notInstalled(failure) && failures < 1,
   });
 
+  const pairs = useQuery({
+    queryKey: ["admin-staff", "veterinarian-administrators"],
+    enabled: isAdmin,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.from("user_roles").select("user_id, role").in("role", rolesInChoice(administratorVeterinarian));
+      if (error) throw error;
+      const holds = (role: StaffRole) => new Set(data.filter((item) => item.role === role).map((item) => item.user_id));
+      const veterinarians = holds("DVM");
+      return [...holds("ADMIN")].filter((id) => veterinarians.has(id));
+    },
+  });
+
+  // Without both lists the page can't say what somebody would lose, so nothing can be chosen.
+  const unreadRoles = [pairs, mismatches].filter((query) => query.isError && !notInstalled(query.error));
+  const rolesReady = pairs.isSuccess && !mismatches.isPending && unreadRoles.length === 0;
+
   const inviteStaff = useMutation({
     mutationFn: async () => {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -161,29 +199,28 @@ export default function AdminStaffPage() {
   });
 
   const changeRole = useMutation({
-    mutationFn: async ({ row, role }: { row: StaffRow; role: StaffRole }) => {
+    mutationFn: async ({ row, role, both }: { row: StaffRow; role: StaffRoleChoice; both: boolean }) => {
       setBusyId(row.id);
       setRowError(null);
-      const { error } = await supabase.rpc("admin_update_staff_role", {
-        _target_user: row.id,
-        _new_role: role,
-      });
+      const { error } = both || role === administratorVeterinarian
+        ? await supabase.rpc("admin_set_staff_roles", { _target_user: row.id, _roles: rolesInChoice(role) })
+        : await supabase.rpc("admin_update_staff_role", { _target_user: row.id, _new_role: role });
       if (error) throw error;
     },
     onSuccess: (_d, { row, role }) => {
-      toast.success(`${staffName(row)} is now ${roleLabels[role]}`);
+      toast.success(`${staffName(row)} is now ${roleChoiceLabel(role)}`);
       afterChange(row);
     },
     onError: (e: Error, { row }) => setRowError({ id: row.id, message: e.message || "The role was not changed. Try again." }),
     onSettled: () => setBusyId(null),
   });
 
-  const pickRole = (row: StaffRow, role: StaffRole) => {
+  const pickRole = (row: StaffRow, role: StaffRoleChoice, both: boolean) => {
     const saved = mismatches.data?.find((item) => item.id === row.id)?.saved_roles;
     // Choosing the role already shown still matters when a different one is saved.
-    if (role === row.role && !saved) return;
-    if (role === "ADMIN" || row.role === "ADMIN" || saved?.includes("ADMIN")) setPending({ row, role });
-    else changeRole.mutate({ row, role });
+    if (role === row.role && !saved && !both) return;
+    if (both || rolesInChoice(role).includes("ADMIN") || row.role === "ADMIN" || saved?.includes("ADMIN")) setPending({ row, role, both });
+    else changeRole.mutate({ row, role, both });
   };
   const confirmation = pending && confirmationText(pending, pending.row.id === session?.user.id);
 
@@ -223,6 +260,12 @@ export default function AdminStaffPage() {
       </SectionCard>
 
       <SectionCard title="People with accounts" contentClassName="p-0">
+        {unreadRoles.length > 0 && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 border-b p-4 text-sm text-destructive">
+            Roles can't be changed right now, because the saved roles could not be loaded.
+            <Button variant="outline" className="min-h-11" onClick={() => unreadRoles.forEach((query) => void query.refetch())}>Try again</Button>
+          </div>
+        )}
         {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -236,6 +279,8 @@ export default function AdminStaffPage() {
               {(staff ?? []).map((row) => {
                 const busy = busyId === row.id;
                 const mismatch = mismatches.data?.find((item) => item.id === row.id);
+                // The database decides what counts as a mismatch, so a longer list of roles never shows as the pair.
+                const both = !mismatch && !!pairs.data?.includes(row.id);
                 const lockedOut = row.is_active && mismatch?.saved_roles.length === 0;
                 return (
                   <li key={row.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_13rem_5rem_9.5rem] md:items-center">
@@ -243,13 +288,13 @@ export default function AdminStaffPage() {
                       <p className="break-words font-medium">{row.full_name || "—"}</p>
                       <p className="text-sm text-muted-foreground">{row.phone || "No phone number"}</p>
                     </div>
-                    <Select value={row.role} disabled={busy} onValueChange={(v) => pickRole(row, v as StaffRole)}>
-                      <SelectTrigger className="h-11 w-full" aria-label={`Role for ${staffName(row)}`}>
+                    <Select value={both ? administratorVeterinarian : row.role} disabled={busy || !rolesReady} onValueChange={(v) => pickRole(row, v as StaffRoleChoice, both)}>
+                      <SelectTrigger className="h-auto min-h-11 w-full text-left [&>span]:line-clamp-none" aria-label={`Role for ${staffName(row)}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {staffRoles.map((r) => (
-                          <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
+                        {[...staffRoles, ...(both || (row.role === "ADMIN" && !mismatch) ? [administratorVeterinarian] as const : [])].map((r) => (
+                          <SelectItem key={r} value={r}>{roleChoiceLabel(r)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -261,13 +306,13 @@ export default function AdminStaffPage() {
                       variant={row.is_active ? "outline" : "default"}
                       disabled={busy}
                       aria-label={`Turn ${row.is_active ? "off" : "on"} access for ${staffName(row)}`}
-                      onClick={() => (row.is_active ? setPending({ row, role: null }) : toggleActive.mutate(row))}
+                      onClick={() => (row.is_active ? setPending({ row, role: null, both }) : toggleActive.mutate(row))}
                     >
                       {busy && <Loader2 className="h-3 w-3 animate-spin" />}
                       {row.is_active ? "Turn off access" : "Turn on access"}
                     </Button>
                     {mismatch && (
-                      <RoleMismatch row={row} saved={mismatch.saved_roles} busy={busy} onKeep={() => pickRole(row, row.role)} />
+                      <RoleMismatch row={row} saved={mismatch.saved_roles} busy={busy} onKeep={() => pickRole(row, row.role, false)} />
                     )}
                     {rowError?.id === row.id && (
                       <p role="alert" className="text-sm text-destructive md:col-span-4">{rowError.message}</p>
@@ -297,7 +342,7 @@ export default function AdminStaffPage() {
               onClick={() => {
                 if (!pending) return;
                 if (pending.role === null) toggleActive.mutate(pending.row);
-                else changeRole.mutate({ row: pending.row, role: pending.role });
+                else changeRole.mutate({ row: pending.row, role: pending.role, both: pending.both });
               }}
             >
               {confirmation?.action}
