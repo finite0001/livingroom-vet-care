@@ -12,6 +12,8 @@ import type { ReviewIdentity } from "../features/controlled-drugs/record-review/
 
 const recheckEvery = 10_000;
 
+const signedOutHereOnly = "You're signed out on this device. We couldn't reach the server, so this sign-in may stay open there until it expires.";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
@@ -23,6 +25,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const authIntent = useRef(0), observedSession = useRef<Session | null>(null);
   const pendingSignIns = useRef(0);
   const advanceAuthIntent = useCallback(() => ++authIntent.current, []);
+  // The change that came from the library's own signed-out event.
+  const closedByLibrary = useRef(0);
 
   const [authError, setAuthError] = useState<string | null>(null);
   const [accessState, setAccessStateValue] = useState<AccessState>("confirmed");
@@ -113,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!alive) return;
       observedSession.current = nextSession;
-      if (_event === "SIGNED_OUT") { advanceAuthIntent(); endSession(); return; }
+      if (_event === "SIGNED_OUT") { closedByLibrary.current = advanceAuthIntent(); endSession(); return; }
       let reviewIdentity: ReviewIdentity | null = null;
       // SDK events do not identify which overlapping password call produced
       // them. Only a current explicit result may resume during that interval.
@@ -184,14 +188,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     noteDeliberateSignOut();
     // Offline, do not leave the page open while the library keeps trying.
     let error: Error | null = globalThis.navigator?.onLine === false ? new Error("Offline") : (await supabase.auth.signOut()).error;
-    if (intent !== authIntent.current) return;
+    if (intent !== authIntent.current) {
+      // The library removes the saved sign-in even when the server did not answer. Say so,
+      // unless somebody has signed in since.
+      if (error && closedByLibrary.current === authIntent.current) setSignOutNotice(signedOutHereOnly);
+      return;
+    }
     if (error) {
-      // The server did not hear us, and the library keeps the saved sign-in when that
-      // happens. Remove it ourselves so a reload cannot reopen the hub.
+      // The server did not hear us and the saved sign-in may still be here. Remove it
+      // ourselves so a reload cannot reopen the hub.
       try {
         await forgetSavedSignIn();
         if (intent !== authIntent.current) return;
-        setSignOutNotice("You're signed out on this device. We couldn't reach the server, so this sign-in may stay open there until it expires.");
+        setSignOutNotice(signedOutHereOnly);
         error = (await supabase.auth.signOut({ scope: "local" })).error;
       } catch (cause) { error = cause instanceof Error ? cause : new Error("Sign out failed"); }
       // The library's signed-out event has already closed everything.
