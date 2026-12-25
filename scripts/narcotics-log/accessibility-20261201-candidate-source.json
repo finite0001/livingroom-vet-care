@@ -1450,8 +1450,8 @@
       "sha256": "822da9630fa6cd9f8818e3e733a11b43c111a4c96e536ced3fe7653214254947"
     },
     "src/hub/contexts/AuthContext.tsx": {
-      "bytes": 11371,
-      "sha256": "3d7e266681572d47c23452a978b7b5712fab98ba25c5914dd5f9f5431b9c98d3"
+      "bytes": 11784,
+      "sha256": "3438b2440edb1b71c00480fdf4f6110645e0c170e87576142c961ef59e34ea83"
     },
     "src/hub/contexts/auth-context.ts": {
       "bytes": 1371,
