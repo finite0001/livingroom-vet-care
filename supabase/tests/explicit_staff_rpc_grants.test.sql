@@ -6,6 +6,7 @@ create temp table rpc_matrix(signature text primary key,anonymous boolean);
 insert into rpc_matrix values
  ('public.admin_set_staff_active(uuid,boolean)',false),
  ('public.admin_update_staff_role(uuid,public.user_role)',false),
+ ('public.admin_set_staff_roles(uuid,public.user_role[])',false),
  ('public.clock_in()',false),('public.clock_out()',false),
  ('public.get_consent_submission(text)',true),
  ('public.review_ezyvet_snapshot(uuid,text,uuid,uuid,text)',false);
@@ -38,6 +39,7 @@ select is((get_consent_submission('synthetic-grant-expired')).id,null::uuid,'Exp
 select is((get_consent_submission('synthetic-grant-missing')).id,null::uuid,'Unknown token returns no record');
 select throws_ok($$select admin_set_staff_active('b6000000-0000-4000-8000-000000000002',false)$$,'42501',null,'Anonymous administrator RPC rejected at ACL');
 select throws_ok($$select admin_update_staff_role('b6000000-0000-4000-8000-000000000002','ADMIN')$$,'42501',null,'Anonymous role escalation RPC rejected at ACL');
+select throws_ok($$select admin_set_staff_roles('b6000000-0000-4000-8000-000000000002',array['ADMIN','DVM']::user_role[])$$,'42501',null,'Anonymous role pair RPC rejected at ACL');
 
 set local role service_role;
 -- Even an administrator subject cannot bypass the explicit service-role boundary.

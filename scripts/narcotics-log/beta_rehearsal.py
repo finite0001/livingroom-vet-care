@@ -9,6 +9,7 @@ original protocol bytecode with
 separately admitted current runtime and migration factories.
 """
 import argparse
+from collections import Counter
 from functools import partial
 import json
 import os
@@ -380,10 +381,10 @@ def combined_effects(steps, sequences):
     return additions, appended, sequences
 
 
-def install_additive_tail(runtime, count, label, manifest, frame, additions, *, appended=None, sequences=None):
+def install_additive_tail(runtime, count, label, manifest, frame, additions, *, appended=None, sequences=None, replaced=None):
     """Apply a framed successor now, or queue it for one combined installation."""
     step = dict(count=count, label=label, manifest=manifest, frame=frame, additions=additions,
-                appended=appended or {}, sequences=sequences)
+                appended=appended or {}, sequences=sequences, replaced=replaced or {})
     queued = getattr(runtime, "queued_tail", None)
     if queued is None:
         install_additive_steps(runtime, [step], label)
@@ -392,7 +393,7 @@ def install_additive_tail(runtime, count, label, manifest, frame, additions, *, 
 
 
 def install_additive_steps(runtime, steps, label):
-    """Apply framed successors while preserving every existing row and sequence."""
+    """Apply framed successors while preserving every existing row and sequence they do not declare."""
     target = runtime.install
     for frame in dict.fromkeys(step["frame"] for step in steps):
         installation.process.run(["node", str(HERE / frame), "--check"],
@@ -426,7 +427,10 @@ def install_additive_steps(runtime, steps, label):
     runtime.verify_module(f"{label}-retained-controlled-properties")
     after = receiver_rehearsal.observe(runtime, f"{label}-after-complete-data")
     additions, appended, sequences = combined_effects(steps, before["sequences"])
-    installation.preserve(before["relations"], after["relations"], appended, additions)
+    replaced = Counter()
+    for step in steps:
+        replaced.update(step.get("replaced", {}))
+    installation.preserve(before["relations"], after["relations"], appended, additions, dict(replaced))
     if after["sequences"] != sequences:
         raise ValueError(f"{label} changed an existing sequence")
     target.operational_ledger = expected
@@ -545,6 +549,9 @@ WORKFORCE_EFFECTS = {
     }),
     233: dict(additions={"public.clinic_details_versions": 1, "public.price_permission_versions": 0},
         appended={"public.audit_logs": 1}),
+    234: dict(additions={}),
+    # Size and type limits on three existing private file buckets.
+    235: dict(additions={}, replaced={"storage.buckets": 3}),
 }
 
 

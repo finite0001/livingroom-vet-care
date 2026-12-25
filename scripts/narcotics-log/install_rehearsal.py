@@ -151,8 +151,11 @@ def source_admission():
     return candidate, layout, pins
 
 
-def preserve(before, after, changes, additions=None):
-    additions = additions or {}
+def preserve(before, after, changes, additions=None, replaced=None):
+    """Every existing row stays as it was, except an exact declared number replaced in a named relation."""
+    additions, replaced = additions or {}, replaced or {}
+    if not set(replaced) <= set(before) or any(type(count) is not int or count < 1 for count in replaced.values()):
+        raise ValueError("Exact positive replaced row counts of an original relation required")
     if not set(changes) <= set(before) or set(additions) & set(before):
         raise ValueError("Every effect must name its declared original or new relation")
     if any(type(count) is not int or count < 0 for count in (*changes.values(), *additions.values())):
@@ -163,7 +166,7 @@ def preserve(before, after, changes, additions=None):
     if set(after) != set(before) | set(additions):
         raise ValueError("Unexpected permanent relation inventory change")
     for name, hashes in before.items():
-        if Counter(hashes) - Counter(after[name]):
+        if sum((Counter(hashes) - Counter(after[name])).values()) != replaced.get(name, 0):
             raise ValueError("A preexisting permanent row changed: " + name)
         if len(after[name]) - len(hashes) != changes.get(name, 0):
             raise ValueError("Source-declared row delta differs: " + name)

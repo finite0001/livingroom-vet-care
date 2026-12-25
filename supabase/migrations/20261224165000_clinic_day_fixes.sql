@@ -18,9 +18,16 @@ language sql stable security definer set search_path=public as $$
  from public.profiles p where p.id=p_target
 $$;
 
+-- The one definition of saved access that agrees with the role shown: exactly that role, or an
+-- administrator who is also a veterinarian, whichever of the two is shown.
+create function public.staff_roles_match_internal(p_shown public.user_role,p_saved jsonb) returns boolean
+language sql immutable set search_path=public as $$
+ select coalesce(p_saved=jsonb_build_array(p_shown) or (p_shown in('ADMIN','DVM') and p_saved='["ADMIN","DVM"]'::jsonb),false)
+$$;
+
 create or replace function public.admin_set_staff_active(_target_user uuid,_is_active boolean) returns void
 language plpgsql security definer set search_path=public as $$
-declare person public.profiles;saved public.user_role[];before jsonb;
+declare person public.profiles;before jsonb;
 begin
  if auth.uid() is null then raise exception 'Not authenticated';end if;
  if not public.has_role(auth.uid(),'ADMIN') then raise exception 'Only admins can change staff active status';end if;
@@ -35,10 +42,9 @@ begin
   and (select count(*) from public.user_roles ur join public.profiles p on p.id=ur.user_id where ur.role='ADMIN' and p.is_active)<=1 then
   raise exception 'Cannot deactivate the last active admin';end if;
  if _is_active then
-  select coalesce(array_agg(role),'{}') into saved from public.user_roles where user_id=_target_user;
-  if cardinality(saved)=0 then
+  if before->'saved_roles'='[]'::jsonb then
    insert into public.user_roles(user_id,role) values(_target_user,person.role);
-  elsif not person.is_active and saved is distinct from array[person.role] then
+  elsif not person.is_active and not public.staff_roles_match_internal(person.role,before->'saved_roles') then
    -- Never guess which one is right, and never give more than the role on screen.
    raise exception 'The saved role does not match the role shown. Choose their role first, then turn on access.' using errcode='23514';
   end if;
@@ -48,27 +54,48 @@ begin
   perform public.staff_access_audit_internal(_target_user,before,public.staff_access_snapshot_internal(_target_user));end if;
 end $$;
 
+-- Saves exactly the roles an administrator chose: one role, or administrator and veterinarian
+-- together. Only somebody who is already an administrator can be given the second one.
+create function public.admin_set_staff_roles(_target_user uuid,_roles public.user_role[]) returns void
+language plpgsql security definer set search_path=public as $$
+declare before jsonb;wanted jsonb;shown public.user_role;
+begin
+ if auth.uid() is null then raise exception 'Not authenticated';end if;
+ if not public.has_role(auth.uid(),'ADMIN') then raise exception 'Only admins can change staff roles';end if;
+ if _target_user is null or _roles is null then raise exception 'Missing target user or role';end if;
+ perform pg_advisory_xact_lock(202612241650);
+ if not public.has_role(auth.uid(),'ADMIN') then raise exception 'Only admins can change staff roles';end if;
+ select role into shown from public.profiles where id=_target_user for update;
+ if not found then raise exception 'Choose a staff member' using errcode='23514';end if;
+ before:=public.staff_access_snapshot_internal(_target_user);
+ select coalesce(jsonb_agg(x order by x::text),'[]') into wanted from (select distinct unnest(_roles) x) q;
+ if jsonb_array_length(wanted)=1 then shown:=(wanted->>0)::public.user_role;
+ elsif not public.staff_roles_match_internal('ADMIN',wanted) then
+  raise exception 'Choose one role, or administrator and veterinarian' using errcode='23514';
+ elsif not (before->'saved_roles' @> '["ADMIN"]'::jsonb and public.staff_roles_match_internal(shown,before->'saved_roles')) then
+  raise exception 'Only an administrator can also be made a veterinarian' using errcode='23514';end if;
+ if not wanted @> '["ADMIN"]'::jsonb and exists(select 1 from public.user_roles ur join public.profiles p on p.id=ur.user_id where ur.user_id=_target_user and ur.role='ADMIN' and p.is_active)
+  and (select count(*) from public.user_roles ur join public.profiles p on p.id=ur.user_id where ur.role='ADMIN' and p.is_active)<=1 then
+  raise exception 'Cannot remove the last active admin';end if;
+ if before->>'role'=shown::text and before->'saved_roles'=wanted then return;end if;
+ update public.profiles set role=shown,updated_at=now() where id=_target_user;
+ delete from public.user_roles where user_id=_target_user;
+ insert into public.user_roles(user_id,role) select _target_user,x::public.user_role from jsonb_array_elements_text(wanted) x;
+ perform public.staff_access_audit_internal(_target_user,before,public.staff_access_snapshot_internal(_target_user));
+end $$;
+
 create or replace function public.admin_update_staff_role(_target_user uuid,_new_role public.user_role) returns void
 language plpgsql security definer set search_path=public as $$
-declare before jsonb;
+declare current jsonb;
 begin
  if auth.uid() is null then raise exception 'Not authenticated';end if;
  if not public.has_role(auth.uid(),'ADMIN') then raise exception 'Only admins can change staff roles';end if;
  if _target_user is null or _new_role is null then raise exception 'Missing target user or role';end if;
  perform pg_advisory_xact_lock(202612241650);
- if not public.has_role(auth.uid(),'ADMIN') then raise exception 'Only admins can change staff roles';end if;
- perform 1 from public.profiles where id=_target_user for update;
- if not found then raise exception 'Choose a staff member' using errcode='23514';end if;
- before:=public.staff_access_snapshot_internal(_target_user);
- if _new_role<>'ADMIN' and exists(select 1 from public.user_roles ur join public.profiles p on p.id=ur.user_id where ur.user_id=_target_user and ur.role='ADMIN' and p.is_active)
-  and (select count(*) from public.user_roles ur join public.profiles p on p.id=ur.user_id where ur.role='ADMIN' and p.is_active)<=1 then
-  raise exception 'Cannot remove the last active admin';end if;
- -- Choosing the role already shown is allowed: it repairs a missing or extra saved role.
- if before->>'role' is not distinct from _new_role::text and before->'saved_roles'=jsonb_build_array(_new_role) then return;end if;
- update public.profiles set role=_new_role,updated_at=now() where id=_target_user;
- delete from public.user_roles where user_id=_target_user;
- insert into public.user_roles(user_id,role) values(_target_user,_new_role);
- perform public.staff_access_audit_internal(_target_user,before,public.staff_access_snapshot_internal(_target_user));
+ current:=public.staff_access_snapshot_internal(_target_user);
+ -- Choosing the role already shown keeps saved access that agrees with it, and repairs access that does not.
+ if current->>'role'=_new_role::text and public.staff_roles_match_internal(_new_role,current->'saved_roles') then return;end if;
+ perform public.admin_set_staff_roles(_target_user,array[_new_role]);
 end $$;
 
 -- People whose saved access differs from the role on screen. Nothing is changed here.
@@ -79,7 +106,7 @@ begin
  return (select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'saved_roles',public.staff_access_snapshot_internal(p.id)->'saved_roles')
    order by p.full_name,p.id),'[]')
   from public.profiles p
-  where public.staff_access_snapshot_internal(p.id)->'saved_roles'<>jsonb_build_array(p.role)
+  where not public.staff_roles_match_internal(p.role,public.staff_access_snapshot_internal(p.id)->'saved_roles')
    -- An invited person has no saved role until their access is turned on.
    and (p.is_active or exists(select 1 from public.user_roles r where r.user_id=p.id)));
 end $$;
@@ -219,11 +246,12 @@ begin
 end $$;
 
 revoke all on function public.staff_access_audit_internal(uuid,jsonb,jsonb),public.staff_access_snapshot_internal(uuid),
+ public.staff_roles_match_internal(public.user_role,jsonb),public.admin_set_staff_roles(uuid,public.user_role[]),
  public.admin_set_staff_active(uuid,boolean),public.admin_update_staff_role(uuid,public.user_role),
  public.read_staff_role_mismatches(uuid),public.website_phone_internal(text),public.inquiry_consent_state_internal(uuid),
  public.read_inquiry_sms_consent(uuid,uuid),public.record_inquiry_sms_consent(uuid,uuid,uuid),
  public.read_visits_without_reminder(uuid),public.read_end_of_day(uuid)
  from public,anon,authenticated,service_role;
-grant execute on function public.admin_set_staff_active(uuid,boolean),public.admin_update_staff_role(uuid,public.user_role),
+grant execute on function public.admin_set_staff_active(uuid,boolean),public.admin_set_staff_roles(uuid,public.user_role[]),public.admin_update_staff_role(uuid,public.user_role),
  public.read_staff_role_mismatches(uuid),public.read_inquiry_sms_consent(uuid,uuid),public.record_inquiry_sms_consent(uuid,uuid,uuid),
  public.read_visits_without_reminder(uuid),public.read_end_of_day(uuid) to authenticated;
