@@ -22,12 +22,12 @@
       "sha256": "9b425c695bef09ea46b4a62f3a46420d671f78bcbb64d83fb2607cc64d8f95a5"
     },
     "package-lock.json": {
-      "bytes": 334326,
-      "sha256": "7b9615c1eae149d9d15f4bf7a7a4ec58d15bdba4ba3442d8c69cddc46d13f6f0"
+      "bytes": 334325,
+      "sha256": "4849871cc3ba40e456209e54bbf4df4f3a8279bc62c225375ee37fdbd64f5796"
     },
     "package.json": {
-      "bytes": 4878,
-      "sha256": "d2135679a013c1dde0d749dafa96b06737df152dc1826f9075ac0d55ec15f494"
+      "bytes": 4877,
+      "sha256": "e44a747838cc99e208ccc1f89b22283750ff018f2cd71ef9e8421b47b4ce466b"
     },
     "public/brand/living-room-vet-mark.svg": {
       "bytes": 12266,
