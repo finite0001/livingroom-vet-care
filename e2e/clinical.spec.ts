@@ -131,6 +131,14 @@ test('saved clinical changes refresh the already-mounted record release sources'
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   await expect.poll(() => state.sourceReads).toBeGreaterThan(before);
+  // The database refuses a note without these two, so the page says so first.
+  await page.getByRole('button', { name: 'Review and sign' }).click();
+  await expect(page.getByText("This note can't be signed yet. Fill in Assessment and Plan, choose Save draft, then sign.")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign saved encounter' })).toHaveCount(0);
+  await page.getByLabel('Assessment', { exact: true }).fill('Synthetic assessment');
+  await page.getByLabel('Plan', { exact: true }).fill('Synthetic plan');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeDisabled();
   before = state.sourceReads;
   await page.getByRole('button', { name: 'Review and sign' }).click();
   await page.getByRole('button', { name: 'Sign saved encounter' }).click();
