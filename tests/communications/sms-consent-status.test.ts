@@ -5,7 +5,7 @@ import {
 } from "../../src/hub/features/communications/sms-consent-status.ts";
 import type { SmsConsentStatus } from "../../src/hub/features/communications/sms-consent-status.ts";
 
-const PHONE = "+18059076214";
+const PHONE = "+13035550123";
 const blocked = (overrides: Partial<SmsConsentStatus>): SmsConsentStatus =>
   ({ can_message: false, phone_number: PHONE, ...overrides });
 

@@ -30,7 +30,7 @@ const live = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 
 test("live CloudTalk one-item array envelope is accepted (observed 2026-09-28)", async () => {
   const outcome = await classifyCloudTalkSmsResponse(live({
-    responseData: [{ success: true, data: { recipient: "+18059076214", message: "m", sender: practice } }],
+    responseData: [{ success: true, data: { recipient: "+13035550123", message: "m", sender: practice } }],
   }));
   assert.deepEqual(outcome, { kind: "accepted", reference: null });
 });
