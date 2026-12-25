@@ -14,6 +14,11 @@ test("disabled or unconfigured worker performs no operation", async () => {
     assert.equal((await handler(request())).status, 503); assert.equal(calls, 0);
   }
 });
+test("the scheduler is told cleanup is switched off, not that it failed", async () => {
+  let calls = 0; const count = async () => { calls++; return []; };
+  const handler = createAbandonedCleanupHandler({ ...env, ATTACHMENT_CLEANUP_ENABLED: "false" }, async () => { calls++; return { status: "empty" }; }, count);
+  assert.equal((await handler(request({}))).status, 203); assert.equal(calls, 0);
+});
 test("rejects arbitrary paths and caller-controlled grace", async () => {
   for (const body of [{ upload_id: id, path: "arbitrary" }, { upload_id: id, grace_hours: 0 }, { upload_id: "invalid" }]) {
     const handler = createAbandonedCleanupHandler(env, async () => { throw new Error("Must not run"); });
@@ -70,7 +75,7 @@ test("batch mode still requires worker credentials and the enabled gate", async 
   let discovered = 0;
   const discover = async () => { discovered++; return ids; };
   assert.equal((await createAbandonedCleanupHandler(env, async () => ({ status: "empty" }), discover)(request({}, "staff-token"))).status, 401);
-  assert.equal((await createAbandonedCleanupHandler({ ...env, ATTACHMENT_CLEANUP_ENABLED: "false" }, async () => ({ status: "empty" }), discover)(request({}))).status, 503);
+  assert.equal((await createAbandonedCleanupHandler({ ...env, ATTACHMENT_CLEANUP_ENABLED: "false" }, async () => ({ status: "empty" }), discover)(request({}))).status, 203);
   assert.equal(discovered, 0);
 });
 test("without a discovery dependency an empty body is still rejected", async () => {

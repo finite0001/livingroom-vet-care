@@ -10,6 +10,7 @@ import {createStripeWebhookHandler} from "./stripe-webhook.ts";
 import {processStripeEventBatch} from "./stripe-event-worker.ts";
 import type {StripeEventLease} from "./stripe-event-worker.ts";
 import type {CheckoutIntent, RefundIntent} from "./stripe-provider.ts";
+import {SWITCHED_OFF_STATUS} from "./switched-off.ts";
 import {authenticateWorker} from "./worker-auth.ts";
 function service(key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!) {
   return createClient(Deno.env.get("SUPABASE_URL")!, key, {auth: {persistSession: false, autoRefreshToken: false}});
@@ -85,7 +86,7 @@ export async function stripeWorkerRuntime(request: Request): Promise<Response> {
   });
   const reply = (status: number, value: object) => Response.json(value, {status, headers: {"Cache-Control": "no-store"}});
   if (request.method !== "POST" || !key) return reply(401, {error: "unauthorized"});
-  if (Deno.env.get("STRIPE_PAYMENTS_ENABLED") !== "true" || Deno.env.get("STRIPE_EVENT_PROCESSING_ENABLED") !== "true") return reply(200, {state: "disabled"});
+  if (Deno.env.get("STRIPE_PAYMENTS_ENABLED") !== "true" || Deno.env.get("STRIPE_EVENT_PROCESSING_ENABLED") !== "true") return reply(SWITCHED_OFF_STATUS, {state: "disabled"});
   try {
     const {rpc} = rpcClient(key);
     const summary = await processStripeEventBatch({
