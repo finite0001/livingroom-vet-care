@@ -11,7 +11,7 @@ import {
   invoiceEmailDb as db,
   parseInvoiceEmailPreview,
 } from "./invoice-email-api";
-import { practice } from "@/config/practice";
+import { currentClinicDetails } from "@/shared/clinic-details-store";
 import { onlyActiveConversation } from "../payments/only-choice";
 import {
   invoiceEmailArgs,
@@ -27,9 +27,10 @@ interface InvoiceEmailComposerProps {
   onDirtyChange: (dirty: boolean) => void;
   onPaymentHandoff?: (requestId: string | null) => void;
 }
-const defaultSubject = `Your invoice from ${practice.name}`;
-const defaultBody =
-  `Attached is your invoice from ${practice.name}. Please contact the practice with any questions.`;
+// Functions, so each new draft uses the clinic name saved at that moment.
+const defaultSubject = () => `Your invoice from ${currentClinicDetails().name}`;
+const defaultBody = () =>
+  `Attached is your invoice from ${currentClinicDetails().name}. Please contact the practice with any questions.`;
 const messageOf = (e: unknown) =>
   e && typeof e === "object" && "message" in e
     ? String(e.message)

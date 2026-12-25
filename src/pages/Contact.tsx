@@ -1,15 +1,5 @@
-import {
-  anyStageOpen,
-  clinicStage,
-  practice,
-  practiceAddress,
-  practiceMapsUrl,
-  practiceLaunchStatement,
-  practicePhoneHref,
-  targetWindowInSentence,
-  visitButtonLabel,
-  visitTypes,
-} from "@/config/practice";
+import { targetWindowInSentence } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { useEffect, useRef, useState } from "react";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
@@ -107,6 +97,9 @@ const emptyForm: ContactFormData = {
 };
 
 const Contact = () => {
+  const {
+    anyStageOpen, clinicStage, practice, practiceAddress, practiceMapsUrl, practiceLaunchStatement, practicePhoneHref, visitButtonLabel, visitTypes,
+  } = usePracticeFacts();
   usePublicRouteMetadata("/contact");
   const [formData, setFormData] = useState<ContactFormData>(emptyForm);
   const [errors, setErrors] = useState<

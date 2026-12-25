@@ -19,11 +19,6 @@ Deno.serve(
         }),
       };
     },
-    practice: {
-      name: "The Living Room Vet",
-      address: "2619 Spruce Street, Boulder, CO",
-      domain: "thelivingroom.vet",
-    },
     sender: {
       from: Deno.env.get("RESEND_FROM") || "",
       replyTo: resolveEmailReplyTo({ AGENTMAIL_INBOX_ADDRESS: Deno.env.get("AGENTMAIL_INBOX_ADDRESS"), RESEND_REPLY_TO: Deno.env.get("RESEND_REPLY_TO"), OUTBOUND_DELIVERY_MODE: Deno.env.get("OUTBOUND_DELIVERY_MODE") }),

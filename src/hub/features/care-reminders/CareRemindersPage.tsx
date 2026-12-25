@@ -26,6 +26,7 @@ import { RecurringCareTemplates } from "@/hub/features/care-plans/RecurringCareT
 import { RecurringCareDashboard } from "@/hub/features/care-plans/RecurringCareDashboard";
 import { RecurringCareDeliverySettings } from "@/hub/features/care-plans/RecurringCareDeliverySettings";
 import { ReminderDeliverySettings } from "./ReminderDeliverySettings";
+import { StoppedReminders } from "@/hub/features/clinic-settings/StoppedReminders";
 import { CareReminderSettings } from "./CareReminderSettings";
 import { denverCalendarDay, addCareDays } from "./date-tools";
 import { patientHref } from "@/hub/features/patient-360/model";
@@ -261,6 +262,7 @@ export function CareRemindersPage() {
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {guard}
         <PageHeader path="/hub/tools/care-reminders" description="Pets due for care, and the reminders going out." />
+        <StoppedReminders />
         <RecurringCareDashboard />
         <section aria-labelledby="vaccines-labs-due" className="space-y-3">
         <h2 id="vaccines-labs-due" className="font-display text-xl">Vaccines and lab work due</h2>

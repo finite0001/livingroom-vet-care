@@ -9,7 +9,7 @@ import {
   type DocumentLinkGrant,
 } from "./document-link-artifacts.ts";
 import { sha256Hex } from "./release-email-payload.ts";
-import type { InvoicePractice } from "./invoice-document.ts";
+import { practiceDetails, practiceDetailsAt } from "./practice-details.ts";
 export interface LinkDatabase {
   rpc(
     name: string,
@@ -31,7 +31,6 @@ export interface LinkDependencies {
   authenticate: (
     token: string,
   ) => Promise<{ actorId: string; db: LinkDatabase } | null>;
-  practice: InvoicePractice;
   download: (
     bucket: string,
     path: string,
@@ -154,9 +153,13 @@ export function createStaffDocumentLinkHandler(
               context.grant,
               deps.config,
             );
+            const invoice = context.grant.source_bundle as { document?: { issued_at?: string } } | null;
             const frozen = await buildDocumentLinkArtifacts(
               context.grant,
-              deps.practice,
+              // Only an invoice prints the clinic's details; a record release has its own.
+              context.grant.family === "invoice"
+                ? await practiceDetailsAt(deps.service, invoice?.document?.issued_at ?? null)
+                : practiceDetails,
               deps.download,
             );
             await rpc(deps.service, "capture_document_link", {

@@ -55,9 +55,6 @@ export const practice: PracticeSettings = {
   ],
 };
 
-export const practiceAddress = `${practice.address.street}, ${practice.address.city}, ${practice.address.state}`;
-export const practiceMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(practiceAddress)}`;
-
 /** "Early May 2027" reads "early May 2027" inside a sentence; month names keep their capital. */
 export function targetWindowInSentence(targetWindow: string) {
   return targetWindow.replace(/^(Early|Mid|Late)\b/, (word) => word.toLowerCase());
@@ -101,17 +98,33 @@ export function getVisitButtonLabel(settings: PracticeSettings = practice) {
   return anyOpen(settings) ? "Request a Visit" : "Ask About a Visit";
 }
 
-export const anyStageOpen = anyOpen(practice);
-export const clinicStage = practice.launchStages.find((stage) => stage.serviceMode === "clinic");
-/** "clinic and housecall", in opening order. */
-export const careTypes = practice.launchStages.map((stage) => stage.careLabel).join(" and ");
-/** "clinic visits or housecalls", in opening order. */
-export const visitTypes = practice.launchStages.map((stage) => stage.visitsLabel).join(" or ");
 /** Capitalize the first letter, or every word for titles. */
 export const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export const titleCase = (text: string) => text.split(" ").map((word) => (word === "and" ? "&" : sentenceCase(word))).join(" ");
-export const launchHeadline = getLaunchHeadline();
-export const practiceLaunchStatement = getPracticeLaunchStatement();
-export const practiceLaunchSummary = getPracticeLaunchSummary();
-export const visitButtonLabel = getVisitButtonLabel();
-export const practicePhoneHref = practice.phone ? `tel:+1${practice.phone.replace(/\D/g, "")}` : null;
+
+/** Every phrase a page builds from the settings. Pages get these from usePracticeFacts, so a saved change reaches them all. */
+export function getPracticeFacts(settings: PracticeSettings = practice) {
+  const practiceAddress = `${settings.address.street}, ${settings.address.city}, ${settings.address.state}`;
+  return {
+    practice: settings,
+    practiceAddress,
+    practiceMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(practiceAddress)}`,
+    practicePhoneHref: settings.phone ? `tel:+1${settings.phone.replace(/\D/g, "")}` : null,
+    anyStageOpen: anyOpen(settings),
+    clinicStage: settings.launchStages.find((stage) => stage.serviceMode === "clinic"),
+    /** "clinic and housecall", in opening order. */
+    careTypes: settings.launchStages.map((stage) => stage.careLabel).join(" and "),
+    /** "clinic visits or housecalls", in opening order. */
+    visitTypes: settings.launchStages.map((stage) => stage.visitsLabel).join(" or "),
+    launchHeadline: getLaunchHeadline(settings),
+    practiceLaunchStatement: getPracticeLaunchStatement(settings),
+    practiceLaunchSummary: getPracticeLaunchSummary(settings),
+    visitButtonLabel: getVisitButtonLabel(settings),
+  };
+}
+
+/** The same phrases from the built-in settings, for search text and other build-time files. */
+export const {
+  practiceAddress, practiceMapsUrl, practicePhoneHref, anyStageOpen, clinicStage, careTypes, visitTypes,
+  launchHeadline, practiceLaunchStatement, practiceLaunchSummary, visitButtonLabel,
+} = getPracticeFacts();

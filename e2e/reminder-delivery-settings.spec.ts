@@ -135,6 +135,10 @@ async function fixture(page: Page, baseURL: string | undefined, admin = true) {
         state.readCalls.push(name);
         return route.fulfill({ json: name === "list_care_plan_delivery_windows" ? [] : { rows: [], next: null } });
       }
+      if (["public_clinic_details", "read_reminder_delivery_status"].includes(name)) {
+        state.readCalls.push(name);
+        return route.fulfill({ status: 404, json: { code: "PGRST202", message: "Clinic settings are not installed" } });
+      }
       state.calls.push({ name, args });
       if (
         name === "save_reminder_automation_policy" ||

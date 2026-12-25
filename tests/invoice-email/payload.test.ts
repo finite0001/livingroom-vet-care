@@ -224,7 +224,10 @@ test("invoice preparation recovers captured or queued requests without recapturi
     report_html: captured ? "<h1>Invoice</h1>" : null,
     receipt: queued ? { outbox_id: id } : null,
   });
-  const rpc = async (name: string) => {
+  // First the read fails, then the saved details arrive.
+  let details: { data: unknown; error: unknown } = { data: null, error: { code: "57014" } };
+  let sent: { attachments: { content: string }[] } | undefined;
+  const rpc = async (name: string, args?: Record<string, unknown>) => {
     calls.push(name);
     if (name === "prepare_invoice_email" || name === "recover_invoice_email")
       return { data: prepared(), error: null };
@@ -233,7 +236,12 @@ test("invoice preparation recovers captured or queued requests without recapturi
         data: { request: f.intent, bundle: f.bundle, captured },
         error: null,
       };
+    if (name === "clinic_details_at") {
+      assert.equal(args?.p_at, f.bundle.document.issued_at);
+      return details;
+    }
     if (name === "capture_invoice_email_payload") {
+      sent = JSON.parse(String(args?.p_payload_text));
       captured = true;
       captures++;
       return { data: null, error: null };
@@ -244,7 +252,6 @@ test("invoice preparation recovers captured or queued requests without recapturi
     authenticate: async () => ({ actorId: "actor", db: { rpc } }),
     service: { rpc },
     sender: f.sender,
-    practice: f.practice,
   });
   const args = {
     p_request_id: "request",
@@ -262,7 +269,11 @@ test("invoice preparation recovers captured or queued requests without recapturi
       headers: { Authorization: "Bearer synthetic" },
       body: JSON.stringify(args),
     });
+  assert.equal((await handler(request())).status, 500);
+  assert.equal(captures, 0, "Nothing is prepared while the clinic's details cannot be read");
+  details = { data: { name: "Synthetic Clinic", address: { street: "1 Synthetic Way", city: "Boulder", state: "CO" } }, error: null };
   assert.equal((await handler(request())).status, 200);
+  assert.match(Buffer.from(sent!.attachments[0].content, "base64").toString(), /<h1>Synthetic Clinic<\/h1><p>1 Synthetic Way, Boulder, CO<\/p>/);
   assert.equal((await handler(request())).status, 200);
   assert.equal(captures, 1);
   queued = true;

@@ -1,11 +1,4 @@
-import { clinicStage, practice, targetWindowInSentence } from "./practice.ts";
-
-const housecalls = practice.launchStages.find((stage) => stage.serviceMode === "housecall");
-const laterHousecalls =
-  housecalls?.status === "planned" ? ` Other housecalls will follow later, planned for ${targetWindowInSentence(housecalls.targetWindow)}.` : "";
-
-/** Changes by itself when the clinic stage is set to "open" in practice.ts. */
-const whenClinicOpens = clinicStage?.status === "open" ? "During opening hours" : "Once our clinic opens, and only during opening hours";
+import { practice, targetWindowInSentence, type PracticeSettings } from "./practice.ts";
 
 /**
  * What the practice says it plans to do. Each statement is written once here and
@@ -18,7 +11,6 @@ export const carePlans = {
   stay: "We plan to invite you to stay with your pet for every exam, whenever it's safe. Surgery and X-rays are the exceptions.",
   handling: "We plan to use low-stress handling methods.",
   estimate: "We plan to give you a written estimate for anything beyond an exam.",
-  emergency: `${practice.emergencyInstructions} ${whenClinicOpens}, we plan to stabilize pets in an emergency. We will not be a 24-hour emergency hospital.`,
   referrals: "We're still finalizing how we'll refer pets for specialty care.",
   diagnostics: "We plan to have an in-house lab, digital X-rays and ultrasound working when the clinic opens.",
   monitoring: "Our plan is to have a trained team member who does nothing but monitor your pet throughout anesthesia.",
@@ -31,6 +23,18 @@ export const carePlans = {
   titer: "We plan to offer titer tests for vaccines other than rabies. A titer does not replace a rabies vaccine.",
   leptospirosis: "Ask us whether your dog needs it.",
   seniorChecks: "Many senior pets benefit from a check twice a year.",
-  endOfLife: `We plan to offer in-home euthanasia before our other housecalls begin. It isn't available yet.${laterHousecalls}`,
   earlyCare: "Regular care can help find problems early.",
 } as const;
+
+/** Plans that name the emergency instructions or an opening date, so they follow Clinic settings. */
+export function getDatedCarePlans(settings: PracticeSettings = practice) {
+  const stage = (mode: "clinic" | "housecall") => settings.launchStages.find((item) => item.serviceMode === mode);
+  const housecalls = stage("housecall");
+  const laterHousecalls =
+    housecalls?.status === "planned" ? ` Other housecalls will follow later, planned for ${targetWindowInSentence(housecalls.targetWindow)}.` : "";
+  const whenClinicOpens = stage("clinic")?.status === "open" ? "During opening hours" : "Once our clinic opens, and only during opening hours";
+  return {
+    emergency: `${settings.emergencyInstructions} ${whenClinicOpens}, we plan to stabilize pets in an emergency. We will not be a 24-hour emergency hospital.`,
+    endOfLife: `We plan to offer in-home euthanasia before our other housecalls begin. It isn't available yet.${laterHousecalls}`,
+  };
+}

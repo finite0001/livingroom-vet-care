@@ -1,4 +1,4 @@
-import { launchHeadline, practice, practiceLaunchStatement } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { carePlans } from "@/config/care-plans";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
@@ -61,6 +61,7 @@ const paymentInfo = [
 ];
 
 const About = () => {
+  const { launchHeadline, practice, practiceLaunchStatement } = usePracticeFacts();
   usePublicRouteMetadata("/about");
   return (
     <div className="min-h-screen flex flex-col">

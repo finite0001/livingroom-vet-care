@@ -181,6 +181,8 @@ async function fixture(
           "77777777-7777-4777-8777-777777777777",
         ),
       });
+    if (path === "/rest/v1/rpc/read_price_permissions")
+      return route.fulfill({ json: { can_change_prices: true, staff: null } });
     if (path === "/rest/v1/rpc/list_appointment_catalog")
       return route.fulfill({ json: { items: [], next: null } });
     if (path === "/rest/v1/rpc/read_appointment_catalog_binding")

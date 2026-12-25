@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { sendProcedureAuthorization, type ProcedureAuthorizationAccess } from "./ProcedureAuthorizationAccess";
 import { AuthorizationRecord, AuthorizationScopeView, AuthorizationTime } from "./ProcedureAuthorizationDocument";
 import {
@@ -20,6 +20,7 @@ const transport = {
 };
 
 export default function ProcedureAuthorizationPage({ access }: PageProps) {
+  const { practice } = usePracticeFacts();
   const [name, setName] = useState("");
   const [relation, setRelation] = useState<"" | "owner" | "authorized_agent">("");
   const [code, setCode] = useState("");

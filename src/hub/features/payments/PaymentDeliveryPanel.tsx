@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { practice } from "@/config/practice";
+import { currentClinicDetails } from "@/shared/clinic-details-store";
 import { onlyActiveConversation } from "./only-choice";
 import { collectionDb } from "./PaymentCollectionApi";
 import {
@@ -33,7 +33,8 @@ interface Props {
   attachmentRequestId: string | null;
   onDirtyChange: (dirty: boolean) => void;
 }
-const subjectDefault = `Your invoice from ${practice.name}`;
+// A function, so each new draft uses the clinic name saved at that moment.
+const subjectDefault = () => `Your invoice from ${currentClinicDetails().name}`;
 const bodyDefault =
   "Please review your invoice and pay securely: {{payment_link}}";
 const protectedHtml = (html: string) =>

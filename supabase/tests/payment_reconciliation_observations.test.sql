@@ -18,7 +18,10 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"73300000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 insert into fx select 'client',id from public.save_client(auth.uid(),null,null,'Payment','Family','+13035551233','fixture-1233@example.test','EMAIL',null,null);
 insert into fx select 'other-client',id from public.save_client(auth.uid(),null,null,'Different','Family','+13035558935','fixture-8935@example.test','EMAIL',null,null);
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('73300000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 insert into fx select 'product',id from public.save_catalog_product(null,null,'Visit','service','','visit',10000,true);
+reset role;delete from public.user_roles where user_id='73300000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 insert into fx values('invoice','73300000-0000-4000-8000-000000000010'),('attempt','73300000-0000-4000-8000-000000000020'),('refund','73300000-0000-4000-8000-000000000030');
 select public.create_billing_invoice((select id from fx where k='invoice'),(select id from fx where k='client'));
 select public.add_invoice_service(gen_random_uuid(),(select id from fx where k='invoice'),null,(select id from fx where k='product'),1);

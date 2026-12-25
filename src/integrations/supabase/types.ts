@@ -1361,6 +1361,33 @@ export type Database = {
         }
         Relationships: []
       }
+      clinic_details_versions: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          definition: Json
+          id: string
+          reason: string
+          version: number
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          definition: Json
+          id: string
+          reason: string
+          version: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          definition?: Json
+          id?: string
+          reason?: string
+          version?: number
+        }
+        Relationships: []
+      }
       clinical_addenda: {
         Row: {
           content: string
@@ -12706,6 +12733,36 @@ export type Database = {
           },
         ]
       }
+      price_permission_versions: {
+        Row: {
+          actor_id: string
+          created_at: string
+          granted: boolean
+          id: string
+          reason: string
+          staff_id: string
+          version: number
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          granted: boolean
+          id: string
+          reason: string
+          staff_id: string
+          version: number
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          granted?: boolean
+          id?: string
+          reason?: string
+          staff_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -15849,6 +15906,7 @@ export type Database = {
         Returns: Json
       }
       claim_stripe_event: { Args: Record<PropertyKey, never>; Returns: Json }
+      clinic_details_at: { Args: { p_at: string }; Returns: Json }
       clinical_require_staff: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -19482,6 +19540,7 @@ export type Database = {
         Returns: Json
       }
       provider_refund_context: { Args: { p_request_id: string }; Returns: Json }
+      public_clinic_details: { Args: never; Returns: Json }
       publish_native_estimate: {
         Args: { p_id: string; p_request: Json }
         Returns: Json
@@ -19521,6 +19580,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      read_clinic_details: { Args: { p_actor_id: string }; Returns: Json }
       read_conversation_email_attachment: {
         Args: {
           p_payload_hash: string
@@ -19807,6 +19867,7 @@ export type Database = {
         Args: { p_case_id: string }
         Returns: Json
       }
+      read_price_permissions: { Args: { p_actor_id: string }; Returns: Json }
       read_record_release: { Args: { p_id: string }; Returns: Json }
       read_release_email_attachment: {
         Args: { p_index: number; p_request_id: string }
@@ -19814,6 +19875,14 @@ export type Database = {
       }
       read_release_email_payload: {
         Args: { p_lease_token: string; p_outbox_id: string }
+        Returns: Json
+      }
+      read_reminder_delivery_status: {
+        Args: { p_actor_id: string }
+        Returns: Json
+      }
+      read_staff_departure: {
+        Args: { p_actor_id: string; p_staff_id: string }
         Returns: Json
       }
       read_stripe_event_queue: { Args: { p_limit?: number }; Returns: Json }
@@ -21438,6 +21507,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_clinic_details: {
+        Args: {
+          p_actor_id: string
+          p_definition: Json
+          p_expected_version: number
+          p_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       save_clinical_encounter: {
         Args: {
           p_assessment: string
@@ -21864,6 +21943,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_price_permission: {
+        Args: {
+          p_actor_id: string
+          p_expected_version: number
+          p_granted: boolean
+          p_id: string
+          p_reason: string
+          p_staff_id: string
+        }
+        Returns: Json
       }
       save_qol_scale_reference: {
         Args: {

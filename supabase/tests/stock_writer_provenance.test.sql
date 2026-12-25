@@ -17,7 +17,10 @@ select ok((select bool_and(not has_function_privilege('anon',oid,'EXECUTE')and n
 set local role authenticated;
 select throws_ok($$select stock_writer_enter('receive_inventory',gen_random_uuid())$$,'42501',null,'Staff cannot manufacture admission through RPC');
 select throws_ok($$select * from stock_writer_admissions$$,'42501',null,'Staff cannot reuse private admission data');
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('bc410000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 select create_inventory_product('bc420000-0000-4000-8000-000000000001','Synthetic provenance medication','medication','Synthetic source','mL',100);
+reset role;delete from public.user_roles where user_id='bc410000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 select lives_ok($$select receive_inventory('bc430000-0000-4000-8000-000000000001','bc440000-0000-4000-8000-000000000001','bc420000-0000-4000-8000-000000000001','SYNTHETIC',current_date+365,'Synthetic clinic',10,'Synthetic provenance receipt')$$,'Canonical receiving remains usable');
 select lives_ok($$select adjust_inventory('bc430000-0000-4000-8000-000000000002','bc440000-0000-4000-8000-000000000001',-1,'Synthetic observed damage')$$,'Canonical adjustment remains usable');
 select lives_ok($$select adjust_inventory('bc430000-0000-4000-8000-000000000002','bc440000-0000-4000-8000-000000000001',-1,'Synthetic observed damage')$$,'Exact old UUID recovers without a second stock effect');

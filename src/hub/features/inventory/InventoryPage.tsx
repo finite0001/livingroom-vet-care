@@ -1,6 +1,8 @@
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
+import { PriceLockedNote } from "@/hub/features/clinic-settings/PriceLockedNote";
+import { usePriceLocked } from "@/hub/features/clinic-settings/use-price-permission";
 import { RestockAlerts, RestockSettings } from "./restocking/RestockAlerts";
 import { Link } from "react-router-dom";
 import {
@@ -104,6 +106,7 @@ function CatalogForm({ product, onSaved, onCancel, onLock }: CatalogFormProps) {
   const state = useStockMutation("catalog");
   useReportLock(state, onLock);
   const [validation, setValidation] = useState("");
+  const priceLocked = usePriceLocked();
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (state.uncertain) {
@@ -168,7 +171,7 @@ function CatalogForm({ product, onSaved, onCancel, onLock }: CatalogFormProps) {
             name="kind"
             defaultValue={product?.kind ?? "medication"}
           >
-            {["medication", "vaccine", "service"].map((k) => (
+            {["medication", "vaccine", ...(priceLocked && product?.kind !== "service" ? [] : ["service"])].map((k) => (
               <option key={k}>{k}</option>
             ))}
           </NativeSelect>
@@ -193,8 +196,11 @@ function CatalogForm({ product, onSaved, onCancel, onLock }: CatalogFormProps) {
             name="price"
             inputMode="decimal"
             required
+            key={String(priceLocked)}
+            readOnly={priceLocked}
+            aria-describedby={priceLocked ? "price-locked" : undefined}
             defaultValue={
-              product ? (product.unit_price_cents / 100).toFixed(2) : ""
+              product ? (product.unit_price_cents / 100).toFixed(2) : priceLocked ? "0.00" : ""
             }
           />
         </StockField>
@@ -209,6 +215,7 @@ function CatalogForm({ product, onSaved, onCancel, onLock }: CatalogFormProps) {
           </label>
         )}
       </fieldset>
+      {priceLocked && <PriceLockedNote id="price-locked" newItem={!product} />}
       {product && (
         <p className="text-xs text-muted-foreground">
           Type and stock unit cannot change after creation. Deactivate and
@@ -222,7 +229,7 @@ function CatalogForm({ product, onSaved, onCancel, onLock }: CatalogFormProps) {
       )}
       <MutationStatus state={state} />
       <div className="flex flex-wrap gap-2">
-        <Button disabled={state.busy}>
+        <Button disabled={state.busy || (priceLocked && product?.kind === "service")}>
           {state.uncertain
             ? "Retry same product request"
             : product

@@ -12,7 +12,7 @@ function snapshot(): EstimatePublicationSnapshot {
   return {
     schema_version: 1, preparation_id: id(1), prepared_at: "2026-09-16T12:00:00.000001Z",
     target: { estimate_id: id(2), client_id: id(3), pet_id: id(4) }, draft_version: 2, draft_record_hash: "a".repeat(64),
-    practice: { version: 1, name: "The Living Room Veterinary Care", address: "2619 Spruce Street, Boulder, CO", domain: "thelivingroom.vet" },
+    practice: { version: 1, name: "The Living Room Vet", address: "2619 Spruce Street, Boulder, CO", domain: "thelivingroom.vet" },
     client: { id: id(3), version: 2, name: "Synthetic client", mailing_address: null },
     patient: { id: id(4), version: 3, name: "Synthetic patient", species: "Dog", breed: null },
     title: "Proposed care", notes: "", terms: "Synthetic terms", currency: "usd", total_cents: "188",
@@ -33,6 +33,22 @@ test("retained artifact is deterministic UTF-8 with exact digest and canonical i
   assert.match(first.html, /not clinical consent/);
   assert.match(first.html, /not performance of previously accepted quantities/);
   assert.doesNotMatch(first.html, /Published at|<button|<form|<script|<iframe|<a\s|<img/);
+});
+
+test("an estimate keeps the clinic name it was issued under", async () => {
+  const current = renderEstimatePublication(snapshot());
+  assert.match(current, /<h1>The Living Room Vet<\/h1>/);
+  const earlier = snapshot(); earlier.practice.name = "The Living Room Veterinary Care";
+  assert.equal(estimatePublicationSnapshotSchema.safeParse(earlier).success, true);
+  // Only the name differs, so a stored document still matches its stored digest.
+  assert.equal(renderEstimatePublication(earlier), current.replaceAll("The Living Room Vet<", "The Living Room Veterinary Care<"));
+  // A later name or address prints as saved. Which ones were ever saved is the database's
+  // check: supabase/tests/estimate_clinic_name.test.sql refuses any other clinic.
+  const moved = snapshot(); Object.assign(moved.practice, { name: "Synthetic <Clinic>", address: "1 Synthetic Way, Boulder, CO" });
+  assert.match(renderEstimatePublication(moved), /<h1>Synthetic &lt;Clinic&gt;<\/h1><p>1 Synthetic Way, Boulder, CO/);
+  for (const wrong of [{ name: "" }, { name: " Padded" }, { name: "x".repeat(121) }, { address: "" }, { address: 7 }, { domain: "example.test" }, { version: 2 }]) {
+    assert.equal(estimatePublicationSnapshotSchema.safeParse({ ...snapshot(), practice: { ...snapshot().practice, ...wrong } }).success, false, JSON.stringify(wrong));
+  }
 });
 
 test("untrusted display and pricing text remain escaped under restrictive CSP", () => {

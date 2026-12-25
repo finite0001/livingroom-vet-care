@@ -22,8 +22,11 @@ insert into fx select 'client',id from public.save_client(auth.uid(),null,null,'
 insert into fx select 'other_client',id from public.save_client(auth.uid(),null,null,'Synthetic','Elsewhere','+13035555459','fixture-5459@example.test','EMAIL',null,null);
 insert into fx select 'pet',id from public.save_patient(null,(select id from fx where k='client'),null,'Drowsy','Dog',null,null,'unknown',null,'unknown','unknown',null,null,null);
 insert into fx select 'sibling',id from public.save_patient(null,(select id from fx where k='client'),null,'Sibling','Cat',null,null,'unknown',null,'unknown','unknown',null,null,null);
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('ad000000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 insert into fx select 'drug',id from public.save_catalog_product(null,null,'Synthetic induction agent','medication','Synthetic manufacturer','mL',250,true);
 insert into fx select 'vaccine',id from public.save_catalog_product(null,null,'Synthetic vaccine','vaccine','Synthetic manufacturer','dose',3500,true);
+reset role;delete from public.user_roles where user_id='ad000000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 select lives_ok($$select public.receive_inventory('ad100000-0000-4000-8000-000000000001','ad100000-0000-4000-8000-000000000002',(select id from fx where k='drug'),'ANES-1',current_date+365,'Housecall bag',20,'Opening stock')$$,'Receive anesthesia drug stock');
 select lives_ok($$select public.receive_inventory('ad100000-0000-4000-8000-000000000003','ad100000-0000-4000-8000-000000000004',(select id from fx where k='drug'),'ANES-EXPIRED',(now() at time zone 'America/Denver')::date-1,'Housecall bag',5,'Historical count')$$,'Receive expired drug for reconciliation');
 select lives_ok($$select public.receive_inventory('ad100000-0000-4000-8000-000000000005','ad100000-0000-4000-8000-000000000006',(select id from fx where k='vaccine'),'VAX-1',current_date+365,'Housecall bag',5,'Opening stock')$$,'Receive vaccine stock');

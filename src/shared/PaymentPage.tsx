@@ -1,4 +1,4 @@
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +21,7 @@ const statusLabels: Record<PaymentStatus["state"], string> = {
   checkout_ready: "Ready for secure payment",
 };
 export default function PaymentPage({ access }: Props) {
+  const { practice } = usePracticeFacts();
   const [status, setStatus] = useState<PaymentStatus | null>(null),
     [busy, setBusy] = useState(false),
     [failed, setFailed] = useState(false),

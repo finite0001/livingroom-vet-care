@@ -95,6 +95,9 @@ async function fixture(page: Page) {
       return route.fulfill({ json: state.items });
     if (path === "/rest/v1/billing_credits")
       return route.fulfill({ json: state.credits });
+    // The database before the Clinic settings migration: documents use the built-in details.
+    if (path === "/rest/v1/rpc/clinic_details_at")
+      return route.fulfill({ status: 404, json: { code: "PGRST202", message: "Clinic settings are not installed" } });
     if (path === "/rest/v1/rpc/read_invoice_document") {
       const body = route.request().postDataJSON();
       expect(body.p_invoice_id).toBe(state.invoice?.id);

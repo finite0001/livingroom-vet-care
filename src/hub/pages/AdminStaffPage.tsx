@@ -20,6 +20,9 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { PricePermissionList } from "@/hub/features/clinic-settings/PricePermissionList";
+import { StaffDepartureChecklist } from "@/hub/features/clinic-settings/StaffDepartureChecklist";
+import { StoppedReminders } from "@/hub/features/clinic-settings/StoppedReminders";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -71,6 +74,7 @@ export default function AdminStaffPage() {
   const [invite, setInvite] = useState({ email: "", first_name: "", last_name: "" });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
+  const [turnedOffAt, setTurnedOffAt] = useState(0);
   // Shown on that person's row, so it is in view on a phone.
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const afterChange = (row: StaffRow) => {
@@ -120,6 +124,7 @@ export default function AdminStaffPage() {
     },
     onSuccess: (_d, row) => {
       toast.success(`${staffName(row)}'s access is ${row.is_active ? "off" : "on"}`);
+      if (row.is_active) setTurnedOffAt(Date.now());
       afterChange(row);
     },
     onError: (e: Error, row) => setRowError({ id: row.id, message: e.message || "Access was not changed. Try again." }),
@@ -169,6 +174,8 @@ export default function AdminStaffPage() {
         path="/hub/admin/staff"
         description="Invite people, choose what they can do, and turn access on or off."
       />
+
+      <StoppedReminders askAfter={turnedOffAt} />
 
       <SectionCard title="Invite a staff member">
         <p className="mb-4 text-sm text-muted-foreground">An email invitation lets staff set their own password. New accounts start as {roleLabels.STAFF}; choose another role below afterward.</p>
@@ -239,12 +246,15 @@ export default function AdminStaffPage() {
           )}
       </SectionCard>
 
+      {session && <PricePermissionList actor={session.user.id} />}
+
       <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>
         <AlertDialogContent className="w-[94vw] rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{confirmation?.title}</AlertDialogTitle>
             <AlertDialogDescription>{confirmation?.detail}</AlertDialogDescription>
           </AlertDialogHeader>
+          {pending?.role === null && session && <StaffDepartureChecklist actor={session.user.id} staffId={pending.row.id} />}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction

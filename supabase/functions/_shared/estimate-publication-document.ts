@@ -36,8 +36,9 @@ export const estimatePublicationSnapshotSchema = z.object({
   target: z.object({ estimate_id: uuid, client_id: uuid, pet_id: uuid }).strict(),
   draft_version: revision, draft_record_hash: hash,
   practice: z.object({
-    version: z.literal(1), name: z.literal("The Living Room Veterinary Care"),
-    address: z.literal("2619 Spruce Street, Boulder, CO"), domain: z.literal("thelivingroom.vet"),
+    // The database checks these against every saved version of the clinic's details,
+    // so an estimate keeps the name and address the client saw.
+    version: z.literal(1), name: text(1, 120), address: text(1, 320), domain: z.literal("thelivingroom.vet"),
   }).strict(),
   client: z.object({ id: uuid, version: revision, name: text(1, 301), mailing_address: text(0, 1000).nullable() }).strict(),
   patient: z.object({ id: uuid, version: revision, name: text(1, 150), species: text(1, 100), breed: text(0, 150).nullable() }).strict(),

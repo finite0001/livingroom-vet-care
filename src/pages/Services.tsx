@@ -1,4 +1,4 @@
-import { careTypes, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -10,6 +10,7 @@ import { serviceVisuals } from "@/components/service-visuals";
 import { services } from "@/config/services";
 
 const Services = () => {
+  const { careTypes, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } = usePracticeFacts();
   usePublicRouteMetadata("/services");
   return (
     <div className="min-h-screen flex flex-col">

@@ -1,10 +1,11 @@
-import { anyStageOpen, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import ScrollReveal from "@/components/ScrollReveal";
 
 const CTASection = React.forwardRef<HTMLElement>((_, ref) => {
+  const { anyStageOpen, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } = usePracticeFacts();
   return (
     <section ref={ref} className="py-16 md:py-24 bg-primary relative overflow-hidden">
       <div className="container relative">

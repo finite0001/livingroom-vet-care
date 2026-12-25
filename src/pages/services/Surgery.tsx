@@ -1,7 +1,9 @@
-import { carePlans } from "@/config/care-plans";
+import { carePlans, getDatedCarePlans } from "@/config/care-plans";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
 
 const Surgery = () => {
+  const { practice } = usePracticeFacts();
   return (
     <ServiceDetailLayout
       path="/services/surgery"
@@ -49,7 +51,7 @@ const Surgery = () => {
         },
         {
           question: "What if there's an emergency?",
-          answer: carePlans.emergency,
+          answer: getDatedCarePlans(practice).emergency,
         },
       ]}
       relatedServices={[

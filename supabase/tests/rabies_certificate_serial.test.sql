@@ -17,7 +17,10 @@ insert into fx select 'other',id from public.save_patient(null,(select id from f
 reset role;
 insert into public.certificate_issuers(user_id,full_name,license_number,license_state,license_expires_on,practice_name,practice_address,practice_phone,verified_at,verification_reference,clinical_acceptance_at,active) values('a9281000-0000-4000-8000-000000000001','Dr Test','TEST-ONLY','CO',current_date+365,'Test practice','2619 Spruce Street, Boulder CO','3035550199',now(),'SYNTHETIC TEST VERIFICATION',now(),true);
 set local role authenticated;
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('a9281000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 insert into fx select 'product',id from public.save_catalog_product(null,null,'Test rabies vaccine','vaccine','Test manufacturer','dose',3000,true);
+reset role;delete from public.user_roles where user_id='a9281000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 select public.receive_inventory('a9281100-0000-4000-8000-000000000001','a9281100-0000-4000-8000-000000000002',(select id from fx where k='product'),'TEST-LOT',current_date+365,'Clinic',10,'Synthetic test stock');
 select public.create_billing_invoice('a9281100-0000-4000-8000-000000000003',(select id from fx where k='client'));
 insert into requests values('live',jsonb_build_object('pet_id',(select id from fx where k='pet'),'lot_id','a9281100-0000-4000-8000-000000000002','invoice_id','a9281100-0000-4000-8000-000000000003','quantity',1,'dose','1 mL','route','SC','site','right rear leg','veterinarian','Dr Test','veterinarian_license','TEST-ONLY','administered_at',now(),'next_due_on',current_date+365));
