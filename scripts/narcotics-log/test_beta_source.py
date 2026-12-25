@@ -130,6 +130,24 @@ class BetaSourceTests(unittest.TestCase):
                 created = re.findall(r'^\s*create table (?:if not exists )?([a-z_]+\.[a-z_]+)', source, re.I | re.M)
                 self.assertEqual(sorted(beta.WORKFORCE_EFFECTS[count]['additions']), sorted(created))
 
+    def test_only_the_declared_number_of_existing_rows_may_be_replaced(self):
+        import beta_rehearsal as beta
+        a, b, c, d = (letter * 64 for letter in "abcd")
+        preserve = beta.installation.preserve
+        before = {"storage.buckets": [a, b], "public.kept": [c]}
+        after = {"storage.buckets": [a, d], "public.kept": [c]}
+        preserve(before, after, {}, {}, {"storage.buckets": 1})
+        for replaced in (None, {"storage.buckets": 2}, {"public.kept": 1}, {"storage.buckets": 1, "public.kept": 1},
+                         {"storage.buckets": 0}, {"public.unknown": 1}):
+            with self.subTest(replaced=replaced), self.assertRaises(ValueError):
+                preserve(before, after, {}, {}, replaced)
+        with self.assertRaises(ValueError):
+            preserve(before, {**after, "storage.buckets": [a]}, {}, {}, {"storage.buckets": 1})
+        declared = {count: effect["replaced"] for count, effect in beta.WORKFORCE_EFFECTS.items() if "replaced" in effect}
+        self.assertEqual(declared, {235: {"storage.buckets": 3}})
+        source = (prefix.ROOT / "supabase/migrations" / prefix.WORKFORCE_STEPS[235]).read_text()
+        self.assertEqual(len(re.findall(r"^update storage\.buckets ", source, re.M)), 3)
+
     def test_combined_effects_are_the_exact_total_of_every_step(self):
         import beta_rehearsal as beta
         step = lambda additions, appended=None, sequences=None: dict(
