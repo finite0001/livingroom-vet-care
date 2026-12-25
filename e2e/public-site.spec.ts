@@ -263,6 +263,22 @@ test("on a phone, errors move to the first problem and success stays in view", a
   await expect(field.name(page)).toHaveValue("");
 });
 
+test("no public page slides sideways on a phone, and the header stays put", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await publicPage(page);
+  for (const { path } of publicRoutes) {
+    await page.goto(path);
+    await expect(page.locator("#main-content h1").first()).toBeVisible();
+    // Sections below the fold still hold their off-screen starting position here.
+    const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect.soft(await extra(), `${path} before scrolling`).toBe(0);
+    await page.evaluate(() => window.scrollTo(200, document.documentElement.scrollHeight / 2));
+    expect.soft(await page.evaluate(() => window.scrollX), `${path} sideways`).toBe(0);
+    await expect(page.locator("header").first()).toBeInViewport();
+  }
+});
+
 test("a phone number must be usable before it is sent", async ({ page }) => {
   const submits = await publicPage(page);
   await page.goto("/contact");

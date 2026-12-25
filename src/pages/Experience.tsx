@@ -12,7 +12,7 @@ const Experience = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main id="main-content" className="flex-grow">
+      <main id="main-content" className="flex-grow overflow-x-clip">
         <ExperienceHero />
         <HowItWorks />
         <WhyItMatters />
