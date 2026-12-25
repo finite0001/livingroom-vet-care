@@ -1,5 +1,7 @@
-import { messageProblemFilter, systemItems } from "@/hub/features/operations/attention";
-import { overview, schedulerJobs } from "@/hub/features/operations/OperationsApi";
+import { messageProblemsPath } from "@/hub/features/message-problems/model";
+import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
+import { systemItems } from "@/hub/features/operations/attention";
+import { neverQueuedReminders, overview, schedulerJobs } from "@/hub/features/operations/OperationsApi";
 import { RestockAlerts } from "@/hub/features/inventory/restocking/RestockAlerts";
 import {DailyTasksPanel} from "@/hub/features/daily-tasks/DailyTasksPanel";
 import {OperationalRecovery} from "@/hub/features/daily-tasks/OperationalRecovery";
@@ -365,22 +367,14 @@ export default function HubHomePage() {
     path: patientHref(note.pet_id, "medical", "soap"),
   }));
 
-  // Everyone sees messages that failed, may not have sent, or are stuck waiting.
-  // Only administrators can open Operations, so others go to the list.
-  const outbox = useCount("outbox", !!actor, async () => {
-    const { count, error } = await supabase
-      .from("communication_outbox")
-      .select("id", { count: "exact", head: true })
-      .or(messageProblemFilter(Date.now()));
-    if (error) throw error;
-    if (count === null) throw new Error("Outbox failure count unavailable");
-    return count;
-  });
+  // Messages a person must act on. The link opens exactly these.
+  const problemMessages = useMessageProblems(actor);
+  const outbox = { ...problemMessages, data: problemMessages.data?.length };
 
   // The rest of the Operations list: background jobs, payments and reminders.
   const system = useCount("system", !!actor && isAdmin, async () => {
-    const [counts, jobs] = await Promise.all([overview(), schedulerJobs()]);
-    return systemItems(counts, jobs.items).length;
+    const [counts, blocked, jobs] = await Promise.all([overview(), neverQueuedReminders(), schedulerJobs()]);
+    return systemItems(counts, blocked, jobs.items).length;
   });
 
   const inquiries = useCount("inquiries", !!actor, async () => {
@@ -401,8 +395,8 @@ export default function HubHomePage() {
           ? "1 message may not have reached its client"
           : `${outbox.data ?? 0} messages may not have reached their clients`,
       detail: "Failed, unconfirmed, or still waiting to send.",
-      actionLabel: isAdmin ? "Check messages" : "See sent and scheduled",
-      path: isAdmin ? "/hub/admin/operations" : "/hub/deliveries",
+      actionLabel: "Check messages",
+      path: messageProblemsPath,
       tone: "destructive",
       icon: MailWarning,
       clearLabel: "No failed or stuck messages.",
@@ -566,7 +560,7 @@ export default function HubHomePage() {
                 : "Nothing failed and nothing is stuck.",
             done: (outbox.data ?? 0) === 0 && countReady("outbox"),
             ...uncheckedStep(outbox, "messages"),
-            action: { label: "Open", path: "/hub/admin/operations" },
+            action: { label: "Open", path: messageProblemsPath },
           },
         ]
       : []),

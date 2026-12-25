@@ -17,6 +17,10 @@ async function setup(page: Page, baseURL: string | undefined) {
       return route.fulfill({
         json: [{ role: state.admin ? "ADMIN" : "STAFF" }],
       });
+    if (name === "communication_outbox")
+      return route.fulfill({ json: [{ id, state: "uncertain", last_error: null, first_attempt_at: time, created_at: time }] });
+    if (name === "reminder_outbox_links")
+      return route.fulfill({ status: 200, body: "", headers: { "access-control-expose-headers": "content-range", "content-range": "*/0" } });
     if (!name.startsWith("operations_") && !name.includes("stripe_event"))
       return route.fallback();
     const args = route.request().postDataJSON();
@@ -212,9 +216,7 @@ test("operations opens on plain problems and keeps the machinery closed", async 
     await page.screenshot({ path: test.info().outputPath(`operations-${width}.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await attention.getByRole("button", { name: "Check now" }).click();
-  await expect(page.getByLabel("Outgoing state")).toHaveValue("uncertain");
-  await expect(page.getByRole("region", { name: "Outgoing work", exact: true })).toBeFocused();
+  await expect(attention.getByRole("link", { name: "Check now" })).toHaveAttribute("href", "/hub/deliveries?show=problems");
   await attention.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.getByRole("region", { name: "Payment processing recovery" })).toBeFocused();
 });
@@ -224,11 +226,12 @@ test("Home and Operations report the same stuck messages, late queues and jobs t
   const filters: string[] = [];
   await page.route(`${backend}/rest/v1/communication_outbox*`, (route) => {
     filters.push(new URL(route.request().url()).searchParams.get("or") ?? "");
-    return route.fulfill({ status: 200, body: "", headers: { "access-control-expose-headers": "content-range", "content-range": "0-1/2" } });
+    return route.fulfill({ json: [id, old].map((message, index) => ({ id: message, state: index ? "failed" : "uncertain", last_error: null, first_attempt_at: time, created_at: time })) });
   });
   await page.goto("/hub");
   const messages = page.getByRole("region", { name: "Messages not delivered" });
   await expect(messages).toContainText("2 messages may not have reached their clients", { timeout: 30_000 });
+  await expect(messages.getByRole("link", { name: "Check messages" })).toHaveAttribute("href", "/hub/deliveries?show=problems");
   // On hold payment, two unhealthy jobs and three that never ran.
   await expect(page.getByRole("region", { name: "Background work" })).toContainText("6 background checks need a look");
   await expect(page.getByText("No failed or stuck messages.")).toHaveCount(0);
@@ -240,6 +243,8 @@ test("Home and Operations report the same stuck messages, late queues and jobs t
   }
   await page.goto("/hub/admin/operations");
   const attention = page.getByRole("region", { name: "Needs attention" });
+  await expect(attention).toContainText("1 message may not have sent");
+  await expect(attention).toContainText("1 message failed to send");
   await expect(attention).toContainText("“Payment updates” has never run");
   await expect(attention).toContainText("“Daily task checks” has never run");
 });

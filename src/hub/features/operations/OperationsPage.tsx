@@ -287,7 +287,6 @@ function Disclosure({ title, open, onOpenChange, children }: DisclosureProps) {
   );
 }
 const sectionLabels: Record<AttentionSection["section"], string> = {
-  outgoing: "Outgoing work",
   blocks: "Blocked reminder handoffs",
   runs: "Scheduler runs",
   jobs: "Scheduled jobs",
@@ -334,7 +333,6 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         onOpen={(next) => {
           setTechnical(true);
           if (next.section === "payments") setPayments(true);
-          if (next.section === "outgoing") setFilter(next.filter);
           setTarget({ ...next });
         }}
       />
@@ -479,6 +477,9 @@ function OperationsSession({ actor }: OperationsSessionProps) {
             <p>
               {r.job_kind.split("_").join(" ")} · {r.state.split("_").join(" ")}
             </p>
+            {r.outbox_id && (
+              <p>Stopped after it was queued, so it is not in the count above.</p>
+            )}
             <p>{r.reason.split("_").join(" ")}</p>
             <p className="break-all text-sm">Reminder job: {r.job_id}</p>
             <p className="break-all text-sm">

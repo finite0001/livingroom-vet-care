@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { fixTimeHref, isLikelyForgotten } from "../../src/hub/features/time-clock/my-time.ts";
-import { backgroundItems, countItems, jobItems, messageItems, messageProblemFilter, switchedOffNames, systemItems, type Overview, type SchedulerJob } from "../../src/hub/features/operations/attention.ts";
+import { backgroundItems, jobItems, messageItems, otherItems, switchedOffNames, systemItems, type Overview, type SchedulerJob } from "../../src/hub/features/operations/attention.ts";
+import { messageProblems, patientNoLongerActive, possibleProblemFilter, type QueuedMessage } from "../../src/hub/features/message-problems/model.ts";
 import { validRange } from "../../src/hub/features/workforce/model.ts";
 import { functionErrorMessage } from "../../src/hub/lib/function-error.ts";
 import { canManageSetup, isAdministrator, roleLabels, staffRoles } from "../../src/hub/lib/roles.ts";
@@ -34,16 +36,14 @@ const quiet: Overview = {
   reminders: { candidate_count: 3, blocked_handoffs: 0, oldest_candidate_at: null, last_run: null, last_completed_at: null, unresolved_runs: 0 },
 };
 test("ordinary waiting work is not a problem, and every recorded problem is listed", () => {
-  assert.deepEqual(countItems(quiet), []);
-  const loud = countItems({
+  assert.deepEqual(otherItems(quiet, 0), []);
+  const loud = otherItems({
     ...quiet,
-    outbox: { ...quiet.outbox, expired_claims: 1, uncertain: 1, failed: 2 },
     inbound: { processing_review: 1, unassigned: 2 },
     stripe: { ...quiet.stripe, quarantined: 1 },
-    reminders: { ...quiet.reminders, blocked_handoffs: 1, unresolved_runs: 1 },
-  }).map((item) => item.text);
-  assert.equal(loud.length, 8);
-  assert.ok(loud.includes("1 message may not have sent"));
+    reminders: { ...quiet.reminders, unresolved_runs: 1 },
+  }, 1).map((item) => item.text);
+  assert.equal(loud.length, 5);
   assert.ok(loud.includes("2 messages are not matched to a client"));
 });
 test("late, failed and unset background jobs are listed; healthy ones are not", () => {
@@ -56,23 +56,40 @@ test("late, failed and unset background jobs are listed; healthy ones are not", 
 
 test("old queues are problems even when nothing has failed", () => {
   const late = "2026-11-30T20:00:00Z", recent = "2026-11-30T23:55:00Z";
-  const texts = (o: Overview) => countItems(o).map((item) => item.text).join(" | ");
-  assert.equal(texts({ ...quiet, outbox: { ...quiet.outbox, oldest_pending_at: recent } }), "");
-  assert.match(texts({ ...quiet, outbox: { ...quiet.outbox, oldest_pending_at: late } }), /Messages are not going out\. The oldest has waited since/);
+  const texts = (o: Overview) => otherItems(o, 0).map((item) => item.text).join(" | ");
+  assert.equal(texts({ ...quiet, stripe: { ...quiet.stripe, queued: 2, oldest_unfinished_at: recent } }), "");
   assert.match(texts({ ...quiet, stripe: { ...quiet.stripe, queued: 2, oldest_unfinished_at: late } }), /Card payment updates are not being read/);
   assert.match(texts({ ...quiet, reminders: { ...quiet.reminders, oldest_candidate_at: "2026-11-28T00:00:00Z" } }), /Reminders are due but not queued/);
   assert.equal(texts({ ...quiet, reminders: { ...quiet.reminders, oldest_candidate_at: late } }), "");
 });
-test("Home and Operations use one definition of a message problem", () => {
-  const now = Date.parse(quiet.observed_at);
-  const filter = messageProblemFilter(now);
-  // Fifteen minutes is the shared limit: the filter's cut-off is where messageItems starts to report.
-  const cutoff = filter.match(/created_at\.lte\.([^)]+)/)![1];
-  const at = (ms: number) => messageItems({ ...quiet, outbox: { ...quiet.outbox, oldest_pending_at: new Date(Date.parse(cutoff) + ms).toISOString() } }).length;
-  assert.deepEqual([at(-1), at(1)], [1, 0]);
-  for (const state of ["failed", "uncertain", "claimed", "pending"]) assert.ok(filter.includes(state));
-  const loud = { ...quiet, outbox: { ...quiet.outbox, failed: 1 }, stripe: { ...quiet.stripe, quarantined: 1 } };
-  assert.equal(messageItems(loud).length + systemItems(loud, []).length, countItems(loud).length + backgroundItems([]).length);
+test("rightly stopped messages never alarm, and real or uncertain ones are never hidden", () => {
+  const at = "2026-12-01T00:00:00Z", moved = "Appointment revised";
+  const message = (id: string, values: Partial<QueuedMessage>): QueuedMessage => ({ id, state: "failed", last_error: "reminder_source_or_recipient_ineligible", first_attempt_at: null, created_at: at, ...values });
+  const kinds = (messages: QueuedMessage[], reason: string | null, held: string[] = []) =>
+    messageProblems(messages, new Map(messages.map(({ id }) => [id, reason])), new Set(held)).map((problem) => problem.kind);
+  // Nothing was sent because the visit moved, the care changed, or the invoice was settled or replaced.
+  assert.deepEqual(kinds([message("a", {}), message("b", { state: "pending", last_error: null })], moved), []);
+  assert.deepEqual(kinds([message("a", { last_error: "invoice_reminder_source_ineligible" }), message("b", { last_error: "invoice_reminder_superseded" })], null), []);
+  assert.deepEqual(kinds([message("a", {})], patientNoLongerActive), []);
+  // The same reasons do not excuse a message that was tried, is uncertain, or failed for something else.
+  assert.deepEqual(kinds([message("a", { first_attempt_at: at }), message("b", { state: "uncertain" }), message("c", { last_error: "provider_rejected" }), message("d", { last_error: "recipient_suppressed" })], moved), ["failed", "uncertain", "failed", "failed"]);
+  assert.deepEqual(kinds([message("a", { last_error: "invoice_reminder_source_ineligible", first_attempt_at: at })], null), ["failed"]);
+  // An unknown, unclear or missing reason stays on the list.
+  for (const reason of [null, "Reminder invalidated before provider attempt", "Approved message template revised or retired", "Patient status, household or name changed"])
+    assert.deepEqual(kinds([message("a", {})], reason), ["failed"]);
+  // Waiting for the sending hours is planned. Waiting for no reason is not.
+  const waiting = [message("a", { state: "pending", last_error: null }), message("b", { state: "pending", last_error: null }), message("c", { state: "claimed", last_error: null })];
+  assert.deepEqual(kinds(waiting, null, ["a", "c"]), ["waiting", "stuck"]);
+  assert.deepEqual(messageItems(messageProblems(waiting, new Map(), new Set())).map((item) => item.target), [{ to: "/hub/deliveries?show=problems" }, { to: "/hub/deliveries?show=problems" }]);
+  for (const state of ["failed", "uncertain", "claimed", "pending"]) assert.ok(possibleProblemFilter(Date.parse(at)).includes(state));
+});
+test("the reasons that excuse a stopped reminder are ones the database really records", () => {
+  const model = readFileSync(new URL("../../src/hub/features/message-problems/model.ts", import.meta.url), "utf8");
+  const reasons = [...model.match(/noLongerNeeded = new Set\(\[([^\]]+)/)![1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  const folder = new URL("../../supabase/migrations/", import.meta.url);
+  const sql = readdirSync(folder).filter((name) => /^2026(09|10[01])/.test(name)).map((name) => readFileSync(new URL(name, folder), "utf8")).join("\n");
+  assert.equal(reasons.length, 4);
+  for (const reason of reasons) assert.ok(sql.includes(`'${reason}'`), reason);
 });
 test("a job that never ran is listed, and a switched-off one is never reported as running", () => {
   assert.equal(backgroundItems([]).length, 6);

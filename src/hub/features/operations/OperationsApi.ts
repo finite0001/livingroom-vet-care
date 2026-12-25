@@ -69,3 +69,14 @@ export async function schedulerJobs() {
     observed_at: status.observed_at,
   };
 }
+
+/** Reminders that never became a message. One stopped after that is judged with the messages. */
+export async function neverQueuedReminders(): Promise<number> {
+  const { count, error } = await supabase
+    .from("reminder_outbox_links")
+    .select("job_id", { count: "exact", head: true })
+    .eq("state", "blocked");
+  if (error) throw error;
+  if (count === null) throw new Error("Stopped reminder count unavailable");
+  return count;
+}
