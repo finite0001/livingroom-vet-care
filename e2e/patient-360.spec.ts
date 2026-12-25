@@ -774,7 +774,7 @@ async function notes(page: Page, rows: NoteRow[]) {
   await fixture(page);
   await page.route(`${api360}/clinical_encounters?*`, (route) => route.fulfill({ json: rows }));
   await page.route(`${api360}/rpc/read_encounter_appointment_plan`, (route) => route.fulfill({ json: null }));
-  await page.route(`${api360}/rpc/save_clinical_encounter`, (route) => {
+  await page.route(`${api360}/rpc/save_new_clinical_encounter`, (route) => {
     const body = route.request().postDataJSON();
     const row = noteRow({ id: "55555555-5555-4555-8555-000000000009", visit_at: body.p_visit_at, subjective: body.p_subjective });
     rows.unshift(row);
