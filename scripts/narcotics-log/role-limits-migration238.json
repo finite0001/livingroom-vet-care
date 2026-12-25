@@ -1,0 +1,26 @@
+{
+  "kind": "role-limits-cli238-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 237,
+  "migration_count": 238,
+  "migration": "20261224169000_role_limits.sql",
+  "framing": {
+    "bytes": 9010,
+    "sha256": "b7533614743ca3389dd9007e56342543f25db89ffadf114a32b6582412023d24",
+    "statement_count": 8,
+    "compact_array_sha256": "c45e7f52063ce2de61029d2b0f4c778f229bc016735e198be9d7c9faf5728411",
+    "postgres_array_sha256": "12ef0c56b74f5922f45a798e9115679519d995d5468047e1b10901655d7e8c5d",
+    "postgres_array_bytes": 9136,
+    "statement_sha256s": [
+      "b31be86c75924cf83daa6b7d8e737d6a5c778504c493025d5539701f50cb324e",
+      "bd8af0585c563adc32917175e8929283fadf34338ec2732144c926b7273a5f30",
+      "b7c21bc9073f4c675ad4fee6f74090d6f224e9024655daac7f6b36f5c39056d0",
+      "541c6e02f387dbddcae0e321330f0ee894b7b019820174dbd53c981b43a5eabc",
+      "8eb6aab6696b4e61ee15bfd81d0bdace57113c16c803149ab20114461b53b4c0",
+      "ccc6e0e9f1b16e30c20aa1a6f5f06591bb082ef556a5a9c9892130dc8201737e",
+      "89eb1131d1e35128800d18c9d7ecb3407c0fb9349b20e1b30de7fc1ad0bfd169",
+      "619e50f4ac83e250406743059218cce97113e4d0d0782d964ed3b6a70f67ee54"
+    ]
+  },
+  "database_operations": 0
+}

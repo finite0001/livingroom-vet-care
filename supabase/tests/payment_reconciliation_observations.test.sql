@@ -39,6 +39,7 @@ select throws_ok($$select public.record_payment_reconciliation('refund',(select 
 select public.apply_checkout_evidence('evt_recon_paid',(select id from fx where k='attempt'),'acct_test',false,'payment_succeeded','cs_test_recon','pi_recon',10000,'usd',(select v->>'source_hash' from snapshots where k='before'));
 set local role authenticated;
 insert into fx select 'payment',id from public.invoice_payments where invoice_id=(select id from fx where k='invoice');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'ADMIN') on conflict do nothing;set local role authenticated;
 select public.credit_billing_invoice(gen_random_uuid(),(select id from fx where k='invoice'),3000,'Synthetic adjustment');
 select public.prepare_invoice_refund((select id from fx where k='refund'),(select id from fx where k='invoice'),(select id from fx where k='payment'),1000,'Synthetic adjustment');
 set local role service_role;

@@ -29,6 +29,7 @@ select ok((select not (v::text like '%private@example.test%' or v::text like '%P
 select throws_ok($$select public.read_invoice_document('94000000-0000-4000-8000-000000000001',(select id from fx where k='other'))$$,'42501','Invoice not available for this household','Wrong household rejected');
 select throws_ok($$select public.read_invoice_document(gen_random_uuid(),(select id from fx where k='client'))$$,'42501',null,'Missing invoice fails closed');
 select public.issue_billing_invoice('94000000-0000-4000-8000-000000000001',2);
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'ADMIN') on conflict do nothing;set local role authenticated;
 select public.credit_billing_invoice('94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000001',29,'INTERNAL CREDIT REASON');
 insert into documents select 'issued',public.read_invoice_document('94000000-0000-4000-8000-000000000001',(select id from fx where k='client'));
 select is((select v->>'status' from documents where k='issued'),'issued','Issued status returned');

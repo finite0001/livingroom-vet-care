@@ -75,8 +75,8 @@ select is(pg_temp.state('cash')#>'{in_person,0}'->>'reference','1042','Reference
 select is(pg_temp.state('cash')#>'{in_person,0}'->>'recorded_by','Synthetic Staff','History says who recorded it');
 select throws_ok($$select pg_temp.pay('cash',1)$$,'23514','This is more than the amount due','A paid invoice takes no more');
 select throws_ok($$select pg_temp.checkout('cash',12500)$$,'PT409',null,'No card payment can be prepared on a paid invoice');
-select throws_ok($$select public.void_billing_invoice(pg_temp.f('cash'),pg_temp.version('cash'),'Duplicate')$$,'23514',null,'An invoice with a recorded payment cannot be voided');
 select pg_temp.act(4);
+select throws_ok($$select public.void_billing_invoice(pg_temp.f('cash'),pg_temp.version('cash'),'Duplicate')$$,'23514',null,'An invoice with a recorded payment cannot be voided');
 select throws_ok($$select pg_temp.give('cash',pg_temp.f('r1'),100)$$,'23514','This is more than the family overpaid. Record an invoice credit first.','No money back without an overpayment');
 select pg_temp.act(1);
 
@@ -134,12 +134,16 @@ select throws_ok($$select public.undo_invoice_in_person_entry(gen_random_uuid(),
 select pg_temp.act(1);
 select is(pg_temp.bal('voided','outstanding_cents'),'12500','Undo restores the amount due');
 select is(pg_temp.state('voided')#>>'{in_person,0,undone,reason}','Wrong family','The undone payment stays in history');
+select pg_temp.act(4);
 select lives_ok($$select public.void_billing_invoice(pg_temp.f('voided'),pg_temp.version('voided'),'Duplicate')$$,'Void allowed once the mistake is undone');
+select pg_temp.act(1);
 select throws_ok($$select pg_temp.pay('voided',100)$$,'23514',null,'Void refused');
 
 -- Credit after an in-person payment
 insert into fx select 'gp',(pg_temp.pay('give',12500)).id;
+select pg_temp.act(4);
 select public.credit_billing_invoice(gen_random_uuid(),pg_temp.f('give'),2500,'Courtesy');
+select pg_temp.act(1);
 select is(pg_temp.bal('give','refundable_cents'),'0','Stripe may refund nothing it did not collect');
 select is(pg_temp.state('give')#>>'{in_person,0,refundable_cents}','2500','The overpayment can be handed back');
 select pg_temp.act(4);
@@ -162,16 +166,14 @@ create temp table mh as select source_hash h from public.invoice_checkout_attemp
 set local role service_role;select public.apply_checkout_evidence('evt_mixed',pg_temp.f('mc'),'acct_test',false,'payment_succeeded','cs_test_mixed','pi_mixed',4000,'usd',(select h from mh));
 set local role authenticated;select pg_temp.act(1);
 select is(pg_temp.bal('mixed','outstanding_cents'),'0','Cash and card settle together');
+select pg_temp.act(4);
 select public.credit_billing_invoice(gen_random_uuid(),pg_temp.f('mixed'),6000,'Courtesy');
 select is(pg_temp.bal('mixed','refundable_cents'),'4000','Stripe refund stops at the card money');
 select is(pg_temp.state('mixed')#>>'{in_person,0,refundable_cents}','6000','Cash side may cover the overpayment');
 select throws_ok($$select public.prepare_invoice_refund(gen_random_uuid(),pg_temp.f('mixed'),(select id from public.invoice_payments where invoice_id=pg_temp.f('mixed')),4001,'Too much')$$,'23514',null,'Stripe refund above the card money refused');
-select pg_temp.act(4);
 select pg_temp.give('mixed',pg_temp.f('mp'),3000);
-select pg_temp.act(1);
 select is(pg_temp.bal('mixed','refundable_cents'),'3000','Cash given back lowers what Stripe may refund');
 select lives_ok($$select public.prepare_invoice_refund(pg_temp.f('mr'),pg_temp.f('mixed'),(select id from public.invoice_payments where invoice_id=pg_temp.f('mixed')),3000,'Rest')$$,'The rest goes back to the card');
-select pg_temp.act(4);
 select throws_like($$select pg_temp.give('mixed',pg_temp.f('mp'),1)$$,'A card refund is still in progress%','No cash back while a card refund is pending');
 select pg_temp.act(1);
 

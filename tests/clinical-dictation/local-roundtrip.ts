@@ -118,7 +118,7 @@ async function actor(name: string) {
   const id = created.data.user!.id,
     db = createClient(status.API_URL, status.ANON_KEY, options);
   sql(
-    `update profiles set is_active=true,full_name='Synthetic dictation ${name}'where id='${id}';insert into user_roles(user_id,role)values('${id}','STAFF')on conflict do nothing;`,
+    `update profiles set is_active=true,full_name='Synthetic dictation ${name}'where id='${id}';insert into user_roles(user_id,role)values('${id}','STAFF'),('${id}','DVM')on conflict do nothing;`,
   );
   const signed = await db.auth.signInWithPassword({ email, password });
   if (signed.error) throw signed.error;

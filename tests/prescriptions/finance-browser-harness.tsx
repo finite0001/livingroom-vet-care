@@ -10,7 +10,7 @@ export function invalidateFinanceInvoice(invoiceId: string) {
 export function financeInvoiceInvalidated(invoiceId: string) {
   return cache.getQueryState(["invoice", invoiceId])?.isInvalidated;
 }
-export function mountFinance(actor: string, dispense: NativeDispense) {
+export function mountFinance(actor: string, dispense: NativeDispense, isAdmin = true) {
   const app = document.getElementById("root");
   if (app) app.hidden = true;
   const host = document.createElement("div");
@@ -21,6 +21,7 @@ export function mountFinance(actor: string, dispense: NativeDispense) {
     <QueryClientProvider client={cache}>
       <NativeDispenseFinance
         actor={actor}
+        isAdmin={isAdmin}
         dispense={dispense}
         medicationName="Synthetic medication"
         evidenceRevision={0}

@@ -53,6 +53,7 @@ select save_clinical_encounter(pg_temp.cd_id('encounter'),pg_temp.cd_id('pet'),2
 select throws_ok($$select save_clinical_dictation_action(auth.uid(),gen_random_uuid(),'review',(select v||jsonb_build_object('expected_version',2,'proposal_id',pg_temp.cd_id('stale'))from cd_fx where k='review_request'))$$,'PT409',null,'Competing saved edit blocks stale proposal');
 select save_clinical_dictation_action(auth.uid(),pg_temp.cd_id('reject_action'),'review',(select v||jsonb_build_object('expected_version',2,'proposal_id',pg_temp.cd_id('rejected'),'decision','rejected','accepted_sections','{}'::jsonb,'review_note','Wrong attribution; retained for review')from cd_fx where k='review_request'));
 select is((select version from clinical_encounters where id=pg_temp.cd_id('encounter')),3,'Rejecting stale proposal does not edit encounter');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select sign_clinical_encounter(pg_temp.cd_id('encounter'),3);
 select throws_ok($$select save_clinical_dictation_action(auth.uid(),gen_random_uuid(),'submit',(select v||'{"expected_version":4}'from cd_fx where k='request'))$$,'PT409',null,'Signed encounter rejects new import');
 select throws_ok($$select save_clinical_dictation_action(auth.uid(),gen_random_uuid(),'review',(select v||jsonb_build_object('expected_version',2,'proposal_id',pg_temp.cd_id('stale'))from cd_fx where k='review_request'))$$,'PT409',null,'Signed encounter rejects acceptance');

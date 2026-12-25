@@ -115,7 +115,7 @@ async function actor(admin: boolean): Promise<Actor> {
   sql(
     `update profiles set is_active=true,full_name='Synthetic recap staff'where id='${id}';insert into user_roles(user_id,role)values('${id}','${
       admin ? "ADMIN" : "STAFF"
-    }')on conflict do nothing;`,
+    }'),('${id}','DVM')on conflict do nothing;`,
   );
   async function signInAgain(): Promise<Actor> {
     const signedDb = createClient(status.API_URL, status.ANON_KEY, options);

@@ -942,7 +942,10 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           onDirtyChange={setDeliveryDirty}
         />
       )}
-      {record.status === "issued" && (
+      {record.status === "issued" && !isAdmin && (
+        <p className="text-sm text-muted-foreground">Ask an administrator to void this invoice or give a credit.</p>
+      )}
+      {record.status === "issued" && isAdmin && (
         <InvoiceSection title="Correct or void" needsAttention={Boolean(credit || reason)}>
         <fieldset disabled={disabled} className="space-y-3">
           <div>

@@ -40,6 +40,7 @@ select throws_ok($$select public.record_patient_weight((select id from fixture_i
 select throws_ok($$select public.record_patient_weight((select id from fixture_ids where kind='pet'),10,'oz',(now() at time zone 'America/Denver')::date)$$,'23514',null,'Reject unsupported weight units');
 select throws_ok($$select public.record_patient_weight((select id from fixture_ids where kind='pet'),10,'kg',(now() at time zone 'America/Denver')::date+1)$$,'23514',null,'Reject future measurements');
 insert into fixture_ids select 'encounter',id from public.save_clinical_encounter(null,(select id from fixture_ids where kind='pet'),null,now(),'housecall','Housecall address','Patient history','Exam findings','','');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select throws_ok($$select public.sign_clinical_encounter((select id from fixture_ids where kind='encounter'),1)$$,'23514',null,'Cannot sign blank assessment and plan');
 select throws_ok($$select public.add_clinical_addendum((select id from fixture_ids where kind='encounter'),'Correction')$$,'23514','Addenda require a signed encounter','Draft cannot receive addendum');
 select throws_ok($$select public.save_clinical_encounter((select id from fixture_ids where kind='encounter'),(select id from fixture_ids where kind='pet'),0,now(),'housecall','','','','Assessment','Plan')$$,'PT409','Record changed or no longer exists; reload before saving','Stale encounter version rejected');

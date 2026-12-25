@@ -283,7 +283,7 @@ export function deriveNextSteps(read: Read360): NextStep[] {
     steps.push({
       id: `unsigned:${record.kind}:${record.id}`, priority: "urgent", category: "clinical",
       title: `${petPrefix(scope, record.pet_name)}${UNSIGNED_LABEL[record.kind] ?? "Clinical record not signed"}`,
-      detail: `Started ${formatDay(record.at)}. Sign or finish it so the record is complete.`,
+      detail: `Started ${formatDay(record.at)}. ${record.kind === "encounter" ? "A veterinarian needs to sign it" : "Sign or finish it"} so the record is complete.`,
       href: petLink(record.pet_id, "medical", CHART_SECTION[record.kind] ?? "soap"), actionLabel: "Open record",
     });
   }

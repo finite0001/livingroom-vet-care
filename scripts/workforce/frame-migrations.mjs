@@ -19,6 +19,9 @@ const sources = [
   "20261224160000_clinic_settings.sql",
   "20261224165000_clinic_day_fixes.sql",
   "20261224166000_security_fixes.sql",
+  "20261224167000_message_recovery.sql",
+  "20261224168000_records_release_signoff.sql",
+  "20261224169000_role_limits.sql",
 ];
 const args = process.argv.slice(2);
 assert(args.length === 1 && ["--check", "--write-candidate"].includes(args[0]));

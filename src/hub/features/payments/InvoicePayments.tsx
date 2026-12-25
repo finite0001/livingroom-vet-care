@@ -281,6 +281,8 @@ function PaymentSession({
   const finished = ["paid", "expired", "succeeded", "failed", "reconciliation"].includes(selectedRow?.state ?? "");
   // An administrator can close anyone's open page, but only its creator can open or resume it.
   const canCancelOnly = !ownRow && isAdmin && selectedCheckout?.state === "open";
+  // Only an administrator refunds a card, including one they set up before losing that role.
+  const canContinue = ownRow && (isAdmin || selected?.family === "checkout");
   const select = (family: "checkout" | "refund", id: string) => {
     setSelected({ family, id });
     setUrl(null);
@@ -593,6 +595,9 @@ function PaymentSession({
           {selectedCheckout?.cancel_requested_by && (
             <p>Cancellation requested by {selectedCheckout.cancel_requested_by}.</p>
           )}
+          {ownRow && !canContinue && !finished && (
+            <p>Only an administrator can refund a card, so you cannot send this one.</p>
+          )}
           {!ownRow && (
             <p>
               {canCancelOnly
@@ -602,7 +607,7 @@ function PaymentSession({
                   : "Only the staff member who set this up can continue it. Its status stays visible here."}
             </p>
           )}
-          {(ownRow || canCancelOnly) && !finished && (
+          {(canContinue || canCancelOnly) && !finished && (
               <>
                 <label className="flex items-start gap-2">
                   <input
@@ -622,7 +627,7 @@ function PaymentSession({
                   </span>
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {ownRow && (
+                  {canContinue && (
                     <Button
                       disabled={busy || disabled || readError || !attest}
                       onClick={() => void provider("recover")}
@@ -771,7 +776,10 @@ function PaymentSession({
               ))}
             </div>
           )}
-          {!selected && !pending.current && !!state.payments.length && (
+          {!isAdmin && !!state.payments.length && (
+            <p className="text-sm text-muted-foreground">Ask an administrator to refund a card.</p>
+          )}
+          {isAdmin && !selected && !pending.current && !!state.payments.length && (
             <fieldset disabled={formOff || !configReady || !profile || inPersonDraft} className="space-y-3">
               <p className="text-sm text-muted-foreground">
                 Record a credit first. A card can only be refunded what was paid

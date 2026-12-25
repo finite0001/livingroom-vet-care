@@ -36,6 +36,7 @@ import { PrescriptionOperationControls } from "./PrescriptionOperationControls";
 import { printedQuantity, printedTime } from "../../../../supabase/functions/_shared/native-prescription-renderer.ts";
 import { renderReviewedPrescriptionCopy } from "./prescription-print";
 interface Props {
+  isAdmin: boolean;
   evidenceRevision: number;
   onEvidenceChanged: () => void;
   actor: string;
@@ -85,6 +86,7 @@ function FulfillmentWorkspace({
   evidenceRevision,
   onEvidenceChanged,
   actor,
+  isAdmin,
   authorization,
   disabled,
   inactive,
@@ -1064,7 +1066,7 @@ function FulfillmentWorkspace({
         )}
       </section>
       {correctionTarget && <PrescriptionFulfillmentCorrections evidenceRevision={evidenceRevision} actor={actor} dispense={correctionTarget} medicationName={authorization.artifact.medication.name} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setCorrectionDirty} onClose={() => { setCorrectionTarget(null); setCorrectionDirty(false); }} onConfirmed={() => { void refreshStock(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
-      {financeTarget && <NativeDispenseFinance actor={actor} dispense={financeTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setFinanceDirty} onClose={() => { setFinanceTarget(null); setFinanceDirty(false); }} />}
+      {financeTarget && <NativeDispenseFinance actor={actor} isAdmin={isAdmin} dispense={financeTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setFinanceDirty} onClose={() => { setFinanceTarget(null); setFinanceDirty(false); }} />}
       {returnTarget && <NativeDispenseReturns actor={actor} dispense={returnTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty || correctionDirty} onDirtyChange={setReturnDirty} onClose={() => { setReturnTarget(null); setReturnDirty(false); }} onConfirmed={() => { void refreshStock(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
       {printHtml && (
         <section aria-label="Dispensing label copy">

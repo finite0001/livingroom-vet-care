@@ -53,6 +53,7 @@ update appointments set status='COMPLETED'where id=pg_temp.ad_id('appointment');
 set local role authenticated;
 select is((prepare_appointment_dictation(auth.uid(),pg_temp.ad_id('pet'),pg_temp.ad_id('appointment'),5,null)).id,pg_temp.ad_id('encounter'),'Completed visit can reopen original draft');
 select save_clinical_encounter(pg_temp.ad_id('encounter'),pg_temp.ad_id('pet'),1,now(),'clinic','2619 Spruce Street, Boulder, CO','Original history','Original exam','Original assessment','Original plan');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select sign_clinical_encounter(pg_temp.ad_id('encounter'),2);
 select is((prepare_appointment_dictation(auth.uid(),pg_temp.ad_id('pet'),pg_temp.ad_id('appointment'),5,null)).status,'signed','Signed encounter returned read-only without replacement');
 select is(read_appointment_dictation(auth.uid(),pg_temp.ad_id('pet'),pg_temp.ad_id('appointment'))->>'encounter_status','signed','Context reports signed status');

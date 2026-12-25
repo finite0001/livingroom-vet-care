@@ -81,7 +81,8 @@ export async function fixture(
         json: [{ id: actor, full_name: "Synthetic Staff", is_active: true }],
       });
     if (path === "/rest/v1/user_roles")
-      return route.fulfill({ json: [{ role }] });
+      // One person can hold two saved roles: "ADMIN+DVM".
+      return route.fulfill({ json: role.split("+").map((role) => ({ role })) });
     if (path === "/rest/v1/clients")
       return route.fulfill({
         json: {

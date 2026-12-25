@@ -13,7 +13,7 @@ import type {
   FinanceRequest,
   FinanceIntent,
 } from "../src/hub/features/prescriptions/dispense-finance-api";
-async function workspace(page: Page) {
+async function workspace(page: Page, isAdmin = true) {
   const fill = dispense(),
     target = {
       authorization_id: fill.authorization_id,
@@ -266,13 +266,13 @@ async function workspace(page: Page) {
   async function mount(recovery = false) {
     await page.goto("/");
     await page.evaluate(
-      async ({ actor, fill }) => {
+      async ({ actor, fill, isAdmin }) => {
         const harness = await import(
           "/tests/prescriptions/finance-browser-harness.tsx"
         );
-        harness.mountFinance(actor, fill);
+        harness.mountFinance(actor, fill, isAdmin);
       },
-      { actor, fill },
+      { actor, fill, isAdmin },
     );
     await expect(
       page.getByRole("heading", {
@@ -283,7 +283,9 @@ async function workspace(page: Page) {
       page.getByRole("button", {
         name: recovery
           ? "Recover original financial request"
-          : "Review financial evidence",
+          : isAdmin
+            ? "Review financial evidence"
+            : "Refresh financial history",
       }),
     ).toBeEnabled();
   }
@@ -532,4 +534,12 @@ test("malformed closure leaves original request locked and recoverable", async (
   await expect(page.getByText(closedNotice)).toBeVisible();
   expect(w.closeCalls[1]).toEqual(w.closeCalls[0]);
   expect(w.results).toHaveLength(0);
+});
+test("staff read the history but ask an administrator for a credit or refund", async ({ page }) => {
+  const w = await workspace(page, false);
+  await expect(page.getByText("Ask an administrator to give a credit or refund for this medication.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dispense financial history" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review financial evidence" })).toHaveCount(0);
+  await expect(page.getByLabel("Financial action")).toHaveCount(0);
+  expect(w.calls).toHaveLength(0);
 });

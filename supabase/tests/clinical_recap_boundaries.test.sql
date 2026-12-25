@@ -46,7 +46,7 @@ exception when others then get stacked diagnostics d=PG_EXCEPTION_DETAIL;return 
 insert into cb_fx(k,id) select k,gen_random_uuid()from unnest(array['actor','sid'])k;
 insert into auth.users(id,email,raw_user_meta_data) select id,'synthetic-recap-boundary-'||id||'@example.test','{}' from cb_fx where k='actor';
 update profiles set is_active=true,full_name='Synthetic recap boundary staff'where id=pg_temp.cb_id('actor');
-insert into user_roles(user_id,role)values(pg_temp.cb_id('actor'),'ADMIN')on conflict do nothing;
+insert into user_roles(user_id,role)values(pg_temp.cb_id('actor'),'ADMIN'),(pg_temp.cb_id('actor'),'DVM')on conflict do nothing;
 insert into auth.sessions(id,user_id,created_at,updated_at)values(pg_temp.cb_id('sid'),pg_temp.cb_id('actor'),now(),now());
 select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.cb_id('actor'),'session_id',pg_temp.cb_id('sid'))::text,true);
 set local role authenticated;
