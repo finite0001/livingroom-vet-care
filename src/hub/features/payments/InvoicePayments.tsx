@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { isAdministrator } from "@/hub/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,12 +33,13 @@ interface Props {
   onDirtyChange: (dirty: boolean) => void;
 }
 export function InvoicePayments(props: Props) {
-  const { session } = useAuth();
+  const { session, hasRole } = useAuth();
   return session ? (
     <PaymentSession
       key={`${session.user.id}:${props.invoiceId}:${props.clientId}`}
       {...props}
       actor={session.user.id}
+      isAdmin={isAdministrator(hasRole)}
     />
   ) : null;
 }
@@ -49,7 +51,8 @@ function PaymentSession({
   disabled,
   onDirtyChange,
   actor,
-}: Props & { actor: string }) {
+  isAdmin,
+}: Props & { actor: string; isAdmin: boolean }) {
   const queryCache = useQueryClient();
   const [financeStale, setFinanceStale] = useState(false);
   const dirtyState = useRef(false);
@@ -274,6 +277,10 @@ function PaymentSession({
       ? state?.refund_requests.find((a) => a.id === selected.id)
       : null;
   const selectedRow = selectedCheckout ?? selectedRefund;
+  const ownRow = selectedRow?.actor_id === actor;
+  const finished = ["paid", "expired", "succeeded", "failed", "reconciliation"].includes(selectedRow?.state ?? "");
+  // An administrator can close anyone's open page, but only its creator can open or resume it.
+  const canCancelOnly = !ownRow && isAdmin && selectedCheckout?.state === "open";
   const select = (family: "checkout" | "refund", id: string) => {
     setSelected({ family, id });
     setUrl(null);
@@ -382,7 +389,7 @@ function PaymentSession({
     });
   const provider = (action: "create" | "recover" | "expire") =>
     run(async () => {
-      if (!selected || !selectedRow || selectedRow.actor_id !== actor)
+      if (!selected || !selectedRow || !(ownRow || (action === "expire" && canCancelOnly)))
         throw new Error(
           "Only the originating active staff member can retry this provider request.",
         );
@@ -583,20 +590,19 @@ function PaymentSession({
             {formatCents(selectedRow.amount_cents)} · {selectedRow.state}
           </p>
           {selectedRefund && <p>Refund reason: {selectedRefund.reason}</p>}
-          {selectedRow.actor_id !== actor && (
+          {selectedCheckout?.cancel_requested_by && (
+            <p>Cancellation requested by {selectedCheckout.cancel_requested_by}.</p>
+          )}
+          {!ownRow && (
             <p>
-              Only the staff member who set this up can continue it. Its status
-              stays visible here.
+              {canCancelOnly
+                ? "Another staff member set this up. As an administrator, you can cancel it."
+                : selectedCheckout?.state === "open"
+                  ? "Only the staff member who set this up can continue it. Ask an administrator to cancel it."
+                  : "Only the staff member who set this up can continue it. Its status stays visible here."}
             </p>
           )}
-          {selectedRow.actor_id === actor &&
-            ![
-              "paid",
-              "expired",
-              "succeeded",
-              "failed",
-              "reconciliation",
-            ].includes(selectedRow.state) && (
+          {(ownRow || canCancelOnly) && !finished && (
               <>
                 <label className="flex items-start gap-2">
                   <input
@@ -610,18 +616,22 @@ function PaymentSession({
                     {formatCents(selectedRow.amount_cents)}{" "}
                     {selected?.family === "refund"
                       ? "refund and reason. The next action may return money through Stripe."
-                      : "card payment. The next action opens or cancels its Stripe payment page."}
+                      : canCancelOnly
+                        ? "card payment. The next action cancels its Stripe payment page."
+                        : "card payment. The next action opens or cancels its Stripe payment page."}
                   </span>
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    disabled={busy || disabled || readError || !attest}
-                    onClick={() => void provider("recover")}
-                  >
-                    {selected?.family === "refund"
-                      ? "Send this refund through Stripe"
-                      : "Get payment page"}
-                  </Button>
+                  {ownRow && (
+                    <Button
+                      disabled={busy || disabled || readError || !attest}
+                      onClick={() => void provider("recover")}
+                    >
+                      {selected?.family === "refund"
+                        ? "Send this refund through Stripe"
+                        : "Get payment page"}
+                    </Button>
+                  )}
                   {selected?.family === "checkout" && (
                     <Button
                       variant="outline"
@@ -720,6 +730,7 @@ function PaymentSession({
         <PaymentHistory
           key={`history:${saves}`}
           state={state}
+          isAdmin={isAdmin}
           disabled={formOff || uncertain || draft || formDraft}
           onDraftChange={setHistoryDraft}
           onSubmit={(intent) => void submitInPerson(intent)}

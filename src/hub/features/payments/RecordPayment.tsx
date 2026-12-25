@@ -192,12 +192,14 @@ function GiveBack({ entry, state, disabled, onCancel, onSubmit }: EntryActionPro
 
 interface PaymentHistoryProps {
   state: PaymentState;
+  /** Only decides what is offered; the database refuses everyone else. */
+  isAdmin: boolean;
   disabled: boolean;
   onDraftChange: (draft: boolean) => void;
   onSubmit: (intent: InPersonIntent) => void;
 }
 /** Everything received or given back, whichever way it was paid. */
-export function PaymentHistory({ state, disabled, onDraftChange, onSubmit }: PaymentHistoryProps) {
+export function PaymentHistory({ state, isAdmin, disabled, onDraftChange, onSubmit }: PaymentHistoryProps) {
   const [open, setOpen] = useState<{ id: string; action: "undo" | "refund" } | null>(null);
   useEffect(() => {
     onDraftChange(Boolean(open));
@@ -230,7 +232,7 @@ export function PaymentHistory({ state, disabled, onDraftChange, onSubmit }: Pay
                   {entry.note && <span className="block text-muted-foreground">{entry.note}</span>}
                   {entry.undone && <span className="block">Undone by {entry.undone.undone_by || "staff"}: {entry.undone.reason}</span>}
                 </p>
-                {!entry.undone && open?.id !== entry.id && (
+                {isAdmin && !entry.undone && open?.id !== entry.id && (
                   <div className="flex flex-wrap gap-2">
                     {cents(entry.refundable_cents ?? "0") > 0n && (
                       <Button size="sm" variant="outline" disabled={disabled} onClick={() => setOpen({ id: entry.id, action: "refund" })}>Give money back</Button>
@@ -241,13 +243,16 @@ export function PaymentHistory({ state, disabled, onDraftChange, onSubmit }: Pay
                   </div>
                 )}
               </div>
-              {!entry.undone && open?.id === entry.id && (open.action === "undo"
+              {isAdmin && !entry.undone && open?.id === entry.id && (open.action === "undo"
                 ? <UndoEntry entry={entry} state={state} disabled={disabled} onCancel={close} onSubmit={onSubmit} />
                 : <GiveBack entry={entry} state={state} disabled={disabled} onCancel={close} onSubmit={onSubmit} />)}
             </li>
           );
         })}
       </ul>
+      {!isAdmin && state.in_person.some((entry) => !entry.undone) && (
+        <p className="text-sm text-muted-foreground">Ask an administrator to undo a payment or give money back.</p>
+      )}
     </div>
   );
 }

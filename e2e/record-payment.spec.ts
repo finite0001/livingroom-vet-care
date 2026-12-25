@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { actor, backend, client, invoice } from "./invoice-email-fixture";
 import { paymentFixture } from "./payment-fixture";
-import type { InPersonEntry } from "../src/hub/features/payments/state";
+import type { InPersonEntry, PaymentAttempt } from "../src/hub/features/payments/state";
 
 interface RecordArgs {
   p_request_id: string;
@@ -14,9 +14,14 @@ interface RecordArgs {
   p_entry_id?: string;
 }
 
+const someoneElsesPage = (): PaymentAttempt => ({
+  id: "88888888-8888-4888-8888-888888888888", invoice_id: invoice, client_id: client, actor_id: "12121212-1212-4121-8121-121212121212",
+  source_hash: "a".repeat(64), amount_cents: "12500", created_at: "2026-09-12T18:00:00Z", state: "open",
+});
+
 /** A small stand-in for the server ledger; labels are synthetic, not the real list. */
-async function recordFixture(page: Page, baseURL: string | undefined) {
-  const { state, panel } = await paymentFixture(page, baseURL);
+async function recordFixture(page: Page, baseURL: string | undefined, role = "STAFF") {
+  const { state, panel } = await paymentFixture(page, baseURL, role);
   const calls: { name: string; args: RecordArgs }[] = [];
   const control = { lose: "none" as "none" | "before" | "after", reject: "" };
   state.data.payment_methods = [
@@ -147,7 +152,7 @@ test("a refused payment explains why and keeps the form", async ({ page, baseURL
 });
 
 test("a mistake is undone with a reason and stays in the history", async ({ page, baseURL }) => {
-  const { panel, calls } = await recordFixture(page, baseURL);
+  const { panel, calls } = await recordFixture(page, baseURL, "ADMIN");
   await panel.getByLabel("Cash").check();
   await panel.getByRole("button", { name: "Record $125.00 cash payment" }).click();
   await panel.getByRole("button", { name: "Undo this entry" }).click();
@@ -161,7 +166,7 @@ test("a mistake is undone with a reason and stays in the history", async ({ page
 });
 
 test("money overpaid after a credit can be given back from its entry", async ({ page, baseURL }) => {
-  const { panel, calls, state, balance } = await recordFixture(page, baseURL);
+  const { panel, calls, state, balance } = await recordFixture(page, baseURL, "ADMIN");
   await panel.getByLabel("Cash").check();
   await panel.getByRole("button", { name: "Record $125.00 cash payment" }).click();
   await expect(panel.getByText("Paid. Nothing more is due.")).toBeVisible();
@@ -185,6 +190,58 @@ test("an open card payment page must be finished or cancelled first", async ({ p
   await panel.getByRole("button", { name: "Refresh payments" }).click();
   await expect(panel.getByText(/A card payment or refund is still open/)).toBeVisible();
   await expect(panel.getByLabel("Cash")).toBeDisabled();
+});
+
+for (const width of [1280, 390]) {
+  test(`staff record payments but ask an administrator to undo them at ${width}px`, async ({ page, baseURL }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { panel, state, balance } = await recordFixture(page, baseURL);
+    await panel.getByLabel("Cash").check();
+    await panel.getByRole("button", { name: "Record $125.00 cash payment" }).click();
+    await expect(panel.getByText("Ask an administrator to undo a payment or give money back.")).toBeVisible();
+    state.data.balance.obligation_cents = "10000";
+    balance();
+    await panel.getByRole("button", { name: "Refresh payments" }).click();
+    await expect(panel.getByText("Invoice credits")).toBeVisible();
+    await expect(panel.getByRole("button", { name: /Undo this entry|Give money back/ })).toHaveCount(0);
+    await panel.screenshot({ path: testInfo.outputPath(`staff-history-${width}.png`) });
+  });
+
+  test(`an administrator cancels a page someone else set up at ${width}px`, async ({ page, baseURL }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { panel, state } = await paymentFixture(page, baseURL, "ADMIN");
+    const row = someoneElsesPage();
+    state.data.attempts = [row];
+    await panel.getByRole("button", { name: "Refresh payments" }).click();
+    await panel.getByRole("button", { name: /125.00 · open/ }).click();
+    await expect(panel.getByText("Another staff member set this up. As an administrator, you can cancel it.")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Get payment page" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Cancel this payment page" })).toBeDisabled();
+    await panel.getByRole("checkbox").check();
+    await panel.screenshot({ path: testInfo.outputPath(`admin-cancel-${width}.png`) });
+    row.cancel_requested_by = "Synthetic Staff";
+    await panel.getByRole("button", { name: "Cancel this payment page" }).click();
+    await expect(panel.getByText("Saved card payment: $125.00 · expired")).toBeVisible();
+    await expect(panel.getByText("Cancellation requested by Synthetic Staff.")).toBeVisible();
+    expect(state.providerCalls).toEqual([{ p_request_id: row.id, action: "expire" }]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+test("other staff cannot cancel someone else's page, and an unconfirmed page offers no cancel", async ({ page, baseURL }) => {
+  const { panel, state } = await paymentFixture(page, baseURL);
+  state.data.attempts = [someoneElsesPage()];
+  await panel.getByRole("button", { name: "Refresh payments" }).click();
+  await panel.getByRole("button", { name: /125.00 · open/ }).click();
+  await expect(panel.getByText("Only the staff member who set this up can continue it. Ask an administrator to cancel it.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: /payment page/ })).toHaveCount(0);
+  await page.route(`${backend}/rest/v1/user_roles*`, (route) => route.fulfill({ json: [{ role: "ADMIN" }] }));
+  state.data.attempts[0].state = "prepared";
+  await page.reload();
+  await page.getByRole("button", { name: /issued.*125.00/ }).first().click();
+  await panel.getByRole("button", { name: /125.00 · prepared/ }).click();
+  await expect(panel.getByText(/Its status stays visible here/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Cancel this payment page" })).toHaveCount(0);
 });
 
 test("less used areas start closed and cannot hide unfinished work", async ({ page, baseURL }) => {

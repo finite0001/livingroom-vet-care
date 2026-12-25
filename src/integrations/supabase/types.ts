@@ -6903,6 +6903,35 @@ export type Database = {
           },
         ]
       }
+      invoice_checkout_cancel_requests: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          request_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          request_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_checkout_cancel_requests_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_checkout_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_email_outbox_links: {
         Row: {
           outbox_id: string
@@ -15354,6 +15383,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      cancel_checkout_context: {
+        Args: { p_actor_id: string; p_request_id: string }
+        Returns: Json
       }
       cancel_ezyvet_attachment_approval: {
         Args: {

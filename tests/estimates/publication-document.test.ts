@@ -62,7 +62,7 @@ test("renderer agrees with draft exact arithmetic including allocations and larg
   allocated.lines[0].line.pricing_reason = "Package allocation";
   allocated.lines[0].amount_cents = allocated.total_cents = "99";
   assert.match(renderEstimatePublication(allocated), /Allocated line total/);
-  assert.match(renderEstimatePublication(allocated), /Package allocation/);
+  assert.doesNotMatch(renderEstimatePublication(allocated), /Package allocation|Pricing reason/, "The client never sees the internal reason");
   allocated.lines[0].line.pricing_reason = null;
   assert.equal(estimatePublicationSnapshotSchema.safeParse(allocated).success, false);
 });
@@ -133,7 +133,7 @@ test("maximum supported text renders within the artifact budget after HTML escap
   }));
   input.total_cents = "18800";
   const { artifact, html } = await estimatePublicationArtifact(input);
-  assert.ok(artifact.byte_length > 1000000);
+  assert.ok(artifact.byte_length > 200000);
   assert.ok(artifact.byte_length <= 2097152);
   assert.equal(Buffer.from(html).toString("utf8"), html);
 });

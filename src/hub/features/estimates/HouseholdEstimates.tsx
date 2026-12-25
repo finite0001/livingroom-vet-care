@@ -19,6 +19,8 @@ import {
 import { useEstimateDraftOperation } from "./useEstimateDraftOperation";
 import { EstimatePublicationWorkspace } from "./EstimatePublicationWorkspace";
 import { EstimateDecisionWorkspace } from "./EstimateDecisionWorkspace";
+import { EstimateSpecialPrices } from "./EstimateSpecialPrices";
+import { useStaffNames } from "./use-staff-names";
 import { useProcedureFinanceContext } from "../billing/use-procedure-finance-context";
 import { householdHref } from "../patient-360/model";
 import { ProcedureBillingOverview } from "../billing/ProcedureBillingOverview";
@@ -245,6 +247,7 @@ export function EstimateDraftWorkspace({
     [reviewed, setReviewed] = useState(false),
     [compareRequired, setCompareRequired] = useState(false),
     [comparison, setComparison] = useState<DraftComparison | null>(null);
+  const staffNames = useStaffNames(historyRows.map(d => d.updated_by));
   const item = procedureContext?.item;
   const visit = procedureContext?.visit;
   const source = item && visit ? procedureSource(visit, item) : null;
@@ -988,7 +991,7 @@ export function EstimateDraftWorkspace({
                   <p className="text-xs text-muted-foreground">
                     A reason is required for allocated pricing, zero amounts, or
                     a unit price different from the selected catalog price.
-                    Allocated pricing preserves the actual quantity.
+                    Allocated pricing preserves the actual quantity. Only staff see the reason.
                   </p>
                   <p>Line total: {safeLine(l)}</p>
                   <Button disabled={linked}
@@ -1121,6 +1124,9 @@ export function EstimateDraftWorkspace({
               Review publication and history
             </Button>
           )}
+          {editor.expectedVersion !== null && !dirty && editor.lines.some(l => l.pricing_reason.trim()) && (
+            <EstimateSpecialPrices key={`${editor.estimateId}:${editor.expectedVersion}`} api={api} estimateId={editor.estimateId} />
+          )}
           <div className="space-y-2">
             <h4 className="font-medium">Immutable revision history</h4>
             <Button
@@ -1144,7 +1150,7 @@ export function EstimateDraftWorkspace({
                   Revision {d.version} · {money(d.total_cents)} ·{" "}
                   {new Date(d.updated_at).toLocaleString()}
                 </summary>
-                <p className="text-xs">Recorded by {d.updated_by}</p>
+                <p className="text-xs">Recorded by {staffNames[d.updated_by] ?? "staff"}</p>
                 <EstimateFieldsSummary fields={d.fields} />
               </details>
             ))}

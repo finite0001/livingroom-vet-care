@@ -8,7 +8,7 @@ function session(status = "open") { return {object: "checkout.session", id: "cs_
 function req(action = "recover", auth = true) {return new Request(origin+"/functions/v1/checkout", {method: "POST", headers: {...(auth ? {Authorization: "Bearer fixture"} : {}), Origin: origin}, body: JSON.stringify({p_request_id: requestId, action})});}
 function setup(patch: Partial<CheckoutDependencies> = {}) {
   const calls: string[] = []; const observations: unknown[] = [];
-  const deps: CheckoutDependencies = {origin, enabled: true, authenticate: async () => {calls.push("auth"); return "staff";}, context: async () => {calls.push("context"); return {...context};}, provider: {
+  const deps: CheckoutDependencies = {origin, enabled: true, authenticate: async () => {calls.push("auth"); return "staff";}, context: async () => {calls.push("context"); return {...context};}, cancelContext: async () => {calls.push("cancel-context"); return {...context, cancel_actor_id: "staff"};}, provider: {
     createCheckout: async () => {calls.push("create"); return session();},
     retrieveCheckout: async () => {calls.push("retrieve"); return session();},
     expireCheckout: async () => {calls.push("expire"); return session("expired");},
@@ -33,7 +33,7 @@ test("lost durable acknowledgement suppresses URL and exact request is recoverab
 });
 test("expiry payment race retrieves authoritative paid result even after expiry error", async () => {
   let retrieved = 0; let applied = "";
-  const {handler} = setup({context: async () => ({...context, state: "open", session_id: "cs_test_fixture"}), provider: {
+  const {handler} = setup({cancelContext: async () => ({...context, cancel_actor_id: "staff", state: "open", session_id: "cs_test_fixture"}), provider: {
     createCheckout: async () => {throw new Error("must not create");},
     retrieveCheckout: async () => session(++retrieved === 1 ? "open" : "complete"),
     expireCheckout: async () => {throw new Error("session completed during expiry");},
@@ -47,6 +47,31 @@ test("changed source, missing expiry identity and actor mismatch cannot create o
     assert.ok([404,409].includes((await handler(req())).status)); assert.equal(calls.includes("create"), false);
   }
   const {handler, calls} = setup(); assert.equal((await handler(req("expire"))).status, 409); assert.equal(calls.includes("apply"), false);
+});
+test("an administrator cancels a page someone else set up, and only cancels", async () => {
+  const open = {...context, actor_id: "creator", state: "open" as const, session_id: "cs_test_fixture"};
+  const patch = {authenticate: async () => "admin", context: async () => open, cancelContext: async () => ({...open, cancel_actor_id: "admin"})};
+  let expired = false;
+  const admin = setup({...patch, provider: {createCheckout: async () => {throw new Error("must not create");},
+    retrieveCheckout: async () => session(expired ? "expired" : "open"), expireCheckout: async () => {expired = true; return session("expired");}}});
+  const response = await admin.handler(req("expire")); assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {state: "session_expired", client_url: null}); assert.deepEqual(admin.calls, ["apply"]);
+  // Even if the creator-only lookup ever answered, opening or resuming someone else's page stays refused.
+  for (const action of ["create", "recover"]) {
+    const other = setup(patch); assert.equal((await other.handler(req(action))).status, 404); assert.deepEqual(other.calls, []);
+  }
+});
+test("a refused or mismatched cancel never reaches the provider", async () => {
+  for (const cancelContext of [async () => {throw new Error("42501");}, async () => ({...context, state: "open" as const, session_id: "cs_test_fixture"}),
+    async () => ({...context, state: "open" as const, session_id: "cs_test_fixture", cancel_actor_id: "other"})]) {
+    const {handler, calls} = setup({cancelContext}); assert.equal((await handler(req("expire"))).status, 404); assert.deepEqual(calls, ["auth"]);
+  }
+});
+test("cancelling is not reported until the provider confirms it", async () => {
+  const {handler, observations} = setup({cancelContext: async () => ({...context, cancel_actor_id: "staff", state: "open", session_id: "cs_test_fixture"}),
+    provider: {createCheckout: async () => session(), retrieveCheckout: async () => session("open"), expireCheckout: async () => {throw new Error("provider unavailable");}}});
+  assert.equal((await (await handler(req("expire"))).json()).state, "session_open");
+  assert.equal((observations[0] as {evidence: {state: string}}).evidence.state, "session_open");
 });
 test("mismatched provider identity and quarantined evidence never expose checkout URL", async () => {
   const bad = setup({provider: {createCheckout: async () => ({...session(), amount_total: 1}), retrieveCheckout: async () => session(), expireCheckout: async () => session()}});

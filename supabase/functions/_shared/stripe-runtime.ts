@@ -54,6 +54,7 @@ export function stripeCheckoutRuntime() {
       return data.user.id;
     },
     context: (requestId, actorId) => rpcClient().rpc<CheckoutContext>("checkout_payment_context", {p_request_id: requestId, p_actor_id: actorId}),
+    cancelContext: (requestId, actorId) => rpcClient().rpc<CheckoutContext>("cancel_checkout_context", {p_request_id: requestId, p_actor_id: actorId}),
     provider: {
       createCheckout: intent => createVersionedCheckout(intent),
       retrieveCheckout: id => provider().retrieveCheckout(id),
