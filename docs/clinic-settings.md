@@ -15,6 +15,7 @@ the saved details arrive or when they cannot be read.
 | Prices of services and stock | `catalog_products`, through `save_catalog_product` and `create_inventory_product` | Administrators, and people an administrator approves |
 | Which service a procedure bills | `procedure_billing_reviews`, through `save_procedure_billing_review` | Same as prices |
 | Who may change prices | `price_permission_versions`, through `save_price_permission` | Administrators |
+| Whether records packages may be confirmed and sent | `record_release_policy`, through `save_record_release_signoff`; history in `record_release_signoffs` | A veterinarian signs. A veterinarian or an administrator can withdraw |
 | Whether reminders are running, and why not | Worked out by `read_reminder_delivery_status`; nothing is stored | |
 | What depends on a staff member | Worked out by `read_staff_departure`; nothing is stored | |
 
@@ -30,6 +31,7 @@ does not save twice.
 | Screen | What it does |
 | --- | --- |
 | Clinic settings | Edit with a reason, history, conflict message, and where each change appears |
+| Clinic settings, Records release sign-off | Shows what is signed off, who signed and when, history, signing and withdrawing. Blocked records packages link to it |
 | Staff accounts, Who can change prices | Approve or stop one person at a time, with a reason |
 | Staff accounts, turning off access | Lists what stops first. It never blocks turning access off |
 | Staff accounts and Care reminders, Automatic reminders that stopped | An administrator reads and approves each reminder separately |
@@ -74,6 +76,16 @@ The components are in `src/hub/features/clinic-settings/`.
 - Manual invoice credits and controlled-drug rules did not change.
 - The rule is inside the two save functions, not a trigger. The controlled-drug module
   stops working if the triggers on `catalog_products` change.
+
+## Records release sign-off
+
+- Nothing signs it by default. A migration, seed or script must never create one.
+- A migration that adds a package form raises `record_release_form_version()` together with
+  the limit on `record_release_policy`. The earlier sign-off then stops covering the newest
+  form and the screen asks for a new one.
+- The statement shown is the database's own wording. Do not reword it without the veterinarian.
+- Sending records to anyone other than the client has a separate review,
+  `record_request_disclosure_policy`, which still has no screen.
 
 ## Adding a fact
 

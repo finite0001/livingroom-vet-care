@@ -320,9 +320,9 @@ These are the pending decisions in `docs/clinical-staff-acceptance-register.json
 
 The staff acceptance run (S-PILOT-01…) also needs operator, date, frontend URL and deployed SHA filled in.
 
-### Certificate issuer and record-release policy (trusted operator SQL, after C-PILOT-05 / C-PILOT-06)
+### Certificate issuer (trusted operator SQL, after C-PILOT-05) and record-release sign-off (after C-PILOT-06)
 
-There is no RPC for these tables. A trusted database operator runs the SQL in the dashboard SQL editor on primary. Use real, verified values only: look up Dr. Edler's Colorado license in the DORA license lookup and record it as the verification reference. Never enter placeholders.
+There is no RPC for the certificate issuer. A trusted database operator runs the SQL in the dashboard SQL editor on primary. Use real, verified values only: look up Dr. Edler's Colorado license in the DORA license lookup and record it as the verification reference. Never enter placeholders.
 
 ```sql
 -- after verifying the current Colorado license (DORA) and recording Dr. Edler's acceptance of C-PILOT-05
@@ -333,13 +333,11 @@ insert into public.certificate_issuers
 values ('<Dr. Edler auth.users id>', '<exact legal name>', '<CO license #>', 'CO', '<expiry date>',
         '<practice name>', '<practice address>', '<practice phone>',
         now(), '<DORA lookup reference/date>', '<acceptance timestamp>', true);
-
--- after C-PILOT-06; accepted_schema_version must match the release panel (currently 13)
-insert into public.record_release_policy (enabled, accepted_by, accepted_at, acceptance_reference, accepted_schema_version)
-values (true, 'Dr. Susan Edler', '<acceptance timestamp>', '<where the signed acceptance is recorded>', 13);
 ```
 
-Both tables are audited. To revoke, set `active=false` (issuer) or `enabled=false` (policy).
+After C-PILOT-06, the veterinarian signs the records release off personally in Setup, Clinic settings. Do not insert it with SQL. It covers the newest package form (14, which numbered records-request packages need) and every earlier one.
+
+Both are audited. To revoke, set `active=false` (issuer), or withdraw the sign-off in Clinic settings.
 
 ## 13. Known open items carried by this train
 

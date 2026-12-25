@@ -1,6 +1,6 @@
 # Selected medical-record release packages
 
-This module creates an actual review artifact and immutable confirmed package. The separately reviewed [email delivery adapter](release-email-delivery.md) can prepare and queue its exact HTML report and authorized originals. Package confirmation itself does not send records or generate a PDF. Confirmation remains disabled until a trusted operator records Dr. Edler's acceptance of the release form and workflow in `record_release_policy`. The table starts empty, is not writable by staff or service-role callers, and has an audit trigger. Preview remains available for clinical review before activation.
+This module creates an actual review artifact and immutable confirmed package. The separately reviewed [email delivery adapter](release-email-delivery.md) can prepare and queue its exact HTML report and authorized originals. Package confirmation itself does not send records or generate a PDF. Confirmation remains disabled until a veterinarian signs off the release form and workflow in Clinic settings, which `save_record_release_signoff` records in `record_release_policy`. The table starts empty, is not writable directly by staff or service-role callers, and has an audit trigger. Preview remains available for clinical review before activation.
 
 ## Current schema5 workflow
 
@@ -41,7 +41,7 @@ All contents must still be reviewed for disclosure: signed SOAP text may itself 
 
 `lesion_ids` selects a complete stable body-map history: all dated observations, normalized coordinates, measurements, and every correction. Corrected observations remain visibly labeled historical measurements. The schematic is species-neutral and not an anatomical diagnosis. These are explicitly selected staff observations, not a fabricated signed diagnostic chart. Photo/original-document links are included only when their document IDs were separately selected and passed the normal shareability checks; private/unselected photo IDs do not leak into the snapshot.
 
-Packages selecting diagnosis, allergy/profile, weight, or treatment history use snapshot version 3. Selections using only the earlier eight families continue to produce v2. Existing v1/v2 packages validate against their original private compatibility helper and are not rewritten or invalidated by this expansion. The operator policy `accepted_schema_version` must cover the exact reviewed format; the updated patient panel requires version 3 acceptance. Approval of an earlier form alone does not activate the new history form. Dr. Edler should review complete samples before operator activation.
+Packages selecting diagnosis, allergy/profile, weight, or treatment history use snapshot version 3. Selections using only the earlier eight families continue to produce v2. Existing v1/v2 packages validate against their original private compatibility helper and are not rewritten or invalidated by this expansion. The policy's `accepted_schema_version` must cover the exact reviewed format; the updated patient panel requires version 3 acceptance. Approval of an earlier form alone does not activate the new history form. Dr. Edler should review complete samples before signing.
 
 ## Invalidation and concurrency
 
@@ -65,7 +65,7 @@ Validation covers signed-only and same-patient boundaries, private content exclu
 
 Selection and recipient controls lock after preview. Editing clears review, and confirmation uses the exact preview arguments, snapshot and SHA-256 returned by the server. A lost/ambiguous response retains the request UUID and original payload; a definitive stale response requires a fresh preview. The review checkbox explicitly covers structured contents, original attachments, and the household recipient. Original files can be reviewed separately; the HTML never pretends to embed their bytes. Confirmed packages can be reopened, status-refreshed for actual HTML export, or withdrawn with a reason. The opened EMAIL release includes the separate reviewed attachment composer; arbitrary recipients and SMS record links remain unavailable.
 
-The component registers browser unload protection and contributes to the existing shared SPA dirty-state guard through `onDirtyChange`; it does not register a competing router blocker. The scoped patient-panel mount passes that callback. Form-schema acceptance remains operator-only, and messaging attachment authorization is handled by the separate lease-bound release-email adapter.
+The component registers browser unload protection and contributes to the existing shared SPA dirty-state guard through `onDirtyChange`; it does not register a competing router blocker. The scoped patient-panel mount passes that callback. Form acceptance is given only by a veterinarian in Clinic settings; the separate third-party disclosure review (`record_request_disclosure_policy`) remains operator-only, and messaging attachment authorization is handled by the separate lease-bound release-email adapter.
 
 ## Diagnosis, allergy, weight, and treatment disclosure
 
