@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 47323,
-      "sha256": "2a7dab5764a530c884b99c151ebdc86eeaec0694ccaa9413ae336984d211e931"
+      "bytes": 47554,
+      "sha256": "d4003ff9281f28e71cd63659690e1d38111e5acbeb77e2044c734ceddf36568b"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -282,8 +282,8 @@
       "sha256": "42c7c8b4d7305419033b8e329f30f8488db2c167e2d9494082b849683cda600c"
     },
     "scripts/narcotics-log/install_rehearsal.py": {
-      "bytes": 23017,
-      "sha256": "76dd926d6d3ca946431a775d8f32fff567e2792a7dd1faa2a665dcdaa2f2fde4"
+      "bytes": 23419,
+      "sha256": "ec681327057e3ee68626592cb17dd1e261fda9b0639adffee8a6b96e8550ff63"
     },
     "scripts/narcotics-log/lab-order-procedure-provenance-migration218.json": {
       "bytes": 1245,
@@ -582,8 +582,8 @@
       "sha256": "d37fdcecdca16e6344e0df30e6ad2956aab97b0e1c7e315ac2dd148e65ac62f0"
     },
     "scripts/narcotics-log/test_beta_source.py": {
-      "bytes": 12260,
-      "sha256": "3983b8f6741dbcd10ef8d165e71206ff2e052ce4a06d618a46c464c20b6ef35a"
+      "bytes": 13516,
+      "sha256": "4023422ec11ac74705d79065ee4b940dbb95377036f93ccffb86b9c1b90073b6"
     },
     "scripts/narcotics-log/test_beta_time_clock_source.py": {
       "bytes": 4130,
