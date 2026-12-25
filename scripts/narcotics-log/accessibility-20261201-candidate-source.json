@@ -1486,8 +1486,8 @@
       "sha256": "16fbbdbadf97ea42c920bea9aa8df7e5d25fe4dca7a3582b0451d2dad7f9f27a"
     },
     "src/hub/features/billing/HouseholdInvoices.tsx": {
-      "bytes": 44028,
-      "sha256": "ca2f43333822a7dbb813b83131345ebf8d640e6050856e7424d2e800cf136be1"
+      "bytes": 44140,
+      "sha256": "562a6f1b8b2c858867943c7a97da16137721232d9fee8af212e8f7415407d187"
     },
     "src/hub/features/billing/InvoiceDocumentPreview.tsx": {
       "bytes": 3987,
@@ -4434,8 +4434,8 @@
       "sha256": "d8f22191fe9ebb36ed5cbfb9f7b18fc754c050298c374f0f5d66a2e40c21af7c"
     },
     "src/pages/Contact.tsx": {
-      "bytes": 31737,
-      "sha256": "49c4462c805d5e4c7c53ffc641c0443ca69e224833f0c13a1e150f3c0c8bca89"
+      "bytes": 32228,
+      "sha256": "146a1645f0cac064534ab76e578858c74be16a39cbf6cc226cab7f10fd0d0cc7"
     },
     "src/pages/Experience.tsx": {
       "bytes": 915,
