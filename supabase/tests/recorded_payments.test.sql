@@ -29,7 +29,10 @@ select public.configure_payment_provider('acct_test',false,'https://thelivingroo
 set local role authenticated;select pg_temp.act(1);
 insert into fx select 'client',id from public.save_client(auth.uid(),null,null,'Recorded','Family','+13035555747','fixture-5747@example.test','EMAIL',null,null);
 insert into fx select 'other',id from public.save_client(auth.uid(),null,null,'Different','Family','+13035555748','fixture-5748@example.test','EMAIL',null,null);
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('74000000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 insert into fx select 'product',id from public.save_catalog_product(null,null,'Synthetic visit','service','','visit',12500,true);
+reset role;delete from public.user_roles where user_id='74000000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 select pg_temp.new_invoice(k) from unnest(array['cash','partial','split','open','give','mixed','paid','voided','remind']) k;
 
 -- One list of methods

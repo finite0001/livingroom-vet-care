@@ -24,7 +24,8 @@ select save_native_estimate_draft(gen_random_uuid(),(select v from data where k=
 -- Before the name changed, estimates were prepared under the longer name.
 reset role;
 create temp table current_name as select pg_get_functiondef('public.native_estpub_practice()'::regprocedure) source;
-do $$begin execute(select replace(source,'"The Living Room Vet"','"The Living Room Veterinary Care"') from current_name);end$$;
+create or replace function public.native_estpub_practice() returns jsonb language sql stable security definer set search_path=public as
+ $$select '{"version":1,"name":"The Living Room Veterinary Care","address":"2619 Spruce Street, Boulder, CO","domain":"thelivingroom.vet"}'::jsonb$$;
 set local role authenticated;
 insert into data select 'prep1-request',pg_temp.prepare_request(2);
 insert into data select 'prep1',prepare_native_estimate_publication((select id from fx where k='prep1'),v) from data where k='prep1-request';
@@ -53,10 +54,19 @@ set local role authenticated;
 select is(preview_native_estimate_publication((select id from fx where k='estimate'),(select id from fx where k='client'),2)#>>'{context,practice,name}','The Living Room Vet','A new estimate uses the client-facing name');
 select is(prepare_native_estimate_publication((select id from fx where k='prep2'),pg_temp.prepare_request(2))#>>'{snapshot,practice,name}','The Living Room Vet','and is prepared with it');
 select isnt(recover_native_estimate_preparation((select id from fx where k='prep2')),null,'and verifies');
+
+-- An administrator changes the details. New estimates follow; prepared ones do not move.
+select public.save_clinic_details(auth.uid(),gen_random_uuid(),1,(select v||'{"name":"Synthetic Clinic","address":{"street":"1 Synthetic Way","city":"Boulder","state":"CO","postal_code":"80302"}}' from(select public.read_clinic_details(auth.uid())#>'{current,definition}' v)d),'Synthetic move');
+select is(preview_native_estimate_publication((select id from fx where k='estimate'),(select id from fx where k='client'),2)#>'{context,practice}','{"version":1,"name":"Synthetic Clinic","address":"1 Synthetic Way, Boulder, CO","domain":"thelivingroom.vet"}'::jsonb,'A new estimate reads the saved details');
+select is(prepare_native_estimate_publication((select id from fx where k='prep3'),pg_temp.prepare_request(2))#>>'{snapshot,practice,name}','Synthetic Clinic','and is prepared with them');
+select is(recover_native_estimate_preparation((select id from fx where k='prep2'))#>>'{snapshot,practice,name}','The Living Room Vet','An estimate prepared before the change keeps its details and still verifies');
+select is(recover_native_estimate_preparation((select id from fx where k='prep1'))#>>'{snapshot,practice,name}','The Living Room Veterinary Care','So does one from before the name change');
+select is(pg_temp.current_publication()->>'current_status','open','The published estimate is still open');
 reset role;
 select ok(not public.native_estpub_practice_issued(v),label) from (values
  ('{"version":1,"name":"Another Clinic","address":"2619 Spruce Street, Boulder, CO","domain":"thelivingroom.vet"}'::jsonb,'Any other name is refused'),
  ('{"version":1,"name":"The Living Room Veterinary Care","address":"1 Other Street","domain":"thelivingroom.vet"}','The old name with another address is refused'),
+ ('{"version":1,"name":"Synthetic Clinic","address":"2619 Spruce Street, Boulder, CO","domain":"thelivingroom.vet"}','A saved name with an address from another version is refused'),
  (null,'A missing clinic is refused'))c(v,label);
 select * from finish();
 rollback;

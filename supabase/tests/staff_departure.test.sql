@@ -26,7 +26,8 @@ grant all on fx to authenticated;
 set local role authenticated;
 select pg_temp.sign_in(2);
 select is(pg_temp.departure()-'staff','{"reminder_approvals":[],"reminder_wording":[],"visits_assigned":{"count":0,"next":[]},"visits_last_saved":0,
- "care_reminders":0,"invoice_reminders":0,"queued_messages":0,"active_seals":0,"price_permission":false}'::jsonb,'Someone with nothing attached has an empty list');
+ "care_reminders":0,"invoice_reminders":0,"queued_messages":0,"active_seals":0,
+ "secure_links":{"documents":0,"payments":0,"estimates":0,"forms":0},"price_permission":false}'::jsonb,'Someone with nothing attached has an empty list');
 
 -- The leaving administrator approves reminders.
 select pg_temp.sign_in(1);
@@ -60,6 +61,32 @@ insert into public.prescription_seal_events(id,authorization_id,authorization_ha
   ('c3500000-0000-4000-8000-000000000004','c3400000-0000-4000-8000-000000000003',1,'issue',null,repeat('3',64)))v(id,auth,version,action,prior,digest);
 insert into public.invoice_reminder_policies(id,version,actor_id,definition) values('c3600000-0000-4000-8000-000000000001',1000,'c3000000-0000-4000-8000-000000000001','{"enabled":true}');
 insert into public.price_permission_versions(id,staff_id,version,granted,actor_id,reason) values(gen_random_uuid(),'c3000000-0000-4000-8000-000000000001',1,true,'c3000000-0000-4000-8000-000000000002','Before promotion');
+-- One link that still opens in each family, beside expired, revoked, unsent, declined or finished ones.
+insert into public.document_link_grants(id,family,source_id,client_id,actor_id,conversation_id,recipient,source_hash,source_bundle,message_template,origin,key_version,capability_context,expires_at,state)
+ select gen_random_uuid(),'invoice',gen_random_uuid(),(select id from fx where kind='client'),'c3000000-0000-4000-8000-000000000001',gen_random_uuid(),'+13035550188',
+  repeat('a',64),'{}','{{document_link}}','https://example.test','v1','synthetic',at,state
+ from (values(now()+interval '1 day','reviewed'),(now()-interval '1 day','reviewed'),(now()+interval '1 day','revoked'),(now()+interval '1 day','captured'))v(at,state);
+insert into public.payment_collection_grants(id,invoice_id,client_id,actor_id,source_hash,amount_cents,currency,expires_at,status_expires_at)
+ select ('c3700000-0000-4000-8000-00000000000'||n)::uuid,gen_random_uuid(),(select id from fx where kind='client'),'c3000000-0000-4000-8000-000000000001',repeat('a',64),1000,'usd',at,at+interval '30 days'
+ from (values(1,now()+interval '1 day'),(2,now()+interval '1 day'),(3,now()-interval '1 day'))v(n,at);
+insert into public.payment_collection_events(id,grant_id,actor_id,kind,context_hash,reason) select gen_random_uuid(),grant_id::uuid,'c3000000-0000-4000-8000-000000000001',kind,
+  case when kind='reviewed' then repeat('a',64) end,case when kind='revoked' then 'Synthetic' end
+ from (values('c3700000-0000-4000-8000-000000000001','reviewed'),('c3700000-0000-4000-8000-000000000002','reviewed'),
+  ('c3700000-0000-4000-8000-000000000002','revoked'),('c3700000-0000-4000-8000-000000000003','reviewed'))v(grant_id,kind);
+insert into public.native_estimate_decision_grants(id,actor_id,estimate_id,publication_id,request,request_hash,expires_at,created_at)
+ select ('c3800000-0000-4000-8000-00000000000'||n)::uuid,'c3000000-0000-4000-8000-000000000001',gen_random_uuid(),gen_random_uuid(),'{}',repeat('a',64),now()+interval '1 day',now() from generate_series(1,3)n;
+insert into public.native_estimate_decision_grant_events(id,grant_id,estimate_id,sequence,grant_version,document,created_at)
+ select id::uuid,grant_id::uuid,gen_random_uuid(),version,version,'{}',now() from (values
+  ('c3810000-0000-4000-8000-000000000001','c3800000-0000-4000-8000-000000000001',2),('c3810000-0000-4000-8000-000000000002','c3800000-0000-4000-8000-000000000002',2),
+  ('c3810000-0000-4000-8000-000000000003','c3800000-0000-4000-8000-000000000002',3))v(id,grant_id,version);
+insert into public.native_estimate_decision_operations(id,family,principal,mutation,request_hash,receipt,created_at)
+ select ('c3810000-0000-4000-8000-00000000000'||n)::uuid,'grant','{}',jsonb_build_object('kind',kind),repeat('a',64),'{}',now() from (values(1,'activate'),(2,'activate'),(3,'revoke'))v(n,kind);
+insert into public.procedure_authorization_requests(id,appointment_id,pet_id,client_id,procedure_id,revision,actor_id,recipient_name,relationship,authority_note,primary_confirmed,scope,scope_hash,origin,key_version,issued_at,expires_at)
+ select ('c3900000-0000-4000-8000-00000000000'||n)::uuid,gen_random_uuid(),(select id from fx where kind='pet'),(select id from fx where kind='client'),gen_random_uuid(),1,
+  'c3000000-0000-4000-8000-000000000001','Synthetic Owner','owner','Synthetic',true,'{}',repeat('a',64),'https://example.test','v1',now(),now()+interval '1 day' from generate_series(1,4)n;
+insert into public.procedure_authorization_decisions(request_id,scope_hash,signer_name,relationship,choices,approved,attestation_version)
+ select ('c3900000-0000-4000-8000-00000000000'||n)::uuid,repeat('a',64),'Synthetic Owner','owner','{}',approved,1 from (values(2,true),(3,false))v(n,approved);
+insert into public.procedure_authorization_closures(request_id,state,actor_id,reason) values('c3900000-0000-4000-8000-000000000004','revoked','c3000000-0000-4000-8000-000000000001','Synthetic');
 set local session_replication_role=origin;
 
 set local role authenticated;
@@ -73,6 +100,7 @@ select is(pg_temp.departure()#>>'{visits_assigned,next,0,id}','c3300000-0000-400
 select is(pg_temp.departure()->>'visits_last_saved','1','Visits they last saved');
 select is(pg_temp.departure()->>'queued_messages','2','Messages not sent yet');
 select is(pg_temp.departure()->>'active_seals','1','Seals that a pharmacy can still check');
+select is(pg_temp.departure()->'secure_links','{"documents":1,"payments":1,"estimates":1,"forms":2}'::jsonb,'Links that will stop, with a waiting and a signed form');
 select is(pg_temp.departure()->>'price_permission','true','Price permission');
 select ok(pg_temp.departure()::text !~ 'departure-client|Synthetic Patient|Household','The list carries no client or patient details');
 

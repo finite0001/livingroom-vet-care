@@ -325,19 +325,40 @@ declare person profiles;today date:=(clock_timestamp() at time zone 'America/Den
     and not exists(select 1 from prescription_seal_events n where n.authorization_id=s.authorization_id and n.event_version>s.event_version)
     and not exists(select 1 from native_prescription_authorization_events e where e.authorization_id=s.authorization_id)
     and coalesce((a.document#>>'{artifact,expires_on}')::date>=today,true)),
+  -- Client links open only while the person who sent them is active. A signed form
+  -- for a visit that is not finished stops counting too, so it is listed here.
+  'secure_links',jsonb_build_object(
+   'documents',(select count(*) from document_link_grants where actor_id=p_staff_id and state='reviewed' and expires_at>now()),
+   'payments',(select count(*) from payment_collection_grants g where g.actor_id=p_staff_id and g.expires_at>now()
+    and public.payment_collection_state_internal(g.id)='reviewed'),
+   'estimates',(select count(*) from native_estimate_decision_grants g where g.actor_id=p_staff_id and g.expires_at>now()
+    and exists(select 1 from native_estimate_decision_grant_events e join native_estimate_decision_operations o on o.id=e.id
+     where e.grant_id=g.id and o.mutation->>'kind'='activate')
+    and not exists(select 1 from native_estimate_decision_grant_events e join native_estimate_decision_operations o on o.id=e.id
+     where e.grant_id=g.id and o.mutation->>'kind'='revoke')),
+   'forms',(select count(*) from procedure_authorization_requests r where r.actor_id=p_staff_id and r.expires_at>now()
+    and not exists(select 1 from procedure_authorization_closures c where c.request_id=r.id)
+    and not exists(select 1 from procedure_authorization_closeouts c where c.approved_request_id=r.id)
+    and not exists(select 1 from procedure_authorization_decisions d where d.request_id=r.id and not d.approved))),
   'price_permission',public.has_price_grant(p_staff_id));
 end $$;
 
--- 5. New estimates use the client-facing name. Estimates prepared under the old
--- name keep it: their hash covers it, so they are checked against both names.
+-- 5. New estimates carry the saved details. An estimate already prepared keeps what
+-- it was prepared with, because its hash covers it. It is checked against every set
+-- of details ever saved, plus the one name used before this record existed.
+create function public.native_estpub_practice_from(d jsonb) returns jsonb
+language sql immutable set search_path=public as $$
+ select jsonb_build_object('version',1,'name',d->>'name','domain','thelivingroom.vet',
+  'address',concat_ws(', ',d#>>'{address,street}',d#>>'{address,city}',d#>>'{address,state}'))
+$$;
 create or replace function public.native_estpub_practice() returns jsonb
-language sql immutable security definer set search_path=public as $$
- select '{"version":1,"name":"The Living Room Vet","address":"2619 Spruce Street, Boulder, CO","domain":"thelivingroom.vet"}'::jsonb
+language sql stable security definer set search_path=public as $$
+ select public.native_estpub_practice_from(definition) from clinic_details_versions order by version desc limit 1
 $$;
 create function public.native_estpub_practice_issued(p_practice jsonb) returns boolean
-language sql immutable security definer set search_path=public as $$
- select coalesce(p_practice-'name'=public.native_estpub_practice()-'name'
-  and p_practice->'name' in('"The Living Room Vet"','"The Living Room Veterinary Care"'),false)
+language sql stable security definer set search_path=public as $$
+ select coalesce(p_practice='{"version":1,"name":"The Living Room Veterinary Care","address":"2619 Spruce Street, Boulder, CO","domain":"thelivingroom.vet"}'::jsonb
+  or exists(select 1 from clinic_details_versions where public.native_estpub_practice_from(definition)=p_practice),false)
 $$;
 do $$
 declare
@@ -353,7 +374,8 @@ revoke all on function public.clinic_settings_actor(uuid,boolean),public.clinic_
  public.save_clinic_details(uuid,uuid,integer,jsonb,text),public.clinic_details_at(timestamptz),public.public_clinic_details(),
  public.has_price_grant(uuid),public.can_change_prices(uuid),public.require_price_permission(uuid),public.read_price_permissions(uuid),
  public.save_price_permission(uuid,uuid,uuid,integer,boolean,text),public.read_reminder_delivery_status(uuid),
- public.read_staff_departure(uuid,uuid),public.native_estpub_practice_issued(jsonb)
+ public.read_staff_departure(uuid,uuid),public.native_estpub_practice_issued(jsonb),
+ public.native_estpub_practice_from(jsonb)
  from public,anon,authenticated,service_role;
 grant execute on function public.read_clinic_details(uuid),public.save_clinic_details(uuid,uuid,integer,jsonb,text),
  public.read_price_permissions(uuid),public.save_price_permission(uuid,uuid,uuid,integer,boolean,text),
