@@ -146,7 +146,7 @@ function ReminderReview({ actor, onClose }: ReminderReviewProps) {
           {current ? (
             <>
               <Button type="button" variant="outline" disabled={busy} onClick={() => { setError(""); setRead(""); setSkipped([...skipped, current.status.policy_id]); }}>Leave for later</Button>
-              {!current.blocked && <Button type="button" disabled={busy || reminders.isFetching || read !== current.key} onClick={() => void approve(current)}>{busy ? "Approving…" : "Approve this reminder"}</Button>}
+              {!current.blocked && <Button type="button" disabled={busy || reminders.isFetching || status.isError || reminders.isError || read !== current.key} onClick={() => void approve(current)}>{busy ? "Approving…" : "Approve this reminder"}</Button>}
             </>
           ) : <Button type="button" variant={loading ? "outline" : "default"} onClick={onClose}>Close</Button>}
         </DialogFooter>

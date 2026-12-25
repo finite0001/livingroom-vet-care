@@ -94,10 +94,10 @@ export function ClinicDetailsForm({ actor, current }: ClinicDetailsFormProps) {
   return (
     <SectionCard title="Clinic details">
       {guard}
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={submit} onChange={() => setErrors({})} noValidate>
         <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
           {text("name", "Clinic name", draft.name, (name) => setDraft({ ...draft, name }), "The name clients see.", { maxLength: 120 })}
-          {text("legal_name", "Legal name", draft.legal_name, (legal_name) => setDraft({ ...draft, legal_name }), "The registered business name, for the website footer and terms.", { maxLength: 200 })}
+          {text("legal_name", "Legal name", draft.legal_name, (legal_name) => setDraft({ ...draft, legal_name }), "The registered business name. If blank, the website keeps the one it shows now.", { maxLength: 200 })}
           <div className="grid gap-4 md:grid-cols-2">
             {text("phone", "Phone", draft.phone, (phone) => setDraft({ ...draft, phone }), undefined, { type: "tel", onBlur: () => setDraft({ ...draft, phone: formatPhone(draft.phone) }) })}
             {text("email", "Email", draft.email, (email) => setDraft({ ...draft, email }), undefined, { type: "email", maxLength: 254 })}

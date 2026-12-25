@@ -3,8 +3,9 @@
 One place for each fact about the clinic. An administrator saves it once and every
 screen, page and new document reads it from there.
 
-Status: the database functions and the shared client code exist. No screen uses them
-yet, so the website and documents still read `src/config/practice.ts`.
+Administrators change the details under Setup, Clinic settings. Everyone else on staff can
+read them there. `src/config/practice.ts` holds the built-in copy, which shows only until
+the saved details arrive or when they cannot be read.
 
 ## What lives where
 
@@ -24,13 +25,29 @@ Every save keeps the old version, the person and a reason. Two people editing at
 get a conflict instead of overwriting each other. Repeating a save after a lost reply
 does not save twice.
 
+## Screens
+
+| Screen | What it does |
+| --- | --- |
+| Clinic settings | Edit with a reason, history, conflict message, and where each change appears |
+| Staff accounts, Who can change prices | Approve or stop one person at a time, with a reason |
+| Staff accounts, turning off access | Lists what stops first. It never blocks turning access off |
+| Staff accounts and Care reminders, Automatic reminders that stopped | An administrator reads and approves each reminder separately |
+| Reminder setup | "Stopped: approver no longer active" beside a reminder that is on but not sending |
+| Inventory and procedure billing | Prices are read only, with the reason, for people without permission |
+
+The components are in `src/hub/features/clinic-settings/`.
+
 ## Reading and saving in the app
 
-- Any page: `useClinicDetails()` in `src/shared/use-clinic-details.ts`. It works signed
-  in or out and falls back to `src/config/practice.ts` when the database cannot be read.
-  `builtIn` is true while the fallback is showing.
-- Settings screen: `readClinicDetails` and `saveClinicDetails` in
-  `src/shared/clinic-settings-api.ts`. Reuse the save id when retrying.
+- Any page: `usePracticeFacts()` in `src/shared/use-practice-facts.ts` gives the saved
+  details and every phrase built from them. `currentClinicDetails()` in
+  `src/shared/clinic-details-store.ts` gives them once, for draft wording.
+- Edge functions: `practiceDetailsAt(db, issuedAt)` in
+  `supabase/functions/_shared/practice-details.ts`. It uses the built-in copy only when the
+  database has no clinic settings yet. Any other failure stops the document.
+- Settings screens: the functions in `src/shared/clinic-settings-api.ts`. Reuse the save id
+  when retrying.
 - After any save: `refreshClinicSettings(queryClient)`. Keep every related query under
   `clinicSettingsKey` so that one call refreshes them all.
 - The website can only call `public_clinic_details()`. It returns the public facts and a
@@ -38,14 +55,14 @@ does not save twice.
 
 ## What stays frozen
 
-- **Published estimates** keep the clinic name and address they were issued with.
-  `estimateIssuedNames` in `supabase/functions/_shared/estimate-publication-document.ts`
-  and `native_estpub_practice_issued` in the database list every name ever issued. Add to
-  those lists. Never remove a name, or old estimates stop opening.
+- **Published estimates** keep the clinic name and address they were issued with. The
+  database accepts any version ever saved, plus the one name used before clinic settings
+  existed (`native_estpub_practice_issued`). Never remove either, or old estimates stop
+  opening.
 - **Documents already sent by secure link** are stored files. They are never made again.
 - **Issued invoices** keep their lines and totals. A reprint must use the clinic details
   from its issue date: `clinic_details_at(issued_at)`. An invoice older than the first
-  saved version uses that first version. The invoice document does not call this yet.
+  saved version uses that first version.
 - **Reminder approvals** stay with the person who gave them. When that person leaves,
   reminders stop until another administrator approves them again. Nothing is transferred.
 
@@ -72,15 +89,55 @@ does not save twice.
 
 Do not add booking fees or hours here. They belong to the booking rules.
 
-## Copies that remain for now
+## What still uses the built-in copy
 
-`tests/clinic-settings/clinic-details.test.ts` fails if any of these drift from
-`src/config/practice.ts`:
+A saved change does not reach these. If the clinic moves or is renamed, they need a
+website update as well.
 
-- the starting version in the migration
-- `supabase/functions/_shared/practice-details.ts`, because edge functions cannot import
-  from `src`
-- `native_estpub_practice()`, which new estimates use
+- Search listings, page titles and structured data, which are made when the website is
+  built. They follow at the next release only after `src/config/practice.ts` is updated.
+- Visit addresses, driving routes and the starting point for housecalls. The database
+  function `save_appointment` also has the address written in it.
+- Prescriptions and their seals, signed procedure forms and the text message agreement.
+- The first suggested wording of invoice reminders, until that wording is saved once.
+- The logo, hours, tagline and website address.
+- The clinic name Stripe shows, and fallback wording in the delivery functions.
 
-They go away when documents read clinic settings. Until then, a saved change does not
-reach estimates, invoices or linked documents.
+`tests/clinic-settings/clinic-details.test.ts` fails if the starting version in the
+migration or `supabase/functions/_shared/practice-details.ts` drifts from
+`src/config/practice.ts`.
+
+## Release order
+
+1. Apply 232, recorded payments. Its screens need it.
+2. Publish the edge functions, then the site. Both work with 233 missing: they show the
+   built-in details, leave prices open as today, and hide the new lists.
+3. Apply 233, clinic settings. Do not apply it first: the old functions refuse an estimate
+   that carries a new clinic name.
+4. Do not change the clinic name until step 3 has been checked.
+
+`e2e/clinic-settings.spec.ts` and `tests/clinic-settings/practice-details.test.ts` prove
+both states.
+
+## Refreshing the migration receipts
+
+Run once, after the last change to any migration. Remove `.DS_Store` files first. If a
+migration changes after a receipt exists and it has not been released, delete that
+migration's receipt first.
+
+```
+node scripts/narcotics-log/frame-cli.mjs --write-candidate
+node scripts/narcotics-log/frame-hosted-history.mjs --write-candidate
+node scripts/workforce/frame-migrations.mjs --write-candidate
+rm scripts/narcotics-log/accessibility-20261201-candidate-source.json
+python3 -I -B scripts/narcotics-log/beta_rehearsal.py --capture-source
+```
+
+Then check:
+
+```
+node scripts/workforce/frame-migrations.mjs --check
+python3 -I -B scripts/narcotics-log/beta_rehearsal.py --check-source
+python3 -B -m unittest discover -s scripts/narcotics-log -p 'test_*.py'
+node --experimental-strip-types --test tests/restore/current-migration-guards.test.ts
+```

@@ -27,7 +27,7 @@ export function PricePermissionList({ actor }: PricePermissionListProps) {
     <SectionCard title="Who can change prices" description="Administrators always can. Approve anyone else here.">
       {permissions.isPending ? <LoadingState compact label="Loading price permissions…" />
         : permissions.isError ? <LoadErrorState compact label="Price permissions" onRetry={() => void permissions.refetch()} />
-        : people.length === 0 ? <p className="text-sm text-muted-foreground">Everyone here is an administrator.</p>
+        : people.length === 0 ? <p className="text-sm text-muted-foreground">Everyone with access is an administrator.</p>
         : (
           <ul className="divide-y">
             {people.map((person) => (
