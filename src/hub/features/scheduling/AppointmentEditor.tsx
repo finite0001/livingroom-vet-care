@@ -772,6 +772,7 @@ export function AppointmentEditor({
             </div>
           ) : (
             <form onSubmit={save} className="space-y-4">
+              {appointment && !followup && <NoReminderNote appointmentId={appointment.id} />}
               <fieldset disabled={blocked || editingInstructions} className="space-y-4">
                 {siblingVisit && <p className="rounded-md border bg-muted p-3 text-sm">
                   Choose another pet, a visit type and a separate time. Each pet keeps its own chart, approvals and bill.
@@ -1370,7 +1371,6 @@ export function AppointmentEditor({
             {appointment.visit_type === "teleconsult" && ["SCHEDULED", "CONFIRMED"].includes(appointment.status) && (
               <TeleconsultJoiningInstructions visit={visit} disabled={changed} onEditing={setEditingInstructions} />
             )}
-            <NoReminderNote appointmentId={visit.appointmentId} />
             <SavedReminderPreview visit={visit} disabled={dirty} />
             <div ref={visitReview}>
               <ProcedureVisitPanel appointmentId={visit.appointmentId} petId={visit.petId}

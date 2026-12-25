@@ -18,6 +18,7 @@ interface Options {
   openSince?: string | null;
   refuse?: string;
   failing?: string[];
+  mismatches?: { id: string; saved_roles: string[] }[];
 }
 
 /** Synthetic people only. Nothing leaves this browser. */
@@ -45,6 +46,7 @@ async function fixture(page: Page, options: Options = {}) {
       const id = url.searchParams.get("id");
       return route.fulfill({ json: id ? people.filter((p) => id === `eq.${p.id}`) : people });
     }
+    if (name === "read_staff_role_mismatches") return route.fulfill({ json: options.mismatches ?? [] });
     if (name === "user_roles") return route.fulfill({ json: [{ role: people[0].role }] });
     if (name === "time_entries") return route.fulfill({ json: url.searchParams.get("clock_out_at") === "is.null" && entry.clock_out_at ? [] : [entry] });
     if (name === "clock_out") { entry.clock_out_at = new Date().toISOString(); return route.fulfill({ json: null }); }
@@ -67,6 +69,7 @@ async function fixture(page: Page, options: Options = {}) {
       if (state.refuse) return route.fulfill({ status: 400, headers: { "Access-Control-Allow-Origin": "*" }, json: { message: state.refuse, error: state.refuse } });
       if (name === "admin_set_staff_active") people.find((p) => p.id === body._target_user)!.is_active = body._is_active;
       if (name === "admin_update_staff_role") people.find((p) => p.id === body._target_user)!.role = body._new_role;
+      if (name === "admin_update_staff_role") options.mismatches = options.mismatches?.filter((item) => item.id !== body._target_user);
       return route.fulfill({ json: name === "workforce_command" ? { id: body.p_id, action: body.p_action } : { success: true } });
     }
     if (route.request().method() === "HEAD") return route.fulfill({ status: 200, body: "" });
@@ -120,6 +123,19 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
+  test(`somebody whose saved role is missing is named and fixed with one click at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const state = await fixture(page, { role: "ADMIN", mismatches: [{ id: coworker, saved_roles: [] }] });
+    await page.goto("/hub/admin/staff");
+    const notice = page.getByRole("group", { name: "Check the role for Synthetic Blair" });
+    await expect(notice).toContainText("Synthetic Blair can't use the hub yet, because no role was saved for them.");
+    await expect(page.getByText("No role", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await notice.getByRole("button", { name: "Save as Technician" }).click();
+    await expect(notice).toHaveCount(0);
+    expect(state.calls).toEqual([{ name: "admin_update_staff_role", body: { _target_user: coworker, _new_role: "TECH" } }]);
+  });
+
   test(`turning off access and administrator changes wait for a yes at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const state = await fixture(page, { role: "ADMIN" });
@@ -149,6 +165,16 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+test("a different saved role is shown, and an administrator's access is only changed after a yes", async ({ page }) => {
+  const state = await fixture(page, { role: "ADMIN", mismatches: [{ id: coworker, saved_roles: ["ADMIN", "TECH"] }] });
+  await page.goto("/hub/admin/staff");
+  const notice = page.getByRole("group", { name: "Check the role for Synthetic Blair" });
+  await expect(notice).toContainText("the access saved for Synthetic Blair is Administrator and Technician");
+  await notice.getByRole("button", { name: "Keep only Technician" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  expect(state.calls).toEqual([]);
+});
 
 test("a failed invitation shows the server's own explanation", async ({ page }) => {
   await fixture(page, { role: "ADMIN", refuse: "Check whether this account already exists." });

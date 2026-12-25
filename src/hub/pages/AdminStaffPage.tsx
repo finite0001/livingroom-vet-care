@@ -254,7 +254,7 @@ export default function AdminStaffPage() {
                       </SelectContent>
                     </Select>
                     <div>
-                      <span className={cn("status-chip", lockedOut ? "tone-warning" : row.is_active ? "tone-success" : "tone-neutral")}>{lockedOut ? "Locked out" : row.is_active ? "Active" : "Off"}</span>
+                      <span className={cn("status-chip", lockedOut ? "tone-warning" : row.is_active ? "tone-success" : "tone-neutral")}>{lockedOut ? "No role" : row.is_active ? "Active" : "Off"}</span>
                     </div>
                     <Button
                       className="min-h-11"
