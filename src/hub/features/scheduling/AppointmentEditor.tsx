@@ -57,6 +57,7 @@ const selectClass =
   "flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 import { toast } from "sonner";
 import { useCompletionCheck } from "./use-completion-check";
+import { outcomeUnknown, plainError } from "@/hub/lib/plain-error";
 interface EditorProps {
   appointment: Appointment | null;
   initialDay: string;
@@ -613,12 +614,8 @@ export function AppointmentEditor({
       if (error) throw error;
       await completeManaged({ appointment: data });
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : ((cause as { message?: string })?.message ??
-              "Appointment could not be saved. Your changes are retained."),
-      );
+      setError(plainError(cause, { action: "save this appointment", check: "the schedule" }));
+      if (outcomeUnknown(cause)) refreshScheduleFacts(cache, session.user.id, petId, clientId);
     } finally {
       lock.current = false;
       setBusy(false);
