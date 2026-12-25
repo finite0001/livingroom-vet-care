@@ -5,11 +5,15 @@ select no_plan();
 insert into auth.users(id,email,raw_user_meta_data) values
  ('74000000-0000-4000-8000-000000000001','recorded-staff@example.test','{}'),
  ('74000000-0000-4000-8000-000000000002','recorded-other@example.test','{}'),
- ('74000000-0000-4000-8000-000000000003','recorded-inactive@example.test','{}');
-update public.profiles set is_active=(id<>'74000000-0000-4000-8000-000000000003'),full_name='Synthetic Staff' where id::text like '74000000-0000-4000-8000-00000000000%';
+ ('74000000-0000-4000-8000-000000000003','recorded-inactive@example.test','{}'),
+ ('74000000-0000-4000-8000-000000000004','recorded-admin@example.test','{}'),
+ ('74000000-0000-4000-8000-000000000005','recorded-former-admin@example.test','{}');
+update public.profiles set is_active=(id not in ('74000000-0000-4000-8000-000000000003','74000000-0000-4000-8000-000000000005')),full_name='Synthetic Staff' where id::text like '74000000-0000-4000-8000-00000000000%';
 insert into public.user_roles(user_id,role) select id,'STAFF' from public.profiles where id::text like '74000000-0000-4000-8000-00000000000%' on conflict do nothing;
+insert into public.user_roles(user_id,role) select id,'ADMIN' from public.profiles where id in ('74000000-0000-4000-8000-000000000004','74000000-0000-4000-8000-000000000005') on conflict do nothing;
+update public.profiles set full_name='Synthetic Admin' where id='74000000-0000-4000-8000-000000000004';
 create temp table fx(k text primary key,id uuid);grant all on fx to authenticated,service_role;
-insert into fx select k,gen_random_uuid() from unnest(array['cash','partial','split','open','draft','voided','give','mixed','paid','remind','lines','treated','sample']) k;
+insert into fx select k,gen_random_uuid() from unnest(array['cash','partial','split','open','draft','voided','give','mixed','paid','remind','lines','treated','sample','cancel','roles']) k;
 create function pg_temp.f(p text) returns uuid language sql as $$select id from fx where k=p$$;
 create function pg_temp.act(p integer) returns void language sql as $$select set_config('request.jwt.claims',jsonb_build_object('sub','74000000-0000-4000-8000-00000000000'||p,'role','authenticated')::text,true)$$;
 create function pg_temp.state(p text) returns jsonb language sql as $$select public.read_invoice_payment_state(pg_temp.f(p),pg_temp.f('client'))$$;
@@ -29,11 +33,11 @@ select public.configure_payment_provider('acct_test',false,'https://thelivingroo
 set local role authenticated;select pg_temp.act(1);
 insert into fx select 'client',id from public.save_client(auth.uid(),null,null,'Recorded','Family','+13035555747','fixture-5747@example.test','EMAIL',null,null);
 insert into fx select 'other',id from public.save_client(auth.uid(),null,null,'Different','Family','+13035555748','fixture-5748@example.test','EMAIL',null,null);
--- Prices are set by an administrator; the rest of this test runs as ordinary staff.
-reset role;insert into public.user_roles(user_id,role) values('74000000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
+-- Only an administrator sets prices; staff do the rest.
+select pg_temp.act(4);
 insert into fx select 'product',id from public.save_catalog_product(null,null,'Synthetic visit','service','','visit',12500,true);
-reset role;delete from public.user_roles where user_id='74000000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
-select pg_temp.new_invoice(k) from unnest(array['cash','partial','split','open','give','mixed','paid','voided','remind']) k;
+select pg_temp.act(1);
+select pg_temp.new_invoice(k) from unnest(array['cash','partial','split','open','give','mixed','paid','voided','remind','cancel','roles']) k;
 
 -- One list of methods
 select is((select jsonb_agg(m->>'code') from jsonb_array_elements(pg_temp.state('cash')->'payment_methods') m),'["cash","check","card_terminal","other"]'::jsonb,'Staff are offered every in-person method and not the online one');
@@ -72,7 +76,9 @@ select is(pg_temp.state('cash')#>'{in_person,0}'->>'recorded_by','Synthetic Staf
 select throws_ok($$select pg_temp.pay('cash',1)$$,'23514','This is more than the amount due','A paid invoice takes no more');
 select throws_ok($$select pg_temp.checkout('cash',12500)$$,'PT409',null,'No card payment can be prepared on a paid invoice');
 select throws_ok($$select public.void_billing_invoice(pg_temp.f('cash'),pg_temp.version('cash'),'Duplicate')$$,'23514',null,'An invoice with a recorded payment cannot be voided');
+select pg_temp.act(4);
 select throws_ok($$select pg_temp.give('cash',pg_temp.f('r1'),100)$$,'23514','This is more than the family overpaid. Record an invoice credit first.','No money back without an overpayment');
+select pg_temp.act(1);
 
 -- The balance agrees everywhere
 reset role;
@@ -88,7 +94,9 @@ select is(pg_temp.bal('partial','outstanding_cents'),'7500','Part payment leaves
 select throws_ok($$select pg_temp.checkout('partial',12500)$$,'PT409',null,'Card payment for the original total refused');
 select lives_ok($$select pg_temp.checkout('partial',7500)$$,'Card payment for exactly the rest allowed');
 select throws_like($$select pg_temp.pay('partial',7500)$$,'An online card payment is still open%','No second payment while a card payment is open');
+select pg_temp.act(4);
 select throws_like($$select public.undo_invoice_in_person_entry(gen_random_uuid(),(select id from public.invoice_in_person_entries where invoice_id=pg_temp.f('partial')),'Mistake')$$,'An online card payment is still open%','No undo under an open card payment');
+select pg_temp.act(1);
 
 -- Split across methods
 select pg_temp.pay('split',2500);select pg_temp.pay('split',5000,'check','77');select pg_temp.pay('split',4000,'card_terminal','4242');select pg_temp.pay('split',1000,'other',note=>'Paid by insurer');
@@ -114,12 +122,16 @@ select is(pg_temp.bal('open','paid_cents'),'12500','Late card money does not cha
 select public.create_billing_invoice(pg_temp.f('draft'),pg_temp.f('client'));
 select throws_ok($$select pg_temp.pay('draft',100)$$,'23514','Payments can only be recorded on an issued invoice','Draft refused');
 insert into fx select 'mistake',(pg_temp.pay('voided',2500)).id;
+select pg_temp.act(4);
 select throws_like($$select public.undo_invoice_in_person_entry(gen_random_uuid(),pg_temp.f('mistake'),' ')$$,'Say why%','Undo needs a reason');
+select pg_temp.act(1);
 insert into fx values('u1',gen_random_uuid());
+select pg_temp.act(4);
 select lives_ok($$select public.undo_invoice_in_person_entry(pg_temp.f('u1'),pg_temp.f('mistake'),'Wrong family')$$,'Mistake undone');
 select lives_ok($$select public.undo_invoice_in_person_entry(pg_temp.f('u1'),pg_temp.f('mistake'),'Wrong family')$$,'Undo retry returns the same undo');
 select throws_ok($$select public.undo_invoice_in_person_entry(pg_temp.f('u1'),pg_temp.f('mistake'),'Another reason')$$,'23514',null,'Undo retry with new details refused');
 select throws_ok($$select public.undo_invoice_in_person_entry(gen_random_uuid(),pg_temp.f('mistake'),'Again')$$,'23514','This entry was already undone','One undo per entry');
+select pg_temp.act(1);
 select is(pg_temp.bal('voided','outstanding_cents'),'12500','Undo restores the amount due');
 select is(pg_temp.state('voided')#>>'{in_person,0,undone,reason}','Wrong family','The undone payment stays in history');
 select lives_ok($$select public.void_billing_invoice(pg_temp.f('voided'),pg_temp.version('voided'),'Duplicate')$$,'Void allowed once the mistake is undone');
@@ -130,13 +142,17 @@ insert into fx select 'gp',(pg_temp.pay('give',12500)).id;
 select public.credit_billing_invoice(gen_random_uuid(),pg_temp.f('give'),2500,'Courtesy');
 select is(pg_temp.bal('give','refundable_cents'),'0','Stripe may refund nothing it did not collect');
 select is(pg_temp.state('give')#>>'{in_person,0,refundable_cents}','2500','The overpayment can be handed back');
+select pg_temp.act(4);
 select throws_ok($$select pg_temp.give('give',pg_temp.f('gp'),2501)$$,'23514',null,'No more than the overpayment');
 insert into fx select 'gr',(pg_temp.give('give',pg_temp.f('gp'),2500)).id;
+select pg_temp.act(1);
 select is(pg_temp.bal('give','net_cash_cents'),'10000','Money given back leaves the right total');
 select is(pg_temp.bal('give','outstanding_cents'),'0','Giving back an overpayment reopens nothing');
+select pg_temp.act(4);
 select throws_ok($$select pg_temp.give('give',pg_temp.f('gp'),1)$$,'23514',null,'Cannot be given back twice');
 select throws_ok($$select public.undo_invoice_in_person_entry(gen_random_uuid(),pg_temp.f('gp'),'Mistake')$$,'23514','Undo the money given back from this payment first','Payment cannot be undone under its refund');
 select lives_ok($$select public.undo_invoice_in_person_entry(gen_random_uuid(),pg_temp.f('gr'),'Not handed over')$$,'Refund entry can be undone');
+select pg_temp.act(1);
 select is((select e->>'refundable_cents' from jsonb_array_elements(pg_temp.state('give')->'in_person') e where e->>'id'=pg_temp.f('gp')::text),'2500','Undone refund can be given back again');
 
 -- Cash and card on one invoice: each side returns only its own money
@@ -150,16 +166,19 @@ select public.credit_billing_invoice(gen_random_uuid(),pg_temp.f('mixed'),6000,'
 select is(pg_temp.bal('mixed','refundable_cents'),'4000','Stripe refund stops at the card money');
 select is(pg_temp.state('mixed')#>>'{in_person,0,refundable_cents}','6000','Cash side may cover the overpayment');
 select throws_ok($$select public.prepare_invoice_refund(gen_random_uuid(),pg_temp.f('mixed'),(select id from public.invoice_payments where invoice_id=pg_temp.f('mixed')),4001,'Too much')$$,'23514',null,'Stripe refund above the card money refused');
+select pg_temp.act(4);
 select pg_temp.give('mixed',pg_temp.f('mp'),3000);
+select pg_temp.act(1);
 select is(pg_temp.bal('mixed','refundable_cents'),'3000','Cash given back lowers what Stripe may refund');
 select lives_ok($$select public.prepare_invoice_refund(pg_temp.f('mr'),pg_temp.f('mixed'),(select id from public.invoice_payments where invoice_id=pg_temp.f('mixed')),3000,'Rest')$$,'The rest goes back to the card');
+select pg_temp.act(4);
 select throws_like($$select pg_temp.give('mixed',pg_temp.f('mp'),1)$$,'A card refund is still in progress%','No cash back while a card refund is pending');
+select pg_temp.act(1);
 
 -- Reminders and private links stop
 reset role;
 insert into auth.sessions(id,user_id,created_at,updated_at) values('74000000-0000-4000-8000-000000000091','74000000-0000-4000-8000-000000000001',now(),now());
-insert into public.user_roles(user_id,role) values('74000000-0000-4000-8000-000000000001','ADMIN') on conflict do nothing;
-insert into public.invoice_reminder_policies(id,version,actor_id,definition) values(gen_random_uuid(),1,'74000000-0000-4000-8000-000000000001','{"enabled":true,"default_due_days":0,"offset_days":[7,14,30],"email_subject":"Invoice {{invoice_reference}}","email_body":"Unpaid ${{amount_due}} due {{due_date}}.","sms_body":"Unpaid ${{amount_due}}.","practice_contact":"front-desk@example.test"}');
+insert into public.invoice_reminder_policies(id,version,actor_id,definition) values(gen_random_uuid(),1,'74000000-0000-4000-8000-000000000004','{"enabled":true,"default_due_days":0,"offset_days":[7,14,30],"email_subject":"Invoice {{invoice_reference}}","email_body":"Unpaid ${{amount_due}} due {{due_date}}.","sms_body":"Unpaid ${{amount_due}}.","practice_contact":"front-desk@example.test"}');
 insert into public.invoice_reminder_terms(id,invoice_id,client_id,version,actor_id,due_on,enabled,channel,hold_kind,hold_reason) values(gen_random_uuid(),pg_temp.f('remind'),pg_temp.f('client'),1,'74000000-0000-4000-8000-000000000001',pg_temp.today()-8,true,'EMAIL','none','');
 select is(public.invoice_reminder_context(pg_temp.f('remind'))->>'reason',null,'Unpaid invoice would be reminded');
 set local role authenticated;select pg_temp.act(1);select pg_temp.pay('remind',2500);reset role;
@@ -210,6 +229,56 @@ set local role authenticated;select pg_temp.act(1);
 select throws_ok($$select public.remove_invoice_line(pg_temp.f('treated'),pg_temp.f('treated'),pg_temp.version('treated'))$$,'23514','Only a service added by hand can be removed here','Treatment charge keeps its own rules');
 select throws_like($$select public.discard_invoice_draft(pg_temp.f('treated'),pg_temp.version('treated'))$$,'This draft has charges for treatment%','Draft with a treatment charge cannot be discarded');
 
+-- Undoing and giving money back need an administrator; recording does not
+insert into fx select 'staffpay',(pg_temp.pay('roles',12500)).id;
+select pg_temp.act(4);select public.credit_billing_invoice(gen_random_uuid(),pg_temp.f('roles'),2500,'Courtesy');select pg_temp.act(1);
+select throws_ok($$select public.undo_invoice_in_person_entry(gen_random_uuid(),pg_temp.f('staffpay'),'Mistake')$$,'42501',null,'Staff cannot undo, even their own entry');
+select throws_ok($$select pg_temp.give('roles',pg_temp.f('staffpay'),2500)$$,'42501',null,'Staff cannot give money back');
+select throws_ok($$select public.undo_invoice_in_person_entry(pg_temp.f('u1'),pg_temp.f('mistake'),'Wrong family')$$,'42501',null,'Staff cannot replay an administrator''s undo');
+select is((select count(*) from public.invoice_in_person_entries where invoice_id=pg_temp.f('roles')),1::bigint,'Refused attempts leave nothing behind');
+select pg_temp.act(5);
+select throws_ok($$select public.undo_invoice_in_person_entry(gen_random_uuid(),pg_temp.f('staffpay'),'Mistake')$$,'42501',null,'A former administrator cannot undo');
+select throws_ok($$select public.record_invoice_in_person_refund(gen_random_uuid(),pg_temp.f('roles'),pg_temp.f('client'),repeat('a',64),pg_temp.f('staffpay'),'cash',2500,pg_temp.today(),null,'Credited')$$,'42501',null,'A former administrator cannot give money back');
+select pg_temp.act(4);
+select lives_ok($$select pg_temp.give('roles',pg_temp.f('staffpay'),2500)$$,'An administrator can give back a payment someone else recorded');
+select is((select e->>'recorded_by' from jsonb_array_elements(pg_temp.state('roles')->'in_person') e where e->>'kind'='refund'),'Synthetic Admin','History names the administrator');
+
+-- Cancelling an online payment page: its creator or any administrator
+select pg_temp.act(1);
+insert into fx values('page',gen_random_uuid());
+select pg_temp.checkout('cancel',12500,pg_temp.f('page'));
+create temp table page as select source_hash h from public.invoice_checkout_attempts where id=pg_temp.f('page');grant select on page to service_role;
+select throws_ok($$select public.cancel_checkout_context(pg_temp.f('page'),auth.uid())$$,'42501',null,'Staff cannot call the cancel step directly');
+select throws_ok($$insert into public.invoice_checkout_cancel_requests(request_id,actor_id) values(pg_temp.f('page'),auth.uid())$$,'42501',null,'Staff cannot write a cancel record');
+select pg_temp.act(4);
+select throws_ok($$select public.cancel_checkout_context(pg_temp.f('page'),auth.uid())$$,'42501',null,'Nor can an administrator, only the payment service');
+set local role service_role;
+select is(public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000004')->>'state','prepared','A page Stripe never confirmed is not treated as open');
+select public.apply_checkout_evidence('evt_cancel_open',pg_temp.f('page'),'acct_test',false,'session_open','cs_test_cancel',null,12500,'usd',(select h from page));
+select throws_ok($$select public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000002')$$,'42501',null,'Other staff cannot cancel');
+select throws_ok($$select public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000003')$$,'42501',null,'Inactive staff cannot cancel');
+select throws_ok($$select public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000005')$$,'42501',null,'A former administrator cannot cancel');
+select throws_ok($$select public.cancel_checkout_context(pg_temp.f('page'),null)$$,'42501',null,'Cancelling needs a person');
+select throws_ok($$select public.cancel_checkout_context(gen_random_uuid(),'74000000-0000-4000-8000-000000000004')$$,'42501',null,'Unknown page refused');
+select throws_ok($$select public.checkout_payment_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000004')$$,'42501',null,'An administrator still cannot open or resume another person''s page');
+select throws_ok($$select public.refund_payment_context((select id from public.invoice_refund_requests where actor_id='74000000-0000-4000-8000-000000000001' limit 1),'74000000-0000-4000-8000-000000000004')$$,'42501',null,'Card refunds stay with the person who set them up');
+reset role;
+select is((select count(*) from public.invoice_checkout_cancel_requests),0::bigint,'Nothing recorded for refused or unopened pages');
+set local role service_role;
+select is(public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000004')-array['session_id','cancel_actor_id'],public.provider_checkout_context(pg_temp.f('page'))-'session_id','The page itself is unchanged by asking');
+select is(public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000004')->>'cancel_actor_id','74000000-0000-4000-8000-000000000004','An administrator can cancel');
+select is(public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000001')->>'cancel_actor_id','74000000-0000-4000-8000-000000000001','The person who set it up can still cancel');
+set local role authenticated;select pg_temp.act(1);
+select is((select count(*) from public.invoice_checkout_cancel_requests where request_id=pg_temp.f('page')),2::bigint,'Each person is recorded once');
+select is(pg_temp.state('cancel')#>>'{attempts,0,state}','open','Asking does not close the page');
+select ok(pg_temp.state('cancel')#>>'{attempts,0,cancel_requested_by}' in ('Synthetic Admin','Synthetic Staff'),'The screen can say who asked');
+select throws_like($$select pg_temp.pay('cancel',12500)$$,'An online card payment is still open%','No cash until Stripe confirms the page closed');
+set local role service_role;
+select is((public.apply_checkout_evidence('evt_cancel_paid',pg_temp.f('page'),'acct_test',false,'payment_succeeded','cs_test_cancel','pi_cancel',12500,'usd',(select h from page))).disposition,'accepted','A payment that finishes during cancelling counts');
+select is(public.cancel_checkout_context(pg_temp.f('page'),'74000000-0000-4000-8000-000000000004')->>'state','paid','Cancelling after that reports it paid');
+set local role authenticated;select pg_temp.act(1);
+select is(pg_temp.bal('cancel','outstanding_cents'),'0','The invoice is paid');
+
 -- Permissions and immutability
 select throws_ok($$insert into public.invoice_in_person_reversals(id,entry_id,invoice_id,actor_id,reason) values(gen_random_uuid(),pg_temp.f('r1'),pg_temp.f('cash'),auth.uid(),'x')$$,'42501',null,'Staff cannot write the ledger directly');
 select throws_ok($$select public.record_in_person_entry_internal(null)$$,'42501',null,'Internal writer is not callable');
@@ -225,6 +294,8 @@ select throws_ok($$select public.record_invoice_payment(null,null,null,null,null
 reset role;
 select throws_ok($$update public.invoice_in_person_entries set amount_cents=1$$,'23514','Financial history is append-only','Payments cannot be edited');
 select throws_ok($$delete from public.invoice_in_person_reversals$$,'23514','Financial history is append-only','Undo history cannot be erased');
+select is((select count(*) from public.audit_logs l join public.invoice_checkout_cancel_requests c on c.id=l.record_id where l.table_name='invoice_checkout_cancel_requests' and l.new_data->>'actor_id'=c.actor_id::text),2::bigint,'The audit log keeps who asked, too');
+select throws_ok($$delete from public.invoice_checkout_cancel_requests$$,'23514','Financial history is append-only','Cancel records cannot be erased');
 select throws_ok($$truncate public.billing_invoice_item_removals$$,'23514','Financial history is append-only','Removals cannot be erased');
 select lives_ok($$set local quote_all_identifiers=off;select controlled_count_entry_v1.require_bound_module()$$,'Controlled drug module still recognises the billing objects it is bound to');
 select * from finish();

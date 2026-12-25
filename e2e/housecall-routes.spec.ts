@@ -115,6 +115,9 @@ async function openSchedule(page: Page, options: FixtureOptions = {}) {
     // The durable next-visit queue is also a read-only POST RPC.
     if (path === "/rest/v1/rpc/list_pending_next_visits")
       return route.fulfill({ json: { items: [], next: null } });
+    // Saved clinic details are a read-only POST RPC too; null means "use the built-in copy".
+    if (path === "/rest/v1/rpc/public_clinic_details")
+      return route.fulfill({ json: null });
     if (request.method() !== "GET") writes.push(path);
     if (path === "/rest/v1/profiles")
       return route.fulfill({

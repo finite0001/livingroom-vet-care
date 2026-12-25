@@ -4,16 +4,16 @@ const route="/tests/controlled-drugs/controlled-entry-fixture.html";
 async function plan(page:Page){
  await page.getByRole("button",{name:"Record original adjustment",exact:true}).click();
  await expect(page.getByRole("dialog")).toBeVisible();
- await expect(page.getByLabel("Actual physical observation time")).toHaveValue("");
- await page.getByLabel("Actual physical observation time").fill("2026-10-24T15:21:52");
- await page.getByLabel("UTC offset at that time").selectOption("+00:00");
+ await expect(page.getByLabel("When did you observe this in person?")).toHaveValue("");
+ await page.getByLabel("When did you observe this in person?").fill("2026-10-24T09:21:52");
+ await expect(page.getByText("Boulder time: Oct 24, 2026, 9:21:52 AM MDT",{exact:true})).toBeVisible();
  await page.getByLabel("Stock-record note").fill("Synthetic explicit physical allocation; not a practice observation");
- await page.getByLabel("Existing physical container").selectOption({label:"Synthetic stock bottle · stock · onsite"});
+ await page.getByLabel("Existing physical container").selectOption({label:"Synthetic stock bottle · Stock container · On site"});
  await page.getByRole("button",{name:"Add selected container",exact:true}).click();
- await page.getByLabel("Actual custody result").selectOption("preserve");
- await page.getByRole("button",{name:"Add allocation",exact:true}).click();
- await page.getByRole("combobox",{name:"Original effect",exact:true}).selectOption("0");
- await page.getByLabel("Signed quantity (tablet)").fill("-1");
+ await page.getByLabel("Where is it after this action?").selectOption("preserve");
+ await page.getByRole("button",{name:"Add amount",exact:true}).click();
+ await page.getByRole("combobox",{name:"Which change?",exact:true}).selectOption("0");
+ await page.getByLabel("Quantity (tablet), with a minus sign for stock taken out").fill("-1");
  await page.getByRole("button",{name:"Prepare for review",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Review the prepared entry",exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Record reviewed entry",exact:true})).toBeDisabled();
@@ -32,9 +32,9 @@ test("mounted provider requires explicit allocations and later review, then reco
 test("lost saved response retains IDs and explicit check recovers without reprepare/resend",async({page})=>{
  await page.goto(route+"?lost");await plan(page);await execute(page);await expect(page.getByRole("button",{name:"Check original entry",exact:true})).toBeEnabled();
  expect(await page.evaluate(()=>Object.values(localStorage).every(value=>!value.includes("Synthetic")&&!value.includes("quantity")))).toBe(true);
- await page.getByRole("button",{name:"Check original entry",exact:true}).click();await expect(page.getByText("The original controlled-stock entry is recorded. Review the original action and verify its complete result before completing recovery; its IDs remain.",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Check original entry",exact:true}).click();await expect(page.getByText("This controlled-stock entry is recorded. Review it below, then verify the complete result to finish.",{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith("lrv:controlled-stock-entry:")).length)).toBe(1);
- await page.getByRole("checkbox",{name:/I reviewed this recorded original action/}).check();await page.getByRole("button",{name:"Verify result and complete recovery",exact:true}).click();await expect(page.getByText("The original saved result is admitted. Its recovery IDs are cleared.",{exact:true})).toBeVisible();
+ await page.getByRole("checkbox",{name:/I reviewed this recorded original action/}).check();await page.getByRole("button",{name:"Verify result and complete recovery",exact:true}).click();await expect(page.getByText("The saved result is checked and complete. Nothing is left to finish.",{exact:true})).toBeVisible();
  const calls=(await page.locator("#calls").textContent())!.split("\n");expect(calls.filter(x=>x==="prepare_managed_stock_intent_v1")).toHaveLength(1);expect(calls.filter(x=>x==="execute_managed_stock_intent_v1")).toHaveLength(1);expect(calls.at(-1)).toBe("read_managed_stock_intent_v1");
 });
 test("callback failure after save cannot spoof cancellation or clear the managed pointer",async({page})=>{

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { RecordReviewQueue } from "./RecordReviewQueue";
 import { RecordReviewDialog } from "./RecordReviewDialog";
 import { RecordReviewDetail } from "./RecordReviewDetail";
+import { LoadOnRequestNote } from "../RecordDetails";
 import type { ReviewQueueRequest } from "./queue-model";
 import type { createReviewWorkspace } from "./workspace";
 
@@ -36,10 +37,11 @@ export function RecordReviewWorkspace({ workspace, request }: RecordReviewWorksp
   if (!state.identity) return <p role="status" className="text-sm text-muted-foreground">Sign in with an active staff account to review records.</p>;
   return <div className="min-w-0 space-y-6">
     {!sameScope && <p role="status" className="text-sm text-muted-foreground">Filters changed. Load records for the selected product and site.</p>}
-    {!sameScope && review.phase !== "idle" && review.phase !== "signed_out" && <p className="text-sm text-muted-foreground">Your existing review remains bound to its original record. Recover or finish that original operation separately from these filters.</p>}
+    {!sameScope && review.phase !== "idle" && review.phase !== "signed_out" && <p className="text-sm text-muted-foreground">Your unfinished review still belongs to its own record. Finish or recover it separately from these filters.</p>}
     {sameScope && state.message && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
     {sameScope && state.queue.message && <p role="alert" className="text-sm text-destructive">{state.queue.message}</p>}
     {!page && <Button type="button" className="min-h-11" onClick={refresh} disabled={busy}>Load review records</Button>}
+    {!page && <LoadOnRequestNote />}
     {page && <RecordReviewQueue page={page} busy={busy} restart={refresh}
       openRecord={eventId => { if (!busy) void workspace.openRecord(eventId); }}
       nextPage={() => { if (!busy) void workspace.nextPage(); }} />}

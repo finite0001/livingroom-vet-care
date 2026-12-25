@@ -16,6 +16,12 @@ import type { CountReconciliationDetail, CountReconciliationTarget } from "./cou
 import type { CountReadData } from "./count-read-wire.ts";
 import { parseCountManagementRequest, type CountManagementMutationAction, type CountManagementRequestMap } from "./count-management-schema.ts";
 import { CountRecord } from "./CountRecord";
+import { BoulderTime } from "../BoulderTime";
+import { LoadOnRequestNote, RecordDetails } from "../RecordDetails";
+import { progressLabels, readFailed } from "../labels.ts";
+import { formatDenverDateTime } from "../../scheduling/time.ts";
+
+const reviewsFailed = readFailed("Stock reviews"), countFailed = readFailed("That count"), caseFailed = readFailed("That correction");
 
 interface CountCorrectionWorkspaceProps {
   readonly sessions: ReviewStaffSessionSource; readonly identity: ReviewIdentity; readonly client: CountClient; readonly operations: CountOperationController;
@@ -45,11 +51,11 @@ export function CountCorrectionWorkspace({ sessions, identity, client, operation
   const locked = busy || !!pending || storageBlocked;
   const supports = (action: CountDiscoveryReply["available_actions"][number]) => surface?.available_actions.includes(action) === true;
   function clearDraft() { setQuantity(""); setReason(""); setAttest(false); setReviewedSources([]); setSourceCount(null); setSourceTarget(null); setResolution(null); setPostCountId(""); setPostCount(null); setResolveAttest(false); }
-  async function run(work: () => Promise<void>) {
+  async function run(work: () => Promise<void>, failure = "The result could not be confirmed. Recover any pending action before continuing.") {
     if (inflight.current || !active()) return;
     inflight.current = true; setBusy(true); setMessage("");
     try { await work(); }
-    catch { if (active()) setMessage("The result could not be confirmed. Recover any pending action before continuing."); }
+    catch { if (active()) setMessage(failure); }
     finally { inflight.current = false; if (active()) { setBusy(false); revise(value => value + 1); } }
   }
   async function loadCases(cursor: CountReconciliationCursor | null = null) {
@@ -62,7 +68,7 @@ export function CountCorrectionWorkspace({ sessions, identity, client, operation
     const current = await client.discover({ ...request, cursor: null, page_size: 100 }, identity);
     if (!active()) return;
     setSurface(current); setEligible(null); setDetail(null); setSourceCount(null); setSourceTarget(null);
-    if (!current.available_actions.includes("management_read")) { setMessage("The stock-correction workflow is not enabled in this backend."); return; }
+    if (!current.available_actions.includes("management_read")) { setMessage("Stock corrections are not turned on for this clinic system."); return; }
     await loadCases();
     if (current.capabilities.manage || current.capabilities.cause_resolve) {
       const value = await client.investigations({ ...request, cursor: null, page_size: 100 }, identity);
@@ -151,44 +157,46 @@ export function CountCorrectionWorkspace({ sessions, identity, client, operation
         setMessage(value.state === "pending" ? "No saved receipt yet. Check again or close the original attempt." : value.state === "saved" ? "The original action is recorded. Reload the case list." : "The original attempt is closed without a save.");
       })}>{mode === "read" ? "Check original action" : "Close pending attempt"}</Button>)}</div>
     </section>}
-    <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={busy || dirty} onClick={() => void run(load)}>Load stock reviews</Button>
+    <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={busy || dirty} onClick={() => void run(load, reviewsFailed)}>Load stock reviews</Button>
       {dirty && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => setDiscard(true)}>Discard this review draft</Button>}</div>
+    {!surface && <LoadOnRequestNote />}
     {investigations && <section className="space-y-3" aria-label="Open stock investigations"><h3 className="font-medium">Open investigations</h3>
       {investigations.other_scope_causes && <p role="status" className="text-sm">Other sites also have open investigations. This site’s list is not the complete product investigation set.</p>}
       {!investigations.items.length && <p className="text-sm text-muted-foreground">No open investigations at this site.</p>}
-      <ul className="space-y-2">{investigations.items.map(item => <li key={item.cause_id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><span className="text-sm">{new Date(item.recorded_at).toLocaleString()} · {item.history_state}</span>
+      <ul className="space-y-2">{investigations.items.map(item => <li key={item.cause_id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><span className="text-sm"><BoulderTime at={item.recorded_at} /> · {progressLabels[item.history_state]}</span>
         <Button type="button" variant="outline" className="min-h-11" disabled={busy || dirty} onClick={() => void run(async () => {
           const value = await client.read({ schema_version: 1, actor_id: identity.actorId, count_id: item.source_count_id }, identity);
           if (value.data.product.id !== productId || value.data.site.id !== siteId) throw new Error("Source scope differs.");
           if (active()) { setSourceCount(value.data); setSourceTarget(null); }
-        })}>Read source count</Button>
-        {surface?.capabilities.cause_resolve && supports("cause_resolve") && <Button type="button" variant="outline" className="min-h-11" disabled={locked || dirty} onClick={() => void run(() => beginResolution(item))}>Review resolution evidence</Button>}
+        }, countFailed)}>Read source count</Button>
+        {surface?.capabilities.cause_resolve && supports("cause_resolve") && <Button type="button" variant="outline" className="min-h-11" disabled={locked || dirty} onClick={() => void run(() => beginResolution(item), countFailed)}>Review resolution evidence</Button>}
       </li>)}</ul>
     </section>}
     {cases && <section className="space-y-3" aria-label="Recorded correction cases"><h3 className="font-medium">Correction cases</h3>
       {!cases.items.length && <p className="text-sm text-muted-foreground">No recorded correction cases.</p>}
-      <ul className="space-y-2">{cases.items.map(item => <li key={item.reconciliation_id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="break-words text-sm">{item.recorder_name} · {new Date(item.prepared_at).toLocaleString()}</p><p className="text-sm text-muted-foreground">{item.history_state} · {item.current_state}</p></div>
-        <Button type="button" variant="outline" className="min-h-11" disabled={busy || dirty} onClick={() => void run(() => openCase(item.reconciliation_id))}>Open correction</Button></li>)}</ul>
-      {cases.has_more && <Button type="button" variant="outline" className="min-h-11" disabled={busy || dirty} onClick={() => void run(() => loadCases(cases.next_cursor))}>Older correction cases</Button>}
+      <ul className="space-y-2">{cases.items.map(item => <li key={item.reconciliation_id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="break-words text-sm">{item.recorder_name} · <BoulderTime at={item.prepared_at} /></p><p className="text-sm text-muted-foreground">{progressLabels[item.history_state]} · {progressLabels[item.current_state]}</p></div>
+        <Button type="button" variant="outline" className="min-h-11" disabled={busy || dirty} onClick={() => void run(() => openCase(item.reconciliation_id), caseFailed)}>Open correction</Button></li>)}</ul>
+      {cases.has_more && <Button type="button" variant="outline" className="min-h-11" disabled={busy || dirty} onClick={() => void run(() => loadCases(cases.next_cursor), reviewsFailed)}>Older correction cases</Button>}
     </section>}
     {surface?.capabilities.reconciliation_prepare && supports("reconciliation_prepare") && <Button type="button" variant="outline" className="min-h-11" disabled={locked || dirty} onClick={() => void run(async () => {
       const value = await client.causes(request, identity);
       if (active()) { clearDraft(); setEligible(value); setDetail(null); }
-    })}>Check eligibility for a new correction</Button>}
+    }, readFailed("Open discrepancies"))}>Check eligibility for a new correction</Button>}
     {eligible?.state === "blocked" && <p role="status">These discrepancies require further investigation. Stock remains held; no correction is prepared.</p>}
     {eligible?.state === "empty" && <p role="status">No open discrepancies are eligible for this correction workflow.</p>}
     {detail && <section className="space-y-3 rounded-xl border p-4" aria-label="Proposed stock correction"><h3 className="font-display text-lg">Recorded correction proposal</h3>
-      <p className="text-sm">Prepared by {detail.recorder_name} · {detail.summary.history_state} · {detail.summary.current_state}</p>
-      <dl className="grid min-w-0 gap-3 text-sm md:grid-cols-3"><div className="min-w-0"><dt className="text-muted-foreground">Recorded balance before correction</dt><dd className="break-words">{detail.before_quantity} {detail.stock_unit}</dd></div><div className="min-w-0"><dt className="text-muted-foreground">Requested change</dt><dd className="break-words">{detail.summary.quantity_delta} {detail.stock_unit}</dd></div><div className="min-w-0"><dt className="text-muted-foreground">Proposed balance after execution</dt><dd className="break-words">{detail.proposed_after_quantity} {detail.stock_unit}</dd></div></dl>
-      <p className="whitespace-pre-wrap break-words text-sm">{detail.summary.reason}</p><p className="text-xs text-muted-foreground">The proposed balance is not an observed physical count. Original validity limit: {new Date(detail.summary.parent_expires_at).toLocaleString()}.</p>
+      <p className="text-sm">Prepared by {detail.recorder_name} · {progressLabels[detail.summary.history_state]} · {progressLabels[detail.summary.current_state]}</p>
+      <dl className="grid min-w-0 gap-3 text-sm md:grid-cols-3"><div className="min-w-0"><dt className="text-muted-foreground">Recorded balance before correction</dt><dd className="break-words">{detail.before_quantity} {detail.stock_unit}</dd></div><div className="min-w-0"><dt className="text-muted-foreground">Requested change</dt><dd className="break-words">{detail.summary.quantity_delta} {detail.stock_unit}</dd></div><div className="min-w-0"><dt className="text-muted-foreground">Balance after the change is applied</dt><dd className="break-words">{detail.proposed_after_quantity} {detail.stock_unit}</dd></div></dl>
+      <p className="whitespace-pre-wrap break-words text-sm">{detail.summary.reason}</p><p className="text-xs text-muted-foreground">The proposed balance is not an observed physical count. Original validity limit: <BoulderTime at={detail.summary.parent_expires_at} />.</p>
+      <RecordDetails items={[{ label: "Correction ID", value: detail.summary.reconciliation_id }, { label: "Preparation ID", value: detail.summary.preparation_id }, { label: "Lot ID", value: detail.summary.lot_id }]} />
     </section>}
     {targets.length > 0 && <section className="space-y-3" aria-label="Counts supporting this correction"><h3 className="font-medium">Read every source count</h3>
-      <p className="text-sm text-muted-foreground">The complete source set stays together. No discrepancy is silently omitted.</p><ul className="space-y-2">{targets.map((target, index) => <li key={target.cause_id} className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => readSource(target))}>Read source count {index + 1}</Button><span className="text-sm">{reviewedSources.includes(target.cause_id) ? "Reviewed" : "Review needed"}</span></li>)}</ul>
+      <p className="text-sm text-muted-foreground">The complete source set stays together. No discrepancy is silently omitted.</p><ul className="space-y-2">{targets.map((target, index) => <li key={target.cause_id} className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => readSource(target), countFailed)}>Read source count {index + 1}</Button><span className="text-sm">{reviewedSources.includes(target.cause_id) ? "Reviewed" : "Review needed"}</span></li>)}</ul>
     </section>}
-    {sourceCount && <CountRecord data={sourceCount} refreshing={busy} onRefresh={() => { if (sourceTarget) void run(() => readSource(sourceTarget)); }} locked={!sourceTarget} />}
+    {sourceCount && <CountRecord data={sourceCount} refreshing={busy} onRefresh={() => { if (sourceTarget) void run(() => readSource(sourceTarget), countFailed); }} locked={!sourceTarget} />}
     {sourceTarget && sourceCount && <Button type="button" variant="outline" className="min-h-11" disabled={locked || reviewedSources.includes(sourceTarget.cause_id)} onClick={() => { setReviewedSources(values => values.includes(sourceTarget.cause_id) ? values : [...values, sourceTarget.cause_id]); setAttest(false); }}>I reviewed this source count</Button>}
     {eligible?.state === "eligible" && <div className="grid gap-3 rounded-xl border p-4"><h3 className="font-display text-lg">Prepare a stock correction</h3>
-      <Label htmlFor="correction-delta">Signed quantity change ({eligible.data.footprint?.stock_unit})</Label><Input id="correction-delta" inputMode="decimal" autoComplete="off" maxLength={16} disabled={locked} value={quantity} onChange={event => { setQuantity(event.target.value); setAttest(false); }} />
+      <Label htmlFor="correction-delta">Quantity change, plus or minus ({eligible.data.footprint?.stock_unit})</Label><Input id="correction-delta" inputMode="decimal" autoComplete="off" maxLength={16} disabled={locked} value={quantity} onChange={event => { setQuantity(event.target.value); setAttest(false); }} />
       <p className="text-xs text-muted-foreground">Enter a positive or negative change deliberately. No adjustment is calculated or prefilled.</p>
       <Label htmlFor="correction-reason">Reason for this correction</Label><Textarea id="correction-reason" disabled={locked} value={reason} maxLength={4000} onChange={event => { setReason(event.target.value); setAttest(false); }} />
     </div>}
@@ -201,11 +209,11 @@ export function CountCorrectionWorkspace({ sessions, identity, client, operation
       <p className="text-sm">Choose a genuinely newer agreeing count at this medication and site. The server also checks observation ages, clean source evidence, and any required confirmed correction. Unsupported conditions remain held.</p>
       {resolution.history_state === "variance" && (!detail || detail.summary.history_state !== "confirmed" || !detail.summary.target_cause_ids.includes(resolution.cause_id)) && <p role="status" className="text-sm">Open the confirmed correction for this variance before resolving it.</p>}
       <div className="grid gap-1"><Label htmlFor="resolution-postcount">New agreeing count</Label><select id="resolution-postcount" className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm" value={postCountId} disabled={locked} onChange={event => { setPostCountId(event.target.value); setPostCount(null); setResolveAttest(false); }}>
-        <option value="">Choose a fresh agreeing count</option>{surface?.counts.filter(item => item.history_state === "agreement" && item.count_id !== resolution.source_count_id && item.captured_at > resolution.recorded_at).map(item => <option key={item.count_id} value={item.count_id}>{new Date(item.captured_at).toLocaleString()} · {item.participants.map(person => person.name).join(" and ")}</option>)}
+        <option value="">Choose a fresh agreeing count</option>{surface?.counts.filter(item => item.history_state === "agreement" && item.count_id !== resolution.source_count_id && item.captured_at > resolution.recorded_at).map(item => <option key={item.count_id} value={item.count_id}>{formatDenverDateTime(item.captured_at)} · {item.participants.map(person => person.name).join(" and ")}</option>)}
       </select></div>
-      {surface?.has_more && <div className="space-y-2"><p className="text-sm text-muted-foreground">More count history is available. Clear any selected count before changing pages.</p><Button type="button" variant="outline" className="min-h-11" disabled={locked || !!postCountId || !!postCount || resolveAttest} onClick={() => void run(olderCountCandidates)}>Earlier count candidates</Button></div>}
-      <Button type="button" variant="outline" className="min-h-11" disabled={locked || !postCountId} onClick={() => void run(readPostCount)}>Read selected fresh count</Button>
-      {postCount && <CountRecord data={postCount} refreshing={busy} onRefresh={() => void run(readPostCount)} />}
+      {surface?.has_more && <div className="space-y-2"><p className="text-sm text-muted-foreground">More count history is available. Clear any selected count before changing pages.</p><Button type="button" variant="outline" className="min-h-11" disabled={locked || !!postCountId || !!postCount || resolveAttest} onClick={() => void run(olderCountCandidates, reviewsFailed)}>Earlier count candidates</Button></div>}
+      <Button type="button" variant="outline" className="min-h-11" disabled={locked || !postCountId} onClick={() => void run(readPostCount, countFailed)}>Read selected fresh count</Button>
+      {postCount && <CountRecord data={postCount} refreshing={busy} onRefresh={() => void run(readPostCount, countFailed)} />}
       <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={resolveAttest} disabled={locked || !postCount} onChange={event => setResolveAttest(event.target.checked)} /><span>I reviewed the source count’s available information and the new agreeing count. This request does not supply a missing physical observation.</span></label>
       <Button type="button" className="min-h-11" disabled={locked || !postCount || !resolveAttest} onClick={() => void run(resolve)}>Request verified investigation resolution</Button>
     </section>}

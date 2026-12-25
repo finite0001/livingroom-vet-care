@@ -30,7 +30,7 @@ export function buildEntryContext(probe:EntryProbe,draft:EntryPlanDraft):EntryCo
   if(probe.intent.writer==="record_patient_treatment"||probe.intent.writer==="record_anesthesia_drug_administration"){
    const original=entryObject(probe.intent.canonical_arguments.request).administered_at;
    if(!draft.confirmAdministration||typeof original!=="string")invalid("Confirm the actual administration time already entered.");reviewInstantMicroseconds(original);observed=original;
-  }else{if(!draft.observedOffset)invalid("Choose the actual UTC offset for the physical observation.");observed=countObservationTime(draft.observedAt,draft.observedOffset);}
+  }else{observed=countObservationTime(draft.observedAt,draft.observedOffset);}
  }
  if(!draft.note||draft.note!==draft.note.trim())invalid("Enter an explicit clean note for this stock record.");
  if(o.effect_lines.length===0&&(!draft.confirmNoAllocations||draft.containers.length!==0))invalid("Review the absence of stock allocations for this assertion.");

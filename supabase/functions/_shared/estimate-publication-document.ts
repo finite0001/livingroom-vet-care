@@ -113,10 +113,11 @@ export function estimatePublicationFilename(snapshot: EstimatePublicationSnapsho
   return `estimate-${snapshot.target.estimate_id}-draft-${snapshot.draft_version}-publication-${snapshot.preparation_id}.html`;
 }
 
+/** What the client reads. A pricing reason is an internal staff note, so it is never printed here. */
 export function renderEstimatePublication(input: unknown): string {
   const snapshot = estimatePublicationSnapshotSchema.parse(input);
   const rows = snapshot.lines.map(({ line, amount_cents }) => `<tr>
-    <td><strong>${escape(line.description)}</strong><p>${escape(line.kind)} · ${escape(line.unit)}</p>${line.pricing_reason ? `<p>Pricing reason: ${escape(line.pricing_reason)}</p>` : ""}</td>
+    <td><strong>${escape(line.description)}</strong><p>${escape(line.kind)} · ${escape(line.unit)}</p></td>
     <td class="number">${escape(line.quantity)}</td>
     <td class="number">${line.pricing.kind === "unit" ? `${money(line.pricing.unit_price_cents)} per ${escape(line.unit)}` : "Allocated line total"}</td>
     <td class="number">${money(amount_cents)}</td></tr>`).join("");

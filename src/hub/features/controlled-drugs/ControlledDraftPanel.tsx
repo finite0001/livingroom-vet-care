@@ -1,3 +1,4 @@
+import { BoulderTime } from "./BoulderTime";
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react";
@@ -121,7 +122,7 @@ export function ControlledDraftPanel() {
     <div className="flex flex-wrap gap-2">{after && <Button type="button" variant="outline" className="min-h-11" onClick={() => setAfter(null)}>First medication drafts</Button>}{rows.data?.next && <Button type="button" variant="outline" className="min-h-11" onClick={() => setAfter(rows.data!.next)}>More medication drafts</Button>}</div>
     {historyId && <section aria-label="Medication draft history" className="min-w-0 space-y-3 rounded-xl border p-4">
       {history.isPending && <p role="status">Loading draft history…</p>}{history.isError && <p role="alert" className="text-destructive">{draftError(history.error)}</p>}
-      {history.data?.history.map(entry => <div key={entry.version_id} className="min-w-0 space-y-2 border-t pt-3"><Summary entry={entry} /><p className="text-sm">{new Date(entry.created_at).toLocaleString()}</p><p className="whitespace-pre-wrap break-words text-sm">Classification source: {entry.definition.classification_source}</p><p className="whitespace-pre-wrap break-words text-sm">Concentration source: {entry.definition.concentration_source}</p><p className="whitespace-pre-wrap break-words text-sm">{entry.definition.configuration_note}</p></div>)}
+      {history.data?.history.map(entry => <div key={entry.version_id} className="min-w-0 space-y-2 border-t pt-3"><Summary entry={entry} /><p className="text-sm"><BoulderTime at={entry.created_at} /></p><p className="whitespace-pre-wrap break-words text-sm">Classification source: {entry.definition.classification_source}</p><p className="whitespace-pre-wrap break-words text-sm">Concentration source: {entry.definition.concentration_source}</p><p className="whitespace-pre-wrap break-words text-sm">{entry.definition.configuration_note}</p></div>)}
       <div className="flex flex-wrap gap-2">{before && <Button type="button" variant="outline" className="min-h-11" onClick={() => setBefore(null)}>Newest draft history</Button>}{history.data?.next && <Button type="button" variant="outline" className="min-h-11" onClick={() => setBefore(history.data!.next)}>Older draft history</Button>}<Button type="button" variant="outline" className="min-h-11" onClick={() => setHistoryId(null)}>Close draft history</Button></div>
     </section>}
     {editor && <DraftForm key={`${actor}:${editor.entry?.id ?? "new"}`} entry={editor.entry} close={() => setEditor(null)} saved={refresh} />}

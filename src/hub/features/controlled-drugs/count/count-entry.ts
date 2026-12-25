@@ -1,5 +1,6 @@
 import { parseCountRequest, type CountStatementRequest } from "./count-request-schema.ts";
 import type { CountReadData } from "./count-read-wire.ts";
+import { denverChosenInstant, denverOccurrences, skippedTimeMessage } from "../../scheduling/time.ts";
 
 export interface CountStatementIdentity {
   readonly actor_id: string;
@@ -25,41 +26,23 @@ export function countQuantityInput(value: string): string {
 }
 
 export interface CountObservationChoice { readonly instant: string; readonly offset: string }
-/** List actual instants for this wall time, including repeated fall-back times. */
+/** The recorded form of an instant carries microseconds. */
+const recordedInstant = (instant: string) => instant.replace(/\.000Z$/, ".000000Z");
+/** List the actual instants for this Boulder clock time, including repeated fall-back times. */
 export function countObservationChoices(value: string): readonly CountObservationChoice[] {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
   if (!match) throw new Error("Enter when you observed the stock.");
   const [year, month, day, hour, minute, second] = match.slice(1).map(part => Number(part ?? "0"));
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59)
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(2000 + year % 400, month, 0)).getUTCDate() || hour > 23 || minute > 59 || second > 59)
     throw new Error("Enter a valid observation date and time.");
-  const date = new Date(0);
-  date.setFullYear(year, month - 1, day);
-  date.setHours(hour, minute, second, 0);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day ||
-    date.getHours() !== hour || date.getMinutes() !== minute || date.getSeconds() !== second)
-    throw new Error("That local time does not exist. Check the observation date and time.");
-  const instants: Date[] = [];
-  // Search independently on both sides, including non-hour civil-clock changes.
-  for (let deltaMinute = -26 * 60; deltaMinute <= 26 * 60; deltaMinute++) {
-    const candidate = new Date(date.getTime() + deltaMinute * 60000);
-    if (candidate.getFullYear() === year && candidate.getMonth() === month - 1 && candidate.getDate() === day &&
-      candidate.getHours() === hour && candidate.getMinutes() === minute && candidate.getSeconds() === second) instants.push(candidate);
-  }
-  return Object.freeze(instants.map(instant => {
-    const iso = instant.toISOString();
-    if (!/^\d{4}-/.test(iso)) throw new Error("Observation time is outside the supported calendar.");
-    const minutes = -instant.getTimezoneOffset(), magnitude = Math.abs(minutes);
-    const offset = `${minutes < 0 ? "-" : "+"}${String(Math.floor(magnitude / 60)).padStart(2, "0")}:${String(magnitude % 60).padStart(2, "0")}`;
-    return Object.freeze({ instant: iso.replace(/\.000Z$/, ".000000Z"), offset });
-  }));
+  const occurrences = denverOccurrences(value);
+  if (!occurrences.length) throw new Error(skippedTimeMessage);
+  return Object.freeze(occurrences.map(({ instant, offset }) => Object.freeze({ instant: recordedInstant(instant), offset })));
 }
 
 export function countObservationTime(value: string, offset = ""): string {
-  const choices = countObservationChoices(value);
-  if (!offset && choices.length === 1) return choices[0].instant;
-  const chosen = choices.filter(choice => choice.offset === offset);
-  if (chosen.length !== 1) throw new Error("That local time occurs twice. Choose the UTC offset for your observation.");
-  return chosen[0].instant;
+  countObservationChoices(value);
+  return recordedInstant(denverChosenInstant(value, offset));
 }
 
 /** Only exact captured membership reaches the immutable statement request. */

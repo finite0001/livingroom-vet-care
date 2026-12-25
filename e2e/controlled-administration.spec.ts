@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 const fixture = "/tests/controlled-drugs/administration-fixture.html";
 async function fillSite(page: Page) {
   await page.getByLabel("What needs to change?", { exact: true }).selectOption("site_register");
-  await page.getByRole("button", { name: "Read current records and open form", exact: true }).click();
+  await page.getByRole("button", { name: "Open form", exact: true }).click();
   await expect(page.getByLabel("Site name", { exact: true })).toHaveValue("");
   await page.getByLabel("Site name", { exact: true }).fill("Synthetic clinic");
   await page.getByLabel("Registration reference", { exact: true }).fill("Synthetic registration review");
@@ -34,7 +34,7 @@ test("a saved change with a lost response is recovered without a second executio
   await expect(page.getByRole("region", { name: "Administrator operation recovery", exact: true })).toBeVisible();
   await expect(page.getByLabel("Synthetic executions")).toHaveText("1");
   await expect(page.getByRole("button", { name: "Save reviewed change", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "Read original result", exact: true }).click();
+  await page.getByRole("button", { name: "Check original result", exact: true }).click();
   await expect(page.getByRole("region", { name: "Saved administrator receipt", exact: true })).toBeVisible();
   await expect(page.getByLabel("Synthetic executions")).toHaveText("1");
   await expect(page.getByLabel("Synthetic reads")).toHaveText("1");
@@ -62,7 +62,7 @@ test("opening stock requires independent observations and all twenty-two permiss
   await page.getByLabel("What needs to change?", { exact: true }).selectOption("stock_opening");
   await page.getByLabel("Medication", { exact: true }).selectOption({ label: "Synthetic controlled medication · mL" });
   await page.getByLabel("Registered site", { exact: true }).selectOption({ label: "Synthetic existing site" });
-  await page.getByRole("button", { name: "Read current records and open form", exact: true }).click();
+  await page.getByRole("button", { name: "Open form", exact: true }).click();
   await expect(page.getByLabel("Observed quantity (mL)", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("When did you observe this position?", { exact: true })).toHaveValue("");
   await page.getByRole("checkbox", { name: "Synthetic existing site", exact: true }).check();
@@ -92,9 +92,9 @@ for (const kind of ["administration", "eligibility", "routing"]) {
     await page.goto(`${fixture}?offboarding`);
     await page.getByLabel("What needs to change?", { exact: true }).selectOption(kind);
     await page.getByLabel("Medication", { exact: true }).selectOption({ label: "Synthetic controlled medication · mL" });
-    if (kind === "eligibility") { await page.getByLabel("Access capability", { exact: true }).selectOption("read"); await page.getByLabel("Record kind", { exact: true }).selectOption("receive_inventory"); }
+    if (kind === "eligibility") { await page.getByLabel("What access?", { exact: true }).selectOption("read"); await page.getByLabel("Record kind", { exact: true }).selectOption("receive_inventory"); }
     if (kind !== "administration") await page.getByLabel("Registered site", { exact: true }).selectOption({ label: "Synthetic existing site" });
-    await page.getByRole("button", { name: "Read current records and open form", exact: true }).click();
+    await page.getByRole("button", { name: "Open form", exact: true }).click();
     await expect(page.getByRole("region", { name: "Unavailable retained staff assignment", exact: true })).toContainText("00000000-0000-4000-8000-000000000099");
     await page.getByLabel("Enable this configuration?", { exact: true }).selectOption("no");
     await page.getByLabel("Approval reference", { exact: true }).fill("Synthetic offboarding review");
@@ -112,13 +112,13 @@ test("a retained role that is no longer eligible can be explicitly replaced with
   await page.goto(`${fixture}?offboarding&role`);
   await page.getByLabel("What needs to change?", { exact: true }).selectOption("administration");
   await page.getByLabel("Medication", { exact: true }).selectOption({ label: "Synthetic controlled medication · mL" });
-  await page.getByRole("button", { name: "Read current records and open form", exact: true }).click();
+  await page.getByRole("button", { name: "Open form", exact: true }).click();
   await page.getByRole("checkbox", { name: "Previous role: Veterinarian (no longer available)", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Previous role: Veterinarian (no longer available)", exact: true })).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Administrator", exact: true }).check();
   await page.getByLabel("Approval reference", { exact: true }).fill("Synthetic current-role review");
   await page.getByRole("button", { name: "Prepare access for review", exact: true }).click();
   const review = page.getByRole("region", { name: "Prepared administrator change", exact: true });
-  await expect(review).toContainText("Synthetic administrator · ADMIN");
-  await expect(review).not.toContainText("DVM");
+  await expect(review).toContainText("Synthetic administrator · Administrator");
+  await expect(review).not.toContainText("DVM"); await expect(review).not.toContainText("Veterinarian");
 });

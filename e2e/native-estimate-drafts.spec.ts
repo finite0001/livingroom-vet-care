@@ -83,7 +83,9 @@ async function workspace(page: Page, historyCount = 0) {
                   version: state.productVersion,
                 },
               ]
-            : [];
+            : name === "profiles"
+              ? [{ id: actor, full_name: "Synthetic Staff" }]
+              : [];
       await route.fulfill({ json: value });
       return;
     }
@@ -272,6 +274,29 @@ test("mobile draft editor and expanded history remain readable without horizonta
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("estimate-mobile-history.png"), fullPage: true });
 });
+
+for (const width of [1280, 390]) {
+  test(`staff see who set a special price and why at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    const w = await workspace(page, 3);
+    for (const row of w.histories.get(id(5))!.slice(1)) {
+      row.fields.lines[0].pricing = { kind: "unit", unit_price_cents: "500" };
+      row.fields.lines[0].pricing_reason = "Long-time client, agreed by phone";
+      row.total_cents = estimateTotalCents(row.fields.lines);
+    }
+    await page.getByRole("button", { name: "Refresh first draft page" }).click();
+    await page.getByRole("button", { name: /Existing estimate · revision 3/ }).click();
+    const prices = page.getByRole("region", { name: "Special prices" });
+    await expect(prices).toContainText("set by Synthetic Staff on");
+    await expect(prices).toContainText("Long-time client, agreed by phone");
+    await expect(prices).toContainText("Only staff see this.");
+    await prices.screenshot({ path: testInfo.outputPath(`special-prices-${width}.png`) });
+    await page.getByRole("button", { name: "Load revision history" }).click();
+    await page.locator("summary").filter({ hasText: "Revision 3 ·" }).click();
+    await expect(page.getByText("Recorded by Synthetic Staff").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
 
 test("saves exact partial quantity and allocated pricing without billing or approval", async ({
   page,

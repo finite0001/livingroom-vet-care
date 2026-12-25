@@ -25,6 +25,7 @@ const fetcher: typeof fetch = async (url, init) => {
   if (body.actor_id !== identity.actorId) throw new Error("Synthetic identity changed");
   if (name === "list_managed_stock_witness_tasks_v1") {
     listReads++;
+    if (options.has("offline") && listReads === 1) throw new Error("Synthetic list outage");
     if (options.has("delayed") && listReads === 1) await new Promise<void>(resolve => window.addEventListener("fixture-release-old-witness-list", () => resolve(), { once: true }));
     return response({ schema_version: 1, items: identity.actorId === f.entry.identity.actorId ? [] : [f.task], next_cursor: null, has_more: false });
   }

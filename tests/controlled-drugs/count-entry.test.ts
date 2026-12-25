@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCountStatement, countObservationTime, countQuantityInput, type CountEntryFields } from "../../src/hub/features/controlled-drugs/count/count-entry.ts";
+import { buildCountStatement, countObservationChoices, countObservationTime, countQuantityInput, type CountEntryFields } from "../../src/hub/features/controlled-drugs/count/count-entry.ts";
 import { id, identity, syntheticCount } from "./count-entry-fixture.ts";
 
 function fields(): CountEntryFields {
@@ -40,4 +40,19 @@ test("recording requires current participant, unchanged snapshot and explicit at
   assert.throws(() => buildCountStatement(identity, { ...data, current_boundary_state: "changed" }, fields()));
   assert.throws(() => buildCountStatement(identity, { ...data, history_state: "stale" }, fields()));
   assert.throws(() => buildCountStatement(identity, { ...data, participants: [{ ...data.participants[0], submitted: true }, data.participants[1]] }, fields()));
+});
+test("an entered Boulder time stores the same instant as the earlier UTC-offset form", () => {
+  // The earlier form took a local time plus a chosen offset; the instant is that sum.
+  for (const [local, offset] of [["2026-10-26T12:30:15", "-06:00"], ["2026-12-24T09:05:00", "-07:00"], ["2027-03-14T01:59:59", "-07:00"], ["2027-03-14T03:00:00", "-06:00"],
+    ["2026-11-01T00:59:59", "-06:00"], ["2026-11-01T02:00:00", "-07:00"]]) {
+    const stored = new Date(local + offset).toISOString().replace("Z", "000Z");
+    assert.equal(countObservationTime(local), stored); assert.equal(countObservationTime(local, offset), stored);
+  }
+});
+test("a repeated hour must be chosen, a missing hour is refused, and a wrong offset is refused", () => {
+  assert.deepEqual(countObservationChoices("2026-11-01T01:30:00").map(choice => choice.instant), ["2026-11-01T07:30:00.000000Z", "2026-11-01T08:30:00.000000Z"]);
+  assert.throws(() => countObservationTime("2026-11-01T01:30:00"), /first or the second/);
+  assert.equal(countObservationTime("2026-11-01T01:30:00", "-07:00"), "2026-11-01T08:30:00.000000Z");
+  assert.throws(() => countObservationTime("2027-03-14T02:30:00"), /Boulder time does not exist/);
+  assert.throws(() => countObservationTime("2026-10-26T12:30:15", "-07:00"));
 });

@@ -1,4 +1,4 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useMemo, useSyncExternalStore } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { createStaffRecordReviewWorkspace } from "./staff-workspace";
 import { RecordReviewWorkspace } from "./RecordReviewWorkspace";
 import { reviewEventKindSchema, reviewQueueRequestSchema, type ReviewQueueRequest } from "./queue-model";
 import { reviewEventLabels } from "./review-labels";
+import { NarcoticsPageHeader } from "../NarcoticsPageHeader";
 import { reviewUuidSchema } from "./request";
 
 interface StaffRegisterProps {
@@ -45,13 +46,12 @@ export function RecordReviewPage({ exceptions = false }: RecordReviewPageProps) 
     const { actor_id: _actor, cursor: _cursor, ...request } = parsed.data;
     return request as Omit<ReviewQueueRequest, "actor_id" | "cursor">;
   }, [identity, productId, siteId, eventKind, exceptions]);
-  return <div className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
-    <header className="space-y-3"><PageTitle>Controlled-drug record review</PageTitle>
-      {scope && <h2 className="font-display text-xl">{exceptions ? "Records with unproven site" : reviewEventLabels[scope.event_kind!]}</h2>}
-      <p className="text-sm text-muted-foreground">Read the recorded evidence before preparing an independent review. A signature records your review of the record.</p>
-      <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/records">Choose record access</Link></Button>
-    </header>
+  return <PageShell className="min-w-0 space-y-6">
+    <NarcoticsPageHeader title="Controlled-drug record review" description="Read the recorded evidence before preparing an independent review. A signature records your review of the record.">
+      <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/records">Choose another record type</Link></Button>
+    </NarcoticsPageHeader>
+    {scope && <h2 className="font-display text-xl">{exceptions ? "Records with no confirmed site" : reviewEventLabels[scope.event_kind!]}</h2>}
     {!identity ? <p role="status">Sign in with an active staff account to review records.</p> : !scope ? <p role="alert">This record-review link is incomplete. Choose a medication and record type from the narcotics log.</p> :
       <StaffRegister key={`${identity.actorId}:${identity.sessionId}:${identity.generation}:${productId}:${siteId}:${eventKind}:${exceptions}`} sessions={sessions} identity={identity} request={scope} />}
-  </div>;
+  </PageShell>;
 }

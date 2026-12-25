@@ -62,12 +62,19 @@ create table public.billing_invoice_item_removals (
  id uuid primary key references public.billing_invoice_items(id), invoice_id uuid not null references public.billing_invoices(id),
  actor_id uuid not null references auth.users(id), created_at timestamptz not null default now()
 );
+-- Who asked for an online payment page to be cancelled. It never closes the page: only
+-- provider evidence does, so a payment that completes first still counts.
+create table public.invoice_checkout_cancel_requests (
+ id uuid primary key default gen_random_uuid(),
+ request_id uuid not null references public.invoice_checkout_attempts(id), actor_id uuid not null references auth.users(id),
+ created_at timestamptz not null default now(), unique(request_id,actor_id)
+);
 create index in_person_entry_invoice_idx on public.invoice_in_person_entries(invoice_id);
 create index in_person_entry_payment_idx on public.invoice_in_person_entries(payment_id) where payment_id is not null;
 create index in_person_reversal_invoice_idx on public.invoice_in_person_reversals(invoice_id);
 create index invoice_item_removal_invoice_idx on public.billing_invoice_item_removals(invoice_id);
 do $$declare t text;begin
- foreach t in array array['invoice_in_person_entries','invoice_in_person_reversals','billing_invoice_item_removals'] loop
+ foreach t in array array['invoice_in_person_entries','invoice_in_person_reversals','billing_invoice_item_removals','invoice_checkout_cancel_requests'] loop
  execute format('alter table public.%I enable row level security',t);
  execute format('revoke all on public.%I from public,anon,authenticated,service_role',t);
  execute format('grant select on public.%I to authenticated',t);
@@ -137,7 +144,8 @@ begin
  return jsonb_build_object('invoice_id',p_invoice_id,'client_id',p_client_id,'source_hash',public.payment_source_hash_internal(p_invoice_id,p_client_id),
  'balance',public.payment_balance_internal(p_invoice_id),
  'reconciliation_observations',coalesce((select jsonb_agg(to_jsonb(o)||jsonb_build_object('resolved',not public.payment_blocker_is_open('observation',o.id)) order by o.created_at,o.id) from public.payment_reconciliation_observations o where o.invoice_id=p_invoice_id),'[]'::jsonb),
- 'attempts',coalesce((select jsonb_agg(to_jsonb(a)||jsonb_build_object('amount_cents',a.amount_cents::text,'state',public.checkout_state_internal(a.id)) order by a.created_at,a.id) from public.invoice_checkout_attempts a where a.invoice_id=p_invoice_id),'[]'::jsonb),
+ 'attempts',coalesce((select jsonb_agg(to_jsonb(a)||jsonb_build_object('amount_cents',a.amount_cents::text,'state',public.checkout_state_internal(a.id),
+ 'cancel_requested_by',(select coalesce(p.full_name,'staff') from public.invoice_checkout_cancel_requests c left join public.profiles p on p.id=c.actor_id where c.request_id=a.id order by c.created_at desc,c.actor_id limit 1)) order by a.created_at,a.id) from public.invoice_checkout_attempts a where a.invoice_id=p_invoice_id),'[]'::jsonb),
  'payments',coalesce((select jsonb_agg(to_jsonb(p)||jsonb_build_object('amount_cents',p.amount_cents::text) order by p.created_at,p.id) from public.invoice_payments p where p.invoice_id=p_invoice_id),'[]'::jsonb),
  'in_person',public.invoice_in_person_history_internal(p_invoice_id),
  'payment_methods',public.in_person_methods_internal(),
@@ -150,6 +158,7 @@ end $function$;
 -- ---------------------------------------------------------------------------
 -- 4. Recording, giving back and undoing. Each takes the same invoice row lock as
 -- Checkout, credits and refunds, so none of them can act on a balance in motion.
+-- Any active staff member can record a payment. Giving money back and undoing need an administrator.
 
 create function public.in_person_lock_invoice_internal(p_invoice_id uuid,p_client_id uuid) returns void language plpgsql security definer set search_path=public as $$
 begin
@@ -167,7 +176,7 @@ language plpgsql security definer set search_path=public as $$
 declare saved public.invoice_in_person_entries;fresh public.invoice_in_person_entries:=p_entry;way public.payment_methods;
 begin
  if p_entry.id is null then raise exception 'Payment request id required' using errcode='23514';end if;
- fresh.actor_id:=public.clinical_require_staff();fresh.reference:=nullif(trim(p_entry.reference),'');fresh.note:=nullif(trim(p_entry.note),'');
+ fresh.actor_id:=case when p_entry.kind='payment' then public.clinical_require_staff() else public.payment_require_admin() end;fresh.reference:=nullif(trim(p_entry.reference),'');fresh.note:=nullif(trim(p_entry.note),'');
  perform pg_advisory_xact_lock(hashtextextended(p_entry.id::text,3007));
  select * into saved from public.invoice_in_person_entries where id=p_entry.id;
  if found then
@@ -216,7 +225,7 @@ begin
 end $$;
 create function public.undo_invoice_in_person_entry(p_request_id uuid,p_entry_id uuid,p_reason text)
 returns public.invoice_in_person_reversals language plpgsql security definer set search_path=public as $$
-declare actor uuid:=public.clinical_require_staff();u public.invoice_in_person_reversals;e public.invoice_in_person_entries;
+declare actor uuid:=public.payment_require_admin();u public.invoice_in_person_reversals;e public.invoice_in_person_entries;
 begin
  if p_request_id is null or length(trim(coalesce(p_reason,''))) not between 1 and 500 then raise exception 'Say why this entry is being undone' using errcode='23514';end if;
  if public.contains_card_number(p_reason) then raise exception 'Do not enter a full card number. Use only the last 4 digits.' using errcode='23514';end if;
@@ -231,6 +240,19 @@ begin
  if exists(select 1 from public.invoice_in_person_reversals where entry_id=e.id) then raise exception 'This entry was already undone' using errcode='23514';end if;
  if exists(select 1 from public.invoice_in_person_active_internal(e.invoice_id) where payment_id=e.id) then raise exception 'Undo the money given back from this payment first' using errcode='23514';end if;
  insert into public.invoice_in_person_reversals(id,entry_id,invoice_id,actor_id,reason) values(p_request_id,e.id,e.invoice_id,actor,trim(p_reason)) returning * into u;return u;
+end $$;
+
+-- Cancelling an online payment page: the person who set it up, or any administrator.
+-- checkout_payment_context stays creator-only for opening and recovering a page.
+create function public.cancel_checkout_context(p_request_id uuid,p_actor_id uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare context jsonb;
+begin
+ if p_actor_id is null or public.is_active_staff(p_actor_id) is not true or not exists(select 1 from public.invoice_checkout_attempts where id=p_request_id
+ and (actor_id=p_actor_id or public.has_role(p_actor_id,'ADMIN'))) then raise exception 'Checkout unavailable' using errcode='42501';end if;
+ context:=public.provider_checkout_context(p_request_id);
+ if context->>'state'='open' then
+ insert into public.invoice_checkout_cancel_requests(request_id,actor_id) values(p_request_id,p_actor_id) on conflict do nothing;end if;
+ return context||jsonb_build_object('cancel_actor_id',p_actor_id);
 end $$;
 
 create or replace function public.void_billing_invoice(p_id uuid, p_expected_version integer, p_reason text)
@@ -751,9 +773,10 @@ end $function$;
 do $$declare f record;begin
  for f in select oid::regprocedure signature,proname from pg_proc where pronamespace='public'::regnamespace and proname in (
  'payment_method_label','in_person_methods_internal','contains_card_number','invoice_in_person_active_internal','in_person_refundable_internal','invoice_in_person_history_internal','in_person_lock_invoice_internal',
- 'record_in_person_entry_internal','record_invoice_payment','record_invoice_in_person_refund','undo_invoice_in_person_entry','remove_invoice_line','discard_invoice_draft') loop
+ 'record_in_person_entry_internal','record_invoice_payment','record_invoice_in_person_refund','undo_invoice_in_person_entry','remove_invoice_line','discard_invoice_draft','cancel_checkout_context') loop
  execute format('revoke all on function %s from public,anon,authenticated,service_role',f.signature);
  if f.proname in ('record_invoice_payment','record_invoice_in_person_refund','undo_invoice_in_person_entry','remove_invoice_line','discard_invoice_draft') then
  execute format('grant execute on function %s to authenticated',f.signature);end if;
+ if f.proname='cancel_checkout_context' then execute format('grant execute on function %s to service_role',f.signature);end if;
  end loop;
 end $$;

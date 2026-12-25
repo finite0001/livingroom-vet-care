@@ -9,6 +9,7 @@ export async function fixture(
   page: Page,
   baseURL: string | undefined,
   emptyHousehold = false,
+  role = "STAFF",
 ) {
   const exp = Math.floor(Date.now() / 1000) + 3600,
     user = {
@@ -80,7 +81,7 @@ export async function fixture(
         json: [{ id: actor, full_name: "Synthetic Staff", is_active: true }],
       });
     if (path === "/rest/v1/user_roles")
-      return route.fulfill({ json: [{ role: "STAFF" }] });
+      return route.fulfill({ json: [{ role }] });
     if (path === "/rest/v1/clients")
       return route.fulfill({
         json: {

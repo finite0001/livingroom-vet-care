@@ -53,23 +53,70 @@ export function defaultBookingTime(day: string, now: Date = new Date()): string 
   if (next >= 24 * 60) return morning;
   return `${day}T${String(Math.floor(next / 60)).padStart(2, "0")}:${next % 60 ? "30" : "00"}`;
 }
+export interface DenverOccurrence {
+  /** Exact UTC instant, ISO with milliseconds. */
+  instant: string;
+  /** "-06:00" in daylight time, "-07:00" in standard time. */
+  offset: string;
+}
+/**
+ * Every real instant for a practice-local YYYY-MM-DDTHH:mm[:ss]: none when the
+ * clock skipped it in spring, two (first, then second) when it repeated in fall.
+ */
+export function denverOccurrences(local: string): DenverOccurrence[] {
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2}))?$/.exec(local);
+  if (!match) throw new Error("Choose a valid date and time.");
+  const wall = Date.parse(`${match[1]}:${match[2] ?? "00"}Z`);
+  return [6, 7]
+    .map((hours) => ({ date: new Date(wall + hours * 3600000), offset: `-0${hours}:00` }))
+    .filter(({ date }) => Number.isFinite(date.getTime()) && denverLocal(date) === match[1])
+    .map(({ date, offset }) => ({ instant: date.toISOString(), offset }));
+}
+export const skippedTimeMessage =
+  "That Boulder time does not exist. The clocks went forward from 2:00 AM to 3:00 AM that day. Choose a time before 2:00 AM or from 3:00 AM.";
+export const repeatedTimeMessage =
+  "That time happened twice when the clocks went back. Choose the first or the second.";
+/** Names for the two instants of a repeated hour, in the order denverOccurrences gives them. */
+export const occurrenceLabels = ["First, before the clocks go back", "Second, after the clocks go back"] as const;
+/** The instant staff mean. A repeated hour needs the offset they picked; it is never chosen for them. */
+export function denverChosenInstant(local: string, offset = ""): string {
+  const occurrences = denverOccurrences(local);
+  if (!occurrences.length) throw new Error(skippedTimeMessage);
+  const chosen = occurrences.find((item) => item.offset === offset) ?? (!offset && occurrences.length === 1 ? occurrences[0] : null);
+  if (!chosen) throw new Error(repeatedTimeMessage);
+  return chosen.instant;
+}
 /** Reject skipped and repeated wall-clock times rather than silently shifting an appointment. */
 export function denverInstant(local: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local))
     throw new Error("Choose a valid date and time.");
-  const wall = Date.parse(`${local}:00Z`);
-  const candidates = [6, 7]
-    .map((offset) => new Date(wall + offset * 3600000))
-    .filter(
-      (date) => Number.isFinite(date.getTime()) && denverLocal(date) === local,
-    );
+  const candidates = denverOccurrences(local);
   if (candidates.length !== 1)
     throw new Error(
       candidates.length
         ? "This time occurs twice when daylight saving ends. Choose a time outside the repeated hour."
         : "This local time does not exist. Choose another time.",
     );
-  return candidates[0].toISOString();
+  return candidates[0].instant;
+}
+/** "Dec 24, 2026, 9:05:03 AM MST": the zone stays visible so a repeated fall hour is never ambiguous. */
+export function formatDenverDateTime(instant: string | Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: practiceTimezone,
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZoneName: "short",
+  })
+    .format(new Date(instant))
+    .replace(/\u202f/g, " ");
+}
+/** The instant a practice day begins. Clocks change at 2:00 AM, so midnight is always one instant. */
+export function denverDayStart(day: string): string {
+  return denverInstant(`${day}T00:00`);
 }
 export function shiftDay(day: string, offset: number): string {
   const date = new Date(`${day}T12:00:00Z`);

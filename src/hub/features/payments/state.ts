@@ -12,6 +12,8 @@ export interface PaymentAttempt {
   created_at: string;
   state: string;
   source_hash: string;
+  /** The latest person who asked to cancel this page. Stripe still decides whether it closed or was paid. */
+  cancel_requested_by?: string | null;
 }
 export interface CapturedPayment {
   id: string;

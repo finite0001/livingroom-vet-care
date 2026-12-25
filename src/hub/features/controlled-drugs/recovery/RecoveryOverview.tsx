@@ -9,6 +9,10 @@ import type { ReviewStaffSessionSource } from "../record-review/staff-session.ts
 import type { CountClient } from "../count/count-client.ts";
 import type { CountScopeItem } from "../count/count-admin-schema.ts";
 import { AuthorizedScopeChooser } from "./AuthorizedScopeChooser";
+import { denverChosenInstant, denverLocal } from "../../scheduling/time.ts";
+import { BoulderTime } from "../BoulderTime";
+import { BoulderTimeField } from "../BoulderTimeField";
+import { RecordDetails } from "../RecordDetails";
 import type { RecoveryClient } from "./client.ts";
 import type { RecoveryOperations } from "./operation-controller.ts";
 import type { RecoveryAgreement } from "./RecoveryPage";
@@ -25,17 +29,11 @@ function saveFile(bytes: Uint8Array, mime: string, filename: string) {
   anchor.href = url; anchor.download = filename; anchor.rel = "noopener"; document.body.append(anchor); anchor.click(); anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function occurred(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(value)) throw new Error("Enter the reported date and time in UTC.");
-  const date = new Date(value + "Z");
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 19) !== (value.length === 16 ? value + ":00" : value)) throw new Error("Enter a valid reported time.");
-  return date.toISOString();
-}
 export function RecoveryOverview({ sessions, identity, status, client, countClient, busy, locked, receipt, agreements, work, save }: RecoveryOverviewProps) {
   const [ready, setReady] = useState<RecoveryPreflight | null>(null), [armAcknowledged, setArmAcknowledged] = useState(false);
   const [markerId, setMarkerId] = useState(""), [markerHash, setMarkerHash] = useState(""), [capsuleHash, setCapsuleHash] = useState(""), [archiveHash, setArchiveHash] = useState("");
   const [scope, setScope] = useState<CountScopeItem | null>(null), [file, setFile] = useState<File | null>(null), [claim, setClaim] = useState("");
-  const [at, setAt] = useState(() => new Date().toISOString().slice(0, 16)), [downloaded, setDownloaded] = useState<string[]>([]), [notes, setNotes] = useState<Record<string, string>>({});
+  const [at, setAt] = useState(() => ({ local: denverLocal(new Date()), offset: "" })), [downloaded, setDownloaded] = useState<string[]>([]), [notes, setNotes] = useState<Record<string, string>>({});
   const [reviewed, setReviewed] = useState<string[]>([]), [historyNote, setHistoryNote] = useState(""), [releaseAcknowledged, setReleaseAcknowledged] = useState(false);
   const [markerDraft, setMarkerDraft] = useState(false);
   const alive = useRef(true), fileInput = useRef<HTMLInputElement>(null);
@@ -65,7 +63,7 @@ export function RecoveryOverview({ sessions, identity, status, client, countClie
     if (!active()) return;
     if (bytes.length !== file.size) throw new Error("The selected file changed.");
     const pieces: string[] = []; for (let index = 0; index < bytes.length; index += 4096) pieces.push(String.fromCharCode(...bytes.subarray(index, index + 4096)));
-    await save(request("preserve_evidence", { product_id: scope.product_id, site_id: scope.site_id, reported_occurred_at: occurred(at), claim,
+    await save(request("preserve_evidence", { product_id: scope.product_id, site_id: scope.site_id, reported_occurred_at: denverChosenInstant(at.local, at.offset), claim,
       filename: file.name, mime: file.type, base64: btoa(pieces.join("")) }));
     if (active()) { setFile(null); setClaim(""); if (fileInput.current) fileInput.current.value = ""; }
   }
@@ -106,7 +104,7 @@ export function RecoveryOverview({ sessions, identity, status, client, countClie
       <p className="text-sm text-muted-foreground">Attach the original file and explain what staff report happened after the backup. It is retained as supporting evidence, not inserted as an original stock event.</p>
       <AuthorizedScopeChooser sessions={sessions} identity={identity} client={countClient} allowed={status.scopes} selected={scope} onSelect={setScope} />
       {scope && <p className="font-medium">{scope.product_name} · {scope.site_name}</p>}
-      <div className="space-y-2"><Label htmlFor="recovery-time">Reported occurrence (UTC)</Label><Input id="recovery-time" className="min-h-11" type="datetime-local" value={at} disabled={locked} onChange={event => setAt(event.target.value)} /></div>
+      <BoulderTimeField label="When did staff say this happened?" local={at.local} offset={at.offset} disabled={locked} onChange={setAt} />
       <div className="space-y-2"><Label htmlFor="recovery-claim">Staff-reported account</Label><Textarea id="recovery-claim" value={claim} maxLength={4000} disabled={locked} onChange={event => setClaim(event.target.value)} /></div>
       <div className="space-y-2"><Label htmlFor="recovery-file">Original supporting file (up to 2 MiB)</Label><Input id="recovery-file" ref={fileInput} className="min-h-11" type="file" accept="application/json,text/plain,application/pdf,image/png,image/jpeg" disabled={locked} onChange={event => setFile(event.target.files?.[0] ?? null)} /></div>
       <Button type="button" className="min-h-11" disabled={locked || !file || !scope || !claim.trim()} onClick={() => void work(preserve)}>Record supporting evidence</Button>
@@ -114,7 +112,8 @@ export function RecoveryOverview({ sessions, identity, status, client, countClie
     {status.evidence.length > 0 && <section className="space-y-4" aria-label="Independent evidence reviews"><h2 className="font-display text-xl">Independent evidence review</h2>
       <p className="text-sm text-muted-foreground">Review each exact file and staff account. The acknowledgment confirms that review; it does not certify a recovered original database event.</p>
       {status.evidence.map(({ evidence, acknowledgment }) => <article key={evidence.evidence_id} className="space-y-3 rounded-xl border bg-card p-4"><h3 className="break-words font-medium">{evidence.filename}</h3>
-        <p className="whitespace-pre-wrap break-words">{evidence.claim}</p><p className="text-sm text-muted-foreground">Reported: {evidence.reported_occurred_at} · Recorded: {evidence.recorded_at}</p>
+        <p className="whitespace-pre-wrap break-words">{evidence.claim}</p><p className="text-sm text-muted-foreground">Reported: <BoulderTime at={evidence.reported_occurred_at} /> · Recorded: <BoulderTime at={evidence.recorded_at} /></p>
+        <RecordDetails items={[{ label: "Evidence ID", value: evidence.evidence_id }, { label: "Reported (UTC)", value: evidence.reported_occurred_at }, { label: "Recorded (UTC)", value: evidence.recorded_at }]} />
         <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void work(async () => {
           const value = await client.download(evidence.evidence_id, identity); if (!active()) return;
           saveFile(value.bytes, value.evidence.mime, value.evidence.filename); setDownloaded(previous => [...new Set([...previous, evidence.evidence_id])]);
