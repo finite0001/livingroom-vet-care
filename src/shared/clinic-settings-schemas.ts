@@ -59,6 +59,8 @@ export interface StaffDeparture {
   invoice_reminders: number;
   queued_messages: number;
   active_seals: number;
+  /** Links already sent to clients that stop opening. Forms include signed ones for unfinished visits. */
+  secure_links: { documents: number; payments: number; estimates: number; forms: number };
   price_permission: boolean;
 }
 
@@ -96,5 +98,6 @@ export const staffDepartureSchema = z.strictObject({
     count, next: z.array(z.strictObject({ id, scheduled_at: z.string(), visit_type: z.string() })),
   }),
   visits_last_saved: count, care_reminders: count, invoice_reminders: count, queued_messages: count, active_seals: count,
+  secure_links: z.strictObject({ documents: count, payments: count, estimates: count, forms: count }),
   price_permission: z.boolean(),
 }) as z.ZodType<StaffDeparture>;

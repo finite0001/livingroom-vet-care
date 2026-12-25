@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import { practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import catRoomImage from "@/assets/experience-cat-room.jpg";
 
 const ExperienceHero = () => {
+  const { practice, practiceLaunchStatement, visitButtonLabel, visitTypes } = usePracticeFacts();
   return (
     <section className="relative pt-32 pb-12 md:pb-20 overflow-hidden bg-cream">
       <div className="container">

@@ -1,5 +1,5 @@
 import { Logo } from "@/components/Logo";
-import { practice, visitButtonLabel } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { mainMenu } from "@/config/public-site";
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const Header = React.forwardRef<HTMLElement>((_, ref) => {
+  const { practice, visitButtonLabel } = usePracticeFacts();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname } = useLocation();
 

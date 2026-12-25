@@ -1,4 +1,4 @@
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fetchArtifact, fetchManifest, sandboxedReport, validCapability } from "./document-link-client";
@@ -10,6 +10,7 @@ interface SharedDocumentsPageProps {
 }
 
 export default function SharedDocumentsPage({ grantId, token }: SharedDocumentsPageProps) {
+  const { practice } = usePracticeFacts();
   const [manifest, setManifest] = useState<DocumentManifest | null>(null);
   const [report, setReport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

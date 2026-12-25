@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { practice } from "@/config/practice";
+import { currentClinicDetails } from "@/shared/clinic-details-store";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +54,7 @@ function Composer({
   const [draft, setDraft] = useState(false),
     [uncertain, setUncertain] = useState(false),
     [template, setTemplate] = useState(
-      `Your documents from ${practice.name}: {{document_link}}`,
+      () => `Your documents from ${currentClinicDetails().name}: {{document_link}}`,
     ),
     [expiry, setExpiry] = useState("");
   const [historyId, setHistoryId] = useState("");

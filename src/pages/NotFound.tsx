@@ -1,6 +1,6 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePageMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Home, ArrowLeft } from "lucide-react";
 
 const NotFound = () => {
+  const { practice } = usePracticeFacts();
   const location = useLocation();
   usePageMetadata({
     title: "Page Not Found",

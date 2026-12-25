@@ -1,4 +1,4 @@
-import { practice, practiceLaunchStatement } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -22,7 +22,7 @@ const termsSections: readonly LegalSection[] = [
     title: "No Emergency Monitoring",
     body: [
       "The public website and contact form are not emergency or urgent-care channels.",
-      practice.emergencyInstructions,
+      "{emergencyInstructions}",
     ],
   },
   {
@@ -51,6 +51,7 @@ const termsSections: readonly LegalSection[] = [
 ];
 
 const Terms = () => {
+  const { practice, practiceLaunchStatement } = usePracticeFacts();
   usePublicRouteMetadata("/terms");
 
   return (
@@ -81,7 +82,7 @@ const Terms = () => {
                 </h2>
                 <div className="space-y-4 text-muted-foreground leading-relaxed">
                   {section.body.map((paragraph) => (
-                    <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name).replace("{legalName}", practice.legalName).replace("{phone}", practice.phone ?? "the number on our contact page")}</p>
+                    <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name).replace("{legalName}", practice.legalName).replace("{emergencyInstructions}", practice.emergencyInstructions).replace("{phone}", practice.phone ?? "the number on our contact page")}</p>
                   ))}
                 </div>
               </section>

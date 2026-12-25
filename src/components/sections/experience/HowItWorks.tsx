@@ -1,5 +1,5 @@
 import { MessageCircle, DoorOpen, Sofa, CheckCircle } from "lucide-react";
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { carePlans } from "@/config/care-plans";
 import ScrollReveal from "@/components/ScrollReveal";
 import textArrivalImage from "@/assets/experience-text-arrival.jpg";
@@ -45,6 +45,7 @@ const steps = [
 ];
 
 const HowItWorks = () => {
+  const { practice } = usePracticeFacts();
   return (
     <section className="py-12 md:py-20 bg-background">
       <div className="container">
