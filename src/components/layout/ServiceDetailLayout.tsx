@@ -1,5 +1,4 @@
 import { usePracticeFacts } from "@/shared/use-practice-facts";
-import { carePlans } from "@/config/care-plans";
 import { getService, type ServicePath } from "@/config/services";
 import { serviceVisuals } from "@/components/service-visuals";
 import { ReactNode } from "react";
@@ -110,7 +109,7 @@ const ServiceDetailLayout = ({
           <div className="container">
             <div className="max-w-3xl mx-auto">
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
-                {anyStageOpen ? "What We Offer" : "What We're Planning"}
+                Why This Matters for Your Pet
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {benefits.map((benefit, index) => (
@@ -211,7 +210,7 @@ const ServiceDetailLayout = ({
         </section>
 
         <aside aria-label="Payment information" className="container py-8 text-center text-sm text-muted-foreground">
-          Questions about costs? {carePlans.estimate}{" "}
+          Questions about costs? We can discuss your estimate before treatment.{" "}
           <Link to="/payment-options" className="text-primary underline underline-offset-4">
             Explore payment options
           </Link>.

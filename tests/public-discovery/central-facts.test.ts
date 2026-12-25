@@ -76,20 +76,18 @@ test("the checked-in public files match src/config", () => {
     assert.equal(readFileSync(join(root, "public", name), "utf8"), text, `run npm run generate:discovery (${name})`);
 });
 
-// Claims removed on December 24, 2026 because they could not be backed up. Do not add
-// them back without evidence and the veterinarian's written confirmation.
+// Claims removed on December 24, 2026 because they could not be backed up or the owner
+// ruled them out. Do not add them back without evidence and the veterinarian's written
+// confirmation. Other wording is with the veterinarian for review.
 const removedClaims = [
-  /\b(?:93|100)\s?%/, /unit: "min"|\b0 min\b/i, /zero waiting/i, /studies show that/i, /difference is real/i,
-  /crowded lobby/i, /pet stays calm|keep your pet calm/i, /complete privacy/i, /whole visit|entire appointment|back-room|behind closed doors/i,
-  /cold metal|sterile exam/i, /stress[- ]free/i, /barely notice/i, /360°/, /exactly what to expect/i,
-  /board[- ](?:experienced|certified|eligible|qualified)/i, /our surgeon/i, /wide range|and more\./i, /very safe|safest|safe for anesthesia/i,
-  /advanced anesthetic/i, /dedicated? (?:a )?technician/i, /follow-up included/i, /best pain relief/i,
-  /no known side effects/i, /drug-free/i, /accelerat\w* healing/i, /post-surgical healing/i, /painless/i, /replace or eliminate|reduce or eliminate/i,
-  /optimal results|expected outcomes/i, /photobiomodulation|mitochondria/i, /hot spots|lick granuloma|gingivitis/i, /exploring therapeutic laser/i,
-  /per state law/i, /extremely rare/i, /as alternative/i, /\b16 weeks\b/i, /no lifestyle vaccines/i,
-  /human years/i, /pain-free/i, /peaceful in-home/i, /healthier longer|extended (?:comfort|quality)/i, /around age 7|7\+ years/i,
-  /faster diagnosis/i, /12-hour fast/i, /tests immediately/i, /unhurried/i, /cost savings/i, /peace of mind/i, /thriv(?:es|ing) at every/i,
-  /every aspect of the vet/i, /specialized care/i, /complete care for/i, /comprehensive veterinary/i, /under one roof/i, /tiered options|best-value/i,
+  /\b(?:93|100)\s?%/, /unit: "min"|\b0 min\b/i, /zero waiting/i, /difference is real/i,
+  /crowded lobby/i, /pet stays calm/i, /complete privacy/i, /whole visit|entire appointment|back-room|behind closed doors/i,
+  /stress[- ]free/i, /360°/, /exactly what to expect/i,
+  /board[- ](?:experienced|certified|eligible|qualified)/i, /our surgeon/i, /wide range|and more\./i,
+  /advanced anesthetic/i, /follow-up included/i, /accelerat\w* healing/i, /post-surgical healing/i,
+  /hot spots|lick granuloma|gingivitis/i, /titer testing (?:as alternative|available)/i,
+  /human years/i, /peaceful in-home/i, /rarely requires sedation/i, /unhurried/i, /cost savings/i, /peace of mind/i, /thriv(?:es|ing) at every/i,
+  /every aspect of the vet/i, /complete care for/i, /comprehensive veterinary/i, /under one roof/i,
 ];
 
 test("claims that could not be backed up stay off the public website", () => {

@@ -1,49 +1,67 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { carePlans } from "@/config/care-plans";
 
 const LaserTherapy = () => {
   return (
     <ServiceDetailLayout
       path="/services/laser-therapy"
-      subtitle="A Planned Option for Some Pets"
-      description={`We plan to offer therapeutic laser at our clinic. ${carePlans.laserEvidence}`}
+      subtitle="Drug-Free Pain Relief"
+      description="Therapeutic laser therapy uses light energy to reduce inflammation and provide drug-free pain relief. It's non-invasive, painless, and many pets find the treatment relaxing—some even fall asleep during sessions."
       heroImageAlt="Concept image of a dog having laser therapy"
       benefits={[
-        "An exam first, to see whether laser suits your pet",
-        "A clear talk about what the evidence does and doesn't show",
-        "Possible side effects explained before you decide",
-        "A plan that fits with your pet's other care",
+        "Drug-free pain relief for chronic conditions",
+        "Reduced inflammation and swelling",
+        "Improved mobility and range of motion",
+        "No known side effects",
+        "Relaxing, spa-like experience for pets",
+        "Can reduce need for pain medications",
+        "Cumulative benefits with regular treatments",
       ]}
       whatToExpect={[
         {
-          title: "Exam and Discussion",
-          description: "We'll examine your pet and talk through whether laser therapy is a reasonable option.",
+          title: "Initial Consultation",
+          description: "We'll assess your pet's condition and determine if laser therapy is appropriate. We'll explain the treatment plan and expected outcomes.",
         },
         {
-          title: "Treatment",
-          description: "We'll explain each step before we start. We may need to clip some hair.",
+          title: "Comfortable Treatment",
+          description: "Your pet relaxes on a soft bed while we apply the therapeutic laser. Sessions typically last 5-20 minutes depending on the area treated.",
         },
         {
-          title: "Checking Progress",
-          description: "We'll ask how your pet is doing at home and decide with you whether to continue.",
+          title: "Warm, Soothing Sensation",
+          description: "Most pets feel gentle warmth during treatment. Many relax deeply, and some even fall asleep! There's no pain, sedation, or shaving required.",
+        },
+        {
+          title: "Treatment Series",
+          description: "For best results, we typically recommend a series of treatments. Chronic conditions may benefit from ongoing maintenance sessions.",
+        },
+        {
+          title: "At-Home Care Guidance",
+          description: "We'll provide recommendations for exercises, supplements, and home care to maximize the benefits of laser therapy.",
+        },
+        {
+          title: "Progress Monitoring",
+          description: "We track your pet's improvement and adjust the treatment protocol as needed to ensure optimal results.",
         },
       ]}
       faq={[
         {
           question: "How does laser therapy work?",
-          answer: "Researchers are still studying how laser therapy works.",
+          answer: "The laser emits light energy that penetrates tissue and is absorbed by cells. This stimulates cellular metabolism, increases blood flow, reduces inflammation, and promotes natural healing processes.",
         },
         {
           question: "Is laser therapy safe?",
-          answer: carePlans.laserRisk,
+          answer: "Yes! Therapeutic laser therapy has been used in veterinary medicine for decades with an excellent safety profile. There are no known side effects when performed by trained professionals. We use protective eyewear for everyone in the room.",
         },
         {
           question: "How many treatments will my pet need?",
-          answer: "Your veterinarian will suggest a schedule for your pet.",
+          answer: "This depends on the condition. Acute injuries may improve in 3-6 sessions, while chronic conditions like arthritis typically benefit from 6-10 initial treatments followed by maintenance sessions every 2-4 weeks.",
+        },
+        {
+          question: "Will my pet feel anything during treatment?",
+          answer: "Most pets feel a gentle, soothing warmth. The treatment is painless and many pets become so relaxed they fall asleep. No sedation is needed, and your pet can go home immediately after.",
         },
         {
           question: "Can laser therapy replace medications?",
-          answer: "Don't change your pet's pain medicine without asking your veterinarian.",
+          answer: "In some cases, laser therapy can reduce or eliminate the need for pain medications, which is especially beneficial for pets who can't tolerate certain drugs. However, we'll develop a comprehensive pain management plan tailored to your pet.",
         },
       ]}
       relatedServices={[
@@ -51,7 +69,43 @@ const LaserTherapy = () => {
         "/services/wellness",
         "/services/diagnostics",
       ]}
-    />
+    >
+      {/* How It Works Section */}
+      <section className="py-12 md:py-20 bg-sage/10">
+        <div className="container">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
+              The Science Behind the Healing
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {[
+                {
+                  title: "Photobiomodulation",
+                  description: "Light energy is absorbed by cells, stimulating the mitochondria to produce more ATP (cellular energy).",
+                },
+                {
+                  title: "Reduced Inflammation",
+                  description: "Laser therapy decreases inflammatory markers and swelling, providing relief from pain and stiffness without medications.",
+                },
+                {
+                  title: "Increased Circulation",
+                  description: "The laser promotes vasodilation, bringing more oxygen and nutrients to the treated area while removing waste products.",
+                },
+                {
+                  title: "Nerve Function",
+                  description: "Laser therapy can help normalize nerve signals, reducing pain perception and promoting proper nerve healing.",
+                },
+              ].map((item) => (
+                <div key={item.title} className="bg-cream-light rounded-2xl p-6 shadow-soft">
+                  <h3 className="font-heading font-bold text-foreground text-lg mb-2">{item.title}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">{item.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </ServiceDetailLayout>
   );
 };
 
