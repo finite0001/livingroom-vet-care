@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import * as api from "./OperationsApi";
-import { countItems, jobItems, type AttentionItem, type AttentionSection } from "./attention";
+import { backgroundItems, messageItems, otherItems, switchedOffNames, type AttentionItem, type AttentionSection } from "./attention";
+import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
 import { displayTime } from "./OperationsState";
 
 interface NeedsAttentionProps {
@@ -14,9 +15,10 @@ interface NeedsAttentionProps {
 
 /** The first thing on Operations: what somebody should look at, in plain words. */
 export function NeedsAttention({ actor, unconfirmedPaymentRetry, onOpen }: NeedsAttentionProps) {
+  const messages = useMessageProblems(actor);
   const counts = useQuery({
     queryKey: ["operations-attention", actor, "counts"],
-    queryFn: api.overview,
+    queryFn: () => Promise.all([api.overview(), api.neverQueuedReminders()]),
     retry: 1,
   });
   const jobs = useQuery({
@@ -29,11 +31,14 @@ export function NeedsAttention({ actor, unconfirmedPaymentRetry, onOpen }: Needs
     ...(unconfirmedPaymentRetry
       ? [{ text: "A payment retry you started was not confirmed", action: "Finish it", target: { section: "payments" as const } }]
       : []),
-    ...(counts.isSuccess ? countItems(counts.data) : []),
-    ...(jobs.isSuccess ? jobItems(jobs.data.items) : []),
+    ...(messages.isSuccess ? messageItems(messages.data) : []),
+    ...(counts.isSuccess ? otherItems(...counts.data) : []),
+    ...(jobs.isSuccess ? backgroundItems(jobs.data.items) : []),
   ];
+  const off = jobs.isSuccess ? switchedOffNames(jobs.data.items) : [];
   const unchecked = [
-    ...(counts.isError ? ["Messages, payments and reminders"] : []),
+    ...(messages.isError ? ["Messages"] : []),
+    ...(counts.isError ? ["Incoming messages, payments and reminders"] : []),
     ...(jobs.isError ? ["Background jobs"] : []),
   ];
   return (
@@ -57,18 +62,20 @@ export function NeedsAttention({ actor, unconfirmedPaymentRetry, onOpen }: Needs
           ))}
         </ul>
       )}
-      {(counts.isPending || jobs.isPending) && <p role="status">Checking…</p>}
+      {(messages.isPending || counts.isPending || jobs.isPending) && <p role="status">Checking…</p>}
       {unchecked.map((what) => (
         <p key={what} role="alert" className="text-destructive">
           {what} could not be checked, so this list may be incomplete.
         </p>
       ))}
-      {!items.length && counts.isSuccess && jobs.isSuccess && <p>Nothing recorded needs attention.</p>}
+      {!items.length && messages.isSuccess && counts.isSuccess && jobs.isSuccess && <p>Nothing recorded needs attention.</p>}
+      {off.length > 0 && <p className="text-sm text-muted-foreground">Switched off, so not running: {off.join(", ")}.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="outline"
-          disabled={counts.isFetching || jobs.isFetching}
+          disabled={messages.isFetching || counts.isFetching || jobs.isFetching}
           onClick={() => {
+            void messages.refetch();
             void counts.refetch();
             void jobs.refetch();
           }}
@@ -76,7 +83,7 @@ export function NeedsAttention({ actor, unconfirmedPaymentRetry, onOpen }: Needs
           Check again
         </Button>
         {counts.isSuccess && (
-          <span className="text-sm text-muted-foreground">Checked {displayTime(counts.data.observed_at)}</span>
+          <span className="text-sm text-muted-foreground">Checked {displayTime(counts.data[0].observed_at)}</span>
         )}
       </div>
     </section>

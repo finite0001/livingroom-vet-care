@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../lib/hub-storage.ts";
 import { withConversationEmailReview, type ConversationEmailApproval } from "@/hub/features/communications/conversation-email-queue";
 import type { ConversationEmailReview } from "@/hub/features/communications/conversation-email-review";
 import { useEffect, useRef, useState } from "react";
@@ -17,15 +18,15 @@ import {
 
 function pointer(key: string) {
   try {
-    return sessionStorage.getItem(`lrv-message-request:${key}`);
+    return hubTabStorage.getItem(`lrv-message-request:${key}`);
   } catch {
     return null;
   }
 }
 const intents = new QueueIntentStore({
-  get: (key) => sessionStorage.getItem(`lrv-message-request:${key}`),
-  set: (key, id) => sessionStorage.setItem(`lrv-message-request:${key}`, id),
-  remove: (key) => sessionStorage.removeItem(`lrv-message-request:${key}`),
+  get: (key) => hubTabStorage.getItem(`lrv-message-request:${key}`),
+  set: (key, id) => hubTabStorage.setItem(`lrv-message-request:${key}`, id),
+  remove: (key) => hubTabStorage.removeItem(`lrv-message-request:${key}`),
 });
 let activeActor: string | null = null;
 function receipt(value: unknown): QueueReceipt | null {

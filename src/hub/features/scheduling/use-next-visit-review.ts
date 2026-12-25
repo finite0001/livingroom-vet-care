@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -58,7 +59,7 @@ export function useNextVisitReview(
     if (data.session?.user.id !== actorId) throw { code: "42501" };
   }
   function finish(meta: ReviewMetadata, result: ReviewReceipt) {
-    forgetReview(localStorage, meta);
+    forgetReview(hubDeviceStorage, meta);
     frozen.current = null;
     uncertain.current = false;
     setPending(false);
@@ -90,7 +91,7 @@ export function useNextVisitReview(
             actor_id: actorId,
             operation,
           };
-          rememberReview(localStorage, meta);
+          rememberReview(hubDeviceStorage, meta);
           frozen.current = { meta, request: structuredClone(checked) };
           setPending(true);
           changed();
@@ -142,7 +143,7 @@ export function useNextVisitReview(
           await authorize();
           if (generation !== identity.current.generation) return null;
           if (saved) return finish(meta, saved);
-          forgetReview(localStorage, meta);
+          forgetReview(hubDeviceStorage, meta);
           frozen.current = null;
           setPending(false);
           changed();
@@ -173,7 +174,7 @@ export function useNextVisitReview(
       if (generation !== identity.current.generation) return;
       if (saved) finish(meta, saved);
       else {
-        forgetReview(localStorage, meta);
+        forgetReview(hubDeviceStorage, meta);
         frozen.current = null;
         uncertain.current = false;
         setPending(false);

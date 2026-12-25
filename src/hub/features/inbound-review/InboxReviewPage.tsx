@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
@@ -125,7 +126,7 @@ function InboundReview({ actor }: { actor: string }) {
     }
   };
   const clearPending = () => {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     setPending(null);
   };
@@ -171,13 +172,13 @@ function InboundReview({ actor }: { actor: string }) {
     const auth = supabase.auth.onAuthStateChange((_event, s) => {
       if (s?.user.id !== actor) {
         alive.current = false;
-        sessionStorage.removeItem(key);
+        hubTabStorage.removeItem(key);
       }
     });
     if (!initialized.current) {
       initialized.current = true;
       void run(async () => {
-        const raw = sessionStorage.getItem(key);
+        const raw = hubTabStorage.getItem(key);
         if (raw) {
           const p = assignmentIntent(JSON.parse(raw), actor);
           pendingRef.current = p;
@@ -232,7 +233,7 @@ function InboundReview({ actor }: { actor: string }) {
         },
         actor,
       );
-      sessionStorage.setItem(key, JSON.stringify(p));
+      hubTabStorage.setItem(key, JSON.stringify(p));
       pendingRef.current = p;
       setPending(p);
       setChecked(false);

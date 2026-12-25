@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { searchMappings, listClinicalCandidates } from "./clinical-api";
 import { contextOf } from "./vaccination-api";
 import type { VaccinationContext } from "./vaccination-api";
@@ -170,7 +171,7 @@ function VaccinationPatient({ actor, mapping, onLocked }: PatientProps) {
   useEffect(() => {
     let stored: string | null = null;
     try {
-      stored = sessionStorage.getItem(key);
+      stored = hubTabStorage.getItem(key);
     } catch {
       /* Recover through server discovery. */
     }
@@ -202,7 +203,7 @@ function VaccinationPatient({ actor, mapping, onLocked }: PatientProps) {
   }, [key]);
   const persist = (value: string, intent = contextRef.current) => {
     if (!intent) throw new Error("Select a current scoped consult first.");
-    sessionStorage.setItem(
+    hubTabStorage.setItem(
       key,
       JSON.stringify({ id: value, context: contextOf(intent) }),
     );
@@ -400,7 +401,7 @@ function VaccinationPatient({ actor, mapping, onLocked }: PatientProps) {
             (run.status === "running" && run.scope === "consult_scoped")
           }
           onClick={() => {
-            sessionStorage.removeItem(key);
+            hubTabStorage.removeItem(key);
             idRef.current = null;
             setId(null);
             setRun(null);

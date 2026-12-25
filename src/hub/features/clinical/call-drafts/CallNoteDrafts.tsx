@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ interface CallNoteDraftsProps {
 export function CallNoteDrafts({ actor, encounter, source, blocked, onDirtyChange, onBusyChange, onAccepted }: CallNoteDraftsProps) {
   const prefix = useId(), mounted = useRef(true), lock = useRef(false), exactReview = useRef<z.infer<typeof callNoteReviewRequestSchema> | null>(null);
   const key = callNoteStorageKey(actor, encounter.pet_id, encounter.id);
-  const [stored] = useState(() => { try { const raw = sessionStorage.getItem(key); return { value: raw ? verifyPendingCallNote(JSON.parse(raw), actor, encounter.pet_id, encounter.id, source.id) : null, invalid: false }; } catch { return { value: null, invalid: true }; } });
+  const [stored] = useState(() => { try { const raw = hubTabStorage.getItem(key); return { value: raw ? verifyPendingCallNote(JSON.parse(raw), actor, encounter.pet_id, encounter.id, source.id) : null, invalid: false }; } catch { return { value: null, invalid: true }; } });
   const [pending, setPending] = useState<PendingCallNote | null>(stored.value), [invalid, setInvalid] = useState(stored.invalid), [recoveryReviewed, setRecoveryReviewed] = useState(!stored.invalid);
   const [workspace, setWorkspace] = useState<Awaited<ReturnType<typeof readCallNotes>> | null>(null), [job, setJob] = useState<CallNoteProcessingRead | null>(null);
   const [template, setTemplate] = useState(""), [authorized, setAuthorized] = useState(false), [cost, setCost] = useState(false), [reason, setReason] = useState("");
@@ -33,7 +34,7 @@ export function CallNoteDrafts({ actor, encounter, source, blocked, onDirtyChang
     readCallNotes(actor, encounter.pet_id, encounter.id, source.id).then((value) => { if (valid) setWorkspace(value); }).catch((failure) => { if (valid) { setError(failure); setWorkspace(null); } }).finally(() => { if (valid) setLoading(false); });
     return () => { valid = false; };
   }, [actor, encounter.pet_id, encounter.id, encounter.version, source.id]);
-  function persist(value: PendingCallNote | null) { if (value) sessionStorage.setItem(key, JSON.stringify(value)); else sessionStorage.removeItem(key); setPending(value); }
+  function persist(value: PendingCallNote | null) { if (value) hubTabStorage.setItem(key, JSON.stringify(value)); else hubTabStorage.removeItem(key); setPending(value); }
   function clearForm() { setTemplate(""); setAuthorized(false); setCost(false); setReason(""); }
   function checkDestination(value: CallNoteProcessingRead) {
     if (value.job.pet_id !== encounter.pet_id || value.job.encounter_id !== encounter.id || value.source.id !== source.id) throw Error("Call draft destination differs.");
@@ -134,7 +135,7 @@ export function CallNoteDrafts({ actor, encounter, source, blocked, onDirtyChang
     {loading && <p role="status">Loading private call drafting settings…</p>}{error && <p role="alert" className="text-sm text-destructive">{callFeedback(error)}</p>}{notice && <p role="status" className="text-sm">{notice}</p>}
     {!workspace && !loading && <Button variant="outline" disabled={busy || policyBusy} onClick={() => void run(refresh)}>Retry private call drafting settings</Button>}
     {busy && <p role="status" className="text-sm">Confirming original private call action…</p>}
-    {invalid && <><p role="alert" className="text-sm text-destructive">Stored call drafting recovery identifiers are invalid. No new work can start until this local state is resolved.</p><Button variant="outline" disabled={busy} onClick={() => { if (!window.confirm("Discard invalid local call drafting recovery data? This does not cancel remote work. Review outstanding actions and retained history first.")) return; try { sessionStorage.removeItem(key); setInvalid(false); setRecoveryReviewed(false); } catch (failure) { setError(failure); } }}>Discard invalid local call drafting recovery data</Button></>}
+    {invalid && <><p role="alert" className="text-sm text-destructive">Stored call drafting recovery identifiers are invalid. No new work can start until this local state is resolved.</p><Button variant="outline" disabled={busy} onClick={() => { if (!window.confirm("Discard invalid local call drafting recovery data? This does not cancel remote work. Review outstanding actions and retained history first.")) return; try { hubTabStorage.removeItem(key); setInvalid(false); setRecoveryReviewed(false); } catch (failure) { setError(failure); } }}>Discard invalid local call drafting recovery data</Button></>}
     {!recoveryReviewed && !invalid && <Button variant="outline" disabled={busy} onClick={() => setRecoveryReviewed(true)}>I reviewed retained call drafts and outstanding actions</Button>}
     {pending && <section aria-label="Unconfirmed private call draft action" className="space-y-2"><p className="text-sm">Original {pending.kind} action remains recoverable. Only identifiers and versions are saved in this tab; call text and clinical edits are not.</p><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || policyBusy} onClick={() => void recover("recover")}>Recover original call draft action</Button>{(pending.kind !== "review" || exactReview.current) && <Button variant="outline" disabled={blocked || busy || policyBusy} onClick={() => void recover("retry")}>Retry exact call draft action</Button>}<Button variant="outline" disabled={busy || policyBusy} onClick={() => void recover("cancel")}>Cancel undispatched call draft action</Button></div></section>}
     {workspace && <CallNotePolicy actor={actor} policy={workspace.call_generation_policy} blocked={blocked || busy || !!pending || reviewDirty || activeAttempt} onChanged={(policy) => setWorkspace((current) => current ? { ...current, call_generation_policy: policy } : current)} onDirtyChange={setPolicyDirty} onBusyChange={setPolicyBusy} />}

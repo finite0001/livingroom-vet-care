@@ -138,7 +138,7 @@ function CatalogForm({ product, onSaved, onCancel, onLock }: CatalogFormProps) {
             p_expected_version: product.version,
             p_active: values.get("active") === "on",
           }
-        : { ...fields, p_id: crypto.randomUUID() };
+        : { ...fields, p_id: state.entryId("create_inventory_product") };
       if (
         await state.run(
           product ? "save_catalog_product" : "create_inventory_product",
@@ -293,7 +293,7 @@ function ReceiveForm() {
       if (error) throw error;
       if (
         await state.run("receive_inventory", {
-          p_id: crypto.randomUUID(),
+          p_id: state.entryId("receive_inventory"),
           p_lot_id: existing?.id ?? crypto.randomUUID(),
           p_product_id: String(v.get("product")),
           p_lot_number: String(v.get("lot")),
@@ -424,7 +424,7 @@ function AdjustmentForm({ lot, onCancel, onLock }: AdjustmentFormProps) {
       const quantity = quantityValue(amount);
       if (
         await state.run("adjust_inventory", {
-          p_id: crypto.randomUUID(),
+          p_id: state.entryId("adjust_inventory"),
           p_lot_id: lot.id,
           p_quantity: direction === "remove" ? -quantity : quantity,
           p_reason: String(v.get("reason")),

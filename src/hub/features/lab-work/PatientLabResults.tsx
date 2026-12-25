@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
@@ -182,7 +183,7 @@ function LabResults({
     }
   };
   const clearPending = () => {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     setPending(null);
   };
@@ -319,7 +320,7 @@ function LabResults({
         order.id,
       );
       setAbsent(false);
-      sessionStorage.setItem(key, JSON.stringify(p));
+      hubTabStorage.setItem(key, JSON.stringify(p));
       pendingRef.current = p;
       setPending(p);
       clearReview();
@@ -342,14 +343,14 @@ function LabResults({
     const auth = supabase.auth.onAuthStateChange((_event, s) => {
       if (s?.user.id !== actor) {
         alive.current = false;
-        sessionStorage.removeItem(key);
+        hubTabStorage.removeItem(key);
         objectUrls.current.forEach(URL.revokeObjectURL);
       }
     });
     if (!initialized.current) {
       initialized.current = true;
       void run(async () => {
-        const raw = sessionStorage.getItem(key);
+        const raw = hubTabStorage.getItem(key);
         if (raw) {
           const p = pendingLabAction(JSON.parse(raw), order.pet_id, order.id);
           pendingRef.current = p;
@@ -829,7 +830,7 @@ function LabResults({
                             order.pet_id,
                             order.id,
                           );
-                          sessionStorage.setItem(key, JSON.stringify(p));
+                          hubTabStorage.setItem(key, JSON.stringify(p));
                           pendingRef.current = p;
                           setPending(p);
                           clearReview();

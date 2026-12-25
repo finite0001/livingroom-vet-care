@@ -353,6 +353,28 @@ test("catalog create retains exact operation after ambiguous response", async ({
     fullPage: true,
   });
 });
+test("entering a product again after a reload reuses the unconfirmed id and stores only that id", async ({ page }) => {
+  const calls = await fixture(page);
+  const enter = async (name: string) => {
+    await page.getByLabel("Product name", { exact: true }).fill(name);
+    await page.getByLabel("Stock unit (e.g. tablet, dose, mL)").fill("dose");
+    await page.getByLabel("Price per unit (USD)").fill("35.00");
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+  };
+  await page.goto("/hub/inventory");
+  await enter("Synthetic vaccine");
+  await expect(page.getByRole("alert")).toContainText("Outcome unconfirmed");
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  await expect(page.getByText("An earlier save was not confirmed.", { exact: false })).toBeVisible();
+  const kept = await page.evaluate(() => Object.entries(sessionStorage).filter(([key]) => key.startsWith("lrv:safe-retry:")));
+  expect(kept).toHaveLength(1);
+  expect(kept[0][1]).toBe((calls[0] as { p_id: string }).p_id);
+  await enter("Synthetic vaccine");
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1]).toEqual(calls[0]);
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).some((key) => key.startsWith("lrv:safe-retry:")))).toBe(false);
+});
 for (const width of [390, 1280]) {
   test(`a short count is entered as a removal and shows the resulting stock at ${width}px`, async ({
     page,

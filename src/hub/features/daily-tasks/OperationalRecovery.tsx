@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,7 +62,7 @@ function RecoveryItem({ meta }: RecoveryItemProps) {
       if (mode === "release") {
         await cancelOperationalReview(meta);
         await authorize();
-        forgetOperationalReview(localStorage, meta);
+        forgetOperationalReview(hubDeviceStorage, meta);
         window.dispatchEvent(new Event(operationalChangeEvent));
         refreshScheduleFacts(cache, meta.actor_id);
         return;
@@ -182,11 +183,11 @@ interface ActorRecoveryProps {
 }
 function ActorRecovery({ actor }: ActorRecoveryProps) {
   const [items, setItems] = useState(() =>
-    storedOperationalReviews(localStorage, actor),
+    storedOperationalReviews(hubDeviceStorage, actor),
   );
   useEffect(() => {
     function changed() {
-      setItems(storedOperationalReviews(localStorage, actor));
+      setItems(storedOperationalReviews(hubDeviceStorage, actor));
     }
     window.addEventListener(operationalChangeEvent, changed);
     window.addEventListener("storage", changed);

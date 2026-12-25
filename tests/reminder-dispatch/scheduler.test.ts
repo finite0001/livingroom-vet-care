@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { SWITCHED_OFF_STATUS } from "../../supabase/functions/_shared/switched-off.ts";
 import { createReminderSchedulerHandler } from "../../supabase/functions/_shared/reminder-scheduler.ts";
 const request = (body = "", token = "synthetic-service") =>
   new Request("https://synthetic.test/queue-reminders", {
@@ -17,7 +18,8 @@ test("scheduler is disabled by default and never initializes database or sends",
     },
   );
   const response = await handler(request());
-  assert.equal(response.status, 200);
+  // Distinct from 200, so the scheduler does not record switched-off as work done.
+  assert.equal(response.status, SWITCHED_OFF_STATUS);
   assert.deepEqual(await response.json(), {
     disabled: true,
     queued: 0,

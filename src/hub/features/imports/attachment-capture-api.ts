@@ -1,3 +1,4 @@
+import { staffFetch } from "../../contexts/auth-request-state.ts";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { matchesDocumentSignature } from "../documents/file-validation";
@@ -82,7 +83,7 @@ export async function retrieveCapture(c: OriginalCapture): Promise<Blob> {
   if (error || auth.session?.user.id !== c.requested_by)
     throw new Error("Original actor required");
   // Functions SDK decodes image responses as text; preserve every byte with a bounded raw response.
-  const response = await fetch(
+  const response = await staffFetch(
     `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/capture-ezyvet-attachment`,
     {
       method: "POST",

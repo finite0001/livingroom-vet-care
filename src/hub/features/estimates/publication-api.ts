@@ -1,3 +1,4 @@
+import { staffFetch } from "../../contexts/auth-request-state.ts";
 import { z } from "zod";
 import type { RpcArgs, RpcName } from "@/integrations/supabase/rpc";
 import { asJson } from "../../../integrations/supabase/rpc.ts";
@@ -473,7 +474,7 @@ export function createEstimatePublicationEdge(
   baseUrl: string,
   getAccessToken: () => Promise<string | null>,
   publishableKey: string,
-  fetcher: typeof fetch = fetch,
+  fetcher: typeof fetch = staffFetch,
 ): EstimatePublicationEdge {
   check(publishableKey.length > 0);
   const origin = new URL(baseUrl);

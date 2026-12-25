@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { plainError } from "@/hub/lib/plain-error";
 import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { updateTimeEntry, deleteTimeEntry, type OriginalTimeEntry, type TimeEntryCorrection, type TimeEntryClient } from "@/hub/features/time-clock/admin-time-entry";
@@ -54,6 +55,9 @@ export function useCurrentShift() {
   });
 }
 
+export const clockError = (error: unknown, action: "clock you in" | "clock you out") =>
+  plainError(error, { action, check: "your time clock" });
+
 export function useClockIn() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -61,7 +65,8 @@ export function useClockIn() {
       const { error } = await supabase.rpc("clock_in");
       if (error) throw error;
     },
-    onSuccess: () => {
+    // Also after a failure: the reply may have been lost after it was saved.
+    onSettled: () => {
       void refreshStaffFacts(queryClient);
     },
   });
@@ -74,7 +79,8 @@ export function useClockOut() {
       const { error } = await supabase.rpc("clock_out");
       if (error) throw error;
     },
-    onSuccess: () => {
+    // Also after a failure: the reply may have been lost after it was saved.
+    onSettled: () => {
       void refreshStaffFacts(queryClient);
     },
   });

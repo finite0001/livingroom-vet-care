@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -128,7 +129,7 @@ function StaffWorkspace({
     return { id: v.id, request } as PublicationPrepareOperation;
   }
   function readPreparation(): PublicationPrepareOperation | null {
-    const raw = sessionStorage.getItem(preparationKey);
+    const raw = hubTabStorage.getItem(preparationKey);
     if (raw === null) return null;
     const saved = JSON.parse(raw);
     if (
@@ -230,8 +231,8 @@ function StaffWorkspace({
       throw new Error(
         "A different preparation request is saved. Recover that request first.",
       );
-    sessionStorage.removeItem(preparationKey);
-    if (sessionStorage.getItem(preparationKey) !== null)
+    hubTabStorage.removeItem(preparationKey);
+    if (hubTabStorage.getItem(preparationKey) !== null)
       throw new Error("Preparation recovery storage could not be cleared.");
     setSavedPreparation(null);
     setPreparation(null);
@@ -367,7 +368,7 @@ function StaffWorkspace({
       };
       if (readPreparation())
         throw new Error("Recover the earlier document preparation first.");
-      sessionStorage.setItem(
+      hubTabStorage.setItem(
         preparationKey,
         JSON.stringify({ version: 1, actorId, identity, operation: op }),
       );

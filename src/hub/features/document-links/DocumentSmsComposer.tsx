@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { currentClinicDetails } from "@/shared/clinic-details-store";
@@ -110,12 +111,12 @@ function Composer({
       };
     if (p.receipt || p.grant.state === "revoked") {
       pending.current = null;
-      sessionStorage.removeItem(storageKey);
+      hubTabStorage.removeItem(storageKey);
     }
   };
   const recover = async (requestId?: string) => {
     if (!pending.current) {
-      const raw = sessionStorage.getItem(storageKey);
+      const raw = hubTabStorage.getItem(storageKey);
       if (raw)
         pending.current = validateIntent(
           JSON.parse(raw),
@@ -162,7 +163,7 @@ function Composer({
     setBusy(true);
     void (async () => {
       try {
-        const raw = sessionStorage.getItem(storageKey);
+        const raw = hubTabStorage.getItem(storageKey);
         if (raw)
           pending.current = validateIntent(
             JSON.parse(raw),
@@ -272,7 +273,7 @@ function Composer({
           clientId,
         );
       }
-      sessionStorage.setItem(storageKey, JSON.stringify(pending.current));
+      hubTabStorage.setItem(storageKey, JSON.stringify(pending.current));
       setUncertain(true);
       const result = await supabase.functions.invoke("prepare-document-link", {
         body: pending.current,
@@ -291,7 +292,7 @@ function Composer({
         }
         if (!found && rejected) {
           pending.current = null;
-          sessionStorage.removeItem(storageKey);
+          hubTabStorage.removeItem(storageKey);
           setUncertain(false);
           setDraft(true);
         }
@@ -363,7 +364,7 @@ function Composer({
     });
   const clear = () => {
     pending.current = null;
-    sessionStorage.removeItem(storageKey);
+    hubTabStorage.removeItem(storageKey);
     setSaved(null);
     setUncertain(false);
     setDraft(false);

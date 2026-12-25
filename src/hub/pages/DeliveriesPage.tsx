@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { formVisitsPath } from "@/hub/features/form-library/links";
 import {
@@ -240,6 +241,9 @@ function CommunicationCard({
 export default function DeliveriesPage() {
   const { session, hasRole } = useAuth();
   const actor = session?.user.id ?? "";
+  const [params] = useSearchParams();
+  if (params.get("show") === "problems")
+    return <MessagesToCheck key={actor} actor={actor} admin={hasRole("ADMIN")} />;
   return (
     <DailyCommunicationsSession
       key={actor}
@@ -247,6 +251,55 @@ export default function DeliveriesPage() {
       admin={hasRole("ADMIN")}
     />
   );
+}
+/** Only the messages Home and Operations count, read from the same rule. */
+function MessagesToCheck({ actor, admin }: SessionProps) {
+  const [shown, setShown] = useState(20);
+  const problems = useMessageProblems(actor);
+  const visible = problems.data?.slice(0, shown) ?? [];
+  return (
+    <PageShell>
+      <PageHeader
+        path="/hub/deliveries"
+        description="Messages a person needs to check."
+        actions={<Button asChild variant="outline"><Link to="/hub/deliveries">All messages</Link></Button>}
+      />
+      {problems.isPending ? (
+        <LoadingState label="Checking messages…" />
+      ) : problems.isError ? (
+        <LoadErrorState compact label="Messages to check" onRetry={() => void problems.refetch()} />
+      ) : !visible.length ? (
+        <EmptyState icon={Send} title="No failed or stuck messages" description="Reminders stopped because a visit moved or an invoice was paid are not problems, so they are not listed." />
+      ) : (
+        <>
+          <p role="status" className="text-sm text-muted-foreground">
+            {problems.data.length} to check. Each leaves this list once it is sent.
+          </p>
+          {visible.map(({ id }) => (
+            <ProblemMessage key={id} id={id} actor={actor} admin={admin} onChange={() => void problems.refetch()} />
+          ))}
+          {problems.data.length > shown && (
+            <Button variant="outline" onClick={() => setShown(shown + 20)}>Show more</Button>
+          )}
+        </>
+      )}
+    </PageShell>
+  );
+}
+interface ProblemMessageProps extends SessionProps {
+  id: string;
+  onChange: () => void;
+}
+function ProblemMessage({ id, ...card }: ProblemMessageProps) {
+  const message = useQuery({
+    queryKey: ["message-problems", card.actor, id],
+    queryFn: () => readDailyCommunication({ source: "outbox", id }),
+    retry: 1,
+  });
+  if (message.isPending) return <LoadingState compact label="Loading message…" />;
+  if (message.isError || !message.data)
+    return <LoadErrorState compact label="This message" onRetry={() => void message.refetch()} />;
+  return <CommunicationCard row={message.data.record} {...card} />;
 }
 interface SessionProps {
   actor: string;

@@ -91,6 +91,32 @@ test("a private note never looks like a message to the client", async ({ page })
   expect(state.sends).toHaveLength(0);
 });
 
+test("a private note whose reply was lost is retried with the same id", async ({ page }) => {
+  const state = await fixture(page, { consent: false, email: null });
+  const sent: { id: string; content: string }[] = [];
+  await page.route("**/rest/v1/messages**", async (route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "POST") {
+      const row = route.request().postDataJSON();
+      const repeated = sent.some(({ id }) => id === row.id);
+      sent.push(row);
+      return repeated ? route.fulfill({ status: 409, json: { code: "23505", message: "duplicate key value violates unique constraint" } }) : route.abort("connectionreset");
+    }
+    if (url.searchParams.get("select") === "content") return route.fulfill({ json: [{ content: sent[0].content }] });
+    return route.fallback();
+  });
+  await page.goto(thread);
+  const box = page.getByPlaceholder("Private note. The client will not see this.");
+  await box.fill("Prefers mornings");
+  await page.getByRole("button", { name: "Save note", exact: true }).click();
+  await expect(page.getByText("We couldn't confirm that the note saved.", { exact: false })).toBeVisible();
+  await expect(box).toHaveValue("Prefers mornings");
+  await page.getByRole("button", { name: "Save note", exact: true }).click();
+  await expect(page.getByText("Private note saved. Not sent to the client.")).toBeVisible();
+  expect(new Set(sent.map(({ id }) => id)).size).toBe(1);
+  expect(state.sends).toHaveLength(0);
+});
+
 test("without texting consent the composer starts on email, not a note", async ({ page }) => {
   await fixture(page, { consent: false });
   await page.goto(thread);

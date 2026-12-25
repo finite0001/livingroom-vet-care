@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { z } from "zod";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { useId, useState } from "react";
@@ -55,7 +56,7 @@ export function WorkforceForm({
   const newRequestId = () => {
     const value = crypto.randomUUID();
     try {
-      sessionStorage.setItem(pointerKey, value);
+      hubTabStorage.setItem(pointerKey, value);
     } catch {
       /* ID-only recovery is best effort in restricted browser storage. */
     }
@@ -63,7 +64,7 @@ export function WorkforceForm({
   };
   const [requestId, setRequestId] = useState(() => {
     try {
-      const saved = sessionStorage.getItem(pointerKey);
+      const saved = hubTabStorage.getItem(pointerKey);
       if (saved && z.string().uuid().safeParse(saved).success) return saved;
     } catch {
       /* Restricted browser storage. */

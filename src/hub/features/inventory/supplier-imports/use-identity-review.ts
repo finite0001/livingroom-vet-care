@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { inventoryIdentityApi } from "./package-api.ts";
@@ -30,7 +31,7 @@ export function useIdentityReview(actor: string, operation: IdentityOperation, o
   }
   useEffect(() => {
     try {
-      pointer.current = actor ? readIdentityPointer(localStorage, actor, operation) : null;
+      pointer.current = actor ? readIdentityPointer(hubDeviceStorage, actor, operation) : null;
       setPending(Boolean(pointer.current));
     } catch (cause) { setPending(true); setError(identityError(cause)); }
     return () => { scope.current.generation++; };
@@ -46,7 +47,7 @@ export function useIdentityReview(actor: string, operation: IdentityOperation, o
   }
   function finish(original: IdentityPointer, request: IdentityRequest, receipt: IdentityReceipt) {
     const verified = verifyIdentityReceipt(original, request, receipt);
-    forgetIdentityPointer(localStorage, original);
+    forgetIdentityPointer(hubDeviceStorage, original);
     pointer.current = null; frozen.current = null; setPending(false); setRecovered(null);
     window.dispatchEvent(new Event(inventoryIdentityChanged)); onSaved(verified); return verified;
   }
@@ -59,7 +60,7 @@ export function useIdentityReview(actor: string, operation: IdentityOperation, o
         const request = parseIdentityRequest(operation, input), hash = await identityRequestHash(request);
         if (!same(generation)) return null;
         const original = { id: crypto.randomUUID(), actor_id: actor, operation, request_hash: hash };
-        rememberIdentityPointer(localStorage, original); pointer.current = original; frozen.current = request; setPending(true);
+        rememberIdentityPointer(hubDeviceStorage, original); pointer.current = original; frozen.current = request; setPending(true);
         const prepared = await inventoryIdentityApi.prepare(original, request);
         const checked = await validateReview(original, prepared);
         if (!same(generation)) return null;
@@ -69,7 +70,7 @@ export function useIdentityReview(actor: string, operation: IdentityOperation, o
         if (!same(generation)) return null;
         return finish(original, checked, receipt);
       }
-      const original = pointer.current ?? readIdentityPointer(localStorage, actor, operation);
+      const original = pointer.current ?? readIdentityPointer(hubDeviceStorage, actor, operation);
       if (!original) throw new Error("No original recovery details are available");
       pointer.current = original;
       const review = await inventoryIdentityApi.recover(original);
@@ -87,7 +88,7 @@ export function useIdentityReview(actor: string, operation: IdentityOperation, o
           if (!checked || identityCanonical(saved.receipt) !== identityCanonical(closed.receipt)) throw new Error("Saved outcome and original review differ");
           return finish(original, checked, saved.receipt);
         }
-        forgetIdentityPointer(localStorage, original); pointer.current = null; frozen.current = null;
+        forgetIdentityPointer(hubDeviceStorage, original); pointer.current = null; frozen.current = null;
         setPending(false); setRecovered(null); setError("Original unsaved review closed. Review current details before a new save"); onClosed?.(); return null;
       }
       if (request) { frozen.current = request; setRecovered(request); }
