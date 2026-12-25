@@ -12,6 +12,17 @@ export const roleLabels: Record<StaffRole, string> = {
   STAFF: "Front desk & staff",
 };
 
+/** The one pair of roles somebody can hold together. The database keeps the matching rule. */
+export const administratorVeterinarian = "ADMIN+DVM";
+/** What an administrator can choose for somebody: one role, or the pair. */
+export type StaffRoleChoice = StaffRole | typeof administratorVeterinarian;
+
+export const rolesInChoice = (choice: StaffRoleChoice): StaffRole[] =>
+  choice === administratorVeterinarian ? ["ADMIN", "DVM"] : [choice];
+
+export const roleChoiceLabel = (choice: StaffRoleChoice) =>
+  choice === administratorVeterinarian ? "Administrator and veterinarian" : roleLabels[choice];
+
 /** Sees every administrator page and setting. */
 export const isAdministrator = (hasRole: (role: string) => boolean) => hasRole("ADMIN");
 

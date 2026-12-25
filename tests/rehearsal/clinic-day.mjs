@@ -99,7 +99,7 @@ inspector_port = 58383
   const people = {};
   // Only the first administrator is made directly. Give everyone else access in Staff Management,
   // as a real administrator would, so that step is rehearsed too.
-  for (const [key, first_name, last_name] of [["admin", "Avery", "Admin"], ["dvm", "Dana", "Vetson"], ["tech", "Toni", "Techley"], ["staff", "Sam", "Frontdesk"], ["staffb", "Blair", "Deskmate"]]) {
+  for (const [key, first_name, last_name] of [["admin", "Avery", "Admin"], ["dvm", "Dana", "Vetson"], ["tech", "Toni", "Techley"], ["staff", "Sam", "Frontdesk"], ["staffb", "Blair", "Deskmate"], ["owner", "Olive", "Ownervet"]]) {
     const email = `${key}@example.test`, password = `Synthetic-${randomUUID()}`;
     const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name, last_name } });
     if (error) throw error;

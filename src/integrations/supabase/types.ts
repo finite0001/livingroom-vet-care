@@ -15019,6 +15019,13 @@ export type Database = {
         Args: { _is_active: boolean; _target_user: string }
         Returns: undefined
       }
+      admin_set_staff_roles: {
+        Args: {
+          _roles: Database["public"]["Enums"]["user_role"][]
+          _target_user: string
+        }
+        Returns: undefined
+      }
       admin_update_staff_role: {
         Args: {
           _new_role: Database["public"]["Enums"]["user_role"]
