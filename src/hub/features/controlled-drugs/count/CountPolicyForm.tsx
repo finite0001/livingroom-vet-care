@@ -1,3 +1,4 @@
+import { staffRoleLabels } from "../labels.ts";
 import { ControlledOperationNotSentError } from "../operation-errors.ts";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,6 @@ const roleLabels = { observer_roles: "Record observations", manager_roles: "Fina
 const ageLabels = { max_observation_age_seconds: "Maximum observation age (seconds, 1–86400)", max_reconciliation_preparation_age_seconds: "Correction preparation validity (seconds, 1–900)",
   max_reconciliation_approval_age_seconds: "Correction approval validity (seconds, 1–900)", max_reconciliation_confirmation_age_seconds: "Correction confirmation validity (seconds, 1–900)" };
 const textLabels = { meaning_text: "What staff confirm when recording a count", meaning_version: "Count confirmation wording version", reconciliation_meaning_text: "What staff confirm for a stock correction", reconciliation_meaning_version: "Correction confirmation wording version" };
-const roleNames = { ADMIN: "Administrator", DVM: "Veterinarian", STAFF: "Staff", TECH: "Technician" };
 const selectClass = "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm";
 
 /** Existing settings are explicit revision input. First setup stays entirely blank. */
@@ -67,7 +67,7 @@ export function CountPolicyForm({ actorId, productId, siteId, policy, busy, pend
         <option value="">Choose a method</option><option value="manual_count">Staff physical count</option><option value="none">None · observations disabled</option></select></div>
       <section className="space-y-3" aria-label="Eligible staff roles"><h3 className="font-medium">Eligible staff roles</h3><p className="text-sm text-muted-foreground">Select each role deliberately. An enabled capability needs at least one eligible role; reading and recording are separate permissions.</p>
         <div className="grid gap-3 md:grid-cols-2">{countPolicyRoleFields.map(key => <fieldset key={key} className="min-w-0 rounded-xl border p-3"><legend className="max-w-full break-words px-1 text-sm font-medium">{roleLabels[key]}</legend>
-          <div className="grid grid-cols-2 gap-1">{countPolicyRoles.map(role => <label key={role} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.roles[key].includes(role)} onChange={event => toggleRole(key, role, event.target.checked)} />{roleNames[role]}</label>)}</div>
+          <div className="grid grid-cols-2 gap-1">{countPolicyRoles.map(role => <label key={role} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.roles[key].includes(role)} onChange={event => toggleRole(key, role, event.target.checked)} />{staffRoleLabels[role]}</label>)}</div>
         </fieldset>)}</div></section>
       <section className="space-y-3" aria-label="Observation and correction limits"><h3 className="font-medium">Freshness and validity limits</h3><div className="grid gap-4 md:grid-cols-2">{countPolicyAges.map(key => <div key={key} className="grid gap-1"><Label htmlFor={`${prefix}-${key}`}>{ageLabels[key]}</Label><Input id={`${prefix}-${key}`} inputMode="numeric" autoComplete="off" required maxLength={5} value={draft.ages[key]} onChange={event => change({ ...draft, ages: { ...draft.ages, [key]: event.target.value } })} /></div>)}</div></section>
       <section className="space-y-3" aria-label="Staff confirmation wording"><h3 className="font-medium">Staff confirmation wording</h3>{countPolicyTexts.map(key => <div key={key} className="grid gap-1"><Label htmlFor={`${prefix}-${key}`}>{textLabels[key]}</Label>

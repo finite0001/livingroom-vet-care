@@ -15,7 +15,7 @@ for (const width of [375, 1280]) {
     const downloaded = page.waitForEvent("download"); await page.getByRole("button", { name: "Download verified CSV" }).click();
     expect((await downloaded).suggestedFilename()).toMatch(/^narcotics-schedule-II-.*\.csv$/);
     await page.getByRole("button", { name: "Load saved reports" }).click();
-    await page.getByRole("button", { name: /^Period / }).click();
+    await page.getByRole("button", { name: / · Created / }).click();
     await expect(page.locator('p[role="status"]')).toHaveText("Saved and verified.");
     await page.getByRole("button", { name: "Clear synthetic presentation identity" }).click();
     await expect(page.getByRole("heading", { name: /Schedule II/ })).toHaveCount(0);
@@ -57,4 +57,13 @@ test("synthetic print contains source facts and hides the rest of the workspace"
   expect(result.hidden).toBe(true); expect(result.text).toContain("Custody at start"); expect(result.text).toContain("Location:");
   expect(result.text).toContain("Original registration and opening evidence"); expect(result.text).toContain("Not completed at export");
   await expect(page.locator("[data-narcotics-print-root]")).toHaveCount(0);
+});
+test("report days are Boulder days, shown as the exact range, and bad days cannot be sent", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-24T18:30:20.000Z"));
+  await page.goto("/tests/controlled-drugs/register-fixture.html");
+  await page.getByLabel("First day").fill("2026-12-20"); await page.getByLabel("Last day (included)").fill("2026-12-22");
+  await expect(page.getByTestId("register-range")).toHaveText("This report covers Dec 20, 2026, 12:00:00 AM MST up to, but not including, Dec 23, 2026, 12:00:00 AM MST.");
+  await page.getByLabel("First day").fill("2026-12-23");
+  await expect(page.getByRole("alert")).toHaveText("The first day must be on or before the last day.");
+  await expect(page.getByRole("button", { name: "Create and verify report" })).toBeDisabled();
 });

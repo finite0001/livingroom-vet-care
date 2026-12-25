@@ -85,12 +85,16 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole("button", { name: "Open count" })).toBeVisible();
     await fits(); await shot("counts");
     await page.goto("/hub/inventory/narcotics/records");
-    await page.getByRole("button", { name: "Load record access" }).click();
+    await page.getByRole("button", { name: "Show records I can read" }).click();
     await expect(page.getByRole("heading", { name: scope.product_name })).toBeVisible();
     await fits(); await shot("records");
-    for (const path of ["witness", "setup", "reports", "recovery"]) {
+    for (const [path, title] of [["witness", "Independent stock witness"], ["setup", "Narcotics log setup"], ["reports", "Narcotics reports and supporting files"], ["recovery", "Narcotics recovery"]]) {
       await page.goto(`/hub/inventory/narcotics/${path}`);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
+      await expect(heading).toBeVisible();
+      // The tool links sit below the page title, never above it.
+      const tools = page.getByRole("link", { name: "Backup and recovery" }).or(page.getByRole("link", { name: "Recovery overview" })).first();
+      expect((await tools.boundingBox())!.y).toBeGreaterThan((await heading.boundingBox())!.y);
       await fits(); await shot(path);
     }
     // Opening these pages reads only; it never records anything.
@@ -101,7 +105,7 @@ for (const width of [390, 1280]) {
 test("the narcotics log explains an empty list and recovers from a failed load", async ({ page }) => {
   await fixture(page, { empty: true, failOnce: true });
   await page.goto("/hub/inventory/narcotics");
-  await expect(page.getByRole("alert").filter({ hasText: "Medication and site access could not be loaded." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "The medication list could not load. Nothing was submitted." })).toBeVisible();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect(page.getByText("No controlled medications are set up for you yet. Ask an administrator.")).toBeVisible();
 });

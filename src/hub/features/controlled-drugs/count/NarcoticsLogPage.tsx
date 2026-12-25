@@ -1,4 +1,4 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,8 @@ import type { ReviewStaffSessionSource } from "../record-review/staff-session.ts
 import { createCountClient, type CountClient } from "./count-client.ts";
 import { browserCountOperationLock, createCountOperationController } from "./count-operation-controller.ts";
 import type { CountScopeCursor, CountScopeItem, CountScopeReply } from "./count-admin-schema.ts";
+import { NarcoticsPageHeader } from "../NarcoticsPageHeader";
+import { readFailed } from "../labels.ts";
 import { CountWorkspace } from "./CountWorkspace";
 import { CountPolicyWorkspace } from "./CountPolicyWorkspace";
 import { CountCorrectionWorkspace } from "./CountCorrectionWorkspace";
@@ -35,7 +37,7 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
       setPage(result);
       if (productId && siteId) setSelected(result.items.find(item => item.product_id === productId && item.site_id === siteId) ?? null);
     } catch {
-      if (alive.current && intent === generation.current && sessions.isCurrent(identity)) setError("Medication and site access could not be loaded. Check your login or ask an administrator.");
+      if (alive.current && intent === generation.current && sessions.isCurrent(identity)) setError(readFailed("The medication list"));
     } finally { inflight.current = false; if (alive.current && intent === generation.current && sessions.isCurrent(identity)) setBusy(false); }
   }, [client, identity, productId, selected, sessions, siteId]);
   useEffect(() => {
@@ -43,14 +45,14 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
     // This keyed host performs one read of the access list only; all mutations remain explicit.
   }, [load]);
   const scope = selected && selected.product_id === productId && selected.site_id === siteId ? selected : null;
-  return <div className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6">
-    <header className="space-y-2"><PageTitle>Narcotics log</PageTitle><p className="text-sm text-muted-foreground">Controlled-drug records, counts and reviewed stock corrections.</p>
-      <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory">Back to Inventory</Link></Button>
+  return <PageShell className="min-w-0 space-y-6">
+    <NarcoticsPageHeader title="Narcotics log" description="Controlled-drug records, counts and reviewed stock corrections.">
+      <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory">Back to Inventory</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/records">Recorded movements and reviews</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/witness">Independent witness</Link></Button>
         <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/setup">Administrator setup</Link></Button>
-        {productId && siteId && <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Choose another medication or site</Link></Button>}</div>
-    </header>
+        {productId && siteId && <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Choose another medication or site</Link></Button>}
+    </NarcoticsPageHeader>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {!scope && <section className="space-y-4" aria-label="Choose controlled medication and site"><h2 className="font-display text-xl">Medication and site</h2>
       <p className="text-sm text-muted-foreground">These are the controlled medications you can open. An administrator turns on counting for each one.</p>
@@ -73,7 +75,7 @@ function SessionPage({ sessions, identity, client, view }: SessionPageProps) {
     {scope?.capabilities.read && view === "counts" && <CountWorkspace sessions={sessions} client={client} operations={operations}
       scope={{ product_id: scope.product_id!, site_id: scope.site_id!, product_name: scope.product_name!, site_label: scope.site_name! }} />}
     {scope && !scope.capabilities.read && !settings && <p role="status">Counting access is not enabled for this medication and site. An administrator must review its settings.</p>}
-  </div>;
+  </PageShell>;
 }
 
 interface NarcoticsLogPageProps { readonly view?: NarcoticsView }

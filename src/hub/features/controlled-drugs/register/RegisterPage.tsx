@@ -1,4 +1,4 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { createRecoveryClient } from "../recovery/client.ts";
 import { AuthorizedScopeChooser } from "../recovery/AuthorizedScopeChooser";
 import { createRegisterClient } from "./client.ts";
 import { createRegisterOperations } from "./operation-controller.ts";
+import { NarcoticsPageHeader } from "../NarcoticsPageHeader";
 import { RegisterWorkspace } from "./RegisterWorkspace";
 
 export interface RegisterPageWorkspaceProps { readonly sessions: ReviewStaffSessionSource; readonly identity: ReviewIdentity; readonly config: ReviewRpcConfig; readonly fetcher?: typeof fetch }
@@ -33,15 +34,13 @@ export function RegisterPageWorkspace({ sessions, identity, config, fetcher = gl
     }).catch(() => { if (alive.current && sessions.isCurrent(identity)) setMessage("Report access could not be confirmed. Check the application connection and your staff login."); });
     return () => { alive.current = false; };
   }, [connection, identity, sessions]);
-  return <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics reports and supporting files</PageTitle>
-    <p className="text-sm text-muted-foreground">Create a saved register, download its verified CSV, print it, and retain original supporting files.</p>
-    <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button></header>
+  return <PageShell className="space-y-6"><NarcoticsPageHeader tools={false} label="Narcotics report navigation" title="Narcotics reports and supporting files" description="Create a saved register, download its verified CSV, print it, and retain original supporting files."><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/recovery">Backup and recovery</Link></Button></NarcoticsPageHeader>
     {!connection && <p role="alert">The report connection is unavailable.</p>}{connection && message && <p role="status">{message}</p>}
     {connection && admin && <><AuthorizedScopeChooser sessions={sessions} identity={identity} client={connection.scopes} selected={selected} onSelect={scope => { setKnown(previous => [...previous.filter(item => item.product_id !== scope.product_id || item.site_id !== scope.site_id), scope]); navigate(`/hub/inventory/narcotics/reports/${scope.product_id}/${scope.site_id}`); }} />
       {selected && <section className="space-y-4"><h2 className="break-words font-display text-xl">{selected.product_name} · {selected.site_name}</h2>
         <RegisterWorkspace key={`${selected.product_id}:${selected.site_id}`} sessions={sessions} identity={identity} client={connection.client} operations={connection.operations} productId={selected.product_id} siteId={selected.site_id} />
       </section>}</>}
-  </div>;
+  </PageShell>;
 }
 export function RegisterPage() {
   const config = useMemo(() => ({ projectRef: import.meta.env.VITE_SUPABASE_PROJECT_ID, url: import.meta.env.VITE_SUPABASE_URL, publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }), []);
