@@ -79,8 +79,8 @@ async function fixture(
   const currentHead = () => ({
     ...head(),
     state: state.status,
-    head_id: state.status === "cancelled" ? id(90) : null,
-    head_version: state.status === "cancelled" ? 1 : 0,
+    head_id: ["cancelled", "replaced"].includes(state.status) ? id(90) : null,
+    head_version: ["cancelled", "replaced"].includes(state.status) ? 1 : 0,
   });
   const openSlot = () => state.slots.find((s) => s.state === "open") ?? null;
   const usage = () => {
@@ -119,8 +119,8 @@ async function fixture(
     authorization_hash: hash,
     checked_at: time,
     state: state.status,
-    reason: state.status === "cancelled" ? "DVM cancellation" : null,
-    replacement_id: null,
+    reason: state.status === "cancelled" ? "DVM cancellation" : state.status === "replaced" ? "DVM replacement" : null,
+    replacement_id: state.status === "replaced" ? id(91) : null,
   });
   const preview = (input: Row) => {
     const c: Row = dispenseContext();
@@ -1894,3 +1894,27 @@ test("the next step follows the record, rare actions stay under More, and IDs st
   expect(visible).not.toMatch(/(?<![$\d.])\d+\.\d*0(?!\d)/);
   expect(visible).not.toMatch(/fill slot|mathematical|forfeit(?!ing)|native/i);
 });
+for (const state of ["expired", "replaced"] as const)
+  test(`${state} prescription says why nothing more can be dispensed and fits a phone`, async ({
+    page,
+  }) => {
+    const s = await fixture(page, true);
+    s.status = state;
+    await page.getByRole("button", { name: "Refresh dispensing" }).click();
+    const region = page.getByRole("region", { name: "Dispensing and pickup" });
+    await expect(region).toContainText("so what is left cannot be dispensed");
+    await expect(
+      region.getByRole("button", { name: "Record a dispense", exact: true }),
+    ).toBeDisabled();
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const name of ["Signed prescription", "Dispensing and pickup", "Status, copies and changes"]) {
+      const section = page.getByRole("region", { name });
+      for (const button of await section.getByRole("button").all()) {
+        if (await button.isVisible())
+          expect((await button.boundingBox())!.height, await button.innerText()).toBeGreaterThanOrEqual(44);
+      }
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });
