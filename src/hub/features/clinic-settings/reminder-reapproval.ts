@@ -93,9 +93,9 @@ function careReminder(status: ReminderDeliveryStatus, policies: Policies, templa
     approve: async (actor, attemptId) => {
       const note = [location && `I verified the wording for a ${location}.`, "Read and approved again."].filter(Boolean).join(" ");
       let version = template!.version;
-      // The sending check also needs the wording's last editor to be active. Saving the
+      // Except for visits, the sending check also needs the wording's last editor to be active. Saving the
       // same words again puts this administrator's name on them.
-      if (status.status === "stopped_wording_editor_inactive" || !active.has(template!.updated_by)) {
+      if (!location && (status.status === "stopped_wording_editor_inactive" || !active.has(template!.updated_by))) {
         const { data, error } = await supabase.rpc("save_care_message_template", {
           p_id: template!.id, p_expected_version: version, p_name: template!.name, p_channel: template!.channel,
           p_days_before: template!.days_before, p_body: template!.body, p_active: true, p_review_note: note,

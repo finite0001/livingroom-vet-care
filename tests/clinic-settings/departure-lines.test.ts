@@ -14,6 +14,7 @@ test("someone with nothing attached has an empty list", () => {
 });
 
 test("every kind of thing that stops is named", () => {
+  // Saving a visit last no longer matters to its reminders, so it is not listed.
   const counts = { visits_last_saved: 1, care_reminders: 2, invoice_reminders: 1, queued_messages: 3, active_seals: 1, price_permission: true };
   const { toDo, stops } = departureLines({
     ...nothing, ...counts,
@@ -22,11 +23,11 @@ test("every kind of thing that stops is named", () => {
     secure_links: { documents: 1, payments: 0, estimates: 2, forms: 1 },
   } as StaffDeparture);
   assert.deepEqual(toDo.map((line) => line.title), [
-    "Automatic reminders stop", "2 visits need another veterinarian", "1 visit stops sending reminders", "2 care reminders stop",
+    "Automatic reminders stop", "2 visits need another veterinarian", "2 care reminders stop",
     "1 unpaid invoice stops sending reminders", "3 messages waiting to send will not go out", "Links they sent to clients stop opening",
   ]);
   assert.match(toDo[0].detail, /Vaccines by email/);
   assert.match(toDo[1].detail, /Tue, Dec 29, 9:00/);
-  assert.match(toDo[6].detail, /^1 document, 2 estimates, 1 visit form\..*signed again/);
+  assert.match(toDo[5].detail, /^1 document, 2 estimates, 1 visit form\..*signed again/);
   assert.deepEqual(stops.map((line) => line.title), ["1 prescription seal", "Permission to change prices"]);
 });

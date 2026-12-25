@@ -31,8 +31,6 @@ export function departureLines(departure: StaffDeparture): DepartureLines {
   ].filter(Boolean).join(" "));
   add(toDo, count, people(count, "visit needs another veterinarian", "visits need another veterinarian"),
     `${next[0] ? `The first is ${visitDay(next[0].scheduled_at)}. ` : ""}Choose someone else for each on the Schedule.`);
-  add(toDo, departure.visits_last_saved, people(departure.visits_last_saved, "visit stops sending reminders", "visits stop sending reminders"),
-    "They saved these visits last. Open and save each visit to start its reminders again.");
   add(toDo, departure.care_reminders, people(departure.care_reminders, "care reminder stops", "care reminders stop"),
     "Open each pet's vaccine, lab or care plan and save it again.");
   add(toDo, departure.invoice_reminders, people(departure.invoice_reminders, "unpaid invoice stops sending reminders", "unpaid invoices stop sending reminders"),

@@ -15,6 +15,7 @@ import {
   Check,
   ClipboardList,
   FileText,
+  Mail,
   MailWarning,
   MessageSquare,
   PawPrint,
@@ -394,9 +395,23 @@ export default function HubHomePage() {
   const noReminder = useVisitsWithoutReminder();
   const noReminderVisits = noReminder.data?.visits.slice(0, 3) ?? [];
   const noReminderCount = noReminder.data?.count ?? 0;
+  const byEmail = noReminder.data?.by_email ?? { count: 0, visits: [] };
   const visitLink = (visit: { id: string; scheduled_at: string }) =>
     `/hub/schedule?date=${denverLocal(visit.scheduled_at).slice(0, 10)}&visit=${visit.id}`;
 
+  // For information only, so it is never counted as something that needs attention.
+  const emailReminders: AttentionItem = {
+    key: "email-reminder",
+    accessibleLabel: "Reminders going by email instead of text",
+    title: byEmail.count === 1 ? "1 visit reminder will go by email, not text" : `${byEmail.count} visit reminders will go by email, not text`,
+    detail: byEmail.count === 1 ? `${byEmail.visits[0].client_name} stopped texts. Nothing to do.` : "These clients stopped texts. Nothing to do.",
+    actionLabel: byEmail.count > 1 ? "Open the next visit" : "Open the visit",
+    path: byEmail.visits[0] ? visitLink(byEmail.visits[0]) : "/hub/schedule",
+    tone: "success" as const,
+    icon: Mail,
+    clearLabel: "No reminder changed from text to email.",
+    query: { data: noReminder.data?.by_email.count, isPending: noReminder.isPending, isError: noReminder.isError, refetch: noReminder.refetch },
+  };
   const attentionItems: AttentionItem[] = [
     {
       key: "outbox",
@@ -467,8 +482,8 @@ export default function HubHomePage() {
       accessibleLabel: "Visits with no reminder",
       title: `No reminder will go out for ${noReminderCount === 1 ? "1 coming visit" : `${noReminderCount} coming visits`}`,
       detail: noReminderVisits.length === 1
-        ? `${noReminderReason(noReminderVisits[0].channel)} ${noReminderVisits[0].phone ? `Call ${noReminderVisits[0].client_name} at ${noReminderVisits[0].phone}` : `Contact ${noReminderVisits[0].client_name}`} to confirm.`
-        : "These clients can't be sent one. Call each client to confirm.",
+        ? `${noReminderReason(noReminderVisits[0])} ${noReminderVisits[0].phone ? `Call ${noReminderVisits[0].client_name} at ${noReminderVisits[0].phone}` : `Contact ${noReminderVisits[0].client_name}`} to confirm.`
+        : `These clients can't be sent one. Call each client to confirm.${noReminder.data?.visits.some((visit) => visit.email_blocker === "no_wording") ? " Some could go by email once an administrator approves email wording in Care reminders." : ""}`,
       actionLabel: noReminderCount > 1 ? "Open the next visit" : "Open the visit",
       path: noReminderVisits[0] ? visitLink(noReminderVisits[0]) : "/hub/schedule",
       links: noReminderVisits.map((visit) => ({
@@ -919,6 +934,12 @@ export default function HubHomePage() {
                   <AttentionRow key={item.key} item={item} />
                 ))}
               </ul>
+            </section>
+          )}
+          {byEmail.count > 0 && (
+            <section aria-label="Good to know" className="rounded-2xl border border-border bg-card p-5 shadow-card">
+              <h2 className="text-base font-semibold text-foreground">Good to know</h2>
+              <ul className="mt-2"><AttentionRow item={emailReminders} /></ul>
             </section>
           )}
           {caughtUp.length > 0 && (

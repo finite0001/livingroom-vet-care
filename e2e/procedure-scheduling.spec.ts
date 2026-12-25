@@ -95,7 +95,7 @@ async function fixture(page: Page) {
       case "preview_appointment_reminders": {
         expect(args).toEqual({p_actor_id:actor,p_pet_id:dog,p_appointment_id:appointment,p_appointment_version:1});
         return send({appointment_id:appointment,appointment_version:1,pet_id:dog,offsets:[24],jobs:[
-          {id:remote,remind_at:"2030-01-09T17:00:00Z",channel:"SMS",status:"PENDING",eligibility:state.sharedPhone?"shared_phone":"eligible",
+          {id:remote,remind_at:"2030-01-09T17:00:00Z",channel:"SMS",texts_stopped:false,status:"PENDING",eligibility:state.sharedPhone?"shared_phone":"eligible",
             delivery:null,subject:"",body:"Juniper · Teleconsult · 2030-01-10 10:00 America/Denver"},
         ]});
       }

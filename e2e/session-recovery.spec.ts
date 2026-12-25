@@ -52,7 +52,7 @@ async function open(page: Page) {
     }
     if (path === "/rest/v1/pets") return route.fulfill({ json: [{ id: petId, client_id: clientId, name: "Synthetic Juniper", species: "Dog", breed: null, dob: "2020-09-12", birth_date_precision: "exact", color: "Black", sex: "female", neuter_status: "neutered", archived_at: null, deceased_at: null, version: 1 }] });
     if (path === "/rest/v1/clients") return route.fulfill({ json: { id: clientId, full_name: "Synthetic Household", housecall_address: "Synthetic address" } });
-    if (path === "/rest/v1/rpc/save_clinical_encounter") state.writes.push(path);
+    if (path === "/rest/v1/rpc/save_new_clinical_encounter") state.writes.push(path);
     return route.fulfill({ json: [] });
   });
   await page.goto(`/hub/patient/${petId}?tab=medical`);

@@ -16,7 +16,7 @@ async function fixture(page: Page, inactive = false) {
   const payload = Buffer.from(JSON.stringify({ sub: staffId, exp: expires, role: 'authenticated', aud: 'authenticated' })).toString('base64url');
   const session = { access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.synthetic`, refresh_token: 'synthetic', token_type: 'bearer', expires_in: 3600, expires_at: expires, user };
   await page.addInitScript(value => localStorage.setItem('sb-127-auth-token', JSON.stringify(value)), session);
-  const state: { row: Encounter | null; conflict: boolean; loseReply: boolean; saves: number; sourceReads: number; addenda: { id: string; encounter_id: string; content: string; created_by: string; created_at: string }[] } = { row: null, conflict: false, loseReply: false, saves: 0, sourceReads: 0, addenda: [] };
+  const state: { row: Encounter | null; conflict: boolean; loseReply: boolean; saves: number; sourceReads: number; requests: Map<string | null, 'note' | 'addendum'>; sent: string[]; addenda: { id: string; encounter_id: string; content: string; created_by: string; created_at: string }[] } = { row: null, conflict: false, loseReply: false, saves: 0, sourceReads: 0, requests: new Map(), sent: [], addenda: [] };
   const appOrigin = new URL(test.info().project.use.baseURL!).origin;
   await page.route('**/*', route => new URL(route.request().url()).origin === appOrigin ? route.continue() : route.abort());
   await page.route(`${backend}/**`, async route => {
@@ -45,11 +45,19 @@ async function fixture(page: Page, inactive = false) {
     if (path === '/rest/v1/rpc/read_clinical_audio_provenance') return route.fulfill({ json: null });
     if (path === '/rest/v1/rpc/read_clinical_audio') return route.fulfill({ json: {actor_id:staffId,pet_id:petId,encounter_id:state.row!.id,policy:{version:1,status:'draft',consent_text:'Synthetic draft',audio_retention:'not_stored',transcript_retention:'Clinical source history',transcription_model:'gpt-transcribe',soap_model:'gpt-6-luna',reviewed_by:null,reviewed_at:null,created_at:'2026-10-16T00:00:00Z'},jobs:[]} });
     if (path === '/rest/v1/rpc/read_clinical_dictation') return route.fulfill({ json: { actor_id: staffId, pet_id: petId, encounter_id: state.row!.id, items: [], has_more: false } });
-    if (path === '/rest/v1/rpc/save_clinical_encounter') {
+    if (path === '/rest/v1/rpc/settle_clinical_save') {
+      const saved = state.requests.get(route.request().postDataJSON().p_request_id);
+      return route.fulfill({ json: { encounter_id: saved === 'note' ? state.row!.id : null, addendum_id: saved === 'addendum' ? 'addendum-1' : null } });
+    }
+    const requestId = path.includes('/save_new_clinical_') ? route.request().postDataJSON().p_request_id : null;
+    if (requestId) state.sent.push(requestId);
+    if (state.requests.has(requestId)) return route.fulfill({ json: path.endsWith('addendum') ? state.addenda[0] : state.row });
+    if (path === '/rest/v1/rpc/save_clinical_encounter' || path === '/rest/v1/rpc/save_new_clinical_encounter') {
       state.saves++;
       if (state.conflict) { state.conflict = false; return route.fulfill({ status: 409, json: { code: 'PT409', message: 'Encounter version conflict' } }); }
       const body = route.request().postDataJSON();
       state.row = { id: body.p_id ?? '44444444-4444-4444-8444-444444444444', pet_id: petId, visit_at: body.p_visit_at, visit_type: body.p_visit_type, location: body.p_location, subjective: body.p_subjective, objective: body.p_objective, assessment: body.p_assessment, plan: body.p_plan, status: 'draft', version: (state.row?.version ?? 0) + 1, created_by: staffId, updated_by: staffId, signed_by: null, signed_at: null, created_at: '2026-09-12T15:00:00Z', updated_at: '2026-09-12T15:00:00Z' };
+      if (requestId) state.requests.set(requestId, 'note');
       if (state.loseReply) { state.loseReply = false; return route.abort('connectionreset'); }
       return route.fulfill({ json: state.row });
     }
@@ -58,7 +66,8 @@ async function fixture(page: Page, inactive = false) {
       state.row = { ...state.row!, status: 'signed', signed_by: staffId, signed_at: '2026-09-12T16:00:00Z', version: state.row!.version + 1 };
       return route.fulfill({ json: state.row });
     }
-    if (path === '/rest/v1/rpc/add_clinical_addendum') {
+    if (path === '/rest/v1/rpc/save_new_clinical_addendum') {
+      state.requests.set(requestId, 'addendum');
       const row = { id: 'addendum-1', encounter_id: state.row!.id, content: route.request().postDataJSON().p_content, created_by: staffId, created_at: '2026-09-12T17:00:00Z' };
       state.addenda.push(row); if (state.loseReply) { state.loseReply = false; return route.abort('connectionreset'); } return route.fulfill({ json: row });
     }
@@ -182,6 +191,7 @@ test('a new note and an addendum are never saved twice when the reply is lost', 
   await save.click();
   await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   expect(state.saves).toBe(1);
+  expect(new Set(state.sent).size).toBe(1);
   await page.getByRole('button', { name: 'Review and sign' }).click();
   await page.getByRole('button', { name: 'Sign saved encounter' }).click();
   await expect(page.getByText(/Signed by Synthetic Staff/)).toBeVisible();
@@ -204,7 +214,7 @@ test('edits made after a lost reply update the saved note instead of adding anot
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'The connection was interrupted' })).toBeVisible();
   await page.getByLabel('Subjective', { exact: true }).fill('First text, then more');
-  const update = page.waitForRequest(request => request.url().includes('save_clinical_encounter'));
+  const update = page.waitForRequest(request => request.url().endsWith('/save_clinical_encounter'));
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   expect((await update).postDataJSON()).toMatchObject({ p_id: '44444444-4444-4444-8444-444444444444', p_expected_version: 1, p_subjective: 'First text, then more' });
   await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
@@ -223,4 +233,24 @@ for (const width of [390, 1280]) test(`a section from an older version of the ap
   await expect(problem).not.toContainText('module');
   await expect(page.getByLabel('Subjective', { exact: true })).toHaveValue('Still here');
   await page.screenshot({ path: testInfo.outputPath(`app-updated-${width}.png`) });
+});
+
+test('a note edited after a save that never arrived is sent once, with a new id', async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto(`/hub/patient/${petId}?tab=medical`);
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
+  await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
+  await page.getByLabel('Subjective', { exact: true }).fill('First text');
+  const ids: string[] = [];
+  await page.route('**/rest/v1/rpc/save_new_clinical_encounter', route => { ids.push(route.request().postDataJSON().p_request_id); return ids.length === 1 ? route.abort('connectionreset') : route.fallback(); });
+  const save = page.getByRole('button', { name: 'Save draft', exact: true });
+  await save.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The connection was interrupted' })).toBeVisible();
+  await page.getByLabel('Subjective', { exact: true }).fill('Second text');
+  await save.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  expect(ids).toHaveLength(2);
+  expect(ids[0]).not.toBe(ids[1]);
+  expect(state.saves).toBe(1);
+  expect(state.row!.subjective).toBe('Second text');
 });

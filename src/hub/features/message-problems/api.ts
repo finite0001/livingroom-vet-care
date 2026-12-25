@@ -1,10 +1,31 @@
 import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 import { listDailyCommunications } from "@/hub/features/daily-communications/api";
 import { initialFilters, type CommunicationCursor } from "@/hub/features/daily-communications/model";
-import { messageProblems, patientNoLongerActive, possibleProblemFilter, type MessageProblem, type QueuedMessage } from "./model";
+import { messageProblems, patientNoLongerActive, possibleProblemFilter, writtenAgain, type MessageProblem, type QueuedMessage } from "./model";
 
 const pageSize = 500;
 const batch = 100;
+
+interface MessageProblemRpc {
+  rpc(name: "read_message_problem_facts" | "read_handled_messages" | "mark_message_handled", args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
+}
+// Newer than the generated types, so every answer is checked here instead.
+const db = supabase as unknown as MessageProblemRpc;
+
+const factsSchema = z.array(z.object({ id: z.string().guid(), revision: z.number().int(), handled: z.boolean(), written_again: z.boolean() }));
+const handledSchema = z.object({
+  items: z.array(z.object({
+    id: z.string().guid(), outbox_id: z.string().guid(), reason: z.string().min(1), handled_at: z.string(),
+    handled_by: z.string().nullable(), unchanged: z.boolean(),
+  })).max(100),
+  has_more: z.boolean(),
+});
+export type HandledMessage = z.infer<typeof handledSchema>["items"][number];
+export interface HandledCursor {
+  at: string;
+  id: string;
+}
 
 async function inBatches<T>(ids: string[], read: (ids: string[]) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
@@ -21,7 +42,7 @@ async function readMessages(now: number): Promise<QueuedMessage[]> {
   for (;;) {
     let query = supabase
       .from("communication_outbox")
-      .select("id,state,last_error,first_attempt_at,created_at")
+      .select("id,state,last_error,first_attempt_at,created_at,revision")
       .or(possibleProblemFilter(now))
       .order("id")
       .limit(pageSize);
@@ -64,12 +85,44 @@ async function readHeld(): Promise<Set<string>> {
   return held;
 }
 
-export async function readMessageProblems(now = Date.now()): Promise<MessageProblem[]> {
+/** Marked handled and unchanged since, or written again with the pet's current details. */
+async function readFacts(actor: string, ids: string[]) {
+  const facts = await inBatches(ids, async (some) => {
+    const { data, error } = await db.rpc("read_message_problem_facts", { p_actor_id: actor, p_outbox_ids: some });
+    return { data: error ? null : factsSchema.parse(data), error };
+  });
+  const those = (which: "handled" | "written_again") => new Set(facts.filter((fact) => fact[which]).map((fact) => fact.id));
+  return { handled: those("handled"), again: those("written_again") };
+}
+
+export async function readHandledMessages(actor: string, before: HandledCursor | null) {
+  const { data, error } = await db.rpc("read_handled_messages", { p_actor_id: actor, p_before_at: before?.at ?? null, p_before_id: before?.id ?? null, p_limit: 20 });
+  if (error) throw error;
+  return handledSchema.parse(data);
+}
+
+export interface HandledMark {
+  requestId: string;
+  outboxId: string;
+  revision: number;
+  reason: string;
+}
+/** Records that a person dealt with it. The message itself is not sent, cancelled or changed. */
+export async function markMessageHandled(actor: string, mark: HandledMark): Promise<void> {
+  const { error } = await db.rpc("mark_message_handled", {
+    p_actor_id: actor, p_request_id: mark.requestId, p_outbox_id: mark.outboxId, p_expected_revision: mark.revision, p_reason: mark.reason,
+  });
+  if (error) throw error;
+}
+
+export async function readMessageProblems(actor: string, now = Date.now()): Promise<MessageProblem[]> {
   const messages = await readMessages(now);
   const neverTried = messages.filter((message) => message.first_attempt_at === null).map((message) => message.id);
-  const [reasons, held] = await Promise.all([
+  const [reasons, held, facts] = await Promise.all([
     readReminderReasons(neverTried),
     messages.some((message) => message.state === "pending") ? readHeld() : new Set<string>(),
+    readFacts(actor, messages.map((message) => message.id)),
   ]);
-  return messageProblems(messages, reasons, held);
+  for (const id of facts.again) reasons.set(id, writtenAgain);
+  return messageProblems(messages, reasons, held, facts.handled);
 }

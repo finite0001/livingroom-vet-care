@@ -70,7 +70,7 @@ test("disabled handler creates no database client or run", async () => {
 });
 test("missing environment opt-in also creates no client", async () => {
   const f = fixture([], { ...env, OPERATIONAL_RECONCILIATION_ENABLED: undefined });
-  assert.equal((await f.handler(request())).status, 200);
+  assert.equal((await f.handler(request())).status, 203, "switched off is never recorded as work that ran");
   assert.equal(f.clients(), 0);
 });
 test("unknown environment fails before database creation", async () => {
@@ -115,6 +115,7 @@ test("malformed UTF-8 fails closed", async () => {
 test("database pause stops after start without executing", async () => {
   const f = fixture([ok({ disabled: true })]);
   const response = await f.handler(request());
+  assert.equal(response.status, 203);
   assert.deepEqual(await response.json(), { disabled: true, reconciled: false });
   assert.deepEqual(f.calls.map((c) => c.name), ["start_operational_reconciliation_run"]);
 });

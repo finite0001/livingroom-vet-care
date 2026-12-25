@@ -177,7 +177,7 @@ test("the list Home links to shows exactly the messages someone must act on", as
   await setup(page, true);
   const uid = (n: number) => `77777777-7777-4777-8777-${String(n).padStart(12, "0")}`;
   const message = (n: number, values: Record<string, unknown> = {}) => ({
-    id: uid(n), state: "failed", last_error: "provider_rejected", first_attempt_at: stamp, created_at: stamp, ...values,
+    id: uid(n), state: "failed", last_error: "provider_rejected", first_attempt_at: stamp, created_at: stamp, revision: 4, ...values,
   });
   const stopped = { last_error: "reminder_source_or_recipient_ineligible", first_attempt_at: null };
   let messages = [
@@ -205,6 +205,62 @@ test("the list Home links to shows exactly the messages someone must act on", as
   messages = messages.slice(2, 4);
   await page.reload();
   await expect(page.getByText("No failed or stuck messages")).toBeVisible();
+});
+test("marking a message handled clears it from the list and keeps who, when and why", async ({ page }, info) => {
+  await setup(page, false);
+  const id = "77777777-7777-4777-8777-000000000001";
+  let revision = 4, answer = 200;
+  const marks: Record<string, unknown>[] = [], touched: string[] = [];
+  const handled = () => marks.some((mark) => mark.p_expected_revision === revision);
+  await page.route(`${backend}/rest/v1/communication_outbox*`, (route) => route.fulfill({ json: [{ id, state: "uncertain", last_error: null, first_attempt_at: stamp, created_at: stamp, revision }] }));
+  await page.route(`${backend}/rest/v1/reminder_outbox_links*`, (route) => route.fulfill({ json: [] }));
+  await page.route(`${backend}/rest/v1/rpc/read_message_problem_facts`, (route) => route.fulfill({ json: [{ id, revision, handled: handled(), written_again: false }] }));
+  await page.route(`${backend}/rest/v1/rpc/read_daily_communication`, (route) => route.fulfill({ json: { record: { ...row, id, status: "uncertain", accepted_at: null, reason: "Delivery is unconfirmed; do not resend without reconciliation" }, attempts: [] } }));
+  await page.route(`${backend}/rest/v1/rpc/mark_message_handled`, (route) => {
+    marks.push(route.request().postDataJSON());
+    return answer === 0 ? route.abort("connectionreset") : route.fulfill({ json: { id, outbox_id: id, handled_at: stamp } });
+  });
+  await page.route(`${backend}/rest/v1/rpc/read_handled_messages`, (route) => route.fulfill({ json: { items: marks.length ? [{ id: marks[0].p_request_id, outbox_id: id, reason: marks[0].p_reason, handled_at: stamp, handled_by: "Synthetic Staff", unchanged: handled() }] : [], has_more: false } }));
+  page.on("request", (request) => { if (/retry|requeue|cancel|enqueue|functions/.test(request.url()) && request.method() === "POST") touched.push(request.url()); });
+  const shots = async (name: string) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.screenshot({ path: info.outputPath(`${name}-${width}.png`) });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  };
+  await page.goto("/hub/deliveries?show=problems");
+  await expect(page.getByText("The client may have received this message.")).toBeVisible();
+  await page.getByRole("button", { name: "Mark handled" }).click();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByLabel("What did you do?").fill("Called the client");
+  await shots("mark-handled");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("No failed or stuck messages")).toBeVisible();
+  expect(marks).toEqual([{ p_actor_id: expect.any(String), p_request_id: expect.any(String), p_outbox_id: id, p_expected_revision: 4, p_reason: "Called the client" }]);
+  await page.getByRole("link", { name: "Handled", exact: true }).click();
+  await expect(page.getByText("Called the client")).toBeVisible();
+  await expect(page.getByText(/Handled by Synthetic Staff/)).toBeVisible();
+  await expect(page.getByText("The client may have received this message.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark handled" })).toHaveCount(0);
+  await shots("handled");
+  // The message moved on afterwards, so it needs a person again.
+  revision = 6;
+  await page.getByRole("link", { name: "To check", exact: true }).click();
+  await page.reload();
+  await expect(page.getByText("1 to check.")).toBeVisible();
+  // A lost reply is repeated with the same id.
+  answer = 0;
+  await page.getByRole("button", { name: "Mark handled" }).click();
+  await page.getByLabel("What did you do?").fill("Called again");
+  marks.length = 0;
+  revision = 7;
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("We couldn't confirm that");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => marks.length).toBe(2);
+  expect(marks[0].p_request_id).toBe(marks[1].p_request_id);
+  expect(touched).toEqual([]);
 });
 test("admin retry links use the existing review, uncertain sends have no resend control", async ({
   page,

@@ -1,12 +1,19 @@
-import type { EndOfDay } from "./api";
+import type { EndOfDay, VisitWithoutReminder } from "./api";
 
 export interface EndOfDayLine { key: string; text: string; links: { label: string; path: string }[] }
 const many = (count: number, one: string, more = `${one}s`) => `${count} ${count === 1 ? one : more}`;
 const dollars = (cents: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(cents) / 100);
 
-export const noReminderReason = (channel: "SMS" | "EMAIL") => channel === "SMS"
-  ? "This client has stopped texts, or has not agreed to them."
-  : "This client's email address is missing or can't be used.";
+const emailBlockers = {
+  no_email: "This client stopped texts and has no email on file.",
+  not_allowed: "This client stopped texts, and their email can't be used.",
+  no_wording: "This client stopped texts, and no email wording is approved for this kind of visit. An administrator can approve it in Care reminders.",
+};
+export const noReminderReason = ({ channel, email_blocker: blocker }: Pick<VisitWithoutReminder, "channel" | "email_blocker">) => blocker
+  ? emailBlockers[blocker]
+  : channel === "SMS"
+    ? "This client has stopped texts, or has not agreed to them."
+    : "This client's email address is missing or can't be used.";
 
 interface DayPaths { invoice: (clientId: string) => string; notes: (petId: string) => string; time: (at: string) => string }
 

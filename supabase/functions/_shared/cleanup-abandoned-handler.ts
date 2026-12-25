@@ -1,5 +1,6 @@
 import { authenticateWorker, type WorkerAuthEnvironment } from "./worker-auth.ts";
 import { boundedBody } from "./inbound/verification.ts";
+import { SWITCHED_OFF_STATUS } from "./switched-off.ts";
 import { runWorkerBatch, type WorkerBatchOptions } from "./worker-batch.ts";
 export interface AttachmentCleanupEnvironment extends WorkerAuthEnvironment {
   ATTACHMENT_CLEANUP_ENABLED?: string;
@@ -18,6 +19,7 @@ export const CLEANUP_BATCH_DISCOVERY_LIMIT = 25;
  *  - `{"upload_id":"<uuid>"}` attempts exactly that upload (operator recovery).
  *  - `{}` (what the scheduler posts) discovers up to 25 eligible uploads with the
  *    server-configured grace and attempts each in turn within the batch budget.
+ *    While cleanup is off it answers the shared switched-off status and touches nothing.
  *    Discovery is a snapshot; every upload is still claimed, revalidated and
  *    finalized individually. The first unconfirmed cleanup stops the batch and
  *    answers 503 naming that upload, exactly as the single-upload mode does.
@@ -49,6 +51,8 @@ export function createAbandonedCleanupHandler(env: AttachmentCleanupEnvironment,
         return json({ mode: "preview", dry_run: true, grace_hours: grace, candidates: candidates.length, limit: CLEANUP_BATCH_DISCOVERY_LIMIT, complete: 0 });
       } catch { return json({ error: "Cleanup discovery is unavailable" }, 503); }
     }
+    // The scheduler asks with an empty body. A named upload was asked for by a person, so say no.
+    if (env.ATTACHMENT_CLEANUP_ENABLED !== "true" && Object.keys(body).length === 0) return json({ disabled: true, processed: false }, SWITCHED_OFF_STATUS);
     if (env.ATTACHMENT_CLEANUP_ENABLED !== "true") return json({ error: "Attachment cleanup is disabled" }, 503);
     if (discover && Object.keys(body).length === 0) return await batch(grace, credential);
     if (Object.keys(body).length !== 1 || typeof body.upload_id !== "string" || !uploadId.test(body.upload_id))

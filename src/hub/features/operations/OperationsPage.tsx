@@ -25,8 +25,10 @@ import { isSwitchedOff, type AttentionSection } from "./attention";
 import { OperationalReconciliationPanel } from "../daily-tasks/OperationalReconciliationPanel";
 import { OperationalRecovery } from "../daily-tasks/OperationalRecovery";
 import {
+  cadenceText,
   conversationLink,
   type Cursor,
+  databaseJobs,
   displayTime,
   householdBillingLink,
   patientLink,
@@ -558,22 +560,22 @@ function OperationsSession({ actor }: OperationsSessionProps) {
           <>
             <p className={j.stale ? "text-destructive" : undefined}>
               {isSwitchedOff(j)
-                ? "Switched off. The worker answered and did nothing"
+                ? "Switched off, so it did nothing"
                 : j.outcome === "ok"
-                ? "Worker accepted the call"
+                ? databaseJobs.includes(j.job) ? "Ran" : "Worker accepted the call"
                 : j.outcome === "dispatched"
                 ? "Sent; no answer recorded yet"
                 : j.outcome === "configuration_missing"
                 ? "Installed but not configured"
-                : "Worker refused or failed the call"}
+                : databaseJobs.includes(j.job) ? "Failed" : "Worker refused or failed the call"}
             </p>
             <p className="break-all text-sm">
               {j.job} ·{" "}
-              {j.status_code === null ? "no status" : `HTTP ${j.status_code}`}
+              {databaseJobs.includes(j.job) ? "runs in the database" : j.status_code === null ? "no status" : `HTTP ${j.status_code}`}
             </p>
             {j.cadence_seconds && (
               <p>
-                Cadence: every {j.cadence_seconds / 60} minutes when active.
+                Cadence: every {cadenceText(j.cadence_seconds)} when active.
               </p>
             )}
             {j.reconciliation_run_id && (
@@ -584,7 +586,7 @@ function OperationsSession({ actor }: OperationsSessionProps) {
               </p>
             )}
             <p>
-              Requested {displayTime(j.requested_at)}
+              {j.requested_at ? `Last run ${displayTime(j.requested_at)}` : "No run recorded"}
               {j.stale ? " · overdue for its cadence" : ""}
             </p>
             {j.error_message ? <p>{j.error_message}</p> : null}
