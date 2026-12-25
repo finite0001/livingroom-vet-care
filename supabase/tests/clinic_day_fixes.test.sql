@@ -44,21 +44,81 @@ select throws_ok($$select public.admin_set_staff_active(pg_temp.person(1),false)
 select throws_ok($$select public.admin_update_staff_role(pg_temp.person(1),'STAFF')$$,'P0001','Cannot remove the last active admin','The last administrator cannot be changed');
 
 reset role;
+-- An administrator who is also a veterinarian: one valid pair, whichever role is shown.
+update public.profiles set role='ADMIN',is_active=true where id=pg_temp.person(7);
+update public.profiles set role='DVM',is_active=true where id=pg_temp.person(8);
+insert into public.user_roles(user_id,role) select pg_temp.person(n),r from unnest(array[7,8])n,unnest(array['ADMIN','DVM']::public.user_role[])r;
+create temp table pair_audits as select n,pg_temp.audits(n) as before from unnest(array[1,7,8])n;grant select on pair_audits to authenticated;
+set local role authenticated;
+select pg_temp.sign_in(1);
+select is(public.read_staff_role_mismatches(auth.uid()),'[]'::jsonb,'Administrator and veterinarian together is not a mismatch, whichever is shown');
+select public.admin_update_staff_role(pg_temp.person(7),'ADMIN');
+select public.admin_update_staff_role(pg_temp.person(8),'DVM');
+select is(pg_temp.saved(7)||' / '||pg_temp.saved(8),'ADMIN,DVM / ADMIN,DVM','Choosing the role already shown keeps both');
+select is((select sum(pg_temp.audits(n)-before) from pair_audits),0::numeric,'and records nothing, because nothing changed');
+select public.admin_set_staff_active(pg_temp.person(n),false) from unnest(array[7,8])n;
+select ok(not public.has_role(pg_temp.person(7),'ADMIN') and not public.has_role(pg_temp.person(7),'DVM'),'Turned off, the pair gives nothing');
+select is(public.read_staff_role_mismatches(auth.uid()),'[]'::jsonb,'Turned off, it is still not a mismatch');
+select public.admin_set_staff_active(pg_temp.person(n),true) from unnest(array[7,8])n;
+select is(pg_temp.saved(7)||' / '||pg_temp.saved(8),'ADMIN,DVM / ADMIN,DVM','Turning access back on keeps exactly that pair');
+select ok(public.has_role(pg_temp.person(7),'ADMIN') and public.has_role(pg_temp.person(7),'DVM') and public.has_role(pg_temp.person(8),'ADMIN') and public.has_role(pg_temp.person(8),'DVM'),'Both roles work again');
+select pg_temp.sign_in(7);
+reset role; -- the check itself is internal; it still reads who is signed in
+select throws_ok($$select public.native_rx_require_dvm()$$,'42501','Current native prescriber commissioning required','An administrator who is a veterinarian passes the role check for signing prescriptions; only their licence set-up is left');
+set local role authenticated;
+update public.profiles set phone='+17205550199' where id=pg_temp.person(7);
+select is(pg_temp.saved(7),'ADMIN,DVM','An unrelated edit leaves both roles');
+select pg_temp.sign_in(1);
+-- Adding and removing the veterinarian part on purpose.
+select public.admin_set_staff_roles(pg_temp.person(7),array['ADMIN']::public.user_role[]);
+select is(pg_temp.saved(7),'ADMIN','The veterinarian part can be removed');
+select ok(not public.has_role(pg_temp.person(7),'DVM'),'and is gone straight away');
+select public.admin_set_staff_roles(pg_temp.person(7),array['DVM','ADMIN','ADMIN']::public.user_role[]);
+select is(pg_temp.saved(7),'ADMIN,DVM','and added back once');
+select is(pg_temp.audits(7)-(select before from pair_audits where n=7),4::bigint,'Off, on, removed and added are each recorded');
+select throws_ok($$select public.admin_set_staff_roles(pg_temp.person(2),array['ADMIN','DVM']::public.user_role[])$$,'23514','Only an administrator can also be made a veterinarian','Somebody who is not an administrator cannot gain both');
+select throws_ok($$select public.admin_set_staff_roles(pg_temp.person(3),array['ADMIN','DVM']::public.user_role[])$$,'23514','Only an administrator can also be made a veterinarian','nor can a veterinarian gain administrator this way');
+select throws_ok($$select public.admin_set_staff_roles(pg_temp.person(7),array['ADMIN','TECH']::public.user_role[])$$,'23514','Choose one role, or administrator and veterinarian','No other pair can be saved');
+select throws_ok($$select public.admin_set_staff_roles(pg_temp.person(7),'{}')$$,'23514','Choose one role, or administrator and veterinarian','No roles at all is refused');
+select public.admin_set_staff_roles(pg_temp.person(8),array['DVM']::public.user_role[]);
+select is(pg_temp.saved(8),'DVM','The administrator part can be removed when veterinarian is the role shown');
+select pg_temp.sign_in(2);
+select throws_ok($$select public.admin_set_staff_roles(pg_temp.person(2),array['ADMIN']::public.user_role[])$$,'P0001','Only admins can change staff roles','Other staff cannot choose roles');
+-- The last administrator, also a veterinarian.
+select pg_temp.sign_in(1);
+select public.admin_update_staff_role(pg_temp.person(7),'TECH');
+select is(pg_temp.saved(7),'TECH','A single different role replaces both');
+select public.admin_set_staff_roles(pg_temp.person(1),array['ADMIN','DVM']::public.user_role[]);
+select throws_ok($$select public.admin_set_staff_roles(pg_temp.person(1),array['DVM']::public.user_role[])$$,'P0001','Cannot remove the last active admin','The last administrator cannot become only a veterinarian');
+select throws_ok($$select public.admin_update_staff_role(pg_temp.person(1),'DVM')$$,'P0001','Cannot remove the last active admin','by either route');
+select throws_ok($$select public.admin_set_staff_active(pg_temp.person(1),false)$$,'P0001','Cannot deactivate the last active admin','nor be turned off');
+select public.admin_set_staff_roles(pg_temp.person(1),array['ADMIN']::public.user_role[]);
+reset role;
+update public.profiles set is_active=false where id in(pg_temp.person(7),pg_temp.person(8));
 -- Off, with a saved role that is not the one shown.
 update public.profiles set role='STAFF' where id=pg_temp.person(4);
 insert into public.user_roles(user_id,role) values(pg_temp.person(4),'ADMIN');
 -- On, with one more role than shown.
 update public.profiles set role='DVM',is_active=true where id=pg_temp.person(5);
 insert into public.user_roles(user_id,role) values(pg_temp.person(5),'DVM'),(pg_temp.person(5),'TECH');
+-- Off, with the pair saved but neither of the two shown, and with a third role beside the pair.
+update public.profiles set role='TECH' where id=pg_temp.person(7);
+delete from public.user_roles where user_id in(pg_temp.person(7),pg_temp.person(8));
+insert into public.user_roles(user_id,role) select pg_temp.person(7),r from unnest(array['ADMIN','DVM']::public.user_role[])r;
+update public.profiles set role='ADMIN' where id=pg_temp.person(8);
+insert into public.user_roles(user_id,role) select pg_temp.person(8),r from unnest(array['ADMIN','DVM','STAFF']::public.user_role[])r;
 -- On, with nothing saved: the state the old button left behind.
 update public.profiles set role='TECH',is_active=true where id=pg_temp.person(6);
 set local role authenticated;
 select pg_temp.sign_in(1);
 select throws_ok($$select public.admin_set_staff_active(pg_temp.person(4),true)$$,'23514','The saved role does not match the role shown. Choose their role first, then turn on access.','A disagreement is never guessed');
 select ok(not public.has_role(pg_temp.person(4),'ADMIN'),'The refused person still has nothing');
+select throws_ok($$select public.admin_set_staff_active(pg_temp.person(7),true)$$,'23514',null,'The pair does not cover somebody shown as a technician');
+select throws_ok($$select public.admin_set_staff_active(pg_temp.person(8),true)$$,'23514',null,'nor somebody with a third saved role');
 select is(public.read_staff_role_mismatches(auth.uid()),jsonb_build_array(
  jsonb_build_object('id',pg_temp.person(4),'saved_roles','["ADMIN"]'::jsonb),jsonb_build_object('id',pg_temp.person(5),'saved_roles','["DVM", "TECH"]'::jsonb),
- jsonb_build_object('id',pg_temp.person(6),'saved_roles','[]'::jsonb)),'Every disagreement is listed; an account not yet turned on is not');
+ jsonb_build_object('id',pg_temp.person(6),'saved_roles','[]'::jsonb),jsonb_build_object('id',pg_temp.person(7),'saved_roles','["ADMIN", "DVM"]'::jsonb),
+ jsonb_build_object('id',pg_temp.person(8),'saved_roles','["ADMIN", "DVM", "STAFF"]'::jsonb)),'Every disagreement is listed; an account not yet turned on is not');
 select public.admin_update_staff_role(pg_temp.person(6),'TECH');
 select is(pg_temp.saved(6),'TECH','Choosing the role already shown repairs it');
 select public.admin_update_staff_role(pg_temp.person(4),'STAFF');

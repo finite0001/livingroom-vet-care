@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { roleLabels } from "../src/hub/lib/roles";
+import { administratorVeterinarian, roleChoiceLabel, roleLabels } from "../src/hub/lib/roles";
 import { ANSWER_TARGET_MINUTES, LONG_SHIFT_HOURS } from "../src/hub/lib/staff-settings";
 
 const backend = "http://127.0.0.1:54321";
@@ -18,6 +18,9 @@ interface Options {
   openSince?: string | null;
   refuse?: string;
   failing?: string[];
+  /** The coworker is shown as this role; `both` saves administrator and veterinarian for them. */
+  coworkerRole?: string;
+  both?: boolean;
   mismatches?: { id: string; saved_roles: string[] }[];
 }
 
@@ -31,7 +34,7 @@ async function fixture(page: Page, options: Options = {}) {
   if (signedIn) await page.addInitScript((value) => localStorage.setItem("sb-127-auth-token", JSON.stringify(value)), session);
   const people = [
     { id: actor, first_name: "Synthetic", last_name: "Avery", full_name: "Synthetic Avery", role, is_active: true, phone: null },
-    { id: coworker, first_name: "Synthetic", last_name: "Blair", full_name: "Synthetic Blair", role: "TECH", is_active: true, phone: "+17205550100" },
+    { id: coworker, first_name: "Synthetic", last_name: "Blair", full_name: "Synthetic Blair", role: options.coworkerRole ?? "TECH", is_active: true, phone: "+17205550100" },
   ];
   const entry = { id: shiftId, staff_id: actor, clock_in_at: options.openSince ?? ago(30), clock_out_at: options.openSince ? null as string | null : ago(26), note: null, created_at: ago(30) };
   const state = { calls: [] as { name: string; body: Record<string, unknown> }[], people, refuse: options.refuse, reads: [] as Record<string, string>[] };
@@ -47,6 +50,8 @@ async function fixture(page: Page, options: Options = {}) {
       return route.fulfill({ json: id ? people.filter((p) => id === `eq.${p.id}`) : people });
     }
     if (name === "read_staff_role_mismatches") return route.fulfill({ json: options.mismatches ?? [] });
+    if (name === "user_roles" && !url.searchParams.has("user_id")) return route.fulfill({ json: people.flatMap((p) => p.id === coworker && options.both
+      ? [{ user_id: p.id, role: "ADMIN" }, { user_id: p.id, role: "DVM" }] : [{ user_id: p.id, role: p.role }]) });
     if (name === "user_roles") return route.fulfill({ json: [{ role: people[0].role }] });
     if (name === "time_entries") return route.fulfill({ json: url.searchParams.get("clock_out_at") === "is.null" && entry.clock_out_at ? [] : [entry] });
     if (name === "clock_out") { entry.clock_out_at = new Date().toISOString(); return route.fulfill({ json: null }); }
@@ -62,13 +67,17 @@ async function fixture(page: Page, options: Options = {}) {
         holidays: [], periods: [], approvals: [], corrections: [], flags: [], entries: [entry],
       } });
     }
-    if (["workforce_command", "admin_set_staff_active", "admin_update_staff_role", "invite-staff"].includes(name)) {
+    if (["workforce_command", "admin_set_staff_active", "admin_update_staff_role", "admin_set_staff_roles", "invite-staff"].includes(name)) {
       if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" } });
       const body = route.request().postDataJSON();
       state.calls.push({ name, body });
       if (state.refuse) return route.fulfill({ status: 400, headers: { "Access-Control-Allow-Origin": "*" }, json: { message: state.refuse, error: state.refuse } });
       if (name === "admin_set_staff_active") people.find((p) => p.id === body._target_user)!.is_active = body._is_active;
       if (name === "admin_update_staff_role") people.find((p) => p.id === body._target_user)!.role = body._new_role;
+      if (name === "admin_set_staff_roles") {
+        options.both = body._roles.length === 2;
+        if (!options.both) people.find((p) => p.id === body._target_user)!.role = body._roles[0];
+      }
       if (name === "admin_update_staff_role") options.mismatches = options.mismatches?.filter((item) => item.id !== body._target_user);
       return route.fulfill({ json: name === "workforce_command" ? { id: body.p_id, action: body.p_action } : { success: true } });
     }
@@ -165,6 +174,67 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`the veterinarian part of an administrator is added and removed on purpose at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const state = await fixture(page, { role: "ADMIN", coworkerRole: "ADMIN", both: true });
+    await page.goto("/hub/admin/staff");
+    const role = page.getByRole("combobox", { name: "Role for Synthetic Blair" }), dialog = page.getByRole("alertdialog");
+    const choose = async (name: string) => { await role.click(); await page.getByRole("option", { name, exact: true }).click(); };
+    await expect(role).toHaveText("Administrator and veterinarian");
+    await expect(page.getByRole("group", { name: "Check the role for Synthetic Blair" })).toHaveCount(0);
+    expect(await role.locator("span").first().evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+    await shot(page, `staff-both-${width}`);
+
+    await choose(roleLabels.TECH);
+    await expect(dialog).toContainText("no longer be an administrator or a veterinarian");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await choose(roleLabels.DVM);
+    await expect(dialog).toContainText("no longer be an administrator, so they lose clinic settings");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    expect(state.calls).toEqual([]);
+
+    await choose(roleLabels.ADMIN);
+    await expect(dialog).toContainText("no longer be a veterinarian, so they can't sign prescriptions or certificates. They stay an administrator.");
+    await shot(page, `staff-remove-veterinarian-${width}`);
+    await dialog.getByRole("button", { name: "Remove veterinarian" }).click();
+    await expect(role).toHaveText(roleLabels.ADMIN);
+
+    await choose(roleChoiceLabel(administratorVeterinarian));
+    await expect(dialog).toContainText("They stay an administrator. They will also be able to do what only a veterinarian can");
+    await shot(page, `staff-add-veterinarian-${width}`);
+    await dialog.getByRole("button", { name: "Add veterinarian" }).click();
+    await expect(role).toHaveText("Administrator and veterinarian");
+    expect(state.calls).toEqual([
+      { name: "admin_set_staff_roles", body: { _target_user: coworker, _roles: ["ADMIN"] } },
+      { name: "admin_set_staff_roles", body: { _target_user: coworker, _roles: ["ADMIN", "DVM"] } },
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+test("both roles stay visible when veterinarian is the role shown, and are not offered to other people", async ({ page }) => {
+  const options: Options = { role: "ADMIN", coworkerRole: "DVM", both: true };
+  await fixture(page, options);
+  await page.goto("/hub/admin/staff");
+  const role = page.getByRole("combobox", { name: "Role for Synthetic Blair" });
+  await expect(role).toHaveText("Administrator and veterinarian");
+  options.both = false;
+  await page.reload();
+  await expect(role).toHaveText(roleLabels.DVM);
+  await role.click();
+  await expect(page.getByRole("option", { name: "Administrator and veterinarian" })).toHaveCount(0);
+});
+
+test("roles can't be changed while the saved ones could not be loaded", async ({ page }) => {
+  const options: Options = { role: "ADMIN" };
+  await fixture(page, options);
+  await page.route("**/rest/v1/user_roles?select=user_id*", (route) => route.fulfill({ status: 403, json: { message: "Synthetic read unavailable" } }));
+  await page.goto("/hub/admin/staff");
+  await expect(page.getByRole("alert").filter({ hasText: "Roles can't be changed right now" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("combobox", { name: "Role for Synthetic Blair" })).toBeDisabled();
+});
 
 test("a different saved role is shown, and an administrator's access is only changed after a yes", async ({ page }) => {
   const state = await fixture(page, { role: "ADMIN", mismatches: [{ id: coworker, saved_roles: ["ADMIN", "TECH"] }] });

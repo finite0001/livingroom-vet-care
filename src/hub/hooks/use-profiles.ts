@@ -26,12 +26,6 @@ export function useProfiles() {
   });
 }
 
-export function useDvms() {
-  const { data: profiles, ...rest } = useProfiles();
-  const dvms = profiles?.filter((p) => p.role === "DVM") ?? [];
-  return { data: dvms, ...rest };
-}
-
 export function getDvmInitials(profile: Profile | undefined): string {
   if (!profile) return "?";
   return `${profile.first_name[0]}${profile.last_name[0]}`;
