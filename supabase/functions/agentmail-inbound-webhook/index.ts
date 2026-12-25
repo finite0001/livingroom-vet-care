@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { Webhook } from "npm:svix@2.5.0";
 import { receiveAgentMail } from "../_shared/inbound/agentmail.ts";
 import { WebhookError } from "../_shared/inbound/verification.ts";
