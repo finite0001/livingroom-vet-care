@@ -62,7 +62,7 @@ test("an opening visit type starts as an editable draft and requires explicit sa
   ] }));
   const editor = page.getByRole("dialog", { name: "Draft appointment type" });
   await page.goto("/hub/tools/appointment-catalog");
-  await expect(page.getByRole("link", { name: "Procedure checklist" })).toHaveAttribute("href", "/hub/procedures");
+  await expect(page.getByRole("navigation", { name: "Related pages" }).getByRole("link", { name: pageName("/hub/procedures") })).toHaveAttribute("href", "/hub/procedures");
   await page.getByRole("button", { name: "Draft sick visit" }).click();
   await expect(editor.getByLabel("Name", { exact: true })).toHaveValue("Sick visit");
   await expect(editor.getByLabel("Visit category")).toHaveValue("sick");

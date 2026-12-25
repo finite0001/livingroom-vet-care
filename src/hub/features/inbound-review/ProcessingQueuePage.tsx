@@ -341,7 +341,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
           </p>
         </section>
       )}
-      <Label htmlFor="processing-state">Processing state</Label>
+      <Label className="block" htmlFor="processing-state">Processing state</Label>
       <NativeSelect
         id="processing-state"
         disabled={dirty}
@@ -410,7 +410,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
           </li>
         ))}
       </ul>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           disabled={dirty || !cursor}

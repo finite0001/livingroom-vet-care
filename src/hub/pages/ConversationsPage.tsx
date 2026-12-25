@@ -99,7 +99,7 @@ export default function ConversationsPage() {
   };
   return (
     <div className="flex h-full flex-col">
-      <div className="space-y-3 border-b p-4 md:px-6">
+      <div className="space-y-3 border-b p-4 md:px-6 md:pt-6">
         <PageHeader path="/hub/chats" actions={
           <>
             <Button onClick={() => setNewMsgOpen(true)}>
