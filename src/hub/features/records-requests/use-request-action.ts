@@ -14,6 +14,9 @@ export function requestActionError(error: unknown): string {
       : "";
   if (code === "PT409")
     return "The saved record or selected source changed. Your draft is retained; reload and review the latest record.";
+  const message = error && typeof error === "object" && "message" in error ? String(error.message) : "";
+  if (code === "42501" && /release (acceptance|form and workflow)/i.test(message))
+    return "The practice has not signed off its records-release form and steps yet, so nobody can confirm this package. Your account is fine. Ask the practice owner to complete that sign-off, then try again.";
   if (code === "42501")
     return "Your current account cannot make this change. Keep your draft and review your access.";
   if (code === "23505")

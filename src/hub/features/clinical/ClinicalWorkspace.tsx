@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { encounterDraft, newEncounter, denverDateTime, denverInstant, errorText, type EncounterDraft } from './editor-state';
+import { encounterDraft, newEncounter, denverDateTime, denverInstant, errorText, missingToSign, type EncounterDraft } from './editor-state';
 import { useClinicalEncounters } from './queries';
 import { ANCHOR_OFFSET, recordAnchor } from '../patient-360/model';
 import { Section360 } from '../patient-360/Section360';
@@ -133,6 +133,8 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   });
   const sign = () => run(async () => {
     if (!record || dirty) throw new Error('Save and review your draft before signing.');
+    const missing = missingToSign(record);
+    if (missing) throw new Error(missing);
     const { data, error } = await supabase.rpc('sign_clinical_encounter', { p_id: record.id, p_expected_version: record.version });
     if (error) throw error;
     if (!data) throw new Error('No signed record was returned. Reload before retrying.');
@@ -211,7 +213,7 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
         </fieldset>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <p role="status" className="text-sm text-muted-foreground">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : message || (record ? 'Saved record' : 'Not saved yet')}</p>
-        {!signed && <div className="flex flex-wrap gap-2"><Button disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record) || (!!record && !dirty)} onClick={() => void save()}>Save draft</Button><Button variant="outline" disabled={appointmentBusy || busy || assistanceDirty || dirty || !record} onClick={() => setConfirmSign(true)}>Review and sign</Button><p className="w-full text-xs text-muted-foreground">Save explicitly. Clinical text is not automatically saved.</p></div>}
+        {!signed && <div className="flex flex-wrap gap-2"><Button disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record) || (!!record && !dirty)} onClick={() => void save()}>Save draft</Button><Button variant="outline" disabled={appointmentBusy || busy || assistanceDirty || dirty || !record} onClick={() => { const missing = missingToSign(record!); if (missing) setError(missing); else setConfirmSign(true); }}>Review and sign</Button><p className="w-full text-xs text-muted-foreground">Save explicitly. Clinical text is not automatically saved.</p></div>}
         {record && <Button size="sm" variant="outline" disabled={appointmentBusy || busy || assistanceDirty} onClick={() => void reload()}>Reload latest saved record</Button>}
         {record && !signed && <p className="text-sm text-muted-foreground">Created by {author(record.created_by)} · Last updated by {author(record.updated_by)} on {dateTime(record.updated_at)} (America/Denver).</p>}
         {signed && <div className="space-y-3"><h4 className="font-semibold">Addenda</h4>{addenda.isPending && <p role="status">Loading addenda…</p>}{addenda.isError && <p role="alert" className="text-destructive">Could not load addenda. <button className="underline" onClick={() => void addenda.refetch()}>Retry</button></p>}{addenda.data?.map(item => <article key={item.id} className="rounded-md border p-3"><p className="text-xs text-muted-foreground">{author(item.created_by)} · {dateTime(item.created_at)} (America/Denver)</p><p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p></article>)}<Label htmlFor="addendum">Append a correction or additional information</Label><Textarea id="addendum" value={addendum} maxLength={50000} disabled={appointmentBusy || busy || assistanceDirty} onChange={event => setAddendum(event.target.value)} /><Button disabled={appointmentBusy || busy || assistanceDirty || !addendum.trim()} onClick={() => void append()}>Save addendum</Button></div>}

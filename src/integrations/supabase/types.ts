@@ -19642,6 +19642,10 @@ export type Database = {
         Args: { p_family: string; p_source_id: string }
         Returns: Json
       }
+      read_end_of_day: {
+        Args: { p_actor_id: string }
+        Returns: Json
+      }
       read_external_record_history: {
         Args: {
           p_before_at?: string
@@ -19704,6 +19708,10 @@ export type Database = {
         Returns: Json
       }
       read_household_360: { Args: { p_client_id: string }; Returns: Json }
+      read_inquiry_sms_consent: {
+        Args: { p_actor_id: string; p_inquiry_id: string }
+        Returns: Json
+      }
       read_invoice_document: {
         Args: { p_client_id: string; p_invoice_id: string }
         Returns: Json
@@ -19918,6 +19926,10 @@ export type Database = {
         Args: { p_actor_id: string; p_staff_id: string }
         Returns: Json
       }
+      read_staff_role_mismatches: {
+        Args: { p_actor_id: string }
+        Returns: Json
+      }
       read_stripe_event_queue: { Args: { p_limit?: number }; Returns: Json }
       read_stripe_event_queue_page: {
         Args: {
@@ -19929,6 +19941,10 @@ export type Database = {
         Returns: Json
       }
       read_vaccine_certificate: { Args: { p_id: string }; Returns: Json }
+      read_visits_without_reminder: {
+        Args: { p_actor_id: string }
+        Returns: Json
+      }
       read_website_inquiry: { Args: { p_id: string }; Returns: Json }
       read_weight_import_provenance: {
         Args: { p_pet_id: string; p_weight_ids: string[] }
@@ -20173,6 +20189,31 @@ export type Database = {
           conversation_id: string
           message_id: string
         }[]
+      }
+      record_inquiry_sms_consent: {
+        Args: {
+          p_actor_id: string
+          p_client_id: string
+          p_inquiry_id: string
+        }
+        Returns: {
+          client_id: string
+          consent_details: string | null
+          consent_method: Database["public"]["Enums"]["consent_method"] | null
+          created_at: string
+          id: string
+          opted_in: boolean
+          opted_in_at: string | null
+          opted_out_at: string | null
+          phone_number: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sms_consent"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       record_invoice_in_person_refund: {
         Args: {

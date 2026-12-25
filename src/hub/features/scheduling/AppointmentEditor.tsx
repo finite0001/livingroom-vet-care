@@ -29,6 +29,7 @@ import { listProcedures, type Procedure } from "../procedures/api";
 import { ProcedureChoices } from "./ProcedureChoices";
 import { additionalPetExam, remoteService, serviceReviewIssue } from "./procedure-services";
 import { ProcedureVisitPanel } from "@/hub/features/procedures/ProcedureVisitPanel";
+import { NoReminderNote } from "../clinic-day/NoReminderNote";
 import { BookingReminders, SavedReminderPreview } from "../care-reminders/BookingReminders";
 import { TeleconsultJoiningInstructions } from "./TeleconsultJoiningInstructions";
 import { visitTypeLabel, type VisitMode } from "./visit-mode";
@@ -1369,6 +1370,7 @@ export function AppointmentEditor({
             {appointment.visit_type === "teleconsult" && ["SCHEDULED", "CONFIRMED"].includes(appointment.status) && (
               <TeleconsultJoiningInstructions visit={visit} disabled={changed} onEditing={setEditingInstructions} />
             )}
+            <NoReminderNote appointmentId={visit.appointmentId} />
             <SavedReminderPreview visit={visit} disabled={dirty} />
             <div ref={visitReview}>
               <ProcedureVisitPanel appointmentId={visit.appointmentId} petId={visit.petId}

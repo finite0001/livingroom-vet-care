@@ -169,6 +169,9 @@ export function householdHref(clientId: string, tab: HouseholdTab = "overview", 
   return `/hub/client/${clientId}${query ? `?${query}` : ""}`;
 }
 
+/** Opens the client page with its contact details ready to edit. */
+export const editClientHref = (clientId: string) => `${householdHref(clientId)}?edit=1`;
+
 export function scheduleHref(options: { date?: string | null; book?: boolean; clientId?: string; petId?: string | null } = {}): string {
   const params = new URLSearchParams();
   if (options.date) params.set("date", options.date);

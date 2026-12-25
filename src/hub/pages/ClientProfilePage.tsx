@@ -102,7 +102,7 @@ export default function ClientProfilePage() {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <AlertDialog open={blocker.state === "blocked"}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Leave unfinished household work?</AlertDialogTitle><AlertDialogDescription>Unsent edits will be discarded. Submitted requests may already be recorded. Estimate recovery requests remain saved; recover those requests and review invoice history before submitting again.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel onClick={() => blocker.state === "blocked" && blocker.reset()}>Stay and reconcile</AlertDialogCancel><AlertDialogAction onClick={() => blocker.state === "blocked" && blocker.proceed()}>Leave and recover later</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
 
-      {read ? <Header360 read={read} manage={<EditClientDialog client={client} />} /> : (
+      {read ? <Header360 read={read} manage={<EditClientDialog client={client} startOpen={searchParams.get("edit") === "1"} />} /> : (
         <header className="sticky top-0 z-20 border-b bg-card">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:px-6">
             <div className="min-w-0 flex-1">

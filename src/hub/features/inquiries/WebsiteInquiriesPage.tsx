@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MessageRecoveryPanel } from "@/hub/components/conversations/MessageRecoveryPanel";
 import { CreateClientSheet } from "@/hub/components/clients/CreateClientSheet";
 import { pageName } from "@/hub/components/layout/nav-items";
+import { InquiryConsent } from "@/hub/features/clinic-day/InquiryConsent";
 import { inquiryClientValues } from "./inquiry-client";
 import { useMessageQueue } from "@/hub/hooks/use-message-queue";
 import type { MessageIntent } from "@/hub/features/communications/queue-intent";
@@ -532,6 +533,10 @@ function InquiryDetail({ id, actor }: DetailProps) {
           </>
         )}
       </fieldset>
+      {t.client_id && s.sms_consent && (
+        <InquiryConsent key={t.client_id} actor={actor} inquiryId={id} clientId={t.client_id}
+          clientName={detail.data.household_name || "This client"} />
+      )}
       {t.client_id && t.reply_channel && t.reply_recipient && (
         <InquiryReply
           id={id}

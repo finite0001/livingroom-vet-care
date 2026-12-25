@@ -21,7 +21,8 @@ import { PrescriptionSettings } from "./PrescriptionSettings";
 import { readEncounterAppointmentPlan } from "../clinical/appointment-dictation/api";
 import { encounterVisitMode } from "../scheduling/visit-mode";
 import { pharmacyPath } from "../pharmacy/model";
-import { formatDateTime } from "../patient-360/model";
+import { editClientHref, formatDateTime } from "../patient-360/model";
+import { missingClientAddress } from "./sign-problem";
 interface AppointmentContext { appointmentId: string | null; encounterId: string | null }
 interface LinkedAppointmentContext { appointmentId: string; encounterId: string }
 interface LinkedAuthorization { id: string; clear: () => void }
@@ -39,6 +40,7 @@ function PrescriptionWorkspace({ petId, clientId, actor, isAdmin, isDvm, inactiv
   const alive = useRef(true), sequence = useRef(0), readLock = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const [drafts, setDrafts] = useState<PrescriptionDraft[]>([]), [cursor, setCursor] = useState<PrescriptionCursor | null>(null), [loaded, setLoaded] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [needsAddress, setNeedsAddress] = useState(false);
   const [prescribers, setPrescribers] = useState<PrescriberEntry[]>([]), [prescriberAfter, setPrescriberAfter] = useState<string | null>(null);
   const [selected, setSelected] = useState<PrescriptionDraft | null>(null), [draftId, setDraftId] = useState(""), [editing, setEditing] = useState(false), [values, setValues] = useState(emptyPrescriptionDraft), [modified, setModified] = useState(false);
   const [appointmentDraft, setAppointmentDraft] = useState<LinkedAppointmentContext | null>(null);
@@ -78,9 +80,22 @@ function PrescriptionWorkspace({ petId, clientId, actor, isAdmin, isDvm, inactiv
   }, [opening, busy, linked.data]);
   const history = opening ? null : selectedOrder;
   const blocked = dirty || disabled || busy || opening;
+  // Someone else may dispense, cancel or forfeit against the open order. Notice it, then let
+  // the fulfillment and review sections reload themselves when they are idle.
+  const allowance = useQuery({
+    queryKey: ["prescription-allowance", actor, petId, history?.id],
+    enabled: !!history && !blocked, refetchInterval: 60_000, retry: false,
+    queryFn: async () => { const now = await api.readStatus(history!); return JSON.stringify([history!.id, now?.head_version, now?.status.state, now?.usage]); },
+  });
+  const seenAllowance = useRef<string | null>(null);
+  useEffect(() => {
+    if (!allowance.data) return;
+    const previous = seenAllowance.current; seenAllowance.current = allowance.data;
+    if (previous && previous !== allowance.data && JSON.parse(previous)[0] === JSON.parse(allowance.data)[0]) setEvidenceRevision(value => value + 1);
+  }, [allowance.data]);
   async function read(action: () => Promise<void>, failureMessage = "Prescription evidence could not be loaded. Existing drafts and uncertain operations have been retained. Retry when ready.") {
-    if (readLock.current) return; readLock.current = true; setBusy(true); setError("");
-    try { await action(); } catch { if (alive.current) setError(failureMessage); }
+    if (readLock.current) return; readLock.current = true; setBusy(true); setError(""); setNeedsAddress(false);
+    try { await action(); } catch (failure) { if (alive.current) { setNeedsAddress(missingClientAddress(failure)); setError(failureMessage); } }
     finally { readLock.current = false; if (alive.current) setBusy(false); }
   }
   async function refresh() {
@@ -161,7 +176,9 @@ function PrescriptionWorkspace({ petId, clientId, actor, isAdmin, isDvm, inactiv
     </div>
     <p className="text-sm">Your prescribing configuration: {me?.eligible ? "eligible" : me?.configuration ? "configured, not currently eligible" : "not confirmed / not configured"}. {isDvm ? "The server checks current eligibility again before signing." : "A DVM role is required to sign."}</p>
     <div className="flex flex-wrap gap-2">{appointmentContext && <Button disabled={blocked || inactive || !loaded} onClick={() => void beginFromAppointment()}>Start external pharmacy draft</Button>}<Button variant={appointmentContext ? "outline" : "default"} disabled={blocked || inactive || !loaded} onClick={() => begin(null)}>New prescription draft</Button><Button variant="outline" disabled={blocked} onClick={() => void refresh()}>Refresh prescription history</Button></div>
-    {busy && <p role="status">Loading prescription evidence…</p>}{error && <p role="alert">{error}</p>}
+    {busy && <p role="status">Loading prescription evidence…</p>}{error && (needsAddress
+      ? <div role="alert" className="space-y-2 rounded-md border border-warning p-3 text-sm"><p>This client has no address saved. A prescription needs the client's name and address before a veterinarian can sign it. Your draft is saved.</p><Button asChild variant="outline"><Link to={editClientHref(selected?.client_id ?? clientId)}>Add the client's address</Link></Button></div>
+      : <p role="alert">{error}</p>)}
     {differentOrder && !opening && <p role="status">Finish or discard the current review before opening the linked prescription.</p>}
     {opening && (linked.isError ? (
       <div className="space-y-2 rounded-md border p-3">

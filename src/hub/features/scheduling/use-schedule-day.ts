@@ -22,6 +22,8 @@ export interface ScheduleDayResult {
 export function useScheduleDay(day: string, count = 1) {
   return useQuery({
     queryKey: ["schedule", day, count],
+    // Someone else may book or check in a visit while this stays open.
+    refetchInterval: 30_000,
     queryFn: async (): Promise<ScheduleDayResult> => {
       const { data, error, count: total } = await supabase
         .from("appointments")

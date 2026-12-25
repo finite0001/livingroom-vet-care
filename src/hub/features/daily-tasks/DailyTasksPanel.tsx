@@ -75,6 +75,8 @@ function ActorTasks({ actor, day, full = false }: ActorTasksProps) {
       ),
     getNextPageParam: (last) => last.next ?? undefined,
     refetchOnWindowFocus: !selected,
+    // Someone else may finish a task while this list stays open.
+    refetchInterval: selected ? false : 30_000,
   });
   const policy = useQuery({
     queryKey: ["operational", actor, "policy"],

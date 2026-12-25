@@ -3,7 +3,7 @@ import { IncomingAttachments } from "./IncomingAttachments";
 import { useMessageAttachments } from "@/hub/hooks/use-message-attachments";
 import { MessageAttachments } from "./MessageAttachments";
 import { Button } from "@/components/ui/button";
-import { deliveryAdvice, deliveryLabel, deliveryStatusUnavailable } from "@/hub/features/communications/delivery-status";
+import { deliveryAdvice, deliveryLabel, deliveryStatusUnavailable, stoppedBeforeSending } from "@/hub/features/communications/delivery-status";
 import { useOutboxStatus } from "@/hub/hooks/use-outbox-status";
 import React, { useMemo } from "react";
 import { format, isToday, isYesterday } from "date-fns";
@@ -47,15 +47,17 @@ interface MessageTimelineProps {
 interface NotDeliveredProps {
   channel: "SMS" | "EMAIL";
   reason: string;
+  /** Set when the hub stopped it before sending, so nothing was tried. */
+  stopped: string | null;
   onCopy?: () => void;
 }
 
-function NotDelivered({ channel, reason, onCopy }: NotDeliveredProps) {
+function NotDelivered({ channel, reason, stopped, onCopy }: NotDeliveredProps) {
   return (
     <div className="mt-2 space-y-2 text-sm">
       <p role="status" className="flex items-start gap-1.5 font-medium text-destructive">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        {deliveryLabel("failed")}. {deliveryAdvice("failed", channel)}
+        {stopped ?? `${deliveryLabel("failed")}. ${deliveryAdvice("failed", channel)}`}
       </p>
       {onCopy && <Button type="button" variant="outline" size="sm" onClick={onCopy}>Copy to new reply</Button>}
       {reason && (
@@ -104,7 +106,7 @@ function SessionDivider({ date }: { date: Date }) {
 
 export function MessageTimeline({ messages, conversationBoundaries, onCopyToReply }: MessageTimelineProps) {
   // CloudTalk Phone activity has no app outbox record; its status line is shown separately.
-  const outgoingIds = messages.filter((message) => message.sender_type === "STAFF" && !message.is_internal && ["SMS", "EMAIL"].includes(message.type) && !cloudtalkRef(message.provider, message.provider_message_id)).map((message) => message.id);
+  const outgoingIds = messages.filter((message) => message.sender_type !== "CLIENT" && !message.is_internal && ["SMS", "EMAIL"].includes(message.type) && !cloudtalkRef(message.provider, message.provider_message_id)).map((message) => message.id);
   const threadCalls = useThreadCalls(useMemo(() => cloudtalkCallIds(messages), [messages]));
   const outbox = useOutboxStatus(outgoingIds);
   const attachments = useMessageAttachments(messages.filter(message => message.sender_type === "STAFF" && !message.is_internal && message.type === "EMAIL").map(message => message.id));
@@ -167,6 +169,7 @@ export function MessageTimeline({ messages, conversationBoundaries, onCopyToRepl
               {notDelivered ? (
                 <NotDelivered
                   channel={msg.type as "SMS" | "EMAIL"}
+                  stopped={stoppedBeforeSending(delivery.last_error)}
                   reason={[delivery.delivery_failure_kind, delivery.last_error].filter(Boolean).join(" · ")}
                   onCopy={onCopyToReply && msg.content ? () => onCopyToReply(msg.content!, msg.type as "SMS" | "EMAIL") : undefined}
                 />

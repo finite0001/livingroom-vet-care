@@ -6,6 +6,7 @@ import { reloadClinicDetails } from "./clinic-details-store";
 import {
   clinicDetailsRecordSchema, clinicDetailsVersionSchema, pricePermissionsSchema, pricePermissionVersionSchema,
   reminderDeliveryStatusSchema, staffDepartureSchema,
+  staffRoleMismatchesSchema,
 } from "./clinic-settings-schemas";
 
 /** Every screen that shows a clinic setting keeps its query under this key. */
@@ -62,6 +63,10 @@ export const savePricePermission = async (actor: string, save: PricePermissionSa
 
 export const readReminderDeliveryStatus = async (actor: string) =>
   reminderDeliveryStatusSchema.parse(await rpc(supabase.rpc("read_reminder_delivery_status", { p_actor_id: actor })));
+
+/** People whose saved access differs from the role shown for them. */
+export const readStaffRoleMismatches = async (actor: string) =>
+  staffRoleMismatchesSchema.parse(await rpc(supabase.rpc("read_staff_role_mismatches", { p_actor_id: actor })));
 
 export const readStaffDeparture = async (actor: string, staffId: string) =>
   staffDepartureSchema.parse(await rpc(supabase.rpc("read_staff_departure", { p_actor_id: actor, p_staff_id: staffId })));
