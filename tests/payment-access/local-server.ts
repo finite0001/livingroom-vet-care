@@ -1,6 +1,6 @@
 import {paymentAccessStaffRuntime} from "../../supabase/functions/_shared/payment-access-staff-runtime.ts";
 /** Local-only HTTP adapter: real Auth/PostgREST, explicitly synthetic provider responses. */
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createPaymentAccessHandler} from "../../supabase/functions/_shared/payment-access-http.ts";
 import type {PaymentActivation} from "../../supabase/functions/_shared/payment-access-http.ts";
 import {paymentAccessConfig} from "../../supabase/functions/_shared/payment-access-capability.ts";

@@ -101,3 +101,5 @@ export const staffDepartureSchema = z.strictObject({
   secure_links: z.strictObject({ documents: count, payments: count, estimates: count, forms: count }),
   price_permission: z.boolean(),
 }) as z.ZodType<StaffDeparture>;
+
+export const staffRoleMismatchesSchema = z.array(z.object({ id: z.string(), saved_roles: z.array(z.enum(["ADMIN", "DVM", "TECH", "STAFF"])) }));

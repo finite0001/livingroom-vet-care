@@ -29,6 +29,7 @@ import { listProcedures, type Procedure } from "../procedures/api";
 import { ProcedureChoices } from "./ProcedureChoices";
 import { additionalPetExam, remoteService, serviceReviewIssue } from "./procedure-services";
 import { ProcedureVisitPanel } from "@/hub/features/procedures/ProcedureVisitPanel";
+import { NoReminderNote } from "../clinic-day/NoReminderNote";
 import { BookingReminders, SavedReminderPreview } from "../care-reminders/BookingReminders";
 import { TeleconsultJoiningInstructions } from "./TeleconsultJoiningInstructions";
 import { visitTypeLabel, type VisitMode } from "./visit-mode";
@@ -768,6 +769,7 @@ export function AppointmentEditor({
             </div>
           ) : (
             <form onSubmit={save} className="space-y-4">
+              {appointment && !followup && <NoReminderNote appointmentId={appointment.id} />}
               <fieldset disabled={blocked || editingInstructions} className="space-y-4">
                 {siblingVisit && <p className="rounded-md border bg-muted p-3 text-sm">
                   Choose another pet, a visit type and a separate time. Each pet keeps its own chart, approvals and bill.

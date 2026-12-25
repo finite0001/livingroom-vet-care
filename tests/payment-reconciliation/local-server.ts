@@ -1,5 +1,5 @@
 /** Test-only HTTP server: actual local Auth/PostgREST, synthetic retrieval, no Stripe key. */
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createReconciliationHandler} from "../../supabase/functions/_shared/payment-reconciliation-http.ts";
 const url=Deno.env.get("SUPABASE_URL")!;
 if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(url))throw new Error("Local database required");

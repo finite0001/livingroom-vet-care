@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createIncomingAttachmentReadHandler } from "../_shared/inbound/read-attachment.ts";
 const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },

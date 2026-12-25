@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createClinicalRecapHandler } from "../_shared/clinical-recap-handler.ts";
 const url = Deno.env.get("SUPABASE_URL")!;
 const service = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {

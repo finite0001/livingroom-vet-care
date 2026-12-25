@@ -30,6 +30,15 @@ export function deliveryLabel(state: string | null | undefined): string {
   return state && isDeliveryState(state) ? deliveryLabels[state] : deliveryStatusUnavailable;
 }
 
+const stopReasons: Record<string, string> = {
+  recipient_suppressed: "Not sent. This client asked not to be contacted this way, or has not agreed to it.",
+  reminder_source_or_recipient_ineligible: "Not sent. When this reminder came due, the visit or the client's contact choices had changed.",
+  invoice_reminder_source_ineligible: "Not sent. The invoice or the client's contact choices had changed.",
+  invoice_reminder_superseded: "Not sent. A newer invoice reminder replaced it.",
+};
+/** Words for a message the hub itself held back. Null when a provider really was asked to send it. */
+export const stoppedBeforeSending = (lastError: string | null | undefined): string | null => (lastError && stopReasons[lastError]) || null;
+
 /** What staff should do next, for the states that need a person. */
 export function deliveryAdvice(state: string, channel: "SMS" | "EMAIL"): string | null {
   if (state === "failed") return `Check the ${channel === "EMAIL" ? "email address" : "phone number"}, then send again.`;

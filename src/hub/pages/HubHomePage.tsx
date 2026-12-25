@@ -18,6 +18,7 @@ import {
   MailWarning,
   MessageSquare,
   PawPrint,
+  PhoneCall,
   Pill,
   type LucideIcon,
 } from "lucide-react";
@@ -53,6 +54,10 @@ import { ClientConfirmedMark } from "@/hub/features/scheduling/ClientConfirmatio
 import { useClientConfirmations } from "@/hub/features/scheduling/use-client-confirmations";
 import { useCompletionCheck } from "@/hub/features/scheduling/use-completion-check";
 import { cn } from "@/lib/utils";
+import { BeforeYouHeadHome } from "@/hub/features/clinic-day/BeforeYouHeadHome";
+import { noReminderReason } from "@/hub/features/clinic-day/end-of-day-lines";
+import { useVisitsWithoutReminder } from "@/hub/features/clinic-day/use-visits-without-reminder";
+import { notInstalled } from "@/shared/clinic-settings-api";
 import { householdHref, patientHref } from "@/hub/features/patient-360/model";
 import { VisitNextStep } from "@/hub/features/scheduling/VisitNextStep";
 import { isOpenVisit, todaySummary } from "@/hub/features/scheduling/visit-status";
@@ -386,6 +391,12 @@ export default function HubHomePage() {
     return count;
   });
 
+  const noReminder = useVisitsWithoutReminder();
+  const noReminderVisits = noReminder.data?.visits.slice(0, 3) ?? [];
+  const noReminderCount = noReminder.data?.count ?? 0;
+  const visitLink = (visit: { id: string; scheduled_at: string }) =>
+    `/hub/schedule?date=${denverLocal(visit.scheduled_at).slice(0, 10)}&visit=${visit.id}`;
+
   const attentionItems: AttentionItem[] = [
     {
       key: "outbox",
@@ -451,19 +462,38 @@ export default function HubHomePage() {
       clearLabel: "No new inquiries waiting.",
       query: inquiries,
     },
+    ...(notInstalled(noReminder.error) ? [] : [{
+      key: "no-reminder",
+      accessibleLabel: "Visits with no reminder",
+      title: `No reminder will go out for ${noReminderCount === 1 ? "1 coming visit" : `${noReminderCount} coming visits`}`,
+      detail: noReminderVisits.length === 1
+        ? `${noReminderReason(noReminderVisits[0].channel)} ${noReminderVisits[0].phone ? `Call ${noReminderVisits[0].client_name} at ${noReminderVisits[0].phone}` : `Contact ${noReminderVisits[0].client_name}`} to confirm.`
+        : "These clients can't be sent one. Call each client to confirm.",
+      actionLabel: noReminderCount > 1 ? "Open the next visit" : "Open the visit",
+      path: noReminderVisits[0] ? visitLink(noReminderVisits[0]) : "/hub/schedule",
+      links: noReminderVisits.map((visit) => ({
+        key: visit.id,
+        label: `${visit.client_name}${visit.phone ? ` · ${visit.phone}` : ""} · ${formatDenverDayLabel(denverLocal(visit.scheduled_at).slice(0, 10))}`,
+        path: visitLink(visit),
+      })),
+      tone: "warning" as const,
+      icon: PhoneCall,
+      clearLabel: "No coming visit has its reminder blocked.",
+      query: { data: noReminder.data?.count, isPending: noReminder.isPending, isError: noReminder.isError, refetch: noReminder.refetch },
+    }]),
     {
       key: "refills",
       accessibleLabel: "Open refill requests",
       title:
         (refills.data ?? 0) === 1
-          ? "1 refill request is waiting for approval"
-          : `${refills.data ?? 0} refill requests are waiting for approval`,
-      detail: "Approving tells the team to prepare the medication.",
-      actionLabel: "Approve refills",
+          ? "1 refill request is waiting"
+          : `${refills.data ?? 0} refill requests are waiting`,
+      detail: "A veterinarian approves a refill by signing a prescription.",
+      actionLabel: "Review refill requests",
       path: "/hub/tools/refills",
       tone: "success",
       icon: Pill,
-      clearLabel: "No refills waiting for approval.",
+      clearLabel: "No refill requests are waiting.",
       query: refills,
     },
     {
@@ -582,15 +612,15 @@ export default function HubHomePage() {
       key: "refills",
       title:
         (refills.data ?? 0) > 0
-          ? `Approve ${refills.data} refill ${(refills.data ?? 0) === 1 ? "request" : "requests"}`
-          : "No refills waiting for approval",
+          ? `Review ${refills.data} refill ${(refills.data ?? 0) === 1 ? "request" : "requests"}`
+          : "No refill requests are waiting",
       detail:
         (refills.data ?? 0) > 0
-          ? "A pet's medication is ready to be prepared once you approve it."
+          ? "A veterinarian approves each one by signing a prescription."
           : "Every refill request is handled.",
       done: (refills.data ?? 0) === 0 && countReady("refills"),
       ...uncheckedStep(refills, "refill requests"),
-      action: { label: countReady("refills") ? "Approve refills" : "Open", path: "/hub/tools/refills" },
+      action: { label: countReady("refills") ? "Review requests" : "Open", path: "/hub/tools/refills" },
     },
   ];
 
@@ -741,7 +771,7 @@ export default function HubHomePage() {
                 </h2>
                 <p className="mt-1 text-sm text-foreground/80">
                   Every visit today is finished — {visits.filter((v) => v.status === "COMPLETED").length} completed in
-                  total. Time to tidy up and head home.
+                  total.
                 </p>
               </>
             ) : (
@@ -764,6 +794,8 @@ export default function HubHomePage() {
               </>
             )}
           </section>
+
+          {schedule.data && !hero && <BeforeYouHeadHome />}
 
           {/* The rest of your day */}
           <section

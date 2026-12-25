@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { PricePermissionList } from "@/hub/features/clinic-settings/PricePermissionList";
 import { StaffDepartureChecklist } from "@/hub/features/clinic-settings/StaffDepartureChecklist";
 import { StoppedReminders } from "@/hub/features/clinic-settings/StoppedReminders";
+import { notInstalled, readStaffRoleMismatches } from "@/shared/clinic-settings-api";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -67,6 +68,26 @@ function confirmationText({ row, role }: PendingChange, ownAccount: boolean) {
   };
 }
 
+interface RoleMismatchProps { row: StaffRow; saved: StaffRole[]; busy: boolean; onKeep: () => void }
+
+/** The role on screen is not the access saved for them. An administrator chooses; nothing is guessed. */
+function RoleMismatch({ row, saved, busy, onKeep }: RoleMismatchProps) {
+  const shown = roleLabels[row.role];
+  return (
+    <div role="group" aria-label={`Check the role for ${staffName(row)}`} className="space-y-2 rounded-md border border-warning bg-warning/10 p-3 text-sm md:col-span-4">
+      <p>
+        {saved.length === 0
+          ? `${staffName(row)} can't use the hub yet, because no role was saved for them.`
+          : `This page shows ${shown}, but the access saved for ${staffName(row)} is ${saved.map((role) => roleLabels[role]).join(" and ")}.`}
+        {" "}Choose the right role above, or keep {shown}.
+      </p>
+      <Button variant="outline" className="min-h-11" disabled={busy} onClick={onKeep}>
+        {saved.length === 0 ? `Save as ${shown}` : `Keep only ${shown}`}
+      </Button>
+    </div>
+  );
+}
+
 export default function AdminStaffPage() {
   const { hasRole, session, refreshProfile } = useAuth();
   const isAdmin = isAdministrator(hasRole);
@@ -95,6 +116,14 @@ export default function AdminStaffPage() {
       return data as StaffRow[];
     },
     enabled: isAdmin,
+  });
+
+  const mismatches = useQuery({
+    // Under "admin-staff", so the shared staff refresh reaches it.
+    queryKey: ["admin-staff", "role-mismatches", session?.user.id],
+    enabled: isAdmin && !!session,
+    queryFn: () => readStaffRoleMismatches(session!.user.id),
+    retry: (failures, failure) => !notInstalled(failure) && failures < 1,
   });
 
   const inviteStaff = useMutation({
@@ -150,8 +179,10 @@ export default function AdminStaffPage() {
   });
 
   const pickRole = (row: StaffRow, role: StaffRole) => {
-    if (role === row.role) return;
-    if (role === "ADMIN" || row.role === "ADMIN") setPending({ row, role });
+    const saved = mismatches.data?.find((item) => item.id === row.id)?.saved_roles;
+    // Choosing the role already shown still matters when a different one is saved.
+    if (role === row.role && !saved) return;
+    if (role === "ADMIN" || row.role === "ADMIN" || saved?.includes("ADMIN")) setPending({ row, role });
     else changeRole.mutate({ row, role });
   };
   const confirmation = pending && confirmationText(pending, pending.row.id === session?.user.id);
@@ -204,6 +235,8 @@ export default function AdminStaffPage() {
             <ul className="divide-y">
               {(staff ?? []).map((row) => {
                 const busy = busyId === row.id;
+                const mismatch = mismatches.data?.find((item) => item.id === row.id);
+                const lockedOut = row.is_active && mismatch?.saved_roles.length === 0;
                 return (
                   <li key={row.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_13rem_5rem_9.5rem] md:items-center">
                     <div className="min-w-0">
@@ -221,7 +254,7 @@ export default function AdminStaffPage() {
                       </SelectContent>
                     </Select>
                     <div>
-                      <span className={cn("status-chip", row.is_active ? "tone-success" : "tone-neutral")}>{row.is_active ? "Active" : "Off"}</span>
+                      <span className={cn("status-chip", lockedOut ? "tone-warning" : row.is_active ? "tone-success" : "tone-neutral")}>{lockedOut ? "No role" : row.is_active ? "Active" : "Off"}</span>
                     </div>
                     <Button
                       className="min-h-11"
@@ -233,6 +266,9 @@ export default function AdminStaffPage() {
                       {busy && <Loader2 className="h-3 w-3 animate-spin" />}
                       {row.is_active ? "Turn off access" : "Turn on access"}
                     </Button>
+                    {mismatch && (
+                      <RoleMismatch row={row} saved={mismatch.saved_roles} busy={busy} onKeep={() => pickRole(row, row.role)} />
+                    )}
                     {rowError?.id === row.id && (
                       <p role="alert" className="text-sm text-destructive md:col-span-4">{rowError.message}</p>
                     )}

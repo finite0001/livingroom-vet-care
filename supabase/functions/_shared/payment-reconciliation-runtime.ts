@@ -1,4 +1,4 @@
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createReconciliationHandler} from "./payment-reconciliation-http.ts";
 import {createStripeProvider} from "./stripe-provider.ts";
 export function paymentReconciliationRuntime(){

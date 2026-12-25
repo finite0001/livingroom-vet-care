@@ -43,3 +43,10 @@ export function errorText(error: unknown): string {
   if (outcomeUnknown(error)) return 'The connection was interrupted. Your text is preserved, but the save may have completed. Inspect the latest saved history before retrying to avoid duplicate records.';
   return plainError(error, { action: 'save this record', check: 'the saved history' });
 }
+
+/** The database refuses to sign a note without an assessment and a plan. Say so before anyone tries. */
+export function missingToSign(note: { assessment: string; plan: string }): string | null {
+  const missing = [!note.assessment.trim() && 'Assessment', !note.plan.trim() && 'Plan'].filter(Boolean);
+  if (!missing.length) return null;
+  return `This note can't be signed yet. Fill in ${missing.join(' and ')}, choose Save draft, then sign.`;
+}

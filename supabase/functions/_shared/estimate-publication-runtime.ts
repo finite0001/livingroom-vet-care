@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import type { EstimatePublicationDependencies } from "./estimate-publication-http.ts";
 export function estimatePublicationRuntime(): EstimatePublicationDependencies {
   const url = Deno.env.get("SUPABASE_URL")!;
