@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { NativeSelect } from "@/components/ui/native-select";
 import { pageName } from "@/hub/components/layout/nav-items";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
@@ -20,7 +21,7 @@ import { StripeRetryPanel } from "@/hub/features/payments/StripeRetryPanel";
 import { stripeRetryStorageKey } from "@/hub/features/payments/StripeRetryState";
 import * as api from "./OperationsApi";
 import { NeedsAttention } from "./NeedsAttention";
-import type { AttentionSection } from "./attention";
+import { isSwitchedOff, type AttentionSection } from "./attention";
 import { OperationalReconciliationPanel } from "../daily-tasks/OperationalReconciliationPanel";
 import { OperationalRecovery } from "../daily-tasks/OperationalRecovery";
 import {
@@ -286,7 +287,6 @@ function Disclosure({ title, open, onOpenChange, children }: DisclosureProps) {
   );
 }
 const sectionLabels: Record<AttentionSection["section"], string> = {
-  outgoing: "Outgoing work",
   blocks: "Blocked reminder handoffs",
   runs: "Scheduler runs",
   jobs: "Scheduled jobs",
@@ -300,7 +300,7 @@ interface OperationsSessionProps {
 function OperationsSession({ actor }: OperationsSessionProps) {
   const [filter, setFilter] = useState("attention");
   const [unconfirmedPaymentRetry] = useState(
-    () => sessionStorage.getItem(stripeRetryStorageKey(actor)) !== null,
+    () => hubTabStorage.getItem(stripeRetryStorageKey(actor)) !== null,
   );
   // An unfinished payment retry must never sit out of sight.
   const [technical, setTechnical] = useState(unconfirmedPaymentRetry);
@@ -333,7 +333,6 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         onOpen={(next) => {
           setTechnical(true);
           if (next.section === "payments") setPayments(true);
-          if (next.section === "outgoing") setFilter(next.filter);
           setTarget({ ...next });
         }}
       />
@@ -478,6 +477,9 @@ function OperationsSession({ actor }: OperationsSessionProps) {
             <p>
               {r.job_kind.split("_").join(" ")} · {r.state.split("_").join(" ")}
             </p>
+            {r.outbox_id && (
+              <p>Stopped after it was queued, so it is not in the count above.</p>
+            )}
             <p>{r.reason.split("_").join(" ")}</p>
             <p className="break-all text-sm">Reminder job: {r.job_id}</p>
             <p className="break-all text-sm">
@@ -555,7 +557,9 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         render={(j) => (
           <>
             <p className={j.stale ? "text-destructive" : undefined}>
-              {j.outcome === "ok"
+              {isSwitchedOff(j)
+                ? "Switched off. The worker answered and did nothing"
+                : j.outcome === "ok"
                 ? "Worker accepted the call"
                 : j.outcome === "dispatched"
                 ? "Sent; no answer recorded yet"

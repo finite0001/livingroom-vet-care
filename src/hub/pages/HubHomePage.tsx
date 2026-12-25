@@ -1,3 +1,7 @@
+import { messageProblemsPath } from "@/hub/features/message-problems/model";
+import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
+import { systemItems } from "@/hub/features/operations/attention";
+import { neverQueuedReminders, overview, schedulerJobs } from "@/hub/features/operations/OperationsApi";
 import { RestockAlerts } from "@/hub/features/inventory/restocking/RestockAlerts";
 import {DailyTasksPanel} from "@/hub/features/daily-tasks/DailyTasksPanel";
 import {OperationalRecovery} from "@/hub/features/daily-tasks/OperationalRecovery";
@@ -6,6 +10,7 @@ import {NextVisitWorkspace} from "@/hub/features/scheduling/NextVisitWorkspace";
 import type {NextVisitContext} from "@/hub/features/scheduling/next-visit-model";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   BellRing,
   Check,
   ClipboardList,
@@ -28,6 +33,7 @@ import {
 import { useUnreadCount } from "@/hub/hooks/use-conversations";
 import {
   useClockIn,
+  clockError,
   useCurrentShift,
 } from "@/hub/hooks/use-time-clock";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -361,15 +367,14 @@ export default function HubHomePage() {
     path: patientHref(note.pet_id, "medical", "soap"),
   }));
 
-  // Everyone sees failed sends. Only administrators can resend, so others go to the list.
-  const outbox = useCount("outbox", !!actor, async () => {
-    const { count, error } = await supabase
-      .from("communication_outbox")
-      .select("id", { count: "exact", head: true })
-      .eq("state", "failed");
-    if (error) throw error;
-    if (count === null) throw new Error("Outbox failure count unavailable");
-    return count;
+  // Messages a person must act on. The link opens exactly these.
+  const problemMessages = useMessageProblems(actor);
+  const outbox = { ...problemMessages, data: problemMessages.data?.length };
+
+  // The rest of the Operations list: background jobs, payments and reminders.
+  const system = useCount("system", !!actor && isAdmin, async () => {
+    const [counts, blocked, jobs] = await Promise.all([overview(), neverQueuedReminders(), schedulerJobs()]);
+    return systemItems(counts, blocked, jobs.items).length;
   });
 
   const inquiries = useCount("inquiries", !!actor, async () => {
@@ -387,16 +392,35 @@ export default function HubHomePage() {
       accessibleLabel: "Messages not delivered",
       title:
         (outbox.data ?? 0) === 1
-          ? "1 message was not delivered"
-          : `${outbox.data ?? 0} messages were not delivered`,
-      detail: "Something a client was waiting for never arrived.",
-      actionLabel: isAdmin ? "Review and resend" : "See what was not delivered",
-      path: isAdmin ? "/hub/admin/outbox" : "/hub/deliveries?status=failed",
+          ? "1 message may not have reached its client"
+          : `${outbox.data ?? 0} messages may not have reached their clients`,
+      detail: "Failed, unconfirmed, or still waiting to send.",
+      actionLabel: "Check messages",
+      path: messageProblemsPath,
       tone: "destructive",
       icon: MailWarning,
-      clearLabel: "No failed messages.",
+      clearLabel: "No failed or stuck messages.",
       query: outbox,
     },
+    ...(isAdmin
+      ? [
+          {
+            key: "system",
+            accessibleLabel: "Background work",
+            title:
+              (system.data ?? 0) === 1
+                ? "1 background check needs a look"
+                : `${system.data ?? 0} background checks need a look`,
+            detail: "Something that runs by itself is late, on hold or not set up.",
+            actionLabel: `Open ${pageName("/hub/admin/operations")}`,
+            path: "/hub/admin/operations",
+            tone: "warning" as const,
+            icon: Activity,
+            clearLabel: "Background work is running.",
+            query: system,
+          },
+        ]
+      : []),
     {
       key: "unread",
       accessibleLabel: "Unread conversations for you",
@@ -518,7 +542,7 @@ export default function HubHomePage() {
             label: clockIn.isPending ? "Clocking in…" : "Clock in",
             onClick: () =>
               clockIn.mutate(undefined, {
-                onError: () => toast.error("You're not clocked in yet. Please try again."),
+                onError: (error) => toast.error(clockError(error, "clock you in")),
               }),
           },
     },
@@ -528,15 +552,15 @@ export default function HubHomePage() {
             key: "outbox",
             title:
               (outbox.data ?? 0) > 0
-                ? `Resend ${outbox.data} ${(outbox.data ?? 0) === 1 ? "message" : "messages"} that failed overnight`
-                : "No failed sends to fix",
+                ? `Check ${outbox.data} ${(outbox.data ?? 0) === 1 ? "message" : "messages"} that may not have sent`
+                : "No messages to fix",
             detail:
               (outbox.data ?? 0) > 0
-                ? "An invoice or reminder never reached its client."
-                : "Everything sent overnight arrived.",
+                ? "Failed, unconfirmed, or still waiting to send."
+                : "Nothing failed and nothing is stuck.",
             done: (outbox.data ?? 0) === 0 && countReady("outbox"),
-            ...uncheckedStep(outbox, "failed messages"),
-            action: { label: countReady("outbox") ? "Resend now" : "Open", path: "/hub/admin/outbox" },
+            ...uncheckedStep(outbox, "messages"),
+            action: { label: "Open", path: messageProblemsPath },
           },
         ]
       : []),

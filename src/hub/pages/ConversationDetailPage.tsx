@@ -1,3 +1,5 @@
+import { draftKey } from "@/hub/features/communications/message-drafts";
+import { noteMessages, savePrivateNote } from "@/hub/features/communications/private-note";
 import type { SelectedConversationAttachment } from "@/hub/features/communications/attachment-selection";
 import { uploadConversationAttachment } from "@/hub/features/communications/attachment-upload";
 import { createAttachmentUploadTransport } from "@/hub/features/communications/attachment-upload-api";
@@ -204,17 +206,24 @@ function ConversationDetailContent() {
         return true;
       }
       if (channel === "NOTE") {
-        const { error } = await supabase.from("messages").insert({
-          conversation_id: id,
-          content,
-          type: "NOTE",
-          sender_type: "STAFF",
-          sender_id: session.user.id,
-          is_internal: true,
+        const outcome = await savePrivateNote(draftKey(session.user.id, id), content, {
+          insert: async (noteId, text) => supabase.from("messages").insert({
+            id: noteId,
+            conversation_id: id,
+            content: text,
+            type: "NOTE",
+            sender_type: "STAFF",
+            sender_id: session.user.id,
+            is_internal: true,
+          }),
+          read: async (noteId) => supabase.from("messages").select("content").eq("id", noteId).maybeSingle(),
         });
-        if (error) throw error;
+        if (outcome !== "refused") void refreshMessages(queryClient);
+        if (outcome !== "saved") {
+          toast.error(noteMessages[outcome]);
+          return false;
+        }
         toast.success("Private note saved. Not sent to the client.");
-        void refreshMessages(queryClient);
         return true;
       } else if (channel === "SMS") {
         const phone = channels.SMS.to;

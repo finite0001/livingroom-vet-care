@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 
 interface IdentifiedOperation {
@@ -30,7 +31,7 @@ export function useEstimateWitnessOperation<
 >(options: Options<Operation, Receipt>) {
   const key = `lrv:estimate-witness:mutation:v1:${options.identity}`;
   function readSaved(): Operation | null {
-    const raw = sessionStorage.getItem(key);
+    const raw = hubTabStorage.getItem(key);
     if (raw === null) return null;
     const saved = JSON.parse(raw);
     if (
@@ -86,7 +87,7 @@ export function useEstimateWitnessOperation<
     const existing = readSaved();
     if (existing && JSON.stringify(existing) !== JSON.stringify(operation))
       throw new Error("Resolve the earlier saved request first.");
-    sessionStorage.setItem(
+    hubTabStorage.setItem(
       key,
       JSON.stringify({
         version: 1,
@@ -102,8 +103,8 @@ export function useEstimateWitnessOperation<
     const saved = readSaved();
     if (saved && JSON.stringify(saved) !== JSON.stringify(operation))
       throw new Error("A different recovery request is saved.");
-    sessionStorage.removeItem(key);
-    if (sessionStorage.getItem(key) !== null)
+    hubTabStorage.removeItem(key);
+    if (hubTabStorage.getItem(key) !== null)
       throw new Error("Recovery storage could not be cleared.");
   }
   function finish(operation: Operation, receipt: Receipt | null) {

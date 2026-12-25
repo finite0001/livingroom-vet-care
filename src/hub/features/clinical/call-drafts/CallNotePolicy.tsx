@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,7 +17,7 @@ export function CallNotePolicy({ actor, policy, blocked, onChanged, onDirtyChang
   const [base, setBase] = useState(policy), [consent, setConsent] = useState(policy.consent_text), [retention, setRetention] = useState(policy.retention_text), [status, setStatus] = useState(policy.status), [attested, setAttested] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null), [notice, setNotice] = useState("");
   const [stored] = useState(() => {
-    try { const raw = sessionStorage.getItem(key); const value = raw ? pendingCallPolicySchema.parse(JSON.parse(raw)) : null; if (value && value.actor_id !== actor) throw Error(); return { value, invalid: false }; }
+    try { const raw = hubTabStorage.getItem(key); const value = raw ? pendingCallPolicySchema.parse(JSON.parse(raw)) : null; if (value && value.actor_id !== actor) throw Error(); return { value, invalid: false }; }
     catch { return { value: null, invalid: true }; }
   });
   const [pending, setPending] = useState<PendingCallPolicy | null>(stored.value);
@@ -27,7 +28,7 @@ export function CallNotePolicy({ actor, policy, blocked, onChanged, onDirtyChang
   useEffect(() => { if (!local.current.dirty && !local.current.pending) { setBase(policy); setConsent(policy.consent_text); setRetention(policy.retention_text); setStatus(policy.status); } }, [policy]);
   useEffect(() => { onDirtyChange(dirty || !!pending || busy || invalidStorage); return () => onDirtyChange(false); }, [dirty, pending, busy, invalidStorage, onDirtyChange]);
   useEffect(() => { onBusyChange(busy); return () => onBusyChange(false); }, [busy, onBusyChange]);
-  function persist(value: PendingCallPolicy | null) { if (value) sessionStorage.setItem(key, JSON.stringify(value)); else sessionStorage.removeItem(key); setPending(value); }
+  function persist(value: PendingCallPolicy | null) { if (value) hubTabStorage.setItem(key, JSON.stringify(value)); else hubTabStorage.removeItem(key); setPending(value); }
   function finish(value: CallPolicy) { if (!mounted.current) return; persist(null); request.current = null; setBase(value); setConsent(value.consent_text); setRetention(value.retention_text); setStatus(value.status); setAttested(false); onChanged(value); }
   async function run(mode: "save" | "recover" | "cancel") {
     if (lock.current || invalidStorage || (mode === "save" && blocked)) return;
@@ -57,7 +58,7 @@ export function CallNotePolicy({ actor, policy, blocked, onChanged, onDirtyChang
   async function discardInvalidLocalData() {
     if (lock.current || !window.confirm("Discard invalid local call-generation-policy recovery data? This does not cancel a remote policy action. Review the current policy before editing.")) return;
     lock.current = true; setBusy(true); setError(null);
-    try { const current = await readCallNotePolicy(actor); if (!mounted.current) return; sessionStorage.removeItem(key); finish(current); setInvalidStorage(false); setNotice("Invalid local policy recovery data discarded. No remote action was canceled. Review the current policy before editing."); }
+    try { const current = await readCallNotePolicy(actor); if (!mounted.current) return; hubTabStorage.removeItem(key); finish(current); setInvalidStorage(false); setNotice("Invalid local policy recovery data discarded. No remote action was canceled. Review the current policy before editing."); }
     catch (failure) { setError(failure); }
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }

@@ -1,3 +1,4 @@
+import { staffFetch } from "../../contexts/auth-request-state.ts";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -47,7 +48,7 @@ export async function getHandoff(request: StaffRequest, signal: AbortSignal) {
   const base = new URL(baseUrl);
   if (base.origin !== baseUrl || (base.protocol !== "https:" &&
       !(base.protocol === "http:" && ["localhost", "127.0.0.1"].includes(base.hostname)))) throw new Error("Missing configuration.");
-  const response = await fetch(`${baseUrl}/functions/v1/procedure-authorization`, {
+  const response = await staffFetch(`${baseUrl}/functions/v1/procedure-authorization`, {
     method: "POST", cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
     headers: {
       "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}`,

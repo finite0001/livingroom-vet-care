@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
+import { signInProblem, type SignInProblem } from "@/hub/lib/sign-in-problem";
 import { cameFromAuthLink } from "@/hub/lib/password-setup-link";
 import { loginRedirectFrom, type LoginRedirectState } from "@/hub/lib/safe-redirect";
 
@@ -12,7 +13,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<{ wrongPassword: boolean; message: string } | null>(null);
+  const [error, setError] = useState<SignInProblem | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -21,7 +22,7 @@ export default function LoginPage() {
   // An emailed link, or finishing a password for another account, must never
   // drop somebody into the hub as whoever is already signed in here.
   const [stay] = useState(() => arrived?.stay === true || cameFromAuthLink());
-  const { signIn, user, profile, roles } = useAuth();
+  const { signIn, user, profile, roles, signOutNotice } = useAuth();
   const signedIn = Boolean(user && profile?.is_active && roles.length);
 
   const showReset = (on: boolean) => {
@@ -39,10 +40,7 @@ export default function LoginPage() {
       if (error) throw new Error(error);
       navigate(loginRedirectFrom(location.state), { replace: true });
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "";
-      setError(/invalid login credentials/i.test(message)
-        ? { wrongPassword: true, message: "That email and password don't match." }
-        : { wrongPassword: false, message: `We couldn't sign you in. ${message || "Try again."}` });
+      setError(signInProblem(cause));
     } finally {
       setLoading(false);
     }
@@ -96,6 +94,8 @@ export default function LoginPage() {
             <p className="text-sm text-muted-foreground mt-1">Staff Communications Hub</p>
           </div>
         </div>
+
+        {signOutNotice && <p role="status" className="rounded-xl border border-warning bg-card p-3 text-sm text-foreground">{signOutNotice}</p>}
 
         {resetMode ? (
           <div className="rounded-2xl bg-card border border-border p-6 shadow-lg space-y-4">

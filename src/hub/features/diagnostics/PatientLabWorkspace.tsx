@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
@@ -44,9 +45,9 @@ export function PatientLabWorkspace({
   const [opened, setOpened] = useState(() => {
     try {
       return (
-        sessionStorage.getItem(preference) === "true" ||
+        hubTabStorage.getItem(preference) === "true" ||
         Boolean(
-          sessionStorage.getItem(`lrv:diagnostic-action:${actor}:${petId}`),
+          hubTabStorage.getItem(`lrv:diagnostic-action:${actor}:${petId}`),
         )
       );
     } catch {
@@ -81,7 +82,7 @@ export function PatientLabWorkspace({
               disabled={disabled || labDirty}
               onClick={() => {
                 try {
-                  sessionStorage.setItem(preference, "true");
+                  hubTabStorage.setItem(preference, "true");
                 } catch {
                   /* Optional view preference; opening is still available. */
                 }

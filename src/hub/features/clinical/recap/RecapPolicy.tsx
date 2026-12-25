@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -43,7 +44,7 @@ export function RecapPolicy({
     [formError, setFormError] = useState("");
   const [invalidStorage] = useState(() => {
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       if (raw && pendingPolicySchema.parse(JSON.parse(raw)).actor_id !== actor)
         throw Error();
       return false;
@@ -55,7 +56,7 @@ export function RecapPolicy({
     typeof pendingPolicySchema
   > | null>(() => {
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       const value = raw ? pendingPolicySchema.parse(JSON.parse(raw)) : null;
       return value?.actor_id === actor ? value : null;
     } catch {
@@ -87,8 +88,8 @@ export function RecapPolicy({
     return () => onBusyChange(false);
   }, [busy, onBusyChange]);
   function persist(value: z.infer<typeof pendingPolicySchema> | null) {
-    if (value) sessionStorage.setItem(key, JSON.stringify(value));
-    else sessionStorage.removeItem(key);
+    if (value) hubTabStorage.setItem(key, JSON.stringify(value));
+    else hubTabStorage.removeItem(key);
     setPending(value);
   }
   async function finish(resultingPolicy: z.infer<typeof recapPolicySchema>) {

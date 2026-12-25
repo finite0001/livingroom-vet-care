@@ -97,6 +97,7 @@ async function fixture(page: Page, baseURL: string | undefined, actor = staff) {
         "/rest/v1/rpc/list_inbox_workspace",
         "/rest/v1/rpc/list_native_refills",
         "/rest/v1/appointments",
+        "/rest/v1/communication_outbox",
       ].includes(path) ||
       (method === "HEAD" &&
         ["/rest/v1/conversations", "/rest/v1/tickets", "/rest/v1/appointments", "/rest/v1/clinical_encounters", "/rest/v1/patient_vaccine_due_plans", "/rest/v1/patient_lab_orders", "/rest/v1/communication_outbox"].includes(path));

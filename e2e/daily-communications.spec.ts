@@ -173,6 +173,39 @@ test("mobile daily filters, pagination and attempt history keep acceptance disti
     path: info.outputPath("daily-communications-mobile.png"),
   });
 });
+test("the list Home links to shows exactly the messages someone must act on", async ({ page }, info) => {
+  await setup(page, true);
+  const uid = (n: number) => `77777777-7777-4777-8777-${String(n).padStart(12, "0")}`;
+  const message = (n: number, values: Record<string, unknown> = {}) => ({
+    id: uid(n), state: "failed", last_error: "provider_rejected", first_attempt_at: stamp, created_at: stamp, ...values,
+  });
+  const stopped = { last_error: "reminder_source_or_recipient_ineligible", first_attempt_at: null };
+  let messages = [
+    message(1),
+    message(2, { state: "uncertain" }),
+    message(3, stopped), // the visit moved
+    message(4, { last_error: "invoice_reminder_source_ineligible", first_attempt_at: null }), // the invoice was paid
+    message(5, stopped), // no recorded reason, so it stays
+  ];
+  await page.route(`${backend}/rest/v1/communication_outbox*`, (route) => route.fulfill({ json: messages }));
+  await page.route(`${backend}/rest/v1/reminder_outbox_links*`, (route) => route.fulfill({ json: [3, 5].map((n) => ({ outbox_id: uid(n), job_kind: "appointment", job_id: uid(n + 100) })) }));
+  await page.route(`${backend}/rest/v1/appointment_reminders*`, (route) => route.fulfill({ json: [{ id: uid(103), error_message: "Appointment revised" }, { id: uid(105), error_message: "Reminder invalidated before provider attempt" }] }));
+  await page.route(`${backend}/rest/v1/rpc/read_daily_communication`, (route) => {
+    const id = route.request().postDataJSON().p_id;
+    return route.fulfill({ json: { record: { ...row, id, status: id === uid(2) ? "uncertain" : "failed", accepted_at: null }, attempts: [] } });
+  });
+  await page.goto("/hub/deliveries?show=problems");
+  await expect(page.getByText("3 to check.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Review retry", exact: true })).toHaveCount(2);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.screenshot({ path: info.outputPath(`to-check-${width}.png`) });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  messages = messages.slice(2, 4);
+  await page.reload();
+  await expect(page.getByText("No failed or stuck messages")).toBeVisible();
+});
 test("admin retry links use the existing review, uncertain sends have no resend control", async ({
   page,
 }) => {

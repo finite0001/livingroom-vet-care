@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -87,7 +88,7 @@ function InvoiceEmailSession({
     try {
       handoff =
         value.request.state === "ready" &&
-        sessionStorage.getItem(handoffKey) === value.request.id;
+        hubTabStorage.getItem(handoffKey) === value.request.id;
     } catch {
       /* Storage failure must not hide a server receipt. */
     }
@@ -102,7 +103,7 @@ function InvoiceEmailSession({
     // Captured requests are server-durable; never recreate local text after an auth transition.
     if (value.receipt || value.request.state === "abandoned") {
       try {
-        sessionStorage.removeItem(storageKey);
+        hubTabStorage.removeItem(storageKey);
       } catch {
         /* Storage may have been disabled. */
       }
@@ -113,7 +114,7 @@ function InvoiceEmailSession({
     retry: false,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const raw = sessionStorage.getItem(storageKey);
+      const raw = hubTabStorage.getItem(storageKey);
       if (!pending.current && raw) {
         const args = JSON.parse(raw) as InvoiceEmailArgs;
         if (
@@ -270,7 +271,7 @@ function InvoiceEmailSession({
       // Retain the exact intent before the network request, including across a tab reload.
       if (!active.current) return;
       try {
-        sessionStorage.setItem(storageKey, JSON.stringify(pending.current));
+        hubTabStorage.setItem(storageKey, JSON.stringify(pending.current));
       } catch {
         if (isNewIntent) {
           pending.current = null;
@@ -295,7 +296,7 @@ function InvoiceEmailSession({
         }
         if (!found && definitive) {
           pending.current = null;
-          sessionStorage.removeItem(storageKey);
+          hubTabStorage.removeItem(storageKey);
           setUncertain(false);
           setComposing(true);
           throw new Error(
@@ -349,11 +350,11 @@ function InvoiceEmailSession({
     setPrepared(null);
     setHandedOff(false);
     onPaymentHandoff?.(null);
-    sessionStorage.removeItem(handoffKey);
+    hubTabStorage.removeItem(handoffKey);
     setUncertain(false);
     setComposing(false);
     setAttest(false);
-    sessionStorage.removeItem(storageKey);
+    hubTabStorage.removeItem(storageKey);
   };
   const abandon = () =>
     run(async () => {
@@ -645,7 +646,7 @@ function InvoiceEmailSession({
                     variant="outline"
                     disabled={busy || disabled}
                     onClick={() => {
-                      sessionStorage.removeItem(handoffKey);
+                      hubTabStorage.removeItem(handoffKey);
                       setHandedOff(false);
                       onPaymentHandoff(null);
                       setAttest(false);
@@ -672,7 +673,7 @@ function InvoiceEmailSession({
                       }
                       onClick={() => {
                         try {
-                          sessionStorage.setItem(handoffKey, frozen.request.id);
+                          hubTabStorage.setItem(handoffKey, frozen.request.id);
                         } catch {
                           setError(
                             "Payment handoff could not be saved. Keep this invoice email open and retry.",

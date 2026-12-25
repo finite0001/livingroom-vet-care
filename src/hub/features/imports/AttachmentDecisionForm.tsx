@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function AttachmentDecisionForm({
   useEffect(() => {
     alive.current = true;
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       if (raw) {
         const saved = parseAttachmentDecision(
           JSON.parse(raw),
@@ -129,7 +130,7 @@ export function AttachmentDecisionForm({
       );
       const saved = await actOnAttachmentDecision("recover", restored, capture);
       if (!saved || !alive.current) throw new Error();
-      sessionStorage.setItem(key, JSON.stringify(restored));
+      hubTabStorage.setItem(key, JSON.stringify(restored));
       setOp(restored);
       setOutcome(saved);
       setTitle(restored.title);
@@ -193,7 +194,7 @@ export function AttachmentDecisionForm({
           capture,
           actor,
         );
-        sessionStorage.setItem(key, JSON.stringify(current));
+        hubTabStorage.setItem(key, JSON.stringify(current));
         persisted = true;
         setOp(current);
       }
@@ -236,7 +237,7 @@ export function AttachmentDecisionForm({
   function reset() {
     if (busy || disabled || unresolved) return;
     try {
-      sessionStorage.removeItem(key);
+      hubTabStorage.removeItem(key);
       setOp(null);
       setOutcome(null);
       setTitle("");

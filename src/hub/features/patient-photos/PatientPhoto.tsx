@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,7 +52,7 @@ function PhotoWorkspace(
     key = `lrv-patient-photo-v1:${actor}:${petId}`;
   const [pending, setPending] = useState<PendingPhoto | null>(() => {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = hubDeviceStorage.getItem(key);
       if (!raw) return null;
       const p = pendingPhotoSchema.parse(JSON.parse(raw));
       return p.actorId === actor && p.petId === petId
@@ -100,8 +101,8 @@ function PhotoWorkspace(
   });
   const src = signed.data?.id === document?.id ? signed.data?.url : undefined;
   function remember(p: PendingPhoto | null) {
-    if (p) localStorage.setItem(key, JSON.stringify(p));
-    else localStorage.removeItem(key);
+    if (p) hubDeviceStorage.setItem(key, JSON.stringify(p));
+    else hubDeviceStorage.removeItem(key);
     setPending(p);
   }
   const refresh = () =>

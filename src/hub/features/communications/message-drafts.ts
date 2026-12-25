@@ -57,6 +57,11 @@ export function clearSentDraft(key: string, sent: Pick<MessageDraft, "content" |
   updateDraft(key, { subject: "", content: "", attachments: [] });
 }
 
+/** True while any message has been typed but not sent. */
+export function hasUnsentDrafts(): boolean {
+  return [...drafts.values()].some(hasDraftText);
+}
+
 /** Forget a channel choice nobody typed into, so the next visit starts fresh. */
 export function dropEmptyDraft(key: string): void {
   if (!hasDraftText(readDraft(key))) clearDraft(key);

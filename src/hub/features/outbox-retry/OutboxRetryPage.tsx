@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router-dom";
@@ -102,7 +103,7 @@ function ReviewSession({ actor, target }: SessionProps) {
     }
   };
   const clearPending = () => {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     reviewedRevision.current = null;
     setPending(null);
@@ -136,13 +137,13 @@ function ReviewSession({ actor, target }: SessionProps) {
     const auth = supabase.auth.onAuthStateChange((_event, s) => {
       if (s?.user.id !== actor) {
         alive.current = false;
-        sessionStorage.removeItem(key);
+        hubTabStorage.removeItem(key);
       }
     });
     if (!initialized.current) {
       initialized.current = true;
       void run(async () => {
-        const raw = sessionStorage.getItem(key);
+        const raw = hubTabStorage.getItem(key);
         if (raw) {
           const stored = storedIntentSchema.parse(JSON.parse(raw));
           const p = stored.intent as RetryIntent;
@@ -178,7 +179,7 @@ function ReviewSession({ actor, target }: SessionProps) {
         p_reason: reason,
         p_attest: true,
       }) as RetryIntent;
-      sessionStorage.setItem(
+      hubTabStorage.setItem(
         key,
         JSON.stringify({
           intent: p,

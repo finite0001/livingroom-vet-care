@@ -15,7 +15,7 @@ import { MyTimeTabs } from "@/hub/features/time-clock/MyTimeTabs";
 import { fixTimeHref, isLikelyForgotten } from "@/hub/features/time-clock/my-time";
 import { timeClockTotals } from "@/hub/features/time-clock/time-totals";
 import {
-  useCurrentShift, useClockIn, useClockOut, useMyShifts, useOnDutyStaff,
+  useCurrentShift, useClockIn, useClockOut, clockError, useMyShifts, useOnDutyStaff,
   durationSeconds, type TimeEntry,
 } from "@/hub/hooks/use-time-clock";
 
@@ -55,17 +55,16 @@ export default function TimeClockPage() {
   const isOpen = (s: TimeEntry) => !s.clock_out_at;
   const { today: todaySeconds, week: weekSeconds } = timeClockTotals(shifts, now);
 
-  const errMsg = (e: unknown, fallback: string) => (e as { message?: string })?.message || fallback;
   const handleClockIn = () => clockIn.mutate(undefined, {
     onSuccess: () => toast.success("Clocked in"),
-    onError: (e) => toast.error(errMsg(e, "Failed to clock in")),
+    onError: (e) => toast.error(clockError(e, "clock you in")),
   });
   const handleClockOut = () => clockOut.mutate(undefined, {
     onSuccess: () => {
       toast.success("Clocked out");
       if (forgotten) navigate(fixTimeHref(forgotten.id));
     },
-    onError: (e) => toast.error(errMsg(e, "Failed to clock out")),
+    onError: (e) => toast.error(clockError(e, "clock you out")),
   });
 
   return (

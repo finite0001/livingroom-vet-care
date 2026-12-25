@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { listCaptureMappings } from "./attachment-capture-api";
 import type { CaptureCursor } from "./attachment-capture-state";
 import { AttachmentOriginalCapture } from "./AttachmentOriginalCapture";
@@ -228,7 +229,7 @@ function AttachmentPatient({ actor, mapping, onLocked }: PatientProps) {
   useEffect(() => {
     let saved: string | null = null;
     try {
-      saved = sessionStorage.getItem(key);
+      saved = hubTabStorage.getItem(key);
     } catch {
       /* Server history still discovers committed runs. */
     }
@@ -249,7 +250,7 @@ function AttachmentPatient({ actor, mapping, onLocked }: PatientProps) {
   }, [key]);
   function persist(value: string) {
     // Persist before sending; if unavailable, leave the provider untouched.
-    sessionStorage.setItem(key, value);
+    hubTabStorage.setItem(key, value);
     idRef.current = value;
     setId(value);
   }
@@ -361,7 +362,7 @@ function AttachmentPatient({ actor, mapping, onLocked }: PatientProps) {
             run.status === "running"
           }
           onClick={() => {
-            sessionStorage.removeItem(key);
+            hubTabStorage.removeItem(key);
             idRef.current = null;
             setId(null);
             setRun(null);

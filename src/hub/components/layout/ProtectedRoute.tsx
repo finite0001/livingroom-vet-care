@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { AccessGuard } from "./AccessGuard";
 import type { LoginRedirectState } from "@/hub/lib/safe-redirect";
 
 interface Props {
@@ -58,5 +59,6 @@ export function ProtectedRoute({ requiredRole }: Props) {
     return <Navigate to="/hub" replace />;
   }
 
-  return <Outlet />;
+  // Keyed by person: nobody ever sees a page the previous person left open.
+  return <AccessGuard key={user.id}><Outlet /></AccessGuard>;
 }

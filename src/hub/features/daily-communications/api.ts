@@ -35,8 +35,8 @@ export async function listDailyCommunications(
   if (error) throw error;
   return pageSchema.parse(data);
 }
-export async function readDailyCommunication(row: CommunicationRow) {
-  const r = rowSchema.parse(row);
+export async function readDailyCommunication(row: Pick<CommunicationRow, "source" | "id">) {
+  const r = rowSchema.pick({ source: true, id: true }).parse({ source: row.source, id: row.id });
   const { data, error } = await db.rpc("read_daily_communication", {
     p_source: r.source,
     p_id: r.id,

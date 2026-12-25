@@ -336,7 +336,7 @@ test("Guided mode never says all clear for a count it couldn't check", async ({ 
   await expect(steps).not.toContainText("The website inbox is handled.");
   await shot(page, "home-guided");
   await steps.getByRole("button", { name: "Clock in" }).click();
-  await expect(page.getByText("You're not clocked in yet. Please try again.")).toBeVisible();
+  await expect(page.getByText(/^We couldn't (confirm that\. It may have saved|clock you in)/)).toBeVisible();
 });
 
 test("tasks are short on Home, and the dialog asks only for what it needs", async ({ page }) => {

@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -35,10 +36,10 @@ function CallSession({ actor, encounter, blocked, onDirtyChange, onBusyChange, o
   const prefix = useId(), lock = useRef(false), mounted = useRef(true);
   const storageKey = `lrv:call-capture:${actor}:${encounter.pet_id}:${encounter.id}`;
   const [stored] = useState(() => {
-    try { const raw = sessionStorage.getItem(storageKey); return { value: raw ? verifyPendingCall(JSON.parse(raw), actor, encounter.pet_id, encounter.id) : null, invalid: false }; }
+    try { const raw = hubTabStorage.getItem(storageKey); return { value: raw ? verifyPendingCall(JSON.parse(raw), actor, encounter.pet_id, encounter.id) : null, invalid: false }; }
     catch { return { value: null, invalid: true }; }
   });
-  const [noteRecovery, setNoteRecovery] = useState(() => inspectCallNoteRecovery(sessionStorage, actor, encounter.pet_id, encounter.id));
+  const [noteRecovery, setNoteRecovery] = useState(() => inspectCallNoteRecovery(hubTabStorage, actor, encounter.pet_id, encounter.id));
   const [noteRecoveryBlocked, setNoteRecoveryBlocked] = useState(!!noteRecovery.value || noteRecovery.invalid);
   const [pending, setPending] = useState<PendingCall | null>(stored.value);
   const [invalidStorage, setInvalidStorage] = useState(stored.invalid), [recoveryReviewRequired, setRecoveryReviewRequired] = useState(false);
@@ -51,7 +52,7 @@ function CallSession({ actor, encounter, blocked, onDirtyChange, onBusyChange, o
   const [policyDirty, setPolicyDirty] = useState(false), [policyBusy, setPolicyBusy] = useState(false);
   const [error, setError] = useState<unknown>(null), [notice, setNotice] = useState("");
   const [noteDirty, setNoteDirty] = useState(false), [noteBusy, setNoteBusy] = useState(false);
-  const onNoteDirtyChange = useCallback((dirty: boolean) => { setNoteDirty(dirty); if (dirty) setNoteRecoveryBlocked(false); else { const recovery = inspectCallNoteRecovery(sessionStorage, actor, encounter.pet_id, encounter.id); setNoteRecoveryBlocked(!!recovery.value || recovery.invalid); if (!recovery.value && !recovery.invalid) setNoteRecovery((current) => current.value ? { value: null, invalid: false } : current); } }, [actor, encounter.pet_id, encounter.id]);
+  const onNoteDirtyChange = useCallback((dirty: boolean) => { setNoteDirty(dirty); if (dirty) setNoteRecoveryBlocked(false); else { const recovery = inspectCallNoteRecovery(hubTabStorage, actor, encounter.pet_id, encounter.id); setNoteRecoveryBlocked(!!recovery.value || recovery.invalid); if (!recovery.value && !recovery.invalid) setNoteRecovery((current) => current.value ? { value: null, invalid: false } : current); } }, [actor, encounter.pet_id, encounter.id]);
   const formDirty = !!selected || mappingConfirmed || authorized;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { onDirtyChange(formDirty || !!pending || busy || policyDirty || policyBusy || invalidStorage || noteDirty || noteBusy || noteRecoveryBlocked); return () => onDirtyChange(false); }, [formDirty, pending, busy, policyDirty, policyBusy, invalidStorage, noteDirty, noteBusy, noteRecoveryBlocked, onDirtyChange]);
@@ -66,11 +67,11 @@ function CallSession({ actor, encounter, blocked, onDirtyChange, onBusyChange, o
         if (recoverySource) { if (recoverySource.encounter_id !== encounter.id) throw Error("Call recovery encounter differs."); setSource(recoverySource); }
         setPatient(identity); setPolicy(candidates?.policy ?? currentPolicy); setHistory(sources.sources); setCalls(candidates?.calls ?? []); setHistoryHasMore(sources.has_more); setCallsHaveMore(candidates?.has_more ?? false);
       })
-      .catch((failure) => { if (valid) { setError(failure); const retainedRecovery = inspectCallNoteRecovery(sessionStorage, actor, encounter.pet_id, encounter.id); if (!retainedRecovery.value && !retainedRecovery.invalid) setSource(null); else setNoteRecoveryBlocked(true); setCapture(null); setPatient(null); setPolicy(null); setHistory([]); setCalls([]); setHistoryHasMore(false); setCallsHaveMore(false); } })
+      .catch((failure) => { if (valid) { setError(failure); const retainedRecovery = inspectCallNoteRecovery(hubTabStorage, actor, encounter.pet_id, encounter.id); if (!retainedRecovery.value && !retainedRecovery.invalid) setSource(null); else setNoteRecoveryBlocked(true); setCapture(null); setPatient(null); setPolicy(null); setHistory([]); setCalls([]); setHistoryHasMore(false); setCallsHaveMore(false); } })
       .finally(() => { if (valid) setLoading(false); });
     return () => { valid = false; };
   }, [actor, encounter.pet_id, encounter.id, encounter.version, encounter.status, noteRecovery.value]);
-  function persist(value: PendingCall | null) { if (value) sessionStorage.setItem(storageKey, JSON.stringify(value)); else sessionStorage.removeItem(storageKey); setPending(value); }
+  function persist(value: PendingCall | null) { if (value) hubTabStorage.setItem(storageKey, JSON.stringify(value)); else hubTabStorage.removeItem(storageKey); setPending(value); }
   function clearSelection() { setSelected(""); setAuthorized(false); setMappingConfirmed(false); }
   function acceptRead(value: CallCaptureRead) {
     setCapture(value); setUncertain(false); setPolicy(value.policy); setSource(value.source);
@@ -119,13 +120,13 @@ function CallSession({ actor, encounter, blocked, onDirtyChange, onBusyChange, o
   return <section aria-label="Patient-linked call sources" className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 shadow-card">
     <h3 className="font-display text-lg">Patient-linked call sources</h3>
     <p className="text-sm text-muted-foreground">Administrator-only full-call evidence. Explicitly choose an assigned household call and confirm this patient and saved unsigned encounter. Capture preserves the transcript privately. AI generation requires separate approval and an explicit request; only reviewed selected SOAP sections can enter the unsigned encounter.</p>
-    {noteRecoveryBlocked && <section aria-label="Outstanding call drafting recovery" className="space-y-2"><p className="text-sm">{noteRecovery.invalid ? "Stored private call drafting identifiers are invalid." : "Recovering the exact source of an outstanding private call drafting action."} New capture and source switching remain blocked.</p><Button variant="outline" disabled={busy || policyBusy} onClick={() => { if (!window.confirm("Discard local call drafting recovery identifiers? This does not cancel remote work. Investigate outstanding actions and review retained history before starting new work.")) return; try { sessionStorage.removeItem(callNoteStorageKey(actor, encounter.pet_id, encounter.id)); setNoteRecovery({ value: null, invalid: false }); setNoteRecoveryBlocked(false); setRecoveryReviewRequired(true); } catch (failure) { setError(failure); } }}>Discard local call drafting recovery identifiers</Button></section>}
+    {noteRecoveryBlocked && <section aria-label="Outstanding call drafting recovery" className="space-y-2"><p className="text-sm">{noteRecovery.invalid ? "Stored private call drafting identifiers are invalid." : "Recovering the exact source of an outstanding private call drafting action."} New capture and source switching remain blocked.</p><Button variant="outline" disabled={busy || policyBusy} onClick={() => { if (!window.confirm("Discard local call drafting recovery identifiers? This does not cancel remote work. Investigate outstanding actions and review retained history before starting new work.")) return; try { hubTabStorage.removeItem(callNoteStorageKey(actor, encounter.pet_id, encounter.id)); setNoteRecovery({ value: null, invalid: false }); setNoteRecoveryBlocked(false); setRecoveryReviewRequired(true); } catch (failure) { setError(failure); } }}>Discard local call drafting recovery identifiers</Button></section>}
     {error && <p role="alert" className="text-sm text-destructive">{callFeedback(error)}</p>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {loading && <p role="status" className="text-sm">Loading authorized call sources…</p>}
     {busy && <p role="status" className="text-sm">Confirming original call-source action…</p>}
     {invalidStorage && <p role="alert" className="text-sm text-destructive">Stored call-capture recovery identifiers could not be validated. New capture remains blocked until this local state is resolved.</p>}
-    {invalidStorage && <Button variant="outline" disabled={busy || policyBusy} onClick={() => { if (!window.confirm("Discard invalid local call recovery data? This does not cancel any remote capture. Review retained history and investigate outstanding actions before a new reservation.")) return; try { sessionStorage.removeItem(storageKey); setPending(null); setInvalidStorage(false); setRecoveryReviewRequired(true); setError(null); } catch (failure) { setError(failure); } }}>Discard invalid local call recovery data</Button>}
+    {invalidStorage && <Button variant="outline" disabled={busy || policyBusy} onClick={() => { if (!window.confirm("Discard invalid local call recovery data? This does not cancel any remote capture. Review retained history and investigate outstanding actions before a new reservation.")) return; try { hubTabStorage.removeItem(storageKey); setPending(null); setInvalidStorage(false); setRecoveryReviewRequired(true); setError(null); } catch (failure) { setError(failure); } }}>Discard invalid local call recovery data</Button>}
     {recoveryReviewRequired && <section aria-label="Call recovery review required" className="space-y-2"><p className="text-sm">Local recovery data was discarded; no remote action was canceled. Review retained sources below and investigate any outstanding capture before reserving again.</p><Button variant="outline" disabled={busy || policyBusy} onClick={() => setRecoveryReviewRequired(false)}>I reviewed retained sources and outstanding captures</Button></section>}
     {policy && <CallSourcePolicy actor={actor} policy={policy} blocked={blocked || busy || !!pending || noteRecoveryBlocked || noteDirty || noteBusy} onChanged={(value) => { setPolicy(value); setAuthorized(false); }} onDirtyChange={setPolicyDirty} onBusyChange={setPolicyBusy} />}
     {policy?.status !== "approved" && !loading && <p role="status" className="text-sm">Practice approval for call sources is pending. Existing clinician recording and typed-note approvals do not enable call capture.</p>}
