@@ -1,10 +1,14 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,8 +34,6 @@ import {
   type ResourceDefinition,
 } from "./catalog-model";
 
-const selectClass =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 const starterTypes: TypeDefinition[] = [
   { ...newTypeDefaults(), name: "Wellness visit", duration_minutes: 30 },
   { ...newTypeDefaults(), name: "Sick visit", category: "sick", duration_minutes: 40 },
@@ -235,9 +237,8 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                 <>
                   <div>
                     <Label htmlFor="catalog-category">Visit category</Label>
-                    <select
+                    <NativeSelect
                       id="catalog-category"
-                      className={selectClass}
                       value={definition.category}
                       onChange={(e) =>
                         change({
@@ -249,7 +250,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                       <option value="well">Well</option>
                       <option value="sick">Sick</option>
                       <option value="procedure">Procedure</option>
-                    </select>
+                    </NativeSelect>
                   </div>
                   <div>
                     <Label htmlFor="catalog-species">
@@ -323,9 +324,8 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                     <Label htmlFor="catalog-staffing">
                       Assigned clinician requirement
                     </Label>
-                    <select
+                    <NativeSelect
                       id="catalog-staffing"
-                      className={selectClass}
                       value={definition.staffing}
                       onChange={(e) =>
                         change({ staffing: e.target.value as "dvm" | "staff" })
@@ -333,7 +333,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                     >
                       <option value="dvm">Veterinarian</option>
                       <option value="staff">Active staff</option>
-                    </select>
+                    </NativeSelect>
                   </div>
                   <label className="flex min-h-11 items-center gap-2">
                     <input
@@ -415,10 +415,9 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                 <Label htmlFor="catalog-resource-kind">
                   {kind === "type" ? "Required resource kind" : "Resource kind"}
                 </Label>
-                <select
+                <NativeSelect
                   id="catalog-resource-kind"
                   disabled={remote}
-                  className={selectClass}
                   value={definition.resource_kind ?? ""}
                   onChange={(e) =>
                     change({
@@ -437,7 +436,7 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
                       </option>
                     ),
                   )}
-                </select>
+                </NativeSelect>
               </div>
               {kind === "resource" && (
                 <div>
@@ -554,7 +553,6 @@ function CatalogEditor({ kind, entry, starter, close }: EditorProps) {
   );
 }
 export default function AppointmentCatalogPage() {
-  usePageTitle("Appointment catalog");
   const { hasRole } = useAuth(),
     reviewer = canManageSetup(hasRole);
   const [kind, setKind] = useState<"type" | "resource">("type"),
@@ -579,29 +577,28 @@ export default function AppointmentCatalogPage() {
     ),
   );
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
-      <header className="space-y-2">
-        <PageTitle>Appointment catalog</PageTitle>
-        <p className="text-muted-foreground">
-          Review visit lengths, species, staffing and shared resources before
-          using them to book appointments.
-        </p>
+    <PageShell>
+      <PageHeader
+        path="/hub/tools/appointment-catalog"
+        description="Review visit lengths, species, staffing and shared resources before using them to book appointments."
+      />
+      <nav aria-label="Related pages" className="flex flex-wrap gap-x-4">
         <Link
           className="inline-flex min-h-11 items-center text-primary underline"
           to="/hub/schedule"
         >
-          Back to schedule
+          {pageName("/hub/schedule")}
         </Link>
         <Link
-          className="ml-4 inline-flex min-h-11 items-center text-primary underline"
+          className="inline-flex min-h-11 items-center text-primary underline"
           to="/hub/procedures"
         >
-          Procedure checklist
+          {pageName("/hub/procedures")}
         </Link>
-        <Link className="ml-4 inline-flex min-h-11 items-center text-primary underline" to="/hub/tools/form-library">
-          Forms &amp; waivers
+        <Link className="inline-flex min-h-11 items-center text-primary underline" to="/hub/tools/form-library">
+          {pageName("/hub/tools/form-library")}
         </Link>
-      </header>
+      </nav>
       <div className="flex flex-wrap gap-2">
         <Button
           variant={kind === "type" ? "segmentActive" : "segment"}
@@ -628,12 +625,9 @@ export default function AppointmentCatalogPage() {
         )}
       </div>
       {query.isPending ? (
-        <p role="status">Loading catalog…</p>
+        <LoadingState label="Loading visit types…" />
       ) : query.isError ? (
-        <div role="alert">
-          Catalog unavailable.{" "}
-          <Button onClick={() => void query.refetch()}>Retry</Button>
-        </div>
+        <LoadErrorState compact label={pageName("/hub/tools/appointment-catalog")} onRetry={() => void query.refetch()} />
       ) : (
         <>
           {reviewer && kind === "type" && availableStarters.length > 0 && (
@@ -723,6 +717,6 @@ export default function AppointmentCatalogPage() {
           close={() => setEditing(null)}
         />
       )}
-    </main>
+    </PageShell>
   );
 }

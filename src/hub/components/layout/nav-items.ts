@@ -107,6 +107,13 @@ export const navItems: NavItem[] = [
   { path: "/hub/settings", label: "Settings", icon: Settings, section: "settings", area: "setup" },
 ];
 
+/** Pages people reach from another page instead of the menu, named here for the same reason. */
+const subPageNames: Record<string, string> = {
+  "/hub/inbox/review": "Unknown senders",
+  "/hub/inbox/processing": "Message import problems",
+  "/hub/voicemails": "Voicemail",
+};
+
 /** Sidebar and "More" groups, in the order staff meet them during a day. */
 const areaLabels: [NavArea, string][] = [
   ["today", "Today"],
@@ -164,9 +171,9 @@ export function isNavItemActive(item: Pick<NavItem, "path" | "exact" | "activePr
  * links to a page read it from here, so renaming a page is a single edit above.
  */
 export function pageName(path: string): string {
-  const item = navItems.find((entry) => entry.path === path);
-  if (!item) throw new Error(`No menu entry for ${path}`);
-  return item.label;
+  const name = navItems.find((entry) => entry.path === path)?.label ?? subPageNames[path];
+  if (!name) throw new Error(`No menu entry for ${path}`);
+  return name;
 }
 
 /** The navigation item that owns a page, or undefined for pages outside the menu. */

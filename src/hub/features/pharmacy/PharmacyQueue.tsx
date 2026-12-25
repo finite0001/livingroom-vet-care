@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronRight, PillBottle, RefreshCw, Search } from "lucide-react";
@@ -115,7 +116,7 @@ export function PharmacyQueue({ actor }: PharmacyQueueProps) {
       {queue.isPaused ? <p role="status">Reconnect to refresh pharmacy orders.</p>
         : searching || queue.isPending ? <LoadingState label="Loading pharmacy orders…" />
         : <>
-          {failed && <LoadErrorState compact label="Pharmacy orders" onRetry={() => void queue.refetch()} />}
+          {failed && <LoadErrorState compact label={pageName("/hub/tools/pharmacies")} onRetry={() => void queue.refetch()} />}
           {!failed && !rows.length && <EmptyState compact icon={PillBottle}
             title={search ? "No matching orders in this view." : filter.empty}
             actionLabel={search ? "Clear search" : undefined} onAction={() => setInput("")} />}

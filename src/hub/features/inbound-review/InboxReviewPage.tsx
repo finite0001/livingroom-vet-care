@@ -1,4 +1,6 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -262,7 +264,7 @@ function InboundReview({ actor }: { actor: string }) {
   const frozen = busy || Boolean(pending),
     assigned = Boolean(selected?.message_id);
   return (
-    <main className="space-y-5 overflow-y-auto p-4 md:p-6">
+    <PageShell>
       <AlertDialog open={blocker.state === "blocked"}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -289,14 +291,10 @@ function InboundReview({ actor }: { actor: string }) {
       <Link className="text-primary underline" to="/hub/chats">
         Back to {pageName("/hub/chats")}
       </Link>
-      <PageTitle>
-        Unknown senders
-      </PageTitle>
-      <p className="text-sm text-muted-foreground">
-        Messages from people we could not match to a family. Read each one, then
-        file it under the right family. Filing sends nothing and does not change
-        contact details or consent.
-      </p>
+      <PageHeader
+        path="/hub/inbox/review"
+        description="Messages from people we could not match to a family. Read each one, then file it under the right family. Filing sends nothing and does not change contact details or consent."
+      />
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -530,9 +528,8 @@ function InboundReview({ actor }: { actor: string }) {
                   <Label htmlFor="inbound-conversation">
                     This household’s conversation
                   </Label>
-                  <select
+                  <NativeSelect
                     id="inbound-conversation"
-                    className="w-full rounded-md border border-input bg-background p-2 text-sm"
                     value={conversation}
                     onChange={(e) => {
                       setConversation(e.target.value);
@@ -547,7 +544,7 @@ function InboundReview({ actor }: { actor: string }) {
                         Denver · {c.id.slice(0, 8)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {!conversations.length && (
                     <div className="space-y-2">
                       <p>
@@ -635,6 +632,6 @@ function InboundReview({ actor }: { actor: string }) {
           </Button>
         </section>
       )}
-    </main>
+    </PageShell>
   );
 }

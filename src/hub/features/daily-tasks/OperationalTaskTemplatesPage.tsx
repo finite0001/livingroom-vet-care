@@ -1,10 +1,15 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { ClipboardList } from "lucide-react";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { operationalTemplates } from "./task-api";
 import { type OperationalTemplate } from "./task-model";
@@ -42,18 +47,12 @@ function ActorTemplates({ actor, reviewer }: ActorTemplatesProps) {
     }
   }
   return (
-    <main className="space-y-5 p-4 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <PageTitle>
-            Operational templates
-          </PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Reviewed cleaning, preparation, restocking and housecall checklists.
-          </p>
-        </div>
-        {reviewer && (
-          <div className="flex flex-wrap gap-2">
+    <PageShell>
+      <PageHeader
+        path="/hub/tools/task-templates"
+        description="Reviewed cleaning, preparation, restocking and housecall checklists."
+        actions={reviewer && (
+          <>
             <Button
               className="min-h-11 h-auto max-w-full whitespace-normal break-words"
               onClick={() => setEditing(null)}
@@ -67,47 +66,37 @@ function ActorTemplates({ actor, reviewer }: ActorTemplatesProps) {
             >
               Review task generation
             </Button>
-          </div>
+          </>
         )}
-      </div>
+      />
       <div className="flex flex-wrap gap-4">
         <Link
           className="inline-flex min-h-11 items-center underline"
           to="/hub/tools/appointment-catalog"
         >
-          Review appointment types and resources
+          {pageName("/hub/tools/appointment-catalog")}
         </Link>
         <Link
           className="inline-flex min-h-11 items-center underline"
           to="/hub/tasks"
         >
-          Daily tasks
+          {pageName("/hub/tasks")}
         </Link>
       </div>
       <OperationalRecovery />
       <OperationalReconciliationPanel />
       {error && <p role="alert">{error}</p>}
       {query.isPending ? (
-        <p role="status">Loading operational templates…</p>
+        <LoadingState label="Loading task checklists…" />
       ) : query.isError ? (
-        <div role="alert">
-          Templates unavailable.{" "}
-          <Button
-            className="min-h-11 h-auto max-w-full whitespace-normal break-words"
-            variant="outline"
-            onClick={() => void query.refetch()}
-          >
-            Retry templates
-          </Button>
-        </div>
+        <LoadErrorState compact label={pageName("/hub/tools/task-templates")} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <div className="rounded-2xl border border-dashed bg-card p-5 shadow-card">
-          <h2 className="font-display text-xl">No reviewed templates yet</h2>
-          <p className="mt-2 text-sm">
-            Create drafts from the practice’s actual SOPs and resources.
-            Publication is a separate veterinarian or administrator review.
-          </p>
-        </div>
+        <EmptyState
+          compact
+          icon={ClipboardList}
+          title="No reviewed checklists yet"
+          description="Create drafts from the practice’s actual SOPs and resources. Publication is a separate veterinarian or administrator review."
+        />
       ) : (
         <ul className="space-y-3">
           {query.data.map((entry) => (
@@ -163,11 +152,10 @@ function ActorTemplates({ actor, reviewer }: ActorTemplatesProps) {
       {settings && (
         <OperationalGenerationSettings close={() => setSettings(false)} />
       )}
-    </main>
+    </PageShell>
   );
 }
 export default function OperationalTaskTemplatesPage() {
-  usePageTitle("Operational templates");
   const { session, hasRole } = useAuth();
   return session ? (
     <ActorTemplates

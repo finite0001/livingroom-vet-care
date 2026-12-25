@@ -1,4 +1,5 @@
 /** Real browser workflow; no mocked operational RPCs or external provider traffic. */
+import { pageName } from "../../src/hub/components/layout/nav-items.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -119,7 +120,7 @@ export async function operationalBrowserProof(
     const name = "Synthetic UI room cleanup " + randomUUID().slice(0, 8);
     await page.goto(origin + "/hub/tools/task-templates");
     await page
-      .getByRole("heading", { name: "Operational templates", exact: true })
+      .getByRole("heading", { name: pageName("/hub/tools/task-templates"), exact: true })
       .waitFor();
     await page
       .getByRole("button", { name: "New operational draft", exact: true })
@@ -314,7 +315,7 @@ export async function operationalBrowserProof(
     await account(tech);
     await page.goto(origin + "/hub/tools/task-templates");
     await page
-      .getByRole("heading", { name: "Operational templates", exact: true })
+      .getByRole("heading", { name: pageName("/hub/tools/task-templates"), exact: true })
       .waitFor();
     check(
       await page
@@ -547,7 +548,7 @@ export async function operationalBrowserProof(
       .click();
     await page
       .getByRole("link", {
-        name: "Operational templates",
+        name: pageName("/hub/tools/task-templates"),
         exact: true,
       })
       .click();

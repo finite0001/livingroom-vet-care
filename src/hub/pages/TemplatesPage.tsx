@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
@@ -101,7 +102,7 @@ export default function TemplatesPage() {
       {isLoading ? (
         <LoadingState label="Loading message templates…" />
       ) : isError ? (
-        <LoadErrorState label="Message templates" onRetry={() => void refetch()} />
+        <LoadErrorState label={pageName("/hub/tools/templates")} onRetry={() => void refetch()} />
       ) : Object.keys(grouped).length === 0 ? (
         <EmptyState
           icon={FileText}

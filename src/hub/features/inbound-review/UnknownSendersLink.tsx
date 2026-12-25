@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +26,7 @@ export function UnknownSendersLink() {
       to="/hub/inbox/review"
       className={`inline-flex min-h-11 items-center text-sm underline md:min-h-0 ${count.data ? "font-semibold text-foreground" : "text-primary"}`}
     >
-      Unknown senders{count.isError ? " (count unavailable)" : count.data !== undefined ? ` (${count.data})` : ""}
+      {pageName("/hub/inbox/review")}{count.isError ? " (count unavailable)" : count.data !== undefined ? ` (${count.data})` : ""}
     </Link>
   );
 }

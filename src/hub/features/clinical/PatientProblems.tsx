@@ -1,3 +1,4 @@
+import { ALLERGY_PREFIX } from '../patient-360/model';
 import { ProblemImportEvidence } from "../imports/ProblemImportEvidence";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useProblemImportEvidence } from "../imports/useProblemImportEvidence";
@@ -21,7 +22,7 @@ type ProblemRow = Omit<Tables<'patient_problems'>, 'ezyvet_problem_fields'>;
 interface PatientProblemsProps { petId: string; disabled?: boolean; onDirtyChange: (dirty: boolean) => void }
 interface ProblemDraft { title: string; notes: string; onset_date: string; status: 'active' | 'resolved'; importance: 'routine' | 'high' }
 const emptyProblem: ProblemDraft = { title: '', notes: '', onset_date: '', status: 'active', importance: 'routine' };
-const newAllergy: ProblemDraft = { ...emptyProblem, title: 'Allergy: ', importance: 'high' };
+const newAllergy: ProblemDraft = { ...emptyProblem, title: ALLERGY_PREFIX, importance: 'high' };
 /** An allergy entry still needs the substance typed after its prefix. */
 const titleMissing = (title: string) => /^(allergy:?)?$/i.test(title.trim());
 const toDraft = (row: ProblemRow): ProblemDraft => ({ title: row.title, notes: row.notes ?? '', onset_date: row.onset_date ?? '', status: row.status === 'resolved' ? 'resolved' : 'active', importance: row.importance === 'high' ? 'high' : 'routine' });

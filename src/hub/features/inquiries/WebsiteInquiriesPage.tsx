@@ -1,4 +1,10 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -134,12 +140,11 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
         : undefined,
   });
   return (
-    <main className="space-y-4 p-4">
-      <PageTitle>{pageName("/hub/inquiries")}</PageTitle>
-      <p className="text-sm text-muted-foreground">
-        These are requests, not confirmed appointments. Submitted identities and
-        contact details are unverified.
-      </p>
+    <PageShell>
+      <PageHeader
+        path="/hub/inquiries"
+        description="These are requests, not confirmed appointments. Submitted identities and contact details are unverified."
+      />
       <div className="flex flex-wrap gap-3">
         <label>
           Find inquiry
@@ -151,26 +156,22 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
         </label>
         <label>
           Status
-          <select
-            className="block rounded border bg-background p-2"
+          <NativeSelect
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
             {listFilters.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,1fr)_2fr]">
         <section aria-label="Inquiry list">
           {list.isError && (
-            <p role="alert">
-              Inquiry list could not refresh.{" "}
-              <Button onClick={() => void list.refetch()}>Retry</Button>
-            </p>
+            <LoadErrorState compact label="Inquiries" onRetry={() => void list.refetch()} />
           )}
-          {list.isPending && <p>Loading inquiries…</p>}
+          {list.isPending && <LoadingState label="Loading inquiries…" />}
           {list.data?.pages.flat().map((item) => (
             <button
               key={item.inquiry_id}
@@ -187,7 +188,7 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
             </button>
           ))}
           {list.data?.pages.flat().length === 0 && (
-            <p>No matching inquiries.</p>
+            <EmptyState compact icon={Inbox} title="No matching inquiries." />
           )}
           {list.hasNextPage && (
             <Button
@@ -204,7 +205,7 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
           <p>Select an inquiry to review.</p>
         )}
       </div>
-    </main>
+    </PageShell>
   );
 }
 function InquiryDetail({ id, actor }: DetailProps) {
@@ -351,20 +352,18 @@ function InquiryDetail({ id, actor }: DetailProps) {
         <legend>Triage</legend>
         <label>
           Status
-          <select
-            className="block border bg-background p-2"
+          <NativeSelect
             value={status || t.status}
             onChange={(e) => setStatus(e.target.value)}
           >
             {Object.entries(inquiryStatuses).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           Assigned staff
-          <select
-            className="block border bg-background p-2"
+          <NativeSelect
             value={assignee ?? t.assigned_to_id ?? ""}
             onChange={(e) => setAssignee(e.target.value)}
           >
@@ -374,7 +373,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
                 {p.full_name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {profiles.isError && <p role="alert">Staff list unavailable.</p>}
         <label>
@@ -473,9 +472,8 @@ function InquiryDetail({ id, actor }: DetailProps) {
             <p>Selected: {client.full_name}</p>
             <label>
               Reply channel
-              <select
+              <NativeSelect
                 value={channel}
-                className="block border bg-background p-2"
                 onChange={(e) => {
                   setChannel(e.target.value as "EMAIL" | "SMS");
                   setConfirmed(false);
@@ -483,7 +481,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
               >
                 <option>EMAIL</option>
                 <option>SMS</option>
-              </select>
+              </NativeSelect>
             </label>
             <p>
               Current household destination:{" "}

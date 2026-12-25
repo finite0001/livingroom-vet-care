@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
@@ -211,7 +212,7 @@ export function PatientVaccineDuePlans({
           Reviewed plans are separate from administration history. One current
           or proposed plan is allowed per patient and practice-defined vaccine
           group. Reminder eligibility does not itself send a message; delivery
-          is tracked in Care reminders.
+          is tracked in {pageName("/hub/tools/care-reminders")}.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">

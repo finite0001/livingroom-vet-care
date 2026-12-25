@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -141,7 +142,7 @@ function Review({ jobId, petId, actor, loadOnDemand }: ReviewProps) {
       )}
       {error && <p role="alert">{error}</p>}
       <p className="text-sm text-muted-foreground">
-        Include a verified PDF through Records requests after reviewing its
+        Include a verified PDF through {pageName("/hub/tools/record-requests")} after reviewing its
         sharing scope and confirming the numbered package.
       </p>
     </section>

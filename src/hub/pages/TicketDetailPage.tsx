@@ -1,3 +1,6 @@
+import { pageName } from "@/hub/components/layout/nav-items";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -153,41 +155,48 @@ function TicketDetail({ id }: TicketDetailProps) {
   }
 
   return (
-    <div className="flex flex-col">
+    <PageShell>
       {guard}
-      <header className="sticky top-0 z-40 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-3 py-2">
-        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/hub/tickets")} aria-label="Back"><ArrowLeft className="h-4 w-4" /></Button>
-        <div className="min-w-0 flex-1 basis-3/4 sm:basis-0">
-          <p className="truncate text-sm font-semibold">{ticket?.pet_name ?? "Ticket"}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {linkedClientId && ticket?.client_name ? (
-              <Link className="underline-offset-2 hover:text-foreground hover:underline" to={householdHref(linkedClientId)}>{ticket.client_name}</Link>
-            ) : ticket?.client_name}
-            {ticket && ` · ${formTypeLabel(ticket.form_type)}`}
-          </p>
-        </div>
-        {ticket && <Button asChild variant="outline" size="sm"><Link to={`/hub/tools/record-requests?ticket_id=${ticket.id}`}>Records requests</Link></Button>}
-        {ticket?.status === "READY_FOR_SCHEDULING" && linkedClientId && (
-          <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
-            <Link to={`/hub/schedule?book=1&client=${linkedClientId}`}>
-              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              Book visit
-            </Link>
-          </Button>
+      <Link to="/hub/tickets" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to {pageName("/hub/tickets").toLowerCase()}
+      </Link>
+      <PageHeader
+        title={ticket?.pet_name ?? "Ticket"}
+        description={ticket && (
+          <>
+            {linkedClientId && ticket.client_name ? (
+              <Link className="underline underline-offset-2 hover:text-foreground" to={householdHref(linkedClientId)}>{ticket.client_name}</Link>
+            ) : ticket.client_name}
+            {` · ${formTypeLabel(ticket.form_type)}`}
+          </>
         )}
-        {ticket?.conversation_id && (
-          <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
-            <Link to={`/hub/conversation/${ticket.conversation_id}`}>
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Conversation</span>
-              <span className="sr-only sm:hidden">Open conversation</span>
-            </Link>
-          </Button>
-        )}
-        <Button size="sm" disabled={saving || !dirty} onClick={() => void handleSave()}>{saving ? "Saving…" : "Save"}</Button>
-      </header>
+        actions={
+          <>
+            {ticket && <Button asChild variant="outline"><Link to={`/hub/tools/record-requests?ticket_id=${ticket.id}`}>{pageName("/hub/tools/record-requests")}</Link></Button>}
+            {ticket?.status === "READY_FOR_SCHEDULING" && linkedClientId && (
+              <Button asChild variant="outline">
+                <Link to={`/hub/schedule?book=1&client=${linkedClientId}`}>
+                  <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                  Book visit
+                </Link>
+              </Button>
+            )}
+            {ticket?.conversation_id && (
+              <Button asChild variant="outline">
+                <Link to={`/hub/conversation/${ticket.conversation_id}`}>
+                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Conversation</span>
+                  <span className="sr-only sm:hidden">Open conversation</span>
+                </Link>
+              </Button>
+            )}
+            <Button disabled={saving || !dirty} onClick={() => void handleSave()}>{saving ? "Saving…" : "Save"}</Button>
+          </>
+        }
+      />
 
-      <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
+      <div className="max-w-2xl space-y-4">
         {isLoading || !form ? (
           <>{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-40 w-full rounded-lg" />)}</>
         ) : (
@@ -218,14 +227,14 @@ function TicketDetail({ id }: TicketDetailProps) {
                 <div className="space-y-1.5">
                   <Label className="text-xs">Status</Label>
                   <Select value={form.status} onValueChange={(v) => set("status", v as TicketStatus)}>
-                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>{TICKET_STATUSES.map((s) => <SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">Assigned to</Label>
                   <Select value={form.assigned_to_id ?? UNASSIGNED} onValueChange={(v) => set("assigned_to_id", v === UNASSIGNED ? null : v)}>
-                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
                       {(staff ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name} ({p.role})</SelectItem>)}
@@ -245,7 +254,7 @@ function TicketDetail({ id }: TicketDetailProps) {
                   <Field label={ticketFieldLabels.dob_age}><Input value={form.dob_age ?? ""} onChange={(e) => set("dob_age", e.target.value || null)} /></Field>
                   <Field label={ticketFieldLabels.sex}>
                     <Select value={form.sex} onValueChange={(v) => set("sex", v as PetSex)}>
-                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>{(["MALE", "FEMALE", "UNKNOWN"] as PetSex[]).map((s) => <SelectItem key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</SelectItem>)}</SelectContent>
                     </Select>
                   </Field>
@@ -311,7 +320,7 @@ function TicketDetail({ id }: TicketDetailProps) {
           </>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }
 

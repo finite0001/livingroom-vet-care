@@ -1,4 +1,6 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClipboardList, Plus } from "lucide-react";
@@ -15,7 +17,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { usePageTitle } from "@/hooks/use-page-title";
 import {
   useTickets, useCreateTicket, TICKET_STATUSES, TICKET_FORM_TYPES,
   statusClass, statusLabel, formTypeLabel, type TicketFilter, type TicketFormType,
@@ -26,7 +27,6 @@ const filterLabel = (filter: TicketFilter) =>
   filter === "ACTIVE" ? "Not closed" : filter === "ALL" ? "All" : statusLabel(filter);
 
 export default function TicketsPage() {
-  usePageTitle("Tickets");
   const navigate = useNavigate();
   const [filter, setFilter] = useState<TicketFilter>("ACTIVE");
   const { data: tickets, isLoading, isError, refetch } = useTickets(filter);
@@ -61,19 +61,21 @@ export default function TicketsPage() {
   };
 
   return (
-    <div className="flex flex-col">
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card px-4">
-        <PageTitle>Tickets</PageTitle>
-        <Button size="sm" className="h-8 gap-1 text-xs" onClick={() => { reset(); setOpen(true); }}><Plus className="h-3.5 w-3.5" /> New</Button>
-      </header>
+    <PageShell>
+      <PageHeader
+        path="/hub/tickets"
+        actions={<Button onClick={() => { reset(); setOpen(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> New</Button>}
+      />
 
-      <div className="border-b bg-card px-3 py-2">
-        <div className="flex gap-1.5 overflow-x-auto">
+      <div>
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           {FILTERS.map((f) => (
             <button
               key={f}
+              type="button"
+              aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors", filter === f ? "bg-selected text-selected-foreground" : "bg-muted text-muted-foreground hover:bg-accent")}
+              className={cn("min-h-11 shrink-0 rounded-full px-4 text-sm font-medium md:min-h-9 transition-colors", filter === f ? "bg-selected text-selected-foreground" : "bg-muted text-muted-foreground hover:bg-accent")}
             >
               {filterLabel(f)}
             </button>
@@ -81,17 +83,17 @@ export default function TicketsPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl space-y-2 p-4">
+      <div className="space-y-2">
         {isLoading ? (
           <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
         ) : isError ? (
           <LoadErrorState label="Tickets" onRetry={() => void refetch()} />
         ) : !tickets || tickets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <ClipboardList className="mb-3 h-10 w-10 text-muted-foreground" />
-            <p className="text-sm font-medium">{filter === "ALL" ? "No tickets" : filter === "ACTIVE" ? "Every ticket is closed" : `No tickets in ${filterLabel(filter)}`}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Create an intake ticket to start the workflow.</p>
-          </div>
+          <EmptyState
+            icon={ClipboardList}
+            title={filter === "ALL" ? "No tickets" : filter === "ACTIVE" ? "Every ticket is closed" : `No tickets in ${filterLabel(filter)}`}
+            description="Create an intake ticket to start the workflow."
+          />
         ) : (
           tickets.map((t) => (
             <Card key={t.id} className="cursor-pointer transition-colors hover:bg-accent/40" onClick={() => navigate(`/hub/ticket/${t.id}`)}>
@@ -137,6 +139,6 @@ export default function TicketsPage() {
           </div>
         </SheetContent>
       </Sheet>
-    </div>
+    </PageShell>
   );
 }

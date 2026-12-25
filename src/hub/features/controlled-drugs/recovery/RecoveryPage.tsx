@@ -75,7 +75,7 @@ export function RecoveryWorkspace({ sessions, identity, config, fetcher = global
   }
   let pending = false, storageBlocked = false;
   try { pending = !!connection?.operations.pending(identity.actorId); } catch { storageBlocked = true; }
-  return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics recovery</PageTitle>
+  return <div className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics recovery</PageTitle>
     <p className="text-sm text-muted-foreground">Review a restored backup, independently recount stock, and resolve differences before normal recording resumes.</p>
     <nav aria-label="Narcotics recovery navigation" className="flex flex-wrap gap-2"><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Narcotics log</Link></Button>
       <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/recovery">Recovery overview</Link></Button>
@@ -108,7 +108,7 @@ export function RecoveryWorkspace({ sessions, identity, config, fetcher = global
       </>}
       {overview && status.mode === "armed" && status.epoch_id && status.fresh_session && !status.needs_new_epoch && <AuthorizedScopeChooser sessions={sessions} identity={identity} client={connection.count} allowed={status.scopes} selected={null} onSelect={choose} />}
     </>}
-  </main>;
+  </div>;
 }
 export function RecoveryPage() {
   const config = useMemo(() => ({ projectRef: import.meta.env.VITE_SUPABASE_PROJECT_ID, url: import.meta.env.VITE_SUPABASE_URL, publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }), []);

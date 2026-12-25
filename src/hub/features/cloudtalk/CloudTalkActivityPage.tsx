@@ -1,4 +1,8 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -10,7 +14,6 @@ import { CallMediaControls } from "./CallMediaControls";
 import { useCloudTalkThreadLinks, type CloudTalkThreadLink } from "./use-cloudtalk-thread";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { usePageTitle } from "@/hooks/use-page-title";
 
 function ThreadLink({ link }: { link: CloudTalkThreadLink | undefined }) {
   if (!link) return null;
@@ -58,7 +61,6 @@ interface CloudTalkActivityPageProps {
 }
 
 export default function CloudTalkActivityPage({ voicemailOnly = false }: CloudTalkActivityPageProps) {
-  usePageTitle(voicemailOnly ? "Voicemail" : "CloudTalk phone");
   const calls = useQuery({
     queryKey: ["cloudtalk-calls", voicemailOnly],
     refetchInterval: 15_000,
@@ -87,22 +89,21 @@ export default function CloudTalkActivityPage({ voicemailOnly = false }: CloudTa
   ].sort();
   const links = useCloudTalkThreadLinks(resourceIds);
   return (
-    <div className="space-y-5 p-4 md:p-6 md:pr-[436px]">
-      <header className="space-y-2">
-        <PageTitle>{voicemailOnly ? "Voicemail" : "CloudTalk phone"}</PageTitle>
-        <p className="text-sm text-muted-foreground">Calls and texts recorded by CloudTalk appear here after its signed webhook is connected. Each one is also added to the matching household thread in the inbox, or to unmatched review when the number does not identify one household.</p>
+    <PageShell className="max-w-none md:pr-[436px]">
+      <PageHeader path={voicemailOnly ? "/hub/voicemails" : "/hub/call"} description="Calls and texts recorded by CloudTalk appear here after its signed webhook is connected. Each one is also added to the matching household thread in the inbox, or to unmatched review when the number does not identify one household." />
+      <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
-          {voicemailOnly ? <Button asChild variant="outline"><Link to="/hub/call">Open phone</Link></Button> : <Button asChild variant="outline"><Link to="/hub/voicemails">Voicemail</Link></Button>}
+          {voicemailOnly ? <Button asChild variant="outline"><Link to="/hub/call">{pageName("/hub/call")}</Link></Button> : <Button asChild variant="outline"><Link to="/hub/voicemails">{pageName("/hub/voicemails")}</Link></Button>}
           <Button asChild variant="outline"><a href="https://phone.cloudtalk.io" target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Open CloudTalk in a new tab</a></Button>
         </div>
         {!voicemailOnly && <p className="text-xs text-muted-foreground min-[440px]:hidden">The embedded phone needs a screen at least 420 px wide. Use the CloudTalk tab on this device.</p>}
-      </header>
+      </div>
       {!voicemailOnly && <ProjectionFailures />}
       <Card>
         <CardHeader><CardTitle className="text-base">Recent {voicemailOnly ? "voicemail calls" : "calls"}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {calls.isError && <p role="alert">Call activity could not be loaded. Try refreshing.</p>}
-          {calls.isPending && <p>Loading calls…</p>}
+          {calls.isError && <LoadErrorState compact label="Call activity" onRetry={() => void calls.refetch()} />}
+          {calls.isPending && <LoadingState compact label="Loading calls…" />}
           {calls.data?.length === 0 && <p className="text-sm text-muted-foreground">No calls recorded yet.</p>}
           {calls.data?.map((call) => <div key={call.call_uuid} className="flex items-start gap-3 border-t border-border pt-3 text-sm first:border-0 first:pt-0">
             <Phone className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -113,12 +114,12 @@ export default function CloudTalkActivityPage({ voicemailOnly = false }: CloudTa
       {!voicemailOnly && <Card>
         <CardHeader><CardTitle className="text-base">Recent CloudTalk messages</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {messages.isError && <p role="alert">Message activity could not be loaded. Try refreshing.</p>}
-          {messages.isPending && <p>Loading messages…</p>}
+          {messages.isError && <LoadErrorState compact label="Message activity" onRetry={() => void messages.refetch()} />}
+          {messages.isPending && <LoadingState compact label="Loading messages…" />}
           {messages.data?.length === 0 && <p className="text-sm text-muted-foreground">No messages recorded yet.</p>}
           {messages.data?.map((message) => <div key={message.message_id} className="border-t border-border pt-3 text-sm first:border-0 first:pt-0"><p className="font-medium">{message.direction === "inbound" ? "From" : "To"} {message.external_number} · {message.channel.toUpperCase()}</p><p className="whitespace-pre-wrap break-words">{message.body || "Attachment or empty message"}</p><p className="text-xs text-muted-foreground">{new Date(message.occurred_at).toLocaleString()}</p><ThreadLink link={links.data?.get(`message:${message.message_id}`)} /></div>)}
         </CardContent>
       </Card>}
-    </div>
+    </PageShell>
   );
 }

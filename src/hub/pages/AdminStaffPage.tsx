@@ -1,8 +1,8 @@
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { PageShell } from "@/hub/components/shared/PageShell";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { SectionCard } from "@/hub/components/shared/SectionCard";
@@ -14,7 +14,6 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -66,7 +65,6 @@ function confirmationText({ row, role }: PendingChange, ownAccount: boolean) {
 }
 
 export default function AdminStaffPage() {
-  usePageTitle("Staff Management");
   const { hasRole, session, refreshProfile } = useAuth();
   const isAdmin = isAdministrator(hasRole);
   const qc = useQueryClient();
@@ -155,19 +153,20 @@ export default function AdminStaffPage() {
 
   if (!isAdmin) {
     return (
-      <div className="p-4 md:p-6">
+      <PageShell>
+        <PageHeader path="/hub/admin/staff" />
         <Alert variant="destructive">
           <AlertTitle>Access denied</AlertTitle>
           <AlertDescription>You must be an admin to view this page.</AlertDescription>
         </Alert>
-      </div>
+      </PageShell>
     );
   }
 
   return (
     <PageShell>
       <PageHeader
-        title="Staff Management"
+        path="/hub/admin/staff"
         description="Invite people, choose what they can do, and turn access on or off."
       />
 
@@ -185,7 +184,7 @@ export default function AdminStaffPage() {
         </form>
       </SectionCard>
 
-      <SectionCard title="Staff accounts" contentClassName="p-0">
+      <SectionCard title="People with accounts" contentClassName="p-0">
         {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -215,7 +214,7 @@ export default function AdminStaffPage() {
                       </SelectContent>
                     </Select>
                     <div>
-                      <Badge variant={row.is_active ? "default" : "secondary"}>{row.is_active ? "Active" : "Off"}</Badge>
+                      <span className={cn("status-chip", row.is_active ? "tone-success" : "tone-neutral")}>{row.is_active ? "Active" : "Off"}</span>
                     </div>
                     <Button
                       className="min-h-11"
