@@ -1,6 +1,6 @@
 # Selected medical-record release packages
 
-This module creates an actual review artifact and immutable confirmed package. The separately reviewed [email delivery adapter](release-email-delivery.md) can prepare and queue its exact HTML report and authorized originals. Package confirmation itself does not send records or generate a PDF. Confirmation remains disabled until a veterinarian signs off the release form and workflow in Clinic settings, which `save_record_release_signoff` records in `record_release_policy`. The table starts empty, is not writable directly by staff or service-role callers, and has an audit trigger. Preview remains available for clinical review before activation.
+This module creates an actual review artifact and immutable confirmed package. The separately reviewed [email delivery adapter](release-email-delivery.md) can prepare and queue its exact HTML report and authorized originals. Package confirmation itself does not send records or generate a PDF. Confirmation remains disabled until a veterinarian named by an administrator signs off the release form and workflow in Clinic settings, which `save_record_release_signoff` records in `record_release_policy`. The table starts empty, is not writable directly by staff or service-role callers, and has an audit trigger. Preview remains available for clinical review before activation.
 
 ## Current schema5 workflow
 
@@ -65,7 +65,7 @@ Validation covers signed-only and same-patient boundaries, private content exclu
 
 Selection and recipient controls lock after preview. Editing clears review, and confirmation uses the exact preview arguments, snapshot and SHA-256 returned by the server. A lost/ambiguous response retains the request UUID and original payload; a definitive stale response requires a fresh preview. The review checkbox explicitly covers structured contents, original attachments, and the household recipient. Original files can be reviewed separately; the HTML never pretends to embed their bytes. Confirmed packages can be reopened, status-refreshed for actual HTML export, or withdrawn with a reason. The opened EMAIL release includes the separate reviewed attachment composer; arbitrary recipients and SMS record links remain unavailable.
 
-The component registers browser unload protection and contributes to the existing shared SPA dirty-state guard through `onDirtyChange`; it does not register a competing router blocker. The scoped patient-panel mount passes that callback. Form acceptance is given only by a veterinarian in Clinic settings; the separate third-party disclosure review (`record_request_disclosure_policy`) remains operator-only, and messaging attachment authorization is handled by the separate lease-bound release-email adapter.
+The component registers browser unload protection and contributes to the existing shared SPA dirty-state guard through `onDirtyChange`; it does not register a competing router blocker. The scoped patient-panel mount passes that callback. Form acceptance is given only by a named veterinarian in Clinic settings; the separate third-party disclosure review (`record_request_disclosure_policy`) remains operator-only, and messaging attachment authorization is handled by the separate lease-bound release-email adapter.
 
 ## Diagnosis, allergy, weight, and treatment disclosure
 

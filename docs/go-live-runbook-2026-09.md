@@ -335,7 +335,7 @@ values ('<Dr. Edler auth.users id>', '<exact legal name>', '<CO license #>', 'CO
         now(), '<DORA lookup reference/date>', '<acceptance timestamp>', true);
 ```
 
-After C-PILOT-06, the veterinarian signs the records release off personally in Setup, Clinic settings. Do not insert it with SQL. It covers the newest package form (14, which numbered records-request packages need) and every earlier one.
+After C-PILOT-06, an administrator names Dr. Edler under Records release sign-off in Setup, Clinic settings. Dr. Edler's account needs the veterinarian role. Dr. Edler then signs the records release off personally there. Do not insert it with SQL. It covers the newest package form (14, which numbered records-request packages need) and every earlier one.
 
 Both are audited. To revoke, set `active=false` (issuer), or withdraw the sign-off in Clinic settings.
 
