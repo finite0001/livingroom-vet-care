@@ -55,7 +55,7 @@ function CorrectionForm({ record }: { record: Tables<"patient_treatments"> }) {
     }
     const v = new FormData(e.currentTarget);
     await state.run("correct_patient_treatment", {
-      p_id: crypto.randomUUID(),
+      p_id: state.entryId("correct_patient_treatment"),
       p_treatment_id: record.id,
       p_reason: String(v.get("reason")),
       p_replacement_id: String(v.get("replacement") ?? "").trim() || null,
@@ -267,7 +267,7 @@ export function PatientTreatments({
               invoice_id: String(v.get("invoice_id")),
             }),
       };
-      const treatmentId = crypto.randomUUID();
+      const treatmentId = state.entryId("record_patient_treatment");
       pendingLink.current = !historical && selectedLot?.kind === expectedKind &&
         plannedTreatment && !plannedVisit.isError && user && plannedAppointmentId && plannedEncounterId ? {
           actorId: user.id,

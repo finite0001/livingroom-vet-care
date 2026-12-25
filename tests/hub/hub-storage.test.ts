@@ -47,7 +47,7 @@ test("an unlisted key, or one in the wrong place, cannot be written", () => {
 });
 
 test("every kind of tab work is forgotten for anyone but the signed-in person", () => {
-  const tab = hubStorageRules.filter((rule) => rule.area === "tab");
+  const tab = hubStorageRules.filter((rule) => rule.area === "tab" && !rule.keptBecause);
   const make = () => {
     const keys = new Set(["unrelated", ...tab.flatMap(({ prefix }) => [`${prefix}v1:staff-a:pet`, `${prefix}v1:staff-b:pet`])]);
     return { keys, storage: { get length() { return keys.size; }, key: (i: number) => [...keys][i] ?? null, removeItem: (key: string) => void keys.delete(key) } };
@@ -65,4 +65,6 @@ test("every kind of tab work is forgotten for anyone but the signed-in person", 
 
 test("anything kept after sign-out says why", () => {
   for (const rule of hubStorageRules) if (rule.area === "device") assert.ok(rule.keptBecause.length > 20);
+  // Adding another tab exception should be a deliberate decision.
+  assert.deepEqual(hubStorageRules.filter((rule) => rule.area === "tab" && rule.keptBecause).map((rule) => rule.prefix), ["lrv:estimate-witness:", "lrv:estimate-publication:mutation:"]);
 });

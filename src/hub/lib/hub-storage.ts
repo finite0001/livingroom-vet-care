@@ -8,6 +8,8 @@
 interface TabRule {
   prefix: string;
   area: "tab";
+  /** Set only where forgetting would break a safeguard. Say which one. */
+  keptBecause?: string;
 }
 interface DeviceRule {
   prefix: string;
@@ -56,8 +58,7 @@ export const hubStorageRules: readonly HubStorageRule[] = [
     "lrv:clinical-note-pending:",
     "lrv:diagnostic-action:",
     "lrv:diagnostics-open:",
-    "lrv:estimate-publication:",
-    "lrv:estimate-witness:",
+    "lrv:estimate-publication:preparation:",
     "lrv:imaging-action:",
     "lrv:recap-pending:",
     "lrv:recap-policy:",
@@ -67,6 +68,16 @@ export const hubStorageRules: readonly HubStorageRule[] = [
     "native-estimate-draft:",
     "outbox-retry-intent:",
   ),
+  {
+    prefix: "lrv:estimate-witness:",
+    area: "tab",
+    keptBecause: "A witnessed decision may still be on its way. Its exact request must stay until it is confirmed or closed. Ends with the tab.",
+  },
+  {
+    prefix: "lrv:estimate-publication:mutation:",
+    area: "tab",
+    keptBecause: "A published estimate change may still be on its way. Its exact request must stay until it is confirmed or closed. Ends with the tab.",
+  },
   ...recovery(
     "lrv-patient-photo-v1:",
     "lrv:controlled-count-operation:",
@@ -100,7 +111,8 @@ export function clearOtherTabWork(storage: ClearableStorage, actorId: string | n
   const remove: string[] = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
-    if (!key || hubStorageRule(key)?.area !== "tab") continue;
+    const rule = key ? hubStorageRule(key) : undefined;
+    if (!key || rule?.area !== "tab" || rule.keptBecause) continue;
     if (!actorId || !key.split(":").includes(actorId)) remove.push(key);
   }
   for (const key of remove) storage.removeItem(key);

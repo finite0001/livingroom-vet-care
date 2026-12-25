@@ -16,6 +16,8 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { encounterDraft, newEncounter, denverDateTime, denverInstant, errorText, type EncounterDraft } from './editor-state';
 import { useClinicalEncounters } from './queries';
+import { findSaved, sendingNew, type UnconfirmedSave } from './unconfirmed-save';
+import { outcomeUnknown } from '../../lib/plain-error';
 import { ANCHOR_OFFSET, recordAnchor } from '../patient-360/model';
 import { Section360 } from '../patient-360/Section360';
 import { PatientProblems } from './PatientProblems';
@@ -62,6 +64,9 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   const assistanceBusy = dictationBusy || audioBusy || noteBusy || callBusy;
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // A new note or addendum that was sent but not confirmed. Checked before sending again.
+  const sentNote = useRef<UnconfirmedSave<EncounterDraft> | null>(null);
+  const sentAddendum = useRef<UnconfirmedSave<{ encounter_id: string; content: string }> | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [confirmSign, setConfirmSign] = useState(false);
@@ -97,7 +102,7 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   const select = (row: Tables<'clinical_encounters'> | null) => {
     if (appointmentBusy || busy || serviceDirty || assistanceBusy || ((dirty || addendum.trim() || assistanceDirty) && !window.confirm('Discard unsaved clinical changes?'))) return false;
     const next = row ? encounterDraft(row) : newEncounter();
-    setConfirmedAppointment(null);
+    setConfirmedAppointment(null); sentNote.current = null; sentAddendum.current = null;
     setRecord(row); setDraft(next); setBaseline(JSON.stringify(next)); setAddendum(''); setError(''); setMessage(''); setOffered(null); setLinkNotice('');
     return true;
   };
@@ -122,14 +127,30 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   };
   const save = () => run(async () => {
     if (!draft) return;
+    const values = { ...draft, visit_at: denverInstant(draft.visit_at) };
+    let target = record;
+    if (!target && sentNote.current) {
+      // The reply to the first save was lost. Find out whether it was saved before sending again.
+      const { data, error } = await supabase.from('clinical_encounters').select('*').eq('pet_id', petId).eq('created_by', session!.user.id)
+        .eq('visit_at', sentNote.current.text.visit_at).order('created_at', { ascending: false }).limit(20);
+      if (error) throw error;
+      target = findSaved(sentNote.current, data, session!.user.id) ?? null;
+      if (target && findSaved({ text: values, known: new Set() }, [target], session!.user.id)) {
+        sentNote.current = null; adopt(target, true); setMessage('Draft saved.'); return;
+      }
+    }
+    if (!target) sentNote.current = sendingNew(values, encounters.data ?? []);
     const { data, error } = await supabase.rpc('save_clinical_encounter', {
-      p_id: record?.id ?? null, p_pet_id: petId, p_expected_version: record?.version ?? null,
-      p_visit_at: denverInstant(draft.visit_at), p_visit_type: draft.visit_type, p_location: draft.location,
+      p_id: target?.id ?? null, p_pet_id: petId, p_expected_version: target?.version ?? null,
+      p_visit_at: values.visit_at, p_visit_type: draft.visit_type, p_location: draft.location,
       p_subjective: draft.subjective, p_objective: draft.objective, p_assessment: draft.assessment, p_plan: draft.plan,
     });
-    if (error) throw error;
+    if (error) {
+      if (!target && !outcomeUnknown(error)) sentNote.current = null;
+      throw error;
+    }
     if (!data) throw new Error('No saved record was returned. Reload before retrying.');
-    adopt(data, true); setMessage('Draft saved.');
+    sentNote.current = null; adopt(data, true); setMessage('Draft saved.');
   });
   const sign = () => run(async () => {
     if (!record || dirty) throw new Error('Save and review your draft before signing.');
@@ -140,11 +161,30 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   });
   const append = () => run(async () => {
     if (!record || !addendum.trim()) return;
-    const { error } = await supabase.rpc('add_clinical_addendum', { p_encounter_id: record.id, p_content: addendum.trim() });
-    if (error) throw error;
-    setAddendum(''); setMessage('Addendum saved.');
-    void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
-    void patientRecordChanged(cache, petId);
+    const content = addendum.trim();
+    const saved = () => {
+      sentAddendum.current = null; setAddendum(''); setMessage('Addendum saved.');
+      void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
+      void patientRecordChanged(cache, petId);
+    };
+    if (sentAddendum.current) {
+      const { data, error } = await supabase.from('clinical_addenda').select('*').eq('encounter_id', record.id).order('created_at');
+      if (error) throw error;
+      const found = findSaved(sentAddendum.current, data, session!.user.id);
+      if (found?.content === content) return saved();
+      sentAddendum.current = null;
+      if (found) {
+        void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
+        throw new Error('Your earlier addendum was already saved. Check it in the list before you save this one too.');
+      }
+    }
+    sentAddendum.current = sendingNew({ encounter_id: record.id, content }, addenda.data ?? []);
+    const { error } = await supabase.rpc('add_clinical_addendum', { p_encounter_id: record.id, p_content: content });
+    if (error) {
+      if (!outcomeUnknown(error)) sentAddendum.current = null;
+      throw error;
+    }
+    saved();
   });
   const reload = () => run(async () => {
     if (!record || !window.confirm('Discard your local changes and load the latest saved encounter?')) return;
