@@ -19910,6 +19910,7 @@ export type Database = {
       }
       read_price_permissions: { Args: { p_actor_id: string }; Returns: Json }
       read_record_release: { Args: { p_id: string }; Returns: Json }
+      read_record_release_signoff: { Args: { p_actor_id: string }; Returns: Json }
       read_release_email_attachment: {
         Args: { p_index: number; p_request_id: string }
         Returns: Json
@@ -22026,6 +22027,28 @@ export type Database = {
           p_id: string
           p_reason: string
           p_staff_id: string
+        }
+        Returns: Json
+      }
+      save_record_release_signer: {
+        Args: {
+          p_actor_id: string
+          p_expected_version: number
+          p_id: string
+          p_named: boolean
+          p_reason: string
+          p_staff_id: string
+        }
+        Returns: Json
+      }
+      save_record_release_signoff: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_expected_version: number
+          p_form_version: number
+          p_id: string
+          p_note: string
         }
         Returns: Json
       }

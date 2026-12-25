@@ -95,8 +95,12 @@ select lives_ok($$select pg_temp.save_req('8c200000-0000-4000-8000-000000000007'
 select is(read_record_request('8c200000-0000-4000-8000-000000000007')#>>'{request,ticket_id}','8c900000-0000-4000-8000-000000000001','Ticket association persists');
 select throws_ok($$select pg_temp.save_req(gen_random_uuid(),gen_random_uuid(),null,(select v||'{"ticket_id":"8c900000-0000-4000-8000-000000000002"}' from data where k='save'))$$,'42501','Ticket conversation belongs to another household','Ticket conversation cannot cross explicit household boundary');
 -- Vaccine preset cannot accidentally disclose medication or broad chart history.
-select record_patient_treatment('8c700000-0000-4000-8000-000000000001',jsonb_build_object('historical',true,'kind','vaccine','pet_id',(select id from fx where k='pet'),'quantity',1,'product_name','Synthetic vaccine','manufacturer','Synthetic','lot_number','SYNTHETIC','dose','Synthetic','route','Synthetic','veterinarian','Synthetic external veterinarian','administered_at',now()-interval '1 year','source','Synthetic historical vaccine'));
-select record_patient_treatment('8c700000-0000-4000-8000-000000000002',jsonb_build_object('historical',true,'kind','medication','pet_id',(select id from fx where k='pet'),'quantity',1,'product_name','Synthetic medication','manufacturer','Synthetic','lot_number','SYNTHETIC','dose','Synthetic','route','Synthetic','veterinarian','Synthetic external veterinarian','administered_at',now()-interval '1 year','source','Synthetic historical medication'));
+-- Written directly: the controlled-drug checks accept a treatment only from a real API sign-in, which this runner is not.
+reset role;
+insert into patient_treatments(id,pet_id,kind,historical,product_name,manufacturer,lot_number,quantity,dose,route,site,veterinarian,veterinarian_license,administered_at,source,request,created_by) values
+ ('8c700000-0000-4000-8000-000000000001',(select id from fx where k='pet'),'vaccine',true,'Synthetic vaccine','Synthetic','SYNTHETIC',1,'Synthetic','Synthetic','','Synthetic external veterinarian','',now()-interval '1 year','Synthetic historical vaccine','{}',auth.uid()),
+ ('8c700000-0000-4000-8000-000000000002',(select id from fx where k='pet'),'medication',true,'Synthetic medication','Synthetic','SYNTHETIC',1,'Synthetic','Synthetic','','Synthetic external veterinarian','',now()-interval '1 year','Synthetic historical medication','{}',auth.uid());
+set local role authenticated;
 select pg_temp.save_req('8c200000-0000-4000-8000-000000000004',gen_random_uuid(),null,(select v||'{"subset":"vaccines"}' from data where k='save'));
 select prepare_record_request_manifest(gen_random_uuid(),'8c200000-0000-4000-8000-000000000004',1,'{"manifest_id":"8c400000-0000-4000-8000-000000000004","selection":{},"review_note":"Synthetic vaccine-only review"}');
 reset role;

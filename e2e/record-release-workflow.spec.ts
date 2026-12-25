@@ -733,6 +733,8 @@ test("clinical form acceptance gate permits preview but prevents confirmation", 
   await expect(
     panel.getByText(/Confirmation requires recorded clinical acceptance/),
   ).toBeVisible();
+  await expect(panel.getByRole("link", { name: "See the sign-off and who can give it" }))
+    .toHaveAttribute("href", "/hub/clinic-settings#records-release");
   await panel
     .getByRole("button", {
       name: `Select all shown: ${sourceLabels.qol_ids}`,

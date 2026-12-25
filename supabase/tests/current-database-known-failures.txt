@@ -21,7 +21,6 @@ payment_collection_access.test.sql
 procedures_catalog.test.sql
 rabies_certificate_serial.test.sql
 record_release_history.test.sql
-record_requests.test.sql
 stock_handoff_provenance.test.sql
 stock_writer_provenance.test.sql
 supplier_product_identity.test.sql

@@ -69,6 +69,7 @@ async function fixture(
     policy: false,
     authorization: null as Record<string, unknown> | null,
     rejectConfirm: false,
+    unsigned: false,
     malformedPackage: false,
     diagnosticMode: null as "current" | "historical" | null,
     requests: existing ? [structuredClone(request)] : [],
@@ -241,6 +242,11 @@ async function fixture(
       };
       return ok({ request: state.requests[0] });
     }
+    if (name === "confirm_record_request_package" && state.unsigned)
+      return route.fulfill({
+        status: 403,
+        json: { code: "42501", message: "Clinical acceptance of the release form and workflow is required before confirmation" },
+      });
     if (name === "confirm_record_request_package" && state.rejectConfirm)
       return route.fulfill({
         status: 409,
@@ -501,6 +507,22 @@ test("A rejected numbered-package confirmation retains the exact content review"
     page.getByRole("button", { name: "Confirm package 1", exact: true }),
   ).toBeEnabled();
 });
+for (const width of [390, 1280])
+  test(`A package waiting for the practice sign-off links to it at ${width}px`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const state = await fixture(page, baseURL, true);
+    thirdParty(state, true);
+    state.unsigned = true;
+    await page.goto(`/hub/tools/record-requests/${id}`);
+    await page.getByRole("button", { name: "Review package 1", exact: true }).click();
+    await page.getByLabel("I reviewed this entire numbered package, originals and exact recipient.", { exact: true }).check();
+    await page.getByRole("button", { name: "Confirm package 1", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("A named veterinarian needs to sign it off");
+    const link = page.getByRole("link", { name: "See the sign-off and who can give it" });
+    await expect(link).toHaveAttribute("href", "/hub/clinic-settings#records-release");
+    await link.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`records-blocked-${width}.png`), animations: "disabled" });
+  });
 test("Records request queue and editor fit a phone viewport", async ({
   page,
   baseURL,
