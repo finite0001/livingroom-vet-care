@@ -13,7 +13,7 @@ Main ends at 228, `20261213170000_prescription_seals.sql`. Apply these after it,
 | 230 | `20261223100100_workforce_people.sql` | Pay rates, bonuses, payroll snapshots, benefit forms, peer reviews, private `staff-benefits` file bucket | In this branch |
 | 231 | `20261224100000_scheduling_safety.sql` | Scheduling, not payroll: client confirmations, text opt-out review, automated message hours. Moves after the payroll steps if they land first | In this branch |
 | 232 | `20261224150000_recorded_payments.sql` | Billing, not payroll: payments taken in person, and fixing a draft invoice. Moves after the payroll steps if they land first | In this branch |
-| 233 | `20261224160000_clinic_settings.sql` | Clinic settings, not payroll: saved clinic details, who may change prices, staff departure list. Publish the functions and the site before this one; see [Clinic settings](clinic-settings.md) | In this branch |
+| 233 | `20261224160000_clinic_settings.sql` | Clinic settings, not payroll: saved clinic details, who may change prices, staff departure list. Applied together with 232, 234 and 235; for the order, see [Clinic settings](clinic-settings.md) | In this branch |
 | 231 | `20261223110000_payroll_time_rules.sql` | Breaks, overtime and wage rules | Planned |
 | 232 | `20261223120000_payroll_sick_leave.sql` | Hours-based sick leave | Planned |
 | 233 | `20261223130000_payroll_handoff.sql` | Adjustments and payroll provider file | Planned |

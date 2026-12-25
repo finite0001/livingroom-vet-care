@@ -127,12 +127,16 @@ migration or `supabase/functions/_shared/practice-details.ts` drifts from
 
 ## Release order
 
-1. Apply 232, recorded payments. Its screens need it.
-2. Publish the edge functions, then the site. Both work with 233 missing: they show the
-   built-in details, leave prices open as today, and hide the new lists.
-3. Apply 233, clinic settings. Do not apply it first: the old functions refuse an estimate
-   that carries a new clinic name.
-4. Do not change the clinic name until step 3 has been checked.
+232 to 235 are one release, because 234 and 235 build on 233.
+
+1. Apply 232, 233, 234 and 235 together.
+2. Publish the edge functions straight afterwards. Until they are published, the old
+   functions may refuse a new estimate, because it now carries the saved clinic details.
+3. Publish the site.
+4. Do not publish an estimate or change the clinic name until step 3 has been checked.
+
+The functions and the site also work with 233 missing: they show the built-in details,
+leave prices open as before, and hide the new lists.
 
 `e2e/clinic-settings.spec.ts` and `tests/clinic-settings/practice-details.test.ts` prove
 both states.
