@@ -29,7 +29,7 @@
     "tests/clinical-calls/synthetic_provider_hosted.py": "ff0aff56cabcd53403e7fe8636e6e1b3d7456330cc7d388d16419e10661798a8",
     "tests/clinical-calls/test_synthetic_provider_hosted.py": "f1147be1c25ddb7ecc3c754a5826a83da9bfe3d4d643016937fb28319b7a4795",
     "supabase/functions/clinical-call-note-process/deno.json": "c8192d27ba24f9ba2710b9f271407c74cb31056fb45bce1b85e75afad793c81a",
-    "supabase/functions/clinical-call-note-process/deno.lock": "101fe276b00a689e835ab445f23f32ade7f34a3c66ffa5e76d5c2649b6c81a84"
+    "supabase/functions/clinical-call-note-process/deno.lock": "d42bf6bb450a322512e71eb40ca413d7e69c6885c2260afbe988313c1c739a73"
   },
   "provider_admission": false,
   "provider_requests": 0,
