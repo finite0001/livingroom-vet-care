@@ -297,6 +297,13 @@ test("draft charges can be removed and an unwanted draft discarded", async ({ pa
   await expect(page.getByText("Extra examination")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Remove Extra examination" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: testInfo.outputPath("draft-390.png") });
+  // The same with a wide font, as some phones and larger text settings have.
+  const wide = await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+  expect(await page.getByRole("button", { name: "Remove Extra examination" }).evaluate((button) => {
+    const box = button.closest("table")!.parentElement!;
+    return box.scrollWidth - box.clientWidth;
+  })).toBeLessThanOrEqual(0);
+  await wide.evaluate((style) => (style as HTMLElement).remove());
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("button", { name: "Remove Extra examination" }).click();
   await expect(page.getByText("Extra examination removed.")).toBeVisible();

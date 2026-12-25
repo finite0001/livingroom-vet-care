@@ -140,9 +140,17 @@ test("on a phone, errors move to the first problem and success stays in view", a
   await page.setViewportSize({ width: 390, height: 844 });
   await publicPage(page);
   await page.goto("/contact");
-  await send(page).click();
-  await expect(field.name(page)).toBeFocused();
-  await expect(page.getByText("Name is required")).toBeInViewport();
+  for (const [width, height] of [[360, 640], [360, 800], [430, 932], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/contact");
+    await send(page).click();
+    await expect(field.name(page)).toBeFocused();
+    await expect(field.name(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("Name is required")).toBeInViewport({ ratio: 1 });
+    // Still there once the page has settled.
+    await page.waitForTimeout(700);
+    await expect(page.getByText("Name is required")).toBeInViewport({ ratio: 1 });
+  }
   await fill(page);
   await send(page).click();
   const heading = page.getByRole("heading", { name: "Thank you. We have your message." });
