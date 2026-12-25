@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import type { StaffRole } from "@/hub/lib/roles";
+import type { AccessState } from "./auth-request-state";
 
 export interface Profile {
   id: string;
@@ -18,6 +19,10 @@ export interface AuthContextType {
   loading: boolean;
   roles: string[];
   authError: string | null;
+  /** "unconfirmed" and "signed-out" keep the page and its typed work; nothing can be saved until "confirmed". */
+  accessState: AccessState;
+  /** Something the person should know after signing out, shown on the sign-in page. */
+  signOutNotice: string | null;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;

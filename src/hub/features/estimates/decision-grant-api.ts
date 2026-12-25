@@ -1,3 +1,4 @@
+import { staffFetch } from "../../contexts/auth-request-state.ts";
 import { z } from "zod";
 import type { RpcArgs, RpcName } from "@/integrations/supabase/rpc";
 import { asJson } from "../../../integrations/supabase/rpc.ts";
@@ -114,7 +115,7 @@ export function createEstimateDecisionGrantEdge(
   baseUrl: string,
   getAccessToken: () => Promise<string | null>,
   publishableKey: string,
-  fetcher: typeof fetch = fetch,
+  fetcher: typeof fetch = staffFetch,
 ): EstimateGrantEdge {
   const origin = new URL(baseUrl);
   if (origin.origin !== baseUrl || !publishableKey ||
