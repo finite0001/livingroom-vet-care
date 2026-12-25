@@ -4,6 +4,7 @@ import {
   createContactHandler,
   emailBucket,
   sha256,
+  sourceAddress,
 } from "../../supabase/functions/public-contact/handler.ts";
 import type {
   IntakeBackend,
@@ -28,7 +29,10 @@ const config = {
 function fixture() {
   let writes = 0,
     fetches = 0,
-    budget = true;
+    budget = true,
+    source = true,
+    shared = 0;
+  const sources: string[] = [];
   const rows = new Map<string, { hash: string; payload: ContactPayload }>();
   let proof: Record<string, unknown> = {
     success: true,
@@ -38,7 +42,12 @@ function fixture() {
     challenge_ts: new Date().toISOString(),
   };
   const backend: IntakeBackend = {
+    async consumeSource(hash) {
+      sources.push(hash);
+      return source;
+    },
     async consumeBudget() {
+      shared++;
       return budget;
     },
     async receipt(request, hash) {
@@ -78,18 +87,24 @@ function fixture() {
     setBudget: () => {
       budget = false;
     },
+    setSource: () => {
+      source = false;
+    },
+    shared: () => shared,
+    sources,
     writes: () => writes,
     fetches: () => fetches,
     backend,
   };
 }
-const request = (value: Record<string, unknown> = {}) =>
+const request = (value: Record<string, unknown> = {}, address = "192.0.2.10") =>
   new Request("https://edge.example.test", {
     method: "POST",
     headers: {
       origin: "https://thelivingroom.vet",
       "Content-Type": "application/json",
       "X-Forwarded-For": "forged",
+      ...(address ? { "CF-Connecting-IP": address } : {}),
     },
     body: JSON.stringify({
       request_id: id,
@@ -130,11 +145,11 @@ test("invalid hostname/action/cdata/freshness or failed challenge never writes",
     assert.equal(f.writes(), 0);
   }
 });
-test("global budget denies before verification, missing config fails closed", async () => {
+test("shared budget denies before saving, missing config fails closed", async () => {
   const f = fixture();
   f.setBudget();
   assert.equal((await f.handler(request())).status, 429);
-  assert.equal(f.fetches(), 0);
+  assert.equal(f.writes(), 0);
   const h = createContactHandler({ ...config, secret: "" }, f.backend, () => {
     throw new Error("No provider call");
   });
@@ -240,4 +255,62 @@ test("pages built before the consent box submit without it and never imply conse
       .status,
     503,
   );
+});
+test("invalid and unverified requests never spend the shared limit", async () => {
+  const f = fixture();
+  for (const value of [
+    { request_id: "not-a-uuid" },
+    { capability: "short" },
+    { action: "other" },
+    { payload: { ...fields, email: "not-an-address" } },
+    { payload: null },
+    { token: "" },
+  ])
+    assert.equal((await f.handler(request(value))).status, 400);
+  assert.equal(f.sources.length, 0);
+  assert.equal((await f.handler(request({ action: "receipt" }))).status, 200);
+  f.setProof({ success: false });
+  assert.equal((await f.handler(request())).status, 403);
+  assert.equal(f.shared(), 0);
+  f.setProof({ success: true });
+  assert.equal((await f.handler(request())).status, 200);
+  assert.equal(f.shared(), 1);
+});
+test("one source over its own limit is stopped before verification and the shared limit", async () => {
+  const f = fixture();
+  f.setSource();
+  assert.equal((await f.handler(request())).status, 429);
+  assert.equal((await f.handler(request({ action: "receipt" }))).status, 429);
+  assert.equal(f.fetches(), 0);
+  assert.equal(f.shared(), 0);
+  assert.equal(f.writes(), 0);
+});
+test("a source is a keyed hash of the connecting address, never the address or a forwarded one", async () => {
+  const f = fixture();
+  await f.handler(request());
+  await f.handler(request());
+  await f.handler(request({}, "192.0.2.11"));
+  assert.match(f.sources[0], /^[a-f0-9]{64}$/);
+  assert.equal(f.sources[0], f.sources[1]);
+  assert.notEqual(f.sources[0], f.sources[2]);
+  assert.notEqual(f.sources[0], await sha256("192.0.2.10"));
+  assert.notEqual(f.sources[0], await emailBucket("192.0.2.10", config.emailHashSecret));
+});
+test("without a usable connecting address visitors are not lumped into one source", async () => {
+  for (const address of ["", "unknown", "192.0.2.10, 192.0.2.11"]) {
+    const f = fixture();
+    f.setSource();
+    assert.equal((await f.handler(request({}, address))).status, 200);
+    assert.equal(f.sources.length, 0);
+    assert.equal(f.shared(), 1);
+  }
+});
+test("addresses in one IPv6 network count as one source", () => {
+  assert.equal(sourceAddress("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2::/64");
+  assert.equal(sourceAddress("2001:DB8:1:2::9"), "2001:db8:1:2::/64");
+  assert.equal(sourceAddress("2001:db8::1"), "2001:db8:0:0::/64");
+  assert.equal(sourceAddress("::ffff:192.0.2.10"), "192.0.2.10");
+  assert.equal(sourceAddress("192.0.2.10"), "192.0.2.10");
+  for (const bad of ["", null, "x", "1:2:3", "999.1.1.1", "2001:db8:::1", "a".repeat(5000)])
+    assert.equal(sourceAddress(bad), null);
 });

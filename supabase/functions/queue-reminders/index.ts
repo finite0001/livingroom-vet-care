@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createReminderSchedulerHandler } from "../_shared/reminder-scheduler.ts";
 const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 serve(
