@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createClinicalCallNoteHandler } from "../_shared/clinical-call-note-handler.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;

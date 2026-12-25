@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createInboundAttachmentCaptureHandler } from "../_shared/inbound/capture-attachment.ts";
 import { retrieveResendAttachment } from "../_shared/inbound/resend-attachment.ts";
 import { retrieveAgentMailAttachment } from "../_shared/inbound/agentmail.ts";

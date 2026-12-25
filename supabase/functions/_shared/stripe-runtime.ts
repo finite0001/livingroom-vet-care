@@ -2,7 +2,7 @@ import {paymentAccessConfig, paymentGrantFromContext, materializePaymentCheckout
 import type {PaymentScopedCheckoutIntent} from "./payment-access-capability.ts";
 import {createStripeRefundHandler} from "./stripe-refund.ts";
 import type {RefundContext} from "./stripe-refund.ts";
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createStripeProvider} from "./stripe-provider.ts";
 import {createStripeCheckoutHandler} from "./stripe-checkout.ts";
 import type {CheckoutContext} from "./stripe-checkout.ts";
