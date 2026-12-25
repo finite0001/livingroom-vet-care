@@ -5,6 +5,8 @@ export interface CheckoutContext extends CheckoutIntent {
   state: "prepared" | "open" | "expired" | "paid" | "reconciliation";
   current_source_matches: boolean;
   session_id: string | null;
+  /** Set only by the cancel context: the person the database allowed to cancel this page. */
+  cancel_actor_id?: string;
 }
 export interface CheckoutDependencies {
   origin: string;
@@ -12,6 +14,8 @@ export interface CheckoutDependencies {
   collectionsEnabled?: boolean;
   authenticate: (token: string) => Promise<string | null>;
   context: (requestId: string, actorId: string) => Promise<CheckoutContext>;
+  /** The creator or any administrator. Records who asked, before the provider is contacted. */
+  cancelContext: (requestId: string, actorId: string) => Promise<CheckoutContext>;
   provider: {
     createCheckout: (intent: CheckoutIntent) => Promise<StripeObject>;
     retrieveCheckout: (id: string) => Promise<StripeObject>;
@@ -51,9 +55,10 @@ export function createStripeCheckoutHandler(deps: CheckoutDependencies) {
           !["create", "recover", "expire"].includes(body.action)) return reply(400, {error: "invalid_request"});
     } catch { return reply(400, {error: "invalid_request"}); }
     let intent: CheckoutContext;
-    try { intent = await deps.context(body.p_request_id, actor); }
+    const cancelling = body.action === "expire";
+    try { intent = await (cancelling ? deps.cancelContext : deps.context)(body.p_request_id, actor); }
     catch { return reply(404, {error: "checkout_unavailable"}); }
-    if (intent.actor_id !== actor || intent.id !== body.p_request_id) return reply(404, {error: "checkout_unavailable"});
+    if ((cancelling ? intent.cancel_actor_id : intent.actor_id) !== actor || intent.id !== body.p_request_id) return reply(404, {error: "checkout_unavailable"});
     if (intent.state === "reconciliation") return reply(409, {state: "reconciliation"});
     if (intent.state === "paid" || intent.state === "expired") return reply(200, {state: intent.state});
     let observedSession: string | null = intent.session_id;

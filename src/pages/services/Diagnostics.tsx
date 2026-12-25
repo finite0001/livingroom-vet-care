@@ -1,19 +1,12 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Stethoscope, Dog, Heart, Zap, Scissors } from "lucide-react";
-import diagnosticsImage from "@/assets/service-diagnostics.jpg";
 
 const Diagnostics = () => {
-  usePublicRouteMetadata("/services/diagnostics");
-
   return (
     <ServiceDetailLayout
-      title="Diagnostics"
+      path="/services/diagnostics"
       subtitle="Answers When You Need Them"
-      description="When your pet isn't feeling well, getting answers quickly matters. We are planning diagnostic workflows to support clear next steps, with final equipment, timing, and visit suitability to be confirmed before scheduling opens."
-      heroImage={diagnosticsImage}
-      heroImageAlt="Veterinarian reviewing diagnostic imaging results in a modern lab"
-      icon={Stethoscope}
+      description="When your pet isn't feeling well, getting answers quickly matters. We are planning diagnostic workflows to support clear next steps, with final equipment, timing, and visit suitability to be confirmed before scheduling opens. We're still finalizing the full list of tests."
+      heroImageAlt="Concept image of a veterinarian looking at an X-ray"
       benefits={[
         "Planned lab workflows for timely answers",
         "Imaging availability to be confirmed",
@@ -75,7 +68,7 @@ const Diagnostics = () => {
         {
           question: "When would my pet need an ultrasound?",
           answer:
-            "Ultrasound gives us real-time views of internal organs, helping diagnose conditions like kidney disease, bladder stones, liver issues, or abdominal masses. It's painless and rarely requires sedation.",
+            "Ultrasound gives us real-time views of internal organs, helping diagnose conditions like kidney disease, bladder stones, liver issues, or abdominal masses.",
         },
         {
           question: "Can you send results to a specialist?",
@@ -84,53 +77,11 @@ const Diagnostics = () => {
         },
       ]}
       relatedServices={[
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Surgery", href: "/services/surgery", icon: Scissors },
+        "/services/wellness",
+        "/services/senior-care",
+        "/services/surgery",
       ]}
-    >
-      {/* Diagnostic Capabilities */}
-      <section className="py-20 bg-sage/10">
-        <div className="container">
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
-              Planned Diagnostic Capabilities
-            </h2>
-            <p className="text-muted-foreground text-lg mb-8">
-              Diagnostic capabilities will be finalized before appointments open.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  name: "Laboratory",
-                  items: ["Complete Blood Count", "Chemistry Panel", "Urinalysis", "Thyroid Testing", "Parasite Screening"],
-                },
-                {
-                  name: "Imaging",
-                  items: ["Digital Radiography", "Abdominal Ultrasound", "Cardiac Ultrasound", "Dental Radiographs"],
-                },
-                {
-                  name: "Specialty Tests",
-                  items: ["Cytology", "Allergy Testing", "Infectious Disease Panels", "Endocrine Testing"],
-                },
-              ].map((group) => (
-                <div key={group.name} className="bg-cream-light rounded-2xl p-6 shadow-soft text-left">
-                  <h3 className="font-heading font-bold text-foreground text-lg mb-4">{group.name}</h3>
-                  <ul className="space-y-2">
-                    {group.items.map((item) => (
-                      <li key={item} className="flex items-center gap-2 text-muted-foreground text-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-    </ServiceDetailLayout>
+    />
   );
 };
 

@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { currentClinicDetails } from "@/shared/clinic-details-store";
+import { onlyActiveConversation } from "./only-choice";
 import { collectionDb } from "./PaymentCollectionApi";
 import {
   parseCollection,
@@ -31,6 +33,8 @@ interface Props {
   attachmentRequestId: string | null;
   onDirtyChange: (dirty: boolean) => void;
 }
+// A function, so each new draft uses the clinic name saved at that moment.
+const subjectDefault = () => `Your invoice from ${currentClinicDetails().name}`;
 const bodyDefault =
   "Please review your invoice and pay securely: {{payment_link}}";
 const protectedHtml = (html: string) =>
@@ -57,15 +61,13 @@ function DeliverySession({
   const [grants, setGrants] = useState<CollectionGrant[]>([]),
     [history, setHistory] = useState<PaymentDelivery[]>([]),
     [hasMore, setHasMore] = useState(false),
-    [grantId, setGrantId] = useState(""),
+    [pickedGrant, setGrantId] = useState(""),
     [conversations, setConversations] = useState<
       Array<{ id: string; status: string }>
     >([]),
-    [conversation, setConversation] = useState(""),
+    [pickedConversation, setConversation] = useState(""),
     [channel, setChannel] = useState<"EMAIL" | "SMS">("EMAIL"),
-    [subject, setSubject] = useState(
-      "Your invoice from The Living Room Veterinary Care",
-    ),
+    [subject, setSubject] = useState(subjectDefault),
     [body, setBody] = useState(bodyDefault),
     [contact, setContact] = useState({ EMAIL: "", SMS: "" }),
     [attachment, setAttachment] = useState<{
@@ -84,6 +86,11 @@ function DeliverySession({
     [absent, setAbsent] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const reviewed = grants.filter((g) => g.state === "reviewed");
+  const usable = reviewed.filter((g) => Date.parse(g.expires_at) > Date.now());
+  const grantId = pickedGrant || (usable.length === 1 ? usable[0].id : "");
+  const currentConversation = onlyActiveConversation(conversations);
+  const conversation = pickedConversation || currentConversation;
   const active = useRef(true),
     lock = useRef(false),
     initialized = useRef(false),
@@ -507,9 +514,7 @@ function DeliverySession({
               }}
             >
               <option value="">Choose reviewed access</option>
-              {grants
-                .filter((g) => g.state === "reviewed")
-                .map((g) => (
+              {reviewed.map((g) => (
                   <option key={g.id} value={g.id}>
                     {formatCents(g.amount_cents)} · expires{" "}
                     {new Date(g.expires_at).toLocaleString("en-US", {
@@ -560,7 +565,7 @@ function DeliverySession({
               <option value="">Choose household conversation</option>
               {conversations.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.status} · {c.id.slice(0, 8)}
+                  {c.id === currentConversation ? "Current conversation" : `${c.status} · ${c.id.slice(0, 8)}`}
                 </option>
               ))}
             </select>
@@ -740,7 +745,7 @@ function DeliverySession({
             setAttachment(null);
             setGrantId("");
             setBody(bodyDefault);
-            setSubject("Your invoice from The Living Room Veterinary Care");
+            setSubject(subjectDefault);
             setConversation("");
           }}
         >

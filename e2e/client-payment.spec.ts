@@ -89,7 +89,7 @@ test("collection isolates identity, strips misleading query/fragment and activat
     .getByRole("button", { name: "Continue to secure payment" })
     .click();
   await expect(
-    page.getByRole("link", { name: "Open Stripe Checkout" }),
+    page.getByRole("link", { name: "Pay $125.00 securely" }),
   ).toHaveAttribute(
     "href",
     "https://checkout.stripe.com/c/pay/cs_test_synthetic#transient",
@@ -119,7 +119,7 @@ test("collection isolates identity, strips misleading query/fragment and activat
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Open Stripe Checkout" }),
+    page.getByRole("link", { name: "Pay $125.00 securely" }),
   ).toHaveCount(0);
   await page.reload();
   await expect(

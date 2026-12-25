@@ -14,20 +14,20 @@
       "sha256": "c5f5824abbc18fe247adb978c1d22bebdc87d1f03ee0802fd8ccf2553aaadc27"
     },
     "e2e/inventory.spec.ts": {
-      "bytes": 30293,
-      "sha256": "c23abfba69b1c4c69dd3f5c2be9b9dc9d0356da0472d725138f8fb0f8c61b862"
+      "bytes": 37740,
+      "sha256": "3ddc0b69324c88f00195335f5f1727578ad9500a20c0485262ef2198934ad704"
     },
     "index.html": {
       "bytes": 647,
       "sha256": "9b425c695bef09ea46b4a62f3a46420d671f78bcbb64d83fb2607cc64d8f95a5"
     },
     "package-lock.json": {
-      "bytes": 334236,
-      "sha256": "a38bacff5dce77fd83ab2150f86a67c82a831b10df54a86f5120f7556319b6d0"
+      "bytes": 334229,
+      "sha256": "b6df4f2d69d1103c9409c315f2e3133a2e9be1b9c87afc0ea86c94801174dafd"
     },
     "package.json": {
-      "bytes": 4876,
-      "sha256": "72af1b7f948c90d9d0f41bebcd7ebe17762a1a79f5eb6b7464bd4f37971442cd"
+      "bytes": 4877,
+      "sha256": "b673742d94b8b0b42a6a226165e2ed76f076c11ea67284ad3dd3c5d3226ac001"
     },
     "public/brand/living-room-vet-mark.svg": {
       "bytes": 12266,
@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 46788,
-      "sha256": "1b03cf4c83423b6af5681c352f6b32d5d949db5db9c312a8defb93c54db3e96e"
+      "bytes": 47554,
+      "sha256": "d4003ff9281f28e71cd63659690e1d38111e5acbeb77e2044c734ceddf36568b"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -148,6 +148,14 @@
     "scripts/narcotics-log/cli-framing.json": {
       "bytes": 434570,
       "sha256": "ac3bc83aa7be9e71f09c6c288c75333ce32964976c01f7cdd2cc919124019cb9"
+    },
+    "scripts/narcotics-log/clinic-day-fixes-migration234.json": {
+      "bytes": 1812,
+      "sha256": "4c4a172b48f97619f48d82f05a06941f6998019b12e761120e0b2f0592ce0da5"
+    },
+    "scripts/narcotics-log/clinic-settings-migration233.json": {
+      "bytes": 3512,
+      "sha256": "a37e68699e73162c790676c27f0516e129655914c4da4a203aca4ae2c7fa4f71"
     },
     "scripts/narcotics-log/collect_historical_failure.py": {
       "bytes": 2433,
@@ -274,8 +282,8 @@
       "sha256": "42c7c8b4d7305419033b8e329f30f8488db2c167e2d9494082b849683cda600c"
     },
     "scripts/narcotics-log/install_rehearsal.py": {
-      "bytes": 23017,
-      "sha256": "76dd926d6d3ca946431a775d8f32fff567e2792a7dd1faa2a665dcdaa2f2fde4"
+      "bytes": 23419,
+      "sha256": "ec681327057e3ee68626592cb17dd1e261fda9b0639adffee8a6b96e8550ff63"
     },
     "scripts/narcotics-log/lab-order-procedure-provenance-migration218.json": {
       "bytes": 1245,
@@ -442,8 +450,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 17303,
-      "sha256": "2100158b4d980b63510d4b87f1419b9d4c5a7cebfa172abb2cbe482a9677fadc"
+      "bytes": 17493,
+      "sha256": "b847b134a74892bbcf5d06bb922372e5ce049c5004649972ca85aba9c40253a2"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -517,6 +525,10 @@
       "bytes": 40067,
       "sha256": "62c05fd2e3041a033f11733a6e13dd7f2b94f6fcecda365f7aed865171e32d07"
     },
+    "scripts/narcotics-log/recorded-payments-migration232.json": {
+      "bytes": 3516,
+      "sha256": "159043b22875d43da70c2105e675e8f650427b77ee144d149d8120ad7437e55c"
+    },
     "scripts/narcotics-log/recovery-observation.sql": {
       "bytes": 3178,
       "sha256": "9efee7d3789cea31a1b695e57398502955aed42e72dcdaf41c0ead6f15035b59"
@@ -540,6 +552,10 @@
     "scripts/narcotics-log/scheduling-safety-migration231.json": {
       "bytes": 3220,
       "sha256": "b5a9afcdeac45beb10fdfed2f136439f58f3a06752f53dab325a44ab0c22d0ae"
+    },
+    "scripts/narcotics-log/security-fixes-migration235.json": {
+      "bytes": 1658,
+      "sha256": "4d5b2eaff36c657d2d61ea24e16ee0bc0df0830a9c39fb13d4eac6ed085b44ce"
     },
     "scripts/narcotics-log/source_expectations.py": {
       "bytes": 2968,
@@ -566,8 +582,8 @@
       "sha256": "d37fdcecdca16e6344e0df30e6ad2956aab97b0e1c7e315ac2dd148e65ac62f0"
     },
     "scripts/narcotics-log/test_beta_source.py": {
-      "bytes": 12260,
-      "sha256": "3983b8f6741dbcd10ef8d165e71206ff2e052ce4a06d618a46c464c20b6ef35a"
+      "bytes": 13516,
+      "sha256": "4023422ec11ac74705d79065ee4b940dbb95377036f93ccffb86b9c1b90073b6"
     },
     "scripts/narcotics-log/test_beta_time_clock_source.py": {
       "bytes": 4130,
@@ -890,12 +906,12 @@
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
     "scripts/workforce/frame-migrations.mjs": {
-      "bytes": 2139,
-      "sha256": "f0405e601e0bcda9cb8332d2e5a02019f0de825796f0723f3601d6dae691bc66"
+      "bytes": 2301,
+      "sha256": "d4eaa6518326bc770fa6e6ef68eb488702d16cde20434550b7976f5f208e4934"
     },
     "src/App.tsx": {
-      "bytes": 16400,
-      "sha256": "c81dd914a65b25217f373a7ff7aa480a47e482db84e72b78bb4fce0f7fbcb85e"
+      "bytes": 16681,
+      "sha256": "158b975a1215a3a1f3a6e7beb9b16e9a9c99658648c73d4d72c169bd82e03702"
     },
     "src/assets/about-practice.jpg": {
       "bytes": 101482,
@@ -958,68 +974,72 @@
       "sha256": "7cfd26546cd29cd8f12424d88c28967ece9d8b5bf2ae070378ac2b6846170dc5"
     },
     "src/components/Logo.tsx": {
-      "bytes": 1405,
-      "sha256": "b43530a2daba85674b454398ef7f53b5069e3124527d6c4dee1f5d6404a8a29b"
+      "bytes": 1441,
+      "sha256": "b80acfcc97717e348aaa1043a8a46a511a047a273a71549f8e54ba6e51450ab5"
     },
     "src/components/MarketingErrorBoundary.tsx": {
-      "bytes": 1383,
-      "sha256": "c45c9ed2ec8acc16116c35bc02608d348a4a12dbe1b95118cdfd8c2d4ebce066"
+      "bytes": 1481,
+      "sha256": "3bc55a0c01854486699c7b608bcbfffb2651438ad59b977498e27342059baf6f"
     },
     "src/components/NavLink.tsx": {
       "bytes": 751,
       "sha256": "c09f73102288d8a89e5e7b728715ba0697783c43b687e20dedce3536aa7049df"
     },
     "src/components/ScrollReveal.tsx": {
-      "bytes": 2764,
-      "sha256": "323bddf7b76538716d98b1277e082327d3fe259488e7cf200c85e2bbe80ed2f9"
+      "bytes": 3108,
+      "sha256": "861237b26e084cd1e619b51d293ac0deb71064be03fb46f8e8f5b56a95b6803c"
     },
     "src/components/ScrollToTop.tsx": {
       "bytes": 918,
       "sha256": "1c0bad503a4cb142617a0561aaad08ed9dbfb535a155cbe9e4ccb173cd0f2c21"
     },
     "src/components/layout/Footer.tsx": {
-      "bytes": 5692,
-      "sha256": "71583dc20e9eb2be94cca936e18155e3d10ad23c1d9c36100d7f479e198e1159"
+      "bytes": 5005,
+      "sha256": "6f7f37297dea985596dc7bfa24ac7c42a74b577d247663bdc4856bd3c64c2931"
     },
     "src/components/layout/Header.tsx": {
-      "bytes": 3992,
-      "sha256": "92ee971b88f7190b1b016dc85798a28343f6f8190956ca400961b489e6240537"
+      "bytes": 3892,
+      "sha256": "ef18cfeabd7f28311706565cdb6d6e2ed101490dcdf89c720094d62c8e492997"
     },
     "src/components/layout/ServiceDetailLayout.tsx": {
-      "bytes": 10678,
-      "sha256": "bc8b0e790dae11003791c626946b92d772a1b75b187bc073474bf40a0bf0f2b1"
+      "bytes": 10401,
+      "sha256": "9007368255118bbee70eab61716292bbd9263658b73b619b0428b8b2c5d2ffe0"
     },
     "src/components/sections/CTASection.tsx": {
-      "bytes": 1957,
-      "sha256": "c728ae3581273dab136f1d9b47e01fa6b3ef5ed2665f86f44b26026d1f2f7796"
+      "bytes": 1726,
+      "sha256": "771154ddc1814c64a9897358eda43dd2bc1421e63960e31c10db5afe996ae7a1"
     },
     "src/components/sections/HeroSection.tsx": {
-      "bytes": 5443,
-      "sha256": "241db3254ab1008ca0e06d375d2794af828ec0873b3f52ebee987efe15314f05"
+      "bytes": 5629,
+      "sha256": "f41fe371fd8f5f36178c695915c0aa93603768f360cbbf8e89793b7f89f593ba"
     },
     "src/components/sections/ServicesSection.tsx": {
-      "bytes": 4779,
-      "sha256": "e4b3b35a07461d974d03cf9ac595d9afc6c61b68f3f7ebfbada388c00ee0f3c6"
+      "bytes": 3424,
+      "sha256": "01f86845fc6e7ccc3cc8798c63a2ccc161fbed057fad1c4dd8218c9896c124f5"
     },
     "src/components/sections/WhyDifferentSection.tsx": {
-      "bytes": 3916,
-      "sha256": "aea5f26b06350a138b84e89d1d9497e0bdfaac7e0f9c947a4a4d0856cac0aa8e"
+      "bytes": 3941,
+      "sha256": "77e7510c524d82d2792de7d822d81475de6ec5ff749fc8c3f27ef9612d5ace24"
     },
     "src/components/sections/experience/ExperienceHero.tsx": {
-      "bytes": 4100,
-      "sha256": "e2d5817cc1a69095fa88c972e610e0c2c997cbd978960b5b3f92efe33827d021"
+      "bytes": 4184,
+      "sha256": "f2c1a5b21fbb24f46a144fe073572ed0797faec698d7ca3aa68edae0d8382343"
     },
     "src/components/sections/experience/HowItWorks.tsx": {
-      "bytes": 6039,
-      "sha256": "e2cfa54ef55f0939b57b2d8e1515fc81b702493df05698ba44ac69664439ee7e"
+      "bytes": 5148,
+      "sha256": "4d33c1b261ba3b3068528059ec177125da61b1a28b45fde852a89e20797172a1"
     },
     "src/components/sections/experience/VirtualTour.tsx": {
-      "bytes": 4404,
-      "sha256": "2e41704f5aa37b9444dc7ebc9c70ace4f5cd14e6e42851c91e468ef741365f61"
+      "bytes": 2538,
+      "sha256": "41b6888df273be1691ce4de0c5086813db33384a841eb42c1878cbbeb876963e"
     },
     "src/components/sections/experience/WhyItMatters.tsx": {
-      "bytes": 5272,
-      "sha256": "fa450b578905796caa21837a149fe221078d6cf0efc571ca45902e2b8698e80b"
+      "bytes": 846,
+      "sha256": "0185993fd2d2ca2acd69c79d6af8f786f84cecad2800bfa5b04296decb00162e"
+    },
+    "src/components/service-visuals.ts": {
+      "bytes": 1248,
+      "sha256": "052b5fd53b55a791cae0b0db63c0d5a5386e8727a8a8d9c77c1a48c1c5a96a50"
     },
     "src/components/ui/accordion.tsx": {
       "bytes": 1976,
@@ -1050,8 +1070,8 @@
       "sha256": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e"
     },
     "src/components/ui/button.tsx": {
-      "bytes": 2786,
-      "sha256": "4f3fc8364e527f5888579d6be2bda91f5851c61298a6f54e21f8a94686ad62f8"
+      "bytes": 2838,
+      "sha256": "8c455a65b47995744533f313b65464ce793f52d272eef8e489d877663d547dd0"
     },
     "src/components/ui/calendar.tsx": {
       "bytes": 2563,
@@ -1110,8 +1130,8 @@
       "sha256": "a301658db5430d30108004cf05cb9469457a882f93dc057097f777ade4ca5423"
     },
     "src/components/ui/input.tsx": {
-      "bytes": 799,
-      "sha256": "aacef8933fe99ab553e12a82c874a23c97e2b5602eb6f00018454fa0a8d4f7f2"
+      "bytes": 815,
+      "sha256": "e5136d0d981844cc560074e312d953a1b834adeede4161e4964b47c207514281"
     },
     "src/components/ui/label.tsx": {
       "bytes": 696,
@@ -1120,6 +1140,10 @@
     "src/components/ui/menubar.tsx": {
       "bytes": 7863,
       "sha256": "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf"
+    },
+    "src/components/ui/native-select.tsx": {
+      "bytes": 816,
+      "sha256": "3170bdd21893e0c17ebd0979493d2edf0ea458dafeaa42612eed3a01d9fe3cac"
     },
     "src/components/ui/navigation-menu.tsx": {
       "bytes": 5030,
@@ -1150,8 +1174,8 @@
       "sha256": "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783"
     },
     "src/components/ui/select.tsx": {
-      "bytes": 5575,
-      "sha256": "a2b62120a033b36c8d6c4a1693aa9231645fa69251740e15eacec24c1eea4d82"
+      "bytes": 5591,
+      "sha256": "0df19cd58428b6dac6fbdd7fed283816118d2f7c7f5e6c58f61a1020d86127b3"
     },
     "src/components/ui/separator.tsx": {
       "bytes": 698,
@@ -1186,8 +1210,8 @@
       "sha256": "fab18d9eeb84781f534330ff4b2c2cbe3a93f9bdf5c449debff2f682a83a4876"
     },
     "src/components/ui/tabs.tsx": {
-      "bytes": 1897,
-      "sha256": "b313d08a8c85e586a282b615cf30ce0b6ec1eca3ea92149b731f14b4082f4d71"
+      "bytes": 1960,
+      "sha256": "81ffa8a053ee58ad379d4a1cc6a486b1a19873aacd9fa8a9393fa0a00fc9f5bc"
     },
     "src/components/ui/textarea.tsx": {
       "bytes": 751,
@@ -1217,29 +1241,37 @@
       "bytes": 82,
       "sha256": "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37"
     },
+    "src/config/care-plans.ts": {
+      "bytes": 1660,
+      "sha256": "1f466606e9bb61aa2653eeab86b7cff9490128517ceafc07d3244f502e00d35b"
+    },
     "src/config/cloudtalk.ts": {
       "bytes": 169,
       "sha256": "85a6694d8a588946a687890fed16418ae54662062a65666c7b87bd5dc932b198"
     },
     "src/config/practice.ts": {
-      "bytes": 2017,
-      "sha256": "c0c7cbedc62e1203f97e4cfbbd08a900d7e1af3c4ad21ae8fa22546c81045a40"
+      "bytes": 6934,
+      "sha256": "1acbc01da76e89a125c7dc3e1a6cad054e256db86e714fdab4861725255fc34e"
     },
     "src/config/public-discovery.ts": {
       "bytes": 5043,
       "sha256": "96de0fbefe0429d2920bce9b8cc9aded2ab5c87d3bf9c25ce48f34316d882117"
     },
     "src/config/public-site.ts": {
-      "bytes": 6760,
-      "sha256": "c3faa68cdd2dc0c5774a84b9619ead923c25cf6e131250efdc57f99ee1b50618"
+      "bytes": 5665,
+      "sha256": "10467aa35845ef7e881d30f25b96130ad969e3f217dfe5f1aa1f2a915783262d"
+    },
+    "src/config/services.ts": {
+      "bytes": 3319,
+      "sha256": "bbd27c022323d966a4b62db54de11c35fdf093c61a77e2a7ac53821290da25eb"
     },
     "src/features/contact/TurnstileChallenge.tsx": {
       "bytes": 2180,
       "sha256": "2a64dc3baa48128fe0816df3ad0eb1636687e71891c169a7eb1901994b57d108"
     },
     "src/features/contact/contact-request.ts": {
-      "bytes": 2815,
-      "sha256": "7a90de97bbbe651ad25ea3fd707255f07d45470f88605297de6be000a12a61ef"
+      "bytes": 3543,
+      "sha256": "5083557c932aab8a19caa44bc1f67166af4af1da38b0fc27686660c4b44d53ed"
     },
     "src/features/contact/sms-consent.ts": {
       "bytes": 1314,
@@ -1258,28 +1290,28 @@
       "sha256": "0602ac84d95719f2a27075ce60333db73128e09c0b07365dce7f9c77441c9d7c"
     },
     "src/hub/components/ErrorBoundary.tsx": {
-      "bytes": 1350,
-      "sha256": "d6cba56ea4902b4d4d7f872e7a50072cf497f2b62663da60875bff64b3248f47"
+      "bytes": 2818,
+      "sha256": "5666735d345adeb0b3b95a6ae13a2006b7d96bc8634c02160e1a576fb6570f8c"
     },
     "src/hub/components/clients/ClientFormFields.tsx": {
-      "bytes": 3248,
-      "sha256": "bc198681223d96839b9b70891a37ce2da2adca9b2cf09a095dd644d13152ed91"
+      "bytes": 3198,
+      "sha256": "da40e6e1a36a2a66e732ea9ec17b1e92c823e4564708b8ee6dd63500ef085cd5"
     },
     "src/hub/components/clients/ClientNotesCard.tsx": {
-      "bytes": 6011,
-      "sha256": "425a3329346a09992b735153f0b8438bf2a4ecf8a48e3ebbed7da3c29f1fe952"
+      "bytes": 5933,
+      "sha256": "724d9f4cbd58ee1f008c68386ba37735aceabe70a43f0a6da95ac20aded1a8e2"
     },
     "src/hub/components/clients/CreateClientSheet.tsx": {
-      "bytes": 7355,
-      "sha256": "0b05fdadc3aee7fd131b143018fc8632abb109aa532fa857efb0fb197f34ebcb"
+      "bytes": 8043,
+      "sha256": "cb8a722cc3ca627729661e97fcc2bc61418083a830b02583286efe687d7fedc7"
     },
     "src/hub/components/clients/EditClientDialog.tsx": {
-      "bytes": 4941,
-      "sha256": "4d92c3c03a079afef5e424bd4fba2aec5cb847d77c9c129772955b5451c2b8d2"
+      "bytes": 4984,
+      "sha256": "fefdc7c76780515fe89ba9d200c8c14b19b1a46accfde8d7e8f28c6313d08f3b"
     },
     "src/hub/components/clients/client-form.ts": {
-      "bytes": 3519,
-      "sha256": "eafed185554b5717c163e59667f39623e168530beba38d9023d031f64dbe7e67"
+      "bytes": 3567,
+      "sha256": "d805b8013b56d1084bbf9c10d599e56a350948e5288b0529f542ebf905f20594"
     },
     "src/hub/components/conversations/AttachmentEmailReviewDialog.tsx": {
       "bytes": 4682,
@@ -1288,6 +1320,10 @@
     "src/hub/components/conversations/BrandAvatar.tsx": {
       "bytes": 2837,
       "sha256": "183f7156ef26564edf3a4a4d9b7c91de0014ded151f01e85bed71bd2090b2b91"
+    },
+    "src/hub/components/conversations/ChannelPicker.tsx": {
+      "bytes": 1904,
+      "sha256": "97b6be0fcb7f2a5ffe7da6f572b59f0db44a568de8ff4b6af70ceb8081b51dd2"
     },
     "src/hub/components/conversations/ConversationActionSheet.tsx": {
       "bytes": 6760,
@@ -1310,128 +1346,136 @@
       "sha256": "5303b4eef87376680f25aa02fd46ef98784dacd8244573c0886f23ca80bd7e18"
     },
     "src/hub/components/conversations/MessageTimeline.tsx": {
-      "bytes": 9606,
-      "sha256": "aa6feb8d46e13ec8027bf45877821a8ab36404c6733e70d5cc4177136866060d"
+      "bytes": 11851,
+      "sha256": "ddfde653cc441da7370dc3f007ad51c03bafcc14533febc92abb8dcc780047fb"
     },
     "src/hub/components/conversations/NewMessageSheet.tsx": {
-      "bytes": 8015,
-      "sha256": "96a45b7315e9fcda3ce4da94929608e348fc5712be2265f9bbd8b512499149ff"
+      "bytes": 11296,
+      "sha256": "2ecb178975a46a7083ccb1cce0d993874f1eaf9e58fe6b611cd00ad289b86beb"
     },
     "src/hub/components/conversations/PriorityDropdown.tsx": {
       "bytes": 2173,
       "sha256": "5088a7ef4415199ef4d987a065c1169c6fa09dacae71a73b6c98b07e9d8356f8"
     },
     "src/hub/components/conversations/ReplyComposer.tsx": {
-      "bytes": 11641,
-      "sha256": "1d42ba6315b5c4d71b529ff757633c6980f028e130390ea1c33de7907ac83f2b"
+      "bytes": 13227,
+      "sha256": "cb3bd94483530cd1ebf30bf73197d9fd56e17619b11ebcfc689ba5abebe7d726"
     },
     "src/hub/components/conversations/TemplateSelector.tsx": {
-      "bytes": 2632,
-      "sha256": "0fb03c665e7bbc8052204d69473f3a7ad7533662f2f52b1f9c7bc8855763ac4b"
+      "bytes": 2656,
+      "sha256": "ce0252587f2aa6d970e3133262e67ef34777c3225c162121d9e049c17c8c92c4"
+    },
+    "src/hub/components/layout/AccessGuard.tsx": {
+      "bytes": 5028,
+      "sha256": "f4afd6685c52952f5915dce131bf85c63cc56d5be2b380336783a8eca67a64dd"
     },
     "src/hub/components/layout/AppShell.tsx": {
-      "bytes": 2332,
-      "sha256": "f4b795733ead760212afa0bc86021472f9cca7cb2a0f9bbdb938e346a508a8b1"
+      "bytes": 2635,
+      "sha256": "90faa5c1d958984e373c34cdf7b3b0538b448ff3cdcdb5d143533cce2214d64d"
     },
     "src/hub/components/layout/BottomTabBar.tsx": {
-      "bytes": 7181,
-      "sha256": "2e11c093edc8815a0e12535830d9f0a30e992346e3860f73defa5836957ba079"
+      "bytes": 7158,
+      "sha256": "6473be8a362a741c5b97fd48013a5f01a03e2f9668de7075c98542f1d513e0c0"
     },
     "src/hub/components/layout/ClockInOutButton.tsx": {
-      "bytes": 2835,
-      "sha256": "799900bbad275a03eae0f558ceef1700abe4f17a82630ce4fe713b8e9ce0f1a6"
+      "bytes": 2759,
+      "sha256": "d589ec4dc5c828f74a007b54198e2beebf987b0c79d7e217e2a9a375f9942720"
     },
     "src/hub/components/layout/DesktopSidebar.tsx": {
-      "bytes": 5464,
-      "sha256": "b5d55e9a737b714e2bb6885d752158ad369aa8006a831f23b14c2a9ead2fdf0c"
+      "bytes": 5818,
+      "sha256": "c09ea98684ed5664f27885418d681f1f897f53874696f7dfbbf61b5bcb508d64"
     },
     "src/hub/components/layout/HubTheme.tsx": {
       "bytes": 629,
       "sha256": "4000a358e69c4bf2fb340cc0eae2e83aa213567ac09a3ae8a76ba1dba5945bd3"
     },
     "src/hub/components/layout/ProtectedRoute.tsx": {
-      "bytes": 2737,
-      "sha256": "2ca6b0514db4162bf24c93c427d2629a8487bbae22e631809ae5110aa16f5838"
+      "bytes": 2900,
+      "sha256": "57e05b2d11ba921e76e52bb75b46a11fc0a4423b3bd17f4284651cf93e7f41b5"
     },
     "src/hub/components/layout/UserHeader.tsx": {
-      "bytes": 2165,
-      "sha256": "a7d80972304a0f779c574820f99dacb6e07f15003c2ee3f5b7a101aacc6061db"
+      "bytes": 2446,
+      "sha256": "b0d03a2a7c1d4483fe3b9d815c5b6d4c67e1a23012dca99ece0f78528b96a0b5"
     },
     "src/hub/components/layout/guided-mode.tsx": {
-      "bytes": 2538,
-      "sha256": "333c1ec6609aed172095e743a4f57b9aab7c61b66503d3b77f19af9ff9f3c925"
+      "bytes": 2590,
+      "sha256": "ee7ea25b421c48e24cd9959a3ab32aca5741fd022ee4cb69478fb2f0613e8d42"
     },
     "src/hub/components/layout/nav-items.ts": {
-      "bytes": 7685,
-      "sha256": "a051f1b9e4794f420f9b8aa5dd086ba8b89dc80ce6df99525110b10f4ef30899"
+      "bytes": 8475,
+      "sha256": "b84825c1f2bba99722697cfff0a85fb5423436ea566ed9805ce3cdaee88c68f4"
     },
     "src/hub/components/shared/EmptyState.tsx": {
-      "bytes": 1017,
-      "sha256": "0f0df95c215f57a24878e4e6c0ffb840aa53c1a70e2ca952afc3131bad272c64"
+      "bytes": 1857,
+      "sha256": "fdf21a426e587a3eceb279f4d9e064a2dd25242799779128db4475cc1c0fcacd"
     },
     "src/hub/components/shared/GlobalSearch.tsx": {
-      "bytes": 5719,
-      "sha256": "0bf9844c27fc8e7e2aad05126b86fed7d345dcd722c3d3375ac3c68e5a7e6262"
+      "bytes": 5735,
+      "sha256": "4c1c409e98a158c6f014fb50623bedfac8440d8732cfb68e33459345f10af573"
     },
     "src/hub/components/shared/LoadErrorState.tsx": {
-      "bytes": 1595,
-      "sha256": "fc8650296e1f09c13b55eccd2171fea0de6c6aa339f12d52f443daecd2d30009"
+      "bytes": 2441,
+      "sha256": "19ab7c40ee2db71b60a7fa296a2b2fc42580385e81ed4ca2e7ace1a88bd30d9b"
+    },
+    "src/hub/components/shared/LoadingState.tsx": {
+      "bytes": 978,
+      "sha256": "666537afb2c7c76a02fc7ef4a5096232e04565725191713ffad36affb556b041"
     },
     "src/hub/components/shared/PageHeader.tsx": {
-      "bytes": 789,
-      "sha256": "4b70bff7c7ac0db5d8c4ef35bb709e78ce37ff13059e2f09829ac8cabeb5805c"
+      "bytes": 1401,
+      "sha256": "cf109e25bb0dcb0164cf0a047794e09c4123b78b6a42a6d90eb05d6a5900b2f6"
     },
     "src/hub/components/shared/PageShell.tsx": {
-      "bytes": 434,
-      "sha256": "92fc113720b6198ff7b4478e64f71bb8d3e9d2e84ef67726bd08df8f7372ca14"
+      "bytes": 596,
+      "sha256": "46e159a70e2433c1a722163e84556bd73127055e5ffecd9a2256a9c7eb239109"
     },
     "src/hub/components/shared/PageTitle.tsx": {
-      "bytes": 993,
-      "sha256": "d02c40d939cafdd52d5a9b0e9f383ade147394c5b796cf2c5255756c52c2373e"
+      "bytes": 1563,
+      "sha256": "cfac67b00792bf4c0678494dffaf82719e6f767bfcacc6800b3d8c4906bd2274"
     },
     "src/hub/components/shared/SectionCard.tsx": {
       "bytes": 1128,
       "sha256": "f4261ef43de3cf5bfe673f9214cbe9ec0780891290b31872a77373c2fec19397"
     },
     "src/hub/components/shared/SendToClientDialog.tsx": {
-      "bytes": 12399,
-      "sha256": "ffc371cf05339a7dfdc96a2be5f155125beb1747945487fdbaf8d5ba961a825b"
+      "bytes": 9261,
+      "sha256": "c092dbd7d42e12286066f61d7ee5c78b22ed395fe547e732482ec37d0edfb2f1"
     },
     "src/hub/components/shared/StatusChip.tsx": {
-      "bytes": 3392,
-      "sha256": "2fc3c0750242578354304d1dd51ee531367360e2766b485ca35f2499a772cafa"
+      "bytes": 3036,
+      "sha256": "398c1f5a600f83ad683219e5a188feb5c075fa6270ed38e861685e1a250235ff"
     },
     "src/hub/components/timesheet/AllStaffTimesheet.tsx": {
-      "bytes": 19663,
-      "sha256": "c68d06c4c39d5b971b7068f4a0ec420e8de92e82c8fe0c1890c915ee0cf9fb17"
+      "bytes": 19599,
+      "sha256": "822da9630fa6cd9f8818e3e733a11b43c111a4c96e536ced3fe7653214254947"
     },
     "src/hub/contexts/AuthContext.tsx": {
-      "bytes": 7362,
-      "sha256": "299774cc6c6fee3aff3e7e994ded4698f7078994408577fba119b615fb729c20"
+      "bytes": 11784,
+      "sha256": "3438b2440edb1b71c00480fdf4f6110645e0c170e87576142c961ef59e34ea83"
     },
     "src/hub/contexts/auth-context.ts": {
-      "bytes": 1027,
-      "sha256": "16927b6c4b4f12919b8a4e037a83ad46cdcb280da24038d4186a3d40bc7ed9d4"
+      "bytes": 1371,
+      "sha256": "de9396cd883511da0a3042a713dbbbdecce42eadca56ea4fcbc98ba913eabeeb"
     },
     "src/hub/contexts/auth-request-state.ts": {
-      "bytes": 1219,
-      "sha256": "5d07b132427e449502070c1c1c68683f1cd5503c65d326c90b76800a73cd01f0"
+      "bytes": 4496,
+      "sha256": "8dc26de3dcf35245f496d9c91f3e8ac9fdbcdd55f3301ffa96f072806997dd3b"
     },
     "src/hub/contexts/session-draft-retention.ts": {
-      "bytes": 1559,
-      "sha256": "276056c616590e82025bc3432b3ce4e4fd958074e70ebd6e5ed0abcbae971bd1"
+      "bytes": 747,
+      "sha256": "7d4a81ca3865ee622a488ac93cd1264885e4f82f3d684268092c523d4983d403"
     },
     "src/hub/features/anesthesia/AnesthesiaDrugAdministrations.tsx": {
-      "bytes": 14629,
-      "sha256": "70ba03fb73d26bb235727dfe192f25a26b83edc2f07dd6571245b3c382b2b539"
+      "bytes": 14476,
+      "sha256": "7a09f41709bb4fea0a84286b29b6eb4f6ddb192487d8493bff3a80648c9ef2eb"
     },
     "src/hub/features/anesthesia/AnesthesiaHistorySnapshot.tsx": {
       "bytes": 2427,
       "sha256": "0561d71ba5e35bc251215d226865ce280a8aa61c27a0984c0186d17ab02a3a0f"
     },
     "src/hub/features/anesthesia/PatientAnesthesiaRecords.tsx": {
-      "bytes": 29468,
-      "sha256": "9699910ea78853ef12b7f6c56bbfcc84aeb6da8e48f255de9b9c14ead321ca6f"
+      "bytes": 29475,
+      "sha256": "f99aaa2975e4e139632cf4a92bc7ad31e3a3679e442ca8cd762210916e817c33"
     },
     "src/hub/features/anesthesia/drug-administration.ts": {
       "bytes": 3854,
@@ -1442,28 +1486,32 @@
       "sha256": "16fbbdbadf97ea42c920bea9aa8df7e5d25fe4dca7a3582b0451d2dad7f9f27a"
     },
     "src/hub/features/billing/HouseholdInvoices.tsx": {
-      "bytes": 40857,
-      "sha256": "09fccd21b27ca559a80b6dc95c13826ca72521cac0afed8638bdce4eb39086bf"
+      "bytes": 44140,
+      "sha256": "562a6f1b8b2c858867943c7a97da16137721232d9fee8af212e8f7415407d187"
     },
     "src/hub/features/billing/InvoiceDocumentPreview.tsx": {
-      "bytes": 3871,
-      "sha256": "df68e5f6891a28697f9e8069a3321dd7f0625608b018d216ce500c89b4e54e4d"
+      "bytes": 3987,
+      "sha256": "4e96ec03dcb99b58cf192d5787a9a80138ad4d287993c5a511cef045fef1e9e6"
     },
     "src/hub/features/billing/InvoiceEmailComposer.tsx": {
-      "bytes": 25426,
-      "sha256": "10191fe22196d80d1c6e7be6f92adef214651b50bd77f96619e15ae02cf341d1"
+      "bytes": 25875,
+      "sha256": "ec702534f1d2bfb755f87433392280a6a8f48ee8669842fbd0ca126a4e8bbab8"
+    },
+    "src/hub/features/billing/InvoiceSection.tsx": {
+      "bytes": 1179,
+      "sha256": "1435765017ad0492dce2a0702f69334cee038175a4530865eaa6c07f762913cb"
     },
     "src/hub/features/billing/ProcedureBillingOverview.tsx": {
       "bytes": 2099,
       "sha256": "8c7923dce747ceafe64e24789387b5233134eefceddf7a71ac28d06e4714d130"
     },
     "src/hub/features/billing/ProcedureBillingSettings.tsx": {
-      "bytes": 9385,
-      "sha256": "8ec2a43f6847ab1426295337899e2f4eac246cd5de0e1c2dd548b9bff7ce6e70"
+      "bytes": 9666,
+      "sha256": "013d245f174e2d677091ad0fe2310c77d2fc0822ffdfeddb5af70742d958969d"
     },
     "src/hub/features/billing/ProcedureInvoicePanel.tsx": {
-      "bytes": 12132,
-      "sha256": "4684082ec7aee8dbaeab618fb6a1055bc5c987ecc0bfa7f82dce72090141643e"
+      "bytes": 11590,
+      "sha256": "2b52a90839c9b08e64b55e05eb12182e0b8dac3b0c9dd8bf49a4d6464c14ddc9"
     },
     "src/hub/features/billing/ProcedureServicePicker.tsx": {
       "bytes": 2608,
@@ -1481,6 +1529,10 @@
       "bytes": 3793,
       "sha256": "3f8787546ce03b2cd804e47612a690f612ab4c5338821b5fec0956f1c86ed68a"
     },
+    "src/hub/features/billing/invoice-status.ts": {
+      "bytes": 568,
+      "sha256": "bcc9c3092644aa6d40e37f639b47ae59dd3bc87f44498dea10173a3c09fe31b2"
+    },
     "src/hub/features/billing/money.ts": {
       "bytes": 719,
       "sha256": "afb350e64420c94036d2307686f574588966ee8169354c9220c0ceec1e30d4f5"
@@ -1489,13 +1541,17 @@
       "bytes": 9997,
       "sha256": "9b3cc209d5b35856b025f5ffc899682ec4f5ce508015730e9b51b7254ad45b28"
     },
+    "src/hub/features/billing/refresh-money.ts": {
+      "bytes": 1510,
+      "sha256": "614c94d66c049a54efa64b7afb5c68cce6cfcb151efb60475b72d2b23a5a75c3"
+    },
     "src/hub/features/billing/reminders/InvoiceReminderPanel.tsx": {
-      "bytes": 14354,
-      "sha256": "42a068bb15bbc61f9c90b841a1dcd26234475d9343205c1710780f9a3f6cccd9"
+      "bytes": 14758,
+      "sha256": "fb58e9819f7ea65b6ec132c34fca5f75af31c0d7e30dc9ba848096a370bb4990"
     },
     "src/hub/features/billing/reminders/PracticeReminderSettings.tsx": {
-      "bytes": 9098,
-      "sha256": "ee25aba62f1d334da0f5b47007a40581e51372f437f39d3d75edba55bc12eb73"
+      "bytes": 9273,
+      "sha256": "c4804048e87a1c6440f1ed2c75d6d627bb063af9150c3d6a894f0656ecb7f913"
     },
     "src/hub/features/billing/reminders/ReminderPolicyFields.tsx": {
       "bytes": 3875,
@@ -1506,8 +1562,8 @@
       "sha256": "6e4f1a7d2d00e3af335bca248e14fb38e3294fbd9e20ff805d40cb5656e28d2c"
     },
     "src/hub/features/billing/reminders/model.ts": {
-      "bytes": 5632,
-      "sha256": "2a40c189e0f4d5843fdbcff54503a2b9f0fbb7cbf991ef84ac7087b478901c6d"
+      "bytes": 5681,
+      "sha256": "9743a3a55addffd288e5f9ccdb71ee0d76ea6db06c9d8abbdf0de48224078fd7"
     },
     "src/hub/features/billing/use-procedure-billing.ts": {
       "bytes": 3735,
@@ -1542,12 +1598,12 @@
       "sha256": "af0d7f8dbae919bb4c037e877b6716377f00b17a434b01e9ec30e94d3fb93339"
     },
     "src/hub/features/care-charts/useCareMutation.ts": {
-      "bytes": 2706,
-      "sha256": "45709cb0acbc1820692946c035fe8d62439397326948d6f9a2dbd7672282ddca"
+      "bytes": 2713,
+      "sha256": "86a881e539ae78e85669c4336641bee6413156af68dca859996ceb3cdcdd35ec"
     },
     "src/hub/features/care-plans/PatientCarePlans.tsx": {
-      "bytes": 25966,
-      "sha256": "47aad4ffee3a03213baf5ffdf4b11a0d84f091ce0da22ce61492f03db182dea1"
+      "bytes": 26135,
+      "sha256": "dff36f4acf235fde8d7c11f64935c15bcdc650b651bd53c674e3fa7f721c7c30"
     },
     "src/hub/features/care-plans/RecurrenceFields.tsx": {
       "bytes": 2285,
@@ -1558,8 +1614,8 @@
       "sha256": "28d194dfad0d5a113daf9ff7082e77270a1055949102c36ee2f3a2a84c598511"
     },
     "src/hub/features/care-plans/RecurringCareDeliverySettings.tsx": {
-      "bytes": 11805,
-      "sha256": "381e78ee8ab23ccadbddbdb963540e6f3192be88a813676bf85b9aa063c71937"
+      "bytes": 11951,
+      "sha256": "24b810d32f1942918a92bc662cdfa485bac737c3b3740ce2d5fc9d3dd43c5d36"
     },
     "src/hub/features/care-plans/RecurringCareTemplates.tsx": {
       "bytes": 9837,
@@ -1582,28 +1638,28 @@
       "sha256": "a71d2d8b071efe372a844a6041f441f8ce282fe942ad57387a77b6e4852fcc82"
     },
     "src/hub/features/care-reminders/AppointmentReminderReview.tsx": {
-      "bytes": 4264,
-      "sha256": "4d2287644bc8384af31bcaf5bc2a5035500ccd1c272e4a62fbb9a03554fc5b54"
+      "bytes": 4351,
+      "sha256": "6d48233a007d14c31581d425bdde00e0bc2169f4bff3a99b139ff77bce0c652b"
     },
     "src/hub/features/care-reminders/BookingReminders.tsx": {
-      "bytes": 5117,
-      "sha256": "f24a8d5a4db33492b0b87a4685f7621480404eb5370795e8a515f622ff2d0f5c"
+      "bytes": 4982,
+      "sha256": "e17591ff2c3ea7730168ffa1337726529da7dbf0585c0374b9c4ef89a18310e3"
     },
     "src/hub/features/care-reminders/CareReminderSettings.tsx": {
       "bytes": 12585,
       "sha256": "05f82bb8fdbcb77e5f7ccc79b428ecf061dbd423c8f358d9f370ccafa76a1037"
     },
     "src/hub/features/care-reminders/CareRemindersPage.tsx": {
-      "bytes": 16283,
-      "sha256": "33f6a0b2f3f6c961ada811bcba2028abe7bf749fc23591c2d304ccb98f3ac14e"
+      "bytes": 17054,
+      "sha256": "3c16c65193df33428a71082be9a4a2a87b588f9e49bf0d9b061846003e9216b5"
     },
     "src/hub/features/care-reminders/PatientVaccineDuePlans.tsx": {
-      "bytes": 22796,
-      "sha256": "27b98abf100235bfd24c9703b57e155024313336dc92746498420813060af172"
+      "bytes": 23017,
+      "sha256": "c53d0057aad5ff4d42cf329b13407f7207200ce2d04aa04c9a3e1b4f190f2b3d"
     },
     "src/hub/features/care-reminders/ReminderDeliverySettings.tsx": {
-      "bytes": 16211,
-      "sha256": "d2d22d110ea1057b406954972078fcd990d8e8cf1d0e0a5242c42c41775ffa54"
+      "bytes": 16118,
+      "sha256": "589f6bba6eb1097dbc018eb717a314ce468e1379d736d822649da9b2de0643b5"
     },
     "src/hub/features/care-reminders/date-tools.ts": {
       "bytes": 1079,
@@ -1613,9 +1669,13 @@
       "bytes": 2876,
       "sha256": "c491e5f025fb61a90a12196c43ed509b241ce800fdc6736748dedac50456c6e5"
     },
+    "src/hub/features/care-reminders/reminder-sources.ts": {
+      "bytes": 542,
+      "sha256": "ef9c030526dba21eed7790bf9c0fbea140087a675f2c6ceaf176dd1836f9db6a"
+    },
     "src/hub/features/certificates/PatientCertificates.tsx": {
-      "bytes": 28670,
-      "sha256": "f4bf087e3dfb78296d435ed46b664e07b5575673164b17da6eb4003bacde235f"
+      "bytes": 28675,
+      "sha256": "fce9f8bf9ec629791ceba7982159f8dd02f7f76d60d0efdf53b22c9ae727c2aa"
     },
     "src/hub/features/certificates/api.ts": {
       "bytes": 4208,
@@ -1625,17 +1685,93 @@
       "bytes": 169,
       "sha256": "c2229155fe69de9d55a7acee0898d9f5225746416be3f356664ff109e69d29bb"
     },
+    "src/hub/features/clinic-day/BeforeYouHeadHome.tsx": {
+      "bytes": 2980,
+      "sha256": "a7d80500eed85beefd2d878e6782ae395e5380ff6a4bab686a6d8cbdd476efc3"
+    },
+    "src/hub/features/clinic-day/InquiryConsent.tsx": {
+      "bytes": 3218,
+      "sha256": "6e07d3b563e0f9dd5ca043e5847b9049c79e48e8c58828c6b98e5cd24309939c"
+    },
+    "src/hub/features/clinic-day/NoReminderNote.tsx": {
+      "bytes": 1215,
+      "sha256": "c1c57205fd4f6eea9a2d1e96208a005512480aa19a1e4444d81477d1a9a762da"
+    },
+    "src/hub/features/clinic-day/api.ts": {
+      "bytes": 2278,
+      "sha256": "bea6342c919d36a547ca688e13ed70f31bd0460189cca04895ee4990b87beb83"
+    },
+    "src/hub/features/clinic-day/end-of-day-lines.ts": {
+      "bytes": 2330,
+      "sha256": "b6e84b408c040c2c548e6ea2d618ff768e1bc76c7adc44cf4cc838e88cba63d1"
+    },
+    "src/hub/features/clinic-day/use-visits-without-reminder.ts": {
+      "bytes": 760,
+      "sha256": "e3ca0448108c4d29fb05f69b81932dc42c6079e28bfcdfb32907e17e927bc876"
+    },
+    "src/hub/features/clinic-settings/ClinicDetailsForm.tsx": {
+      "bytes": 10676,
+      "sha256": "2461c8c204e193834eb02710689f102257ece525b8cc23f1215ea91e188dc9df"
+    },
+    "src/hub/features/clinic-settings/ClinicSettingsPage.tsx": {
+      "bytes": 5368,
+      "sha256": "26fcfef3022e8eb8e92cad7355bbad0e5df8d127f30c911fb25661c310e4c453"
+    },
+    "src/hub/features/clinic-settings/PriceLockedNote.tsx": {
+      "bytes": 467,
+      "sha256": "ad4e3f110ad8fb2b0d9fd2aa42ea80e3717a0a4e15308b3722bf1e234aa81a85"
+    },
+    "src/hub/features/clinic-settings/PricePermissionList.tsx": {
+      "bytes": 6035,
+      "sha256": "67ed728b9cb7a2267166eab6c033ba02af186447146273f3b4e3445a83713522"
+    },
+    "src/hub/features/clinic-settings/ReminderStatusNote.tsx": {
+      "bytes": 570,
+      "sha256": "f91842e4263bdcf3e366547b3ae0ce03b049b8bd0c32a7b172db373afde7f278"
+    },
+    "src/hub/features/clinic-settings/StaffDepartureChecklist.tsx": {
+      "bytes": 2267,
+      "sha256": "a9b144ddacdb63c5713f8789e4bf9053ce364a82a31adb4be9d4817a8f57d1a7"
+    },
+    "src/hub/features/clinic-settings/StoppedReminders.tsx": {
+      "bytes": 7857,
+      "sha256": "fce28aa6f792b562d0f065fce488a422e00f403dde77498e6cd702f98ad4d745"
+    },
+    "src/hub/features/clinic-settings/clinic-details-model.ts": {
+      "bytes": 1634,
+      "sha256": "8c194af8e43cd8d0fa80f73c6abf91966ff55929c651bf69d45d9611e1354d90"
+    },
+    "src/hub/features/clinic-settings/departure-lines.ts": {
+      "bytes": 3682,
+      "sha256": "bd3a390ecc314141f018b06eddcf8b5df90b4be960e35ea34fdfc78c06f3b271"
+    },
+    "src/hub/features/clinic-settings/reminder-names.ts": {
+      "bytes": 1089,
+      "sha256": "147ccdd4114166cb1df6481c5ff5bb8fd8545f98a4c198b3e83144f3e6f2649f"
+    },
+    "src/hub/features/clinic-settings/reminder-reapproval.ts": {
+      "bytes": 7494,
+      "sha256": "ca95175abcfacabe3dbf83ed2897f750929f68547c913f93003ad9d4f7b1c54b"
+    },
+    "src/hub/features/clinic-settings/use-price-permission.ts": {
+      "bytes": 1129,
+      "sha256": "f8aa0b76fd5bbba39534381d0094a04b0e83c45fe2bff7eaeea19d33af851c14"
+    },
+    "src/hub/features/clinic-settings/use-reminder-status.ts": {
+      "bytes": 676,
+      "sha256": "6feae3ab19c913afa183b06a7261ea4acf526e40513ed18887c85b757d76db88"
+    },
     "src/hub/features/clinical/ClinicalWorkspace.tsx": {
-      "bytes": 18673,
-      "sha256": "f0bfa4484671e4e572bb75fd94de829be489e2ef45d5761d9722347710b149d4"
+      "bytes": 26433,
+      "sha256": "64994290225061de68308d5260123fad6838d0838fdef8ba773544919a1615e6"
     },
     "src/hub/features/clinical/PatientAlerts.tsx": {
       "bytes": 1149,
       "sha256": "ac74c4b4709396737d320ae2b81ef9d0d258a8aca387f36826df6b7d624be62a"
     },
     "src/hub/features/clinical/PatientProblems.tsx": {
-      "bytes": 8958,
-      "sha256": "4b98ebd6f79415fda8584e6c3f25360ab213fc4aaf089e7776a599d703f0712b"
+      "bytes": 9736,
+      "sha256": "0c20b03e4bb97587ac1f4e93639a2001eda9097c8525f8ef0eefb95c3001f30b"
     },
     "src/hub/features/clinical/alert-review-policy.ts": {
       "bytes": 2241,
@@ -1658,32 +1794,32 @@
       "sha256": "1f2a123437b6b11777af7af327716ac4920dd239b927e0522bde3d7cef8f6dc9"
     },
     "src/hub/features/clinical/appointment-dictation/model.ts": {
-      "bytes": 2656,
-      "sha256": "f4210f6b150d6180fa0d18c8af5af0212a54dd2635c7f53aa11ed3e0382fafd7"
+      "bytes": 2702,
+      "sha256": "92f9b2b9b9a57115725171485c8e0c7f9b3310c9f727e062287c7aef1e0bf8cf"
     },
     "src/hub/features/clinical/call-drafts/CallNoteDrafts.tsx": {
-      "bytes": 20538,
-      "sha256": "8d6eb8bd7e3138bbb2d929d82be6586530857e8666612cf9fbb5061c5b64eb1d"
+      "bytes": 20595,
+      "sha256": "920b794fd63ae4798ac5416490dfc430acad55334e02d476648ca4a18060cd47"
     },
     "src/hub/features/clinical/call-drafts/CallNotePolicy.tsx": {
-      "bytes": 9634,
-      "sha256": "f16341f1c0c939ef414b09b28a1308b31a836b02c85be67682d34efc439b2536"
+      "bytes": 9691,
+      "sha256": "aac623b6477d05a76683c506e0bf5b402b227dba4687b593e2e2c4ccc34a9c03"
     },
     "src/hub/features/clinical/call-drafts/CallNoteReview.tsx": {
       "bytes": 9979,
       "sha256": "23d810cd88b048d34fdbb4c07375ae346d93d26b258a742cb919fbffef6efccf"
     },
     "src/hub/features/clinical/call-drafts/CallSourcePolicy.tsx": {
-      "bytes": 8874,
-      "sha256": "329d95ed85f58ccc4b13caf953fd330941010b0dcb483faa6b3cfe11b4592fb4"
+      "bytes": 8931,
+      "sha256": "b7d169cd1f37038d9b55a07bb35b80938c2cf4a2a2313df8e205b84b06688aab"
     },
     "src/hub/features/clinical/call-drafts/CallSourcePreview.tsx": {
       "bytes": 5722,
       "sha256": "0407653590b26342321be94e1b5de9eac7b11d85abf569bf4c2b192f0a9ef574"
     },
     "src/hub/features/clinical/call-drafts/PatientCallDrafts.tsx": {
-      "bytes": 22892,
-      "sha256": "d6ff58a23218bd90f4e66d7f36c9574a3faf4f9942730e54a9730cbb52a23629"
+      "bytes": 22945,
+      "sha256": "df159c6ec386514ba63776882735f7b6b22935296b9c3883f8f314e68a355a6d"
     },
     "src/hub/features/clinical/call-drafts/api.ts": {
       "bytes": 5062,
@@ -1726,16 +1862,16 @@
       "sha256": "f5b98d7c98711643e9aaad702222d7ecb98ddcb866fe83d96544da0e4c85bd67"
     },
     "src/hub/features/clinical/editor-state.ts": {
-      "bytes": 2813,
-      "sha256": "ee372afb929bc0049b992733d56f22b0cdb8e00c89fca8649e0481ca0252fc86"
+      "bytes": 3386,
+      "sha256": "579baf3eefd29003ea9bdef08cb3dbd61d185900ec9764124870970b791ae104"
     },
     "src/hub/features/clinical/queries.ts": {
       "bytes": 1095,
       "sha256": "ef656ab1e0d1e5c9fe1cda9e50f03db2ba0e21e72b6704fa16e9f935d7c26575"
     },
     "src/hub/features/clinical/recap/PatientRecap.tsx": {
-      "bytes": 39855,
-      "sha256": "41e2ad1214bd1ef550a39de5a4340f4a73a46907748d9c18a61379f2df04717f"
+      "bytes": 39912,
+      "sha256": "63aba08ef21587d370fed3ce764609ace193f65a5abf0b0c7e243a3a95e6d54d"
     },
     "src/hub/features/clinical/recap/RecapCitation.tsx": {
       "bytes": 4499,
@@ -1750,8 +1886,8 @@
       "sha256": "f1d954651ced2ec1f7e5f2bb7c7eeb0cd77ba20c93b079acd98aaf1bbf18d884"
     },
     "src/hub/features/clinical/recap/RecapPolicy.tsx": {
-      "bytes": 11496,
-      "sha256": "0b1c21b55feb4e7130582649b88bcc9a39217a5327366bfd29e8d7d1e2cc3e3a"
+      "bytes": 11553,
+      "sha256": "66fa57b65c50222c3b7b63e8853295eb9e435a2358ea24290696f63bea7fee79"
     },
     "src/hub/features/clinical/recap/RecapReview.tsx": {
       "bytes": 12317,
@@ -1774,12 +1910,12 @@
       "sha256": "b85420a5d0874605d475bfe38cd76032c5e55d719facc895b8e4f9a4a6eb60d4"
     },
     "src/hub/features/clinical/templates/ClinicalNoteDrafts.tsx": {
-      "bytes": 27377,
-      "sha256": "87529c97d3afa1f309903e15ccfe4f5d9d2c7ec69375842172edfca07a363054"
+      "bytes": 27435,
+      "sha256": "0aab0f0119b1f6706d91ada79df6309ecf25bc345f3355c2a8bec9be82884fe2"
     },
     "src/hub/features/clinical/templates/TemplateEditor.tsx": {
-      "bytes": 23524,
-      "sha256": "3e1c64602a4f9d87e92ab72e694577261510fb835310d82810f2cbd29a17e860"
+      "bytes": 23582,
+      "sha256": "1382a3eac88771209868261a75bfaabb39d7c058e117104ef63bb542c3350261"
     },
     "src/hub/features/clinical/templates/TemplatePreview.tsx": {
       "bytes": 1086,
@@ -1793,6 +1929,10 @@
       "bytes": 3679,
       "sha256": "bf4e5acf3c9e08d797c87856a64e9bde6400413c893a364ed62fc0c3f9c7463e"
     },
+    "src/hub/features/clinical/unconfirmed-save.ts": {
+      "bytes": 1216,
+      "sha256": "79bf4b478427fdbc54e9fa4272a00542c1461f953ea404e3eedb90fdc4347508"
+    },
     "src/hub/features/clinical/use-unsaved-changes.tsx": {
       "bytes": 1629,
       "sha256": "8d15bef11f3a08f4e3834623962202e19b49313024eb2f13a9d6b903fe967a5a"
@@ -1802,20 +1942,28 @@
       "sha256": "3de835c07dae0ebf9b8ebfa7bee6ea2765423033228cf139d866e45bb9af2c66"
     },
     "src/hub/features/cloudtalk/CloudTalkActivityPage.tsx": {
-      "bytes": 7978,
-      "sha256": "1337ce7e91ca5c74401bae55159eeef28c040dfe359dc9fb0f1c0487006c0cfb"
+      "bytes": 8193,
+      "sha256": "c4b4871344ba48c80dee69d317670f03c93ee2a2dc226cffced19471f02b6987"
     },
     "src/hub/features/cloudtalk/CloudTalkCallEntry.tsx": {
       "bytes": 2006,
       "sha256": "4066248daa54341d67d045f82bbc35bcda70cc6a568fa6860b75f0ef4fbf21f2"
     },
     "src/hub/features/cloudtalk/CloudTalkPhoneDock.tsx": {
-      "bytes": 5495,
-      "sha256": "e1d348eab57c54a7ea5f02c696a5d1f072193550f7db3a6e4def6c5706fd7cd9"
+      "bytes": 5407,
+      "sha256": "48b3e4cdc4bce33bf0e2e0230065db0fc001fe63666babff5a1e21e7c40ba4ee"
+    },
+    "src/hub/features/cloudtalk/PhoneButton.tsx": {
+      "bytes": 1646,
+      "sha256": "fcdbab1e0a8084f7b2e247525b31f917373c17cf6c8baf3071b712b20a245e79"
     },
     "src/hub/features/cloudtalk/cloudtalk-db.ts": {
       "bytes": 1130,
       "sha256": "cf702e308707a1fe33e0c7bab2d47896a80ca11b8d6fe264d0b0d4569bd4d088"
+    },
+    "src/hub/features/cloudtalk/phone-status.ts": {
+      "bytes": 1518,
+      "sha256": "aa05f0ea57102d277e027cb0f838f8cf78b7f6540ca6a9658d224291c87e95a0"
     },
     "src/hub/features/cloudtalk/thread-entry.ts": {
       "bytes": 4168,
@@ -1841,6 +1989,10 @@
       "bytes": 4484,
       "sha256": "457a2823795f4b93bd3baedf47bfa18be7abadb77896fce77baf6159a328707c"
     },
+    "src/hub/features/communications/contact-channels.ts": {
+      "bytes": 2268,
+      "sha256": "433c1efe8d49e07f31ba96c4bc2b91d7d185ffe755d1db37702682007f2be843"
+    },
     "src/hub/features/communications/conversation-email-attachment.ts": {
       "bytes": 2376,
       "sha256": "7758508bfabcaeef799da3bac01f6819ee2f6c26c02c6d755d6248a6f4108d8a"
@@ -1853,6 +2005,10 @@
       "bytes": 3600,
       "sha256": "330b79bf6068193c0dfe23c51c124d30ba03d2fe8f358e5c4d32839c5c550dfb"
     },
+    "src/hub/features/communications/delivery-status.ts": {
+      "bytes": 2497,
+      "sha256": "618ec000c28915b3a565642c613594beef7839a4c908ea23f483d1f7a43e2420"
+    },
     "src/hub/features/communications/incoming-attachments.ts": {
       "bytes": 3538,
       "sha256": "f21ad0b08e53271d8c1bd88bb66c8ac217b0e4b68392c3c55a94faa4623ccd42"
@@ -1861,53 +2017,85 @@
       "bytes": 3197,
       "sha256": "a95b2879ed7bcc7412057ed320f42de058b422bd5d4405515f6a8719abb3dd33"
     },
+    "src/hub/features/communications/message-drafts.ts": {
+      "bytes": 2869,
+      "sha256": "890c12e7a1d8e8de2c73a941ca35218e29df9eb018c8fdccfec220eb945482a9"
+    },
+    "src/hub/features/communications/message-template.ts": {
+      "bytes": 2219,
+      "sha256": "973dfea3669d567125887bb8a6eb2ab9fc0294a8723bed6ed5cdd2312f32297f"
+    },
+    "src/hub/features/communications/private-note.ts": {
+      "bytes": 1631,
+      "sha256": "5c56fb4738c2a9bdc31b0295e6031c04826106e3089af8836efbaa3bbdde6b42"
+    },
     "src/hub/features/communications/queue-intent.ts": {
       "bytes": 8338,
       "sha256": "f3356f8b8b59e67557d3fa6b14a386111c84ea4d90fbf866db9947a1eba2336d"
+    },
+    "src/hub/features/communications/refresh-consent.ts": {
+      "bytes": 419,
+      "sha256": "16ba48a7cedfe720345075fe1d3da228babc9f14bb38763e231e71bf587e1aab"
     },
     "src/hub/features/communications/sms-consent-status.ts": {
       "bytes": 4292,
       "sha256": "3e992716db25d78948c15ba9696f8d902d7bdaed16ef44d163dc15249475b9af"
     },
+    "src/hub/features/controlled-drugs/BoulderTime.tsx": {
+      "bytes": 520,
+      "sha256": "08bb274ba78a0e1626cbdfe10a40ca208e01484b08dd03580731a21d0f7a9cac"
+    },
+    "src/hub/features/controlled-drugs/BoulderTimeField.tsx": {
+      "bytes": 2424,
+      "sha256": "a5cb515ae7383b2add8a233eda950bc1852a6bc8bbb242fcbc7c3fe7974fb6df"
+    },
     "src/hub/features/controlled-drugs/ControlledDraftPanel.tsx": {
-      "bytes": 15532,
-      "sha256": "1cdeb9fa8b2cd244035e2a2f955fb30b8cfaa7ff1f525ddfc608420665b16b2e"
+      "bytes": 15569,
+      "sha256": "69b621e51abf8685f07fb0759db840688d1292a2a008b1dcaad6aeacabfb6359"
     },
     "src/hub/features/controlled-drugs/DraftReviewDialog.tsx": {
       "bytes": 2873,
       "sha256": "e40243c3816b356693b2f93afe8f410d410c15835ec252deebd94e3e723928ec"
     },
+    "src/hub/features/controlled-drugs/NarcoticsPageHeader.tsx": {
+      "bytes": 1226,
+      "sha256": "32d925ede73f8f6dee40b5da18aa96642a94885875118e04671202889be1d6c8"
+    },
+    "src/hub/features/controlled-drugs/RecordDetails.tsx": {
+      "bytes": 1796,
+      "sha256": "5546c14ca3cbc5bb7a99059967c33351a0f13ac4d37f345c78df65602b41f45b"
+    },
     "src/hub/features/controlled-drugs/administration/AdministrationPage.tsx": {
-      "bytes": 3646,
-      "sha256": "8dcb293c6fe520c8cdf24d758ded471cf960b8c76061ae2ab89deb4ed3b5ad3f"
+      "bytes": 3723,
+      "sha256": "516bfe1d8b35c737b5d0be64fa89c0aee91f97262564ba8963ba172029d36f63"
     },
     "src/hub/features/controlled-drugs/administration/AdministrationReview.tsx": {
-      "bytes": 9042,
-      "sha256": "2edaeb7e52fc23a35931a5d504db346b59535102c40ca7f2aa13bab4f64496a1"
+      "bytes": 10231,
+      "sha256": "e4af9d0f1f474575d9c40a7b792903b6d967d41d318a8932e8bd48be13d3b109"
     },
     "src/hub/features/controlled-drugs/administration/AdministrationWorkspace.tsx": {
-      "bytes": 22684,
-      "sha256": "72109ead106a9abe233cc24dab44aaaabbec6ee6c059b8912e8fbe0b491f2c50"
+      "bytes": 23315,
+      "sha256": "110d7f063940ab924866e27e119ebc775147e1c4d40d24562b4d24cb055059bc"
     },
     "src/hub/features/controlled-drugs/administration/FormFields.tsx": {
-      "bytes": 3512,
-      "sha256": "064a0efcc471b82ce9ee2c3247ba4625b5082ebc33d8c7b094065ffc26337046"
+      "bytes": 2784,
+      "sha256": "39d49c9ccf68aa8f71080e7a0ddaae0bf21e27c4ed68f30c6b6de1193f51d77f"
     },
     "src/hub/features/controlled-drugs/administration/ReviewAccessForm.tsx": {
       "bytes": 4842,
       "sha256": "96353153c95d36ec27099be3b0a853af00c52edb3bcfd97abe87754a6e4fa195"
     },
     "src/hub/features/controlled-drugs/administration/ReviewCalendarForm.tsx": {
-      "bytes": 7123,
-      "sha256": "24745f9eed6c040b7cfaedbe4aa1a117182bc3af9871ecb247fc552a3cc3931d"
+      "bytes": 7220,
+      "sha256": "065c7bdc502e2e7c4ae27f7aeac6c08a073e636a8e54feedf46e5ec8f8991138"
     },
     "src/hub/features/controlled-drugs/administration/ReviewPolicyForm.tsx": {
       "bytes": 7006,
       "sha256": "75417beafd9476b58cccfde9a2fdd6733f992f986632b950e0bc9e832951d797"
     },
     "src/hub/features/controlled-drugs/administration/ReviewStaffFields.tsx": {
-      "bytes": 4145,
-      "sha256": "0b1c6e73f057daf0ec5ea674d7737853373d8310d14427f0b793f5586621f98b"
+      "bytes": 3856,
+      "sha256": "5d8509799077a120f81865bd3915536bae8aefde9e9eaf671a53bcd7dd94bfcb"
     },
     "src/hub/features/controlled-drugs/administration/STAFF-WORKFLOW.md": {
       "bytes": 2915,
@@ -1918,12 +2106,12 @@
       "sha256": "fb276e8633def160e2c1aeab792986353cbf45b5365704c2d5bc56b8a31d110e"
     },
     "src/hub/features/controlled-drugs/administration/StockOpeningForm.tsx": {
-      "bytes": 6090,
-      "sha256": "ff3f44049624d3f71f158fe4d8b413bf38ebacdb641fddc360629512f1c39958"
+      "bytes": 6076,
+      "sha256": "f01e6aa28d076b60eee95a0c6f2648380c23b68f4ac5f5f248baeb46eb0648e0"
     },
     "src/hub/features/controlled-drugs/administration/StockPermissionFields.tsx": {
-      "bytes": 3620,
-      "sha256": "f094854d4c0204f90db7438f501ff33069568080d2ae786a4e5117d5de425999"
+      "bytes": 3635,
+      "sha256": "1bd15b21756ec161d7f7d575bb48ab7bc7f6c3ff0be2ba59c3bb519fd870b4ba"
     },
     "src/hub/features/controlled-drugs/administration/StockPolicyRevisionForm.tsx": {
       "bytes": 3193,
@@ -2002,32 +2190,32 @@
       "sha256": "2d9bc896ef8aee98e9a1d95c29de9a92870c41072d82e668d731014870b2ba9e"
     },
     "src/hub/features/controlled-drugs/count/CountCorrectionWorkspace.tsx": {
-      "bytes": 26712,
-      "sha256": "e0400a7b0ff268601dc77151e0b00d905e7894319a7e24f50a14604354bcc4de"
+      "bytes": 27595,
+      "sha256": "d0b4f6d76dad6897ab4eca3bd7e753cb6cb38a2f78c44c220c146bfe97b6635e"
     },
     "src/hub/features/controlled-drugs/count/CountPolicyForm.tsx": {
-      "bytes": 9969,
-      "sha256": "90f9392bf3a77dd26e02cb86a76f94864d47bb986c61f69dfce882c0d8180980"
+      "bytes": 9920,
+      "sha256": "6a8e79c203b0085e93545db21ebebb7f83138b0b027914ae2cd5b36483476930"
     },
     "src/hub/features/controlled-drugs/count/CountPolicyWorkspace.tsx": {
-      "bytes": 6071,
-      "sha256": "99797f455b0fdc0d0b9908894b33beec6986f3e091ae490efbff2553e74b1908"
+      "bytes": 6294,
+      "sha256": "d66c5d4dc528a9c90a126e453fc3d207d69b235fcb6854aca20d792030e47a84"
     },
     "src/hub/features/controlled-drugs/count/CountRecord.tsx": {
-      "bytes": 6331,
-      "sha256": "5ef966a2b108b796cb236eb534fa89f96d86f5d6e6797756d52f7c7b5399b1df"
+      "bytes": 6507,
+      "sha256": "a2d758bd68ec7ef502f5f40eb368476aeaa206b24799b97b7947d6e2354f0cae"
     },
     "src/hub/features/controlled-drugs/count/CountStatementForm.tsx": {
-      "bytes": 10131,
-      "sha256": "39733b81e5dc9a49b275bf33e6f3bb16b82363939e8e2c565d6624f4efde3656"
+      "bytes": 8925,
+      "sha256": "4c2a6d6d8f20275cd2074263b65cafc342d53748f0a563bac6e302305b4e250f"
     },
     "src/hub/features/controlled-drugs/count/CountWorkspace.tsx": {
-      "bytes": 16824,
-      "sha256": "7549b33a605a65fe2e672468c97e71891d9393f14c990a5298e0f97bd796fb28"
+      "bytes": 17154,
+      "sha256": "a133d608141659ffebdabf0088a82039f69bb922d8e27f553ae57d078dc73804"
     },
     "src/hub/features/controlled-drugs/count/NarcoticsLogPage.tsx": {
-      "bytes": 9415,
-      "sha256": "4f4c2bbde6e4c1fc3118fc0511d7b3ea9eacc65658539ff5469b16f02efb4a2c"
+      "bytes": 9235,
+      "sha256": "7665b965ce611443576c7c693ed364c0c00deba2c576ce3939aa8aa78c39388b"
     },
     "src/hub/features/controlled-drugs/count/READ-WIRE.md": {
       "bytes": 2609,
@@ -2058,8 +2246,8 @@
       "sha256": "5863d4c3bd17f2ed0c4f5282228880498d229d004ebf55162b748460c3afe9ef"
     },
     "src/hub/features/controlled-drugs/count/count-entry.ts": {
-      "bytes": 5538,
-      "sha256": "4e01dcf5747325acd4bec25c3ecef852de88fd55d5c351b8ab93942cffe15665"
+      "bytes": 4446,
+      "sha256": "1d1a6bdb3c96c1081cd5a21c858a1451d9b7ad32127ab3f6cf330abfd77c686e"
     },
     "src/hub/features/controlled-drugs/count/count-management-schema.ts": {
       "bytes": 22734,
@@ -2114,16 +2302,16 @@
       "sha256": "1c88e6109e1ffc2bb260dee9970dee35d2da1ed9f3763089575a9f229bf60549"
     },
     "src/hub/features/controlled-drugs/entry/ControlledStockEntryProvider.tsx": {
-      "bytes": 12069,
-      "sha256": "9ac9739ae3bc498ee78abb9c4a21f131df1c28460da2aa938f4b445b059ae8e6"
+      "bytes": 12758,
+      "sha256": "393e0af4c2f1fd598c7bf043c1ce93f7ade5c860cd04f92a488f0045b12e5c9f"
     },
     "src/hub/features/controlled-drugs/entry/EntryPlanForm.tsx": {
-      "bytes": 11320,
-      "sha256": "5580a33d1b3d485f308c0d5ebe0c6423d732104759c70e12bcae547c71cfe87a"
+      "bytes": 11245,
+      "sha256": "cfb2bbb1ebd3349f93977bb08dcb3d550c6897bd0a83753a710c42447dfdaa62"
     },
     "src/hub/features/controlled-drugs/entry/EntryReview.tsx": {
-      "bytes": 10119,
-      "sha256": "b10987028c0706a4ccde759193b435558d61117e6523b8cbe17b88fb17ca7342"
+      "bytes": 10923,
+      "sha256": "283b47c7c06bb428336f43bc527b13e53c862220b5b52cb52ce63dae072485c7"
     },
     "src/hub/features/controlled-drugs/entry/README.md": {
       "bytes": 7213,
@@ -2154,8 +2342,8 @@
       "sha256": "2bde3e337fcadd99e2607c02719a4cc5d44c876cfd5fbf98ab1f5b9e058f6dbb"
     },
     "src/hub/features/controlled-drugs/entry/plan.ts": {
-      "bytes": 7669,
-      "sha256": "d5ad1ca61eadb7809d4f82254e6b6231221fb3419727426bd2523ab4783f7a08"
+      "bytes": 7574,
+      "sha256": "14310639eacc28dc4b3899221eb6ddc51434f2e0693270a34c4ae5506ff40000"
     },
     "src/hub/features/controlled-drugs/entry/saved-result.ts": {
       "bytes": 3728,
@@ -2173,6 +2361,10 @@
       "bytes": 470,
       "sha256": "b0a368285af5cb5662c6c8105ad66b0642eafce061aaf488b7a8dab4babedd14"
     },
+    "src/hub/features/controlled-drugs/labels.ts": {
+      "bytes": 10736,
+      "sha256": "0cac1a21c92b13c77eead97663e26d05e34ae2ab466ae2c15f329482a4b6f29a"
+    },
     "src/hub/features/controlled-drugs/operation-errors.ts": {
       "bytes": 372,
       "sha256": "ab862b7e8080c7e57f8c0da6852f0202dc13b0b30acee679bf674b0980b88964"
@@ -2186,8 +2378,8 @@
       "sha256": "2d2882f44d67338f92ca012be827c052953ae7e374f10241dcf324abc6ea4076"
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewDetail.tsx": {
-      "bytes": 4203,
-      "sha256": "2051834a448e5327a81b9363153b49dc86cba710fc48714c05c5c9bf6908d2a8"
+      "bytes": 4202,
+      "sha256": "ffca014f91aadab3cf3529594eaaf86f4f06e433aeca1983e2fcc5bac5a8b5e2"
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewDialog.tsx": {
       "bytes": 6201,
@@ -2195,23 +2387,23 @@
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewPage.tsx": {
       "bytes": 4135,
-      "sha256": "73cce82f443472fb15efc47853637cecb3bcfb7261e5af68d87ff12fa2c5f5c1"
+      "sha256": "f42b30df311739495972a26b0c5c5deb86ccf429af1dcc2b088d3d6c94945f46"
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewQueue.tsx": {
-      "bytes": 3531,
-      "sha256": "03f3e2d36cbbf5702d237d2fe74112d0949bef5c38c5a20976aa63d25a024868"
+      "bytes": 3799,
+      "sha256": "bea401c489566ee0cb8a518e2c0a68165a3322a29cd4177a610377845169d9e9"
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewScopeChooser.tsx": {
-      "bytes": 4961,
-      "sha256": "6c854bc49b3329abd681ac9dcb020d52f006a20f70b9705b058484bf0fb6f56f"
+      "bytes": 5113,
+      "sha256": "86d3e5948a2118cda751ef5909649a3016c07c49de497254a7a1057cccd5ed95"
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewWorkflow.tsx": {
-      "bytes": 16618,
-      "sha256": "5e9ca385a16c63f38713034e9f825e97279768be89042b84c02819e460a6a4fe"
+      "bytes": 16827,
+      "sha256": "68d811fc554af030983a9f7bf8a4ba6028198263d8c648a593cc508eaf1efdd9"
     },
     "src/hub/features/controlled-drugs/record-review/RecordReviewWorkspace.tsx": {
-      "bytes": 3596,
-      "sha256": "5ec719f469c9d52e341aacb9ad3dcb3eb3dd4ab06a49df0f7248a49aa44db135"
+      "bytes": 3663,
+      "sha256": "7db6d46615aeb95a78ca45671e493b108284626db26eda855208e21755f44ed3"
     },
     "src/hub/features/controlled-drugs/record-review/STAFF-WORKFLOW.md": {
       "bytes": 7789,
@@ -2318,12 +2510,12 @@
       "sha256": "11f245af2e2f9deb2d85b5e2a9843439ef884b6c33e23f56e5432258a55d716a"
     },
     "src/hub/features/controlled-drugs/record-review/review-labels.ts": {
-      "bytes": 1757,
-      "sha256": "ebe6736c927790b3b40121c0a67e550af6bf890412054bc800c1d8ebcb3da054"
+      "bytes": 50,
+      "sha256": "9de5988fdcc905e93cb77b112ca03d2f416042376cf112bf1852c89d925059a4"
     },
     "src/hub/features/controlled-drugs/record-review/review-summary.ts": {
-      "bytes": 8697,
-      "sha256": "a96d93d339304ea6c6280af68dc4c2aeabb84e057f18256d4f128a5f4de76f23"
+      "bytes": 7290,
+      "sha256": "97fe58d3efe3ffe04efecf994f3ad60f7d985f26378bec0b167ff211e3a8da6a"
     },
     "src/hub/features/controlled-drugs/record-review/scope-discovery.ts": {
       "bytes": 3209,
@@ -2342,28 +2534,28 @@
       "sha256": "346539978dd7e2a38bb55ea4c10e669e45422667572f464c0055785ffa9d0f7a"
     },
     "src/hub/features/controlled-drugs/record-review/status-copy.ts": {
-      "bytes": 1722,
-      "sha256": "fed6a350a9ec6e5455bbb5c10751c7f93aeed5f92cc3791ec8165a4a95971df4"
+      "bytes": 49,
+      "sha256": "1d89c06f69dea6bebf6360e0a12475a9de5a2846aa39e65b35700baee31b191a"
     },
     "src/hub/features/controlled-drugs/record-review/workspace.ts": {
       "bytes": 7902,
       "sha256": "c3eccf38acab577719b4bef97eb5f61f071bbcebce3d2f14d49b7a4b2d2a8496"
     },
     "src/hub/features/controlled-drugs/recovery/AuthorizedScopeChooser.tsx": {
-      "bytes": 3280,
-      "sha256": "0fd629a27be19c2b456e46b65173b485b42eb88c4b1b858172dfbaee3a74fc44"
+      "bytes": 3374,
+      "sha256": "67c8206824dc20d54b065beb59d5e8d4e82a45eedf391118ba08c4b12beadafb"
     },
     "src/hub/features/controlled-drugs/recovery/NarcoticsOperationalBoundary.tsx": {
-      "bytes": 2817,
-      "sha256": "8a051d534729554464819d511c608bd1e93c0cadfd17ea24e3bb6f05753edfb5"
+      "bytes": 2721,
+      "sha256": "ade5c916ed223ecbed277744ef0d7c56a737ec8344391ded75b6282d6244dfca"
     },
     "src/hub/features/controlled-drugs/recovery/RecoveryOverview.tsx": {
-      "bytes": 17220,
-      "sha256": "446a9fa6959a2c87fb2c2f548f9f8700208f3ae51887aed0250c1dcf97da614d"
+      "bytes": 17227,
+      "sha256": "aaa0db85b2497b99ea6a8f56f3faf6fef92bdb6c1eff5c06846fd6526c9cd262"
     },
     "src/hub/features/controlled-drugs/recovery/RecoveryPage.tsx": {
-      "bytes": 12821,
-      "sha256": "03a82ca46e29385ce88229e107a0d66af6751cf520bca66fff8875c98eef4707"
+      "bytes": 12775,
+      "sha256": "36b1e63b28b0be9215c1c5af8cb04a5c4ed9a8d068636420470ea9de822bc70b"
     },
     "src/hub/features/controlled-drugs/recovery/client.ts": {
       "bytes": 6374,
@@ -2386,16 +2578,16 @@
       "sha256": "0c3f8a56f7e4e480ba180c9d11e131132bd6e31690f700c676bc74d276d1181d"
     },
     "src/hub/features/controlled-drugs/register/RegisterPage.tsx": {
-      "bytes": 5102,
-      "sha256": "c0abe9001f5dbc27ad697fd9ec360f56e8e7fdafdc960a06cc2dbeabbfa703b7"
+      "bytes": 5276,
+      "sha256": "b24633250ca0b75ba076b52200332e92de8c5863d4e0a0ad1c557e113b798a32"
     },
     "src/hub/features/controlled-drugs/register/RegisterReport.tsx": {
-      "bytes": 8654,
-      "sha256": "e39f614db65eee393a119d50ec53edfc79db20cabcb34fe83edfbf1e4fde75d2"
+      "bytes": 10420,
+      "sha256": "fa95740daf2e68e10ca635d70d1853af1a4da77aabe96c4a93b9760f4972d224"
     },
     "src/hub/features/controlled-drugs/register/RegisterWorkspace.tsx": {
-      "bytes": 16499,
-      "sha256": "3bb7e1e1b5407baf6e77144b0d2f1a65fb25b6d8795121cba4dea6334a16ba76"
+      "bytes": 17523,
+      "sha256": "1372999aa0e6c86abb8c448f6d4e023c2eeba1ee981d7c205958271deed5ad4f"
     },
     "src/hub/features/controlled-drugs/register/client.ts": {
       "bytes": 5933,
@@ -2412,6 +2604,10 @@
     "src/hub/features/controlled-drugs/register/register-print.css": {
       "bytes": 504,
       "sha256": "fd60df51823b092ac64ccec5311ae54c33ce6e4c8c824e7f839b4ae87384eff6"
+    },
+    "src/hub/features/controlled-drugs/register/report-range.ts": {
+      "bytes": 1528,
+      "sha256": "aa90fd27bf242694c2bb7bbe43571e5935ce401cf717484e9641600f2b40b550"
     },
     "src/hub/features/controlled-drugs/register/schema.ts": {
       "bytes": 9546,
@@ -2430,24 +2626,24 @@
       "sha256": "16db769920975b9b96264dd50b48ee6145e7742ba9def3ab912362732b9ad1cb"
     },
     "src/hub/features/controlled-drugs/witness/PreparedWitnessDetails.tsx": {
-      "bytes": 4504,
-      "sha256": "7807df5132657b0c273cb347ae3a958b3e6b287ce3dc8f5ad02fdfae51f73486"
+      "bytes": 4963,
+      "sha256": "3e42bcf2640108e2feae26f12de0d58e0c7a212f043008c5888bab16e75d9ab1"
     },
     "src/hub/features/controlled-drugs/witness/README.md": {
       "bytes": 1781,
       "sha256": "7e3471d2381602fd9d14600192e335f3b0217c9215ca57175f26fca7517a7f5b"
     },
     "src/hub/features/controlled-drugs/witness/WitnessWorkspace.tsx": {
-      "bytes": 12492,
-      "sha256": "43a45b498c5f23cef86a473508fc47f855b93de21d469152d8041b0f0d4950ff"
+      "bytes": 13233,
+      "sha256": "9f85822b3db5e52e6e76b10a835f71526e68860fe79bc3f23782a22acec3a5b3"
     },
     "src/hub/features/controlled-drugs/witness/client.ts": {
       "bytes": 6659,
       "sha256": "0f39c7dff0bf969e59df54aa6aa5a50371ec04500cca03e27ba98e2697caee77"
     },
     "src/hub/features/controlled-drugs/witness/labels.ts": {
-      "bytes": 839,
-      "sha256": "0787190dd63fe0da021d37b831f7dc14a6893d25d9c0ec40bced130029dca694"
+      "bytes": 73,
+      "sha256": "c85a3ce5fc1d2aa211ed551c0317a302fa0b13aa21fe15ed10822db95eac25a1"
     },
     "src/hub/features/controlled-drugs/witness/request-scope.ts": {
       "bytes": 751,
@@ -2466,60 +2662,56 @@
       "sha256": "567b2dc005aeb11797894fa262135668b98ab19b952fc85b178ab12230b83e76"
     },
     "src/hub/features/daily-communications/api.ts": {
-      "bytes": 1571,
-      "sha256": "6cbefae0120fad7904c0438b33da37f70e973be2a415940a5d0471092daef5f7"
+      "bytes": 1658,
+      "sha256": "d5964afe28ff29fc0e10e2bd104d542b2e07426ec8b23253215ea8ebab5ee7e8"
     },
     "src/hub/features/daily-communications/model.ts": {
-      "bytes": 3824,
-      "sha256": "12b00f2630bb97f4e03d14ec6a43c0e288a765769ad9002ab2ba16b44274712b"
+      "bytes": 4016,
+      "sha256": "d8f9a84dc7f6622d8e98ac993862f92fe44a56fac0f3d7ddca981790c4ed1f09"
     },
     "src/hub/features/daily-tasks/DailyTasksPanel.tsx": {
-      "bytes": 13735,
-      "sha256": "629e0dfd4a8473565fbfb39fb92f3cc06e047f593d0c067bd82048f1a6eef629"
+      "bytes": 15599,
+      "sha256": "aa5c996cc643f31ff4d6d31e191332d773cf1413a9457681521d8848a1fcc0c2"
     },
     "src/hub/features/daily-tasks/OperationalDialog.tsx": {
-      "bytes": 3715,
-      "sha256": "e92497192e1b02aa7d8fe97ea6f49d634f6ea3b0f9a28971e2cefa8787961d68"
+      "bytes": 3660,
+      "sha256": "12f41567c158a108fd97df21ea21fa125a645a645f69ba195082d222eaebe66c"
     },
     "src/hub/features/daily-tasks/OperationalGenerationSettings.tsx": {
-      "bytes": 10448,
-      "sha256": "41122d6d9d4cb954a6e229caeedf5cfe7acbcd2bd4ab03812db21a27623ac0bb"
+      "bytes": 10459,
+      "sha256": "2514651a3dd0341b0d631bf8f5ac24a457d7c461f83c6c25519efd7f0eabda9c"
     },
     "src/hub/features/daily-tasks/OperationalReconciliationPanel.tsx": {
       "bytes": 8558,
       "sha256": "7b434de7500b33cd8be4e4f0ec69453e43f2d1e029ffa946bd7f294de7b7dc1f"
     },
     "src/hub/features/daily-tasks/OperationalReconciliationSettings.tsx": {
-      "bytes": 10047,
-      "sha256": "b03cdd2780e9542a7baa60957b8d0e98f871438cef184ff45b8b1e8134194760"
+      "bytes": 10058,
+      "sha256": "4fe89510f98d16954f98c5724cd2562667c8f0bdae297fa6c892aa16a25f4fbf"
     },
     "src/hub/features/daily-tasks/OperationalRecovery.tsx": {
-      "bytes": 7066,
-      "sha256": "8fc7e6bcf66e2fe3a8d5c7e87ece5cdddd08300027f00101b615576ea268f452"
+      "bytes": 7147,
+      "sha256": "8a227b4605e2b8b2d9c15ee612aaf7c831443683c46d0aa57d5ec06bf8619f18"
     },
     "src/hub/features/daily-tasks/OperationalTaskTemplatesPage.tsx": {
-      "bytes": 6665,
-      "sha256": "90c771277fc968e788a5fee0f09cea9dab4fb5553fcce7e72d1ca7ed0658f50f"
+      "bytes": 6459,
+      "sha256": "49cfbdbc0ad06211c8d7ca046a0e4d1f61929defbf908186174258bb467919ab"
     },
     "src/hub/features/daily-tasks/ResourceUseWorkspace.tsx": {
-      "bytes": 19643,
-      "sha256": "c2815283e7c82555ef426fecf5f5c5744a483bf48a3bd10dec1f9495b61bca93"
+      "bytes": 19654,
+      "sha256": "b897fb42f3035cf91a5f2ec50492675d0beb05052b2606672ad5e1fdba8d983f"
     },
     "src/hub/features/daily-tasks/TaskDetailDialog.tsx": {
-      "bytes": 22608,
-      "sha256": "19d335ea7693a82df7b715bb73fca4d72600affbc33f3e237f6b13064db2bd7b"
+      "bytes": 23600,
+      "sha256": "ceed4a5bda71e03f7d010220d12ff956927de06bdf2a55f9442fab8b2d5e7c1c"
     },
     "src/hub/features/daily-tasks/TaskTemplateEditor.tsx": {
-      "bytes": 25800,
-      "sha256": "195f728b0a180859d426f17b334cbd635f8964880abef2592d467fb49aa5bfdf"
+      "bytes": 25811,
+      "sha256": "b01edfe9d65f14978310d72a1f4e982cbd6a434c0e7e09c9a1d9a5fde4caa4c1"
     },
     "src/hub/features/daily-tasks/task-api.ts": {
       "bytes": 9037,
       "sha256": "448dcd4dd5e7d87d162cea5963e860e00f9c460603ec14d2fef831ac2e6cb14a"
-    },
-    "src/hub/features/daily-tasks/task-invalidation.ts": {
-      "bytes": 207,
-      "sha256": "5a2e3323122ada946f263dcb760ac2d2af7c39b822f251504c2efdfd88e628f0"
     },
     "src/hub/features/daily-tasks/task-model.ts": {
       "bytes": 25991,
@@ -2530,12 +2722,12 @@
       "sha256": "35acffee7520121b201fb6a6bda7f87035fea539b372ec4bc42d4aab8eaabf95"
     },
     "src/hub/features/daily-tasks/use-task-action.ts": {
-      "bytes": 6844,
-      "sha256": "84c1cbc5c3450828e5812c1635f484a5cd48d18241b8c026bc59d49742815910"
+      "bytes": 6921,
+      "sha256": "97097fd9059112c567494a8823d8365a11df1ec90f56e30ef07b1c6283d32035"
     },
     "src/hub/features/dental/PatientDentalChart.tsx": {
-      "bytes": 26960,
-      "sha256": "92560ec6435340f69f004dd78d8c0b82a63dbfd857f6af3a4d9141f48774763f"
+      "bytes": 26967,
+      "sha256": "9a8ca8fde1f0dbd36a0e04c61ea527cd885b2eb712f95e8177550b87e5d396ad"
     },
     "src/hub/features/dental/tooth-chart.ts": {
       "bytes": 2398,
@@ -2550,12 +2742,12 @@
       "sha256": "35379276f6c7920ad4706d3b82e076c3f1ea74c83b14cb0375638ca171b04652"
     },
     "src/hub/features/diagnostics/PatientDiagnostics.tsx": {
-      "bytes": 41967,
-      "sha256": "e661f85417f79d2ee6ac9fbf0e72ea5b49c5f60d2d2cd011a2368624845f60b0"
+      "bytes": 42062,
+      "sha256": "3b47db9ff6d8aa223a589bb125c8f1adc22c70a025aded6830803e2401df6968"
     },
     "src/hub/features/diagnostics/PatientLabWorkspace.tsx": {
-      "bytes": 4186,
-      "sha256": "a787fa8df583f4339ed9f241878d9005e135fff7cfff6bad4acdaa39f94a7d64"
+      "bytes": 4370,
+      "sha256": "bfb62b281ac835215f5b4ccb813205ffed6d682e11077d57fa753b4c92da75f3"
     },
     "src/hub/features/diagnostics/api.ts": {
       "bytes": 3302,
@@ -2566,12 +2758,12 @@
       "sha256": "8e00653b8ae8b48b7fdaae416eada6416f4cb765bf8b170927e7f67be3da2d6c"
     },
     "src/hub/features/diagnostics/pdf-jobs/DiagnosticPdfReleaseScope.tsx": {
-      "bytes": 3157,
-      "sha256": "bb2212deb36602d8f7fc04c120fbd2c939d22ce89c3275f16bd3b87741b59be7"
+      "bytes": 3243,
+      "sha256": "7989457d101bc0cb140de1f0c42b86a4a76a517f6100f6df23919547c892cc93"
     },
     "src/hub/features/diagnostics/pdf-jobs/DiagnosticPdfReview.tsx": {
-      "bytes": 4747,
-      "sha256": "8db6f8f84070528f41c0efc941aa6c4f25356a54edec8450346d35246d0565d7"
+      "bytes": 4833,
+      "sha256": "f941472f1d84466433e4ec47597874fd262a126d4ff41128d5aea7ae415e4129"
     },
     "src/hub/features/diagnostics/pdf-jobs/api.ts": {
       "bytes": 1707,
@@ -2598,8 +2790,8 @@
       "sha256": "6bdf5970147ae7f31d922127d50402b15f35a2b64ef14c587f915ff4ce1d4d68"
     },
     "src/hub/features/document-links/DocumentSmsComposer.tsx": {
-      "bytes": 21813,
-      "sha256": "807e4dede2ae655775f02f2691dc4a2115acb011a68866e8a7eab8fb6149b20a"
+      "bytes": 21940,
+      "sha256": "2ab0577c33a16dee6ca610fa341eaec7f86f69728c1bc56e45c30751388e8182"
     },
     "src/hub/features/document-links/api.ts": {
       "bytes": 1245,
@@ -2610,8 +2802,8 @@
       "sha256": "0eaef855d7ce2b2782ea17fff1cf6fe126d73872365c317b7d70e8495b676be9"
     },
     "src/hub/features/documents/PatientDocuments.tsx": {
-      "bytes": 22589,
-      "sha256": "f2ecff3a2a18a01ae9fc25fbd7429001fc52b63d08917aa3673fffd989307b3a"
+      "bytes": 22596,
+      "sha256": "7ad4278084611190fb051fe8090036b27598ec8e17a10625e21c2e578951a0c6"
     },
     "src/hub/features/documents/file-validation.ts": {
       "bytes": 1066,
@@ -2626,16 +2818,20 @@
       "sha256": "29ab17635860ccea5c61b6ec1fd9ae2cfc74e4cd8dbeb3fa05b46550b8ded2cc"
     },
     "src/hub/features/estimates/EstimatePublicationWorkspace.tsx": {
-      "bytes": 30018,
-      "sha256": "bb9848296f864e964c07252a416b73f184b316b22dd101810f2ff8e6000cff50"
+      "bytes": 30072,
+      "sha256": "acc554c3863ce2a1183a1b4ab76a30d37269fc0b48f0d6274c312e8f31e912f1"
+    },
+    "src/hub/features/estimates/EstimateSpecialPrices.tsx": {
+      "bytes": 2139,
+      "sha256": "3282ec7f6611f52fa9dd8c4b8372a11f8e8624cdb0d215316bffa7ce09c58564"
     },
     "src/hub/features/estimates/HouseholdEstimates.tsx": {
-      "bytes": 48518,
-      "sha256": "e30c0cb79252420267108f0c1ddcff8258d31d250cc639932b570cf687f0c2b4"
+      "bytes": 49012,
+      "sha256": "f07c638d39fe939dc670911e26f03d5d2a77f40cae021af9dbd6678bc7c15333"
     },
     "src/hub/features/estimates/decision-grant-api.ts": {
-      "bytes": 14108,
-      "sha256": "7dc3424fdc613e04b1def5272e970d80b085242a8afedc4ee193ee75852ff97b"
+      "bytes": 14180,
+      "sha256": "38672d4421fba3a2efc94e45742c7a129c5d28fea85000e2207b3921dcbd033c"
     },
     "src/hub/features/estimates/decision-staff-api.ts": {
       "bytes": 9355,
@@ -2650,20 +2846,28 @@
       "sha256": "67fbbc93b2b93aa69a3148eab8d18de0d27573fd6ad0e64676dda0960e7ddad2"
     },
     "src/hub/features/estimates/publication-api.ts": {
-      "bytes": 29253,
-      "sha256": "ad788f64cd6cb61a7759fde985e083d888ce53e8f256415177b0f24e2ab712e6"
+      "bytes": 29325,
+      "sha256": "32f5355a41277e0759fad35df38fbe5fa4a09800db58a434c6097309cac68aa2"
+    },
+    "src/hub/features/estimates/special-prices.ts": {
+      "bytes": 1286,
+      "sha256": "c40c334b365cb5611d10ab932471025253cd4f6eb74e513efbc9e61e27d38704"
+    },
+    "src/hub/features/estimates/use-staff-names.ts": {
+      "bytes": 871,
+      "sha256": "40b72ffefec71daad7f96326f1e98a45cdb74d90a9102a1946061264854d2234"
     },
     "src/hub/features/estimates/useEstimateDraftOperation.ts": {
-      "bytes": 7672,
-      "sha256": "e681d6f416954f201206768005bc6303680003e6e0c1324abf0fd804e2c261ad"
+      "bytes": 7726,
+      "sha256": "9049104274f04788a9e661e0e4d7c25f9a9e16f1e340b73cb8e7ff7180ad65e7"
     },
     "src/hub/features/estimates/useEstimatePublicationOperation.ts": {
-      "bytes": 6420,
-      "sha256": "e3f1e89c8b3e48a48c231e8365a3befe44fcb1e53735ce8c13a124e2f875f0fe"
+      "bytes": 6474,
+      "sha256": "288856096065f7c63cfbc1881d1526efe83158921e72df24f2b4351bdf5bc670"
     },
     "src/hub/features/estimates/useEstimateWitnessOperation.ts": {
-      "bytes": 6447,
-      "sha256": "bc64376c7ca98c97444bb4e0be36195fd60615fe7c59519f29d4943657ce6ba9"
+      "bytes": 6501,
+      "sha256": "0dc0f05e9891413c3d594a219ad5fde77d72d9f3ca94a55b8e703d5a2fadf741"
     },
     "src/hub/features/external-records/ExternalRecordApi.ts": {
       "bytes": 2802,
@@ -2674,8 +2878,8 @@
       "sha256": "4d1bb056720af7c4b3a67bd97d0ffb9741b89cead45f6aff810585bff04c0075"
     },
     "src/hub/features/external-records/PatientExternalRecords.tsx": {
-      "bytes": 32281,
-      "sha256": "282b7c63c0bb6944cd5bfff064d91bd58faf553e04e4e4eb1ce66b959f67f541"
+      "bytes": 32336,
+      "sha256": "8d96cc4323e0c88c786307f77c3a2aae2b0e8fccf95010f3ba398bb724928ff5"
     },
     "src/hub/features/form-library/AssignmentChoices.tsx": {
       "bytes": 7371,
@@ -2686,8 +2890,8 @@
       "sha256": "58748d3bf93b197b8723cca90bf1c20fbb76b2e3b9e63a37124dee5428b271e4"
     },
     "src/hub/features/form-library/FormLibraryPage.tsx": {
-      "bytes": 11059,
-      "sha256": "2dff2dd6b107658c4cc3a585239b7cbc40acf8c32ae9f43e135f2b68b2108ced"
+      "bytes": 11010,
+      "sha256": "157f7544abc64c7860ae254ab312c5fe9e36cc5754a88a9446453105cba2cb1d"
     },
     "src/hub/features/form-library/FormVisits.tsx": {
       "bytes": 7083,
@@ -2742,8 +2946,8 @@
       "sha256": "c55585b5dc089ab7684c92f762ace7d171b6b0ba2a1a376339eafcfa3461543f"
     },
     "src/hub/features/imaging/PatientImaging.tsx": {
-      "bytes": 27575,
-      "sha256": "b1e43f01fde30ceb1bc9ab032790aecdb3809f290dc50405bb06451078e53976"
+      "bytes": 27743,
+      "sha256": "8473e12ec8396e799a9ece4a83a547f529a3b9c3b4f3bc3c7965901e56605a78"
     },
     "src/hub/features/imaging/api.ts": {
       "bytes": 7091,
@@ -2754,12 +2958,12 @@
       "sha256": "3ea49f1dd73361f283851eabaf3fdf040cba57b6519a17428819e145a2c07e22"
     },
     "src/hub/features/imports/AttachmentDecisionForm.tsx": {
-      "bytes": 14097,
-      "sha256": "2ff77ccddd9562e6dbac4b10022eab65822db98e48e93c108d57aa1fcaa134ac"
+      "bytes": 14151,
+      "sha256": "fdd6e0e381c6ba6b084f341437bb1456ad96e7aa55782bd99b0818d1f2650435"
     },
     "src/hub/features/imports/AttachmentOriginalCapture.tsx": {
-      "bytes": 16800,
-      "sha256": "2a8e395131f47d2c9fb8512bbca1ef4e9d550629dadeeb500691d1759b14745d"
+      "bytes": 16855,
+      "sha256": "4bd7ffd8d708374d4b3a140121d9acac4b0b3dae66dc2256999a5263242cac28"
     },
     "src/hub/features/imports/AttachmentReviewHistory.tsx": {
       "bytes": 3311,
@@ -2774,12 +2978,12 @@
       "sha256": "3d2c9461f4125ce12090983d5a2ba065ac9b2bd77f7c3965ce9ecd8fddc655cb"
     },
     "src/hub/features/imports/EzyVetAttachmentImports.tsx": {
-      "bytes": 18201,
-      "sha256": "c319478205d5b43c8bfd33c59d9623c90f4a2234ac6c4c4b6f41073755c48a6b"
+      "bytes": 18256,
+      "sha256": "dc787bbb310f9bc82fdcb50b4e514bd32a755ef8be19a681761b3c7a55fc93f3"
     },
     "src/hub/features/imports/EzyVetClinicalImports.tsx": {
-      "bytes": 15661,
-      "sha256": "5dc9619aedc640220190cf4cf82a7d0cc2a92a53bd79438c930d440f458760b8"
+      "bytes": 15716,
+      "sha256": "972106f042a70032cbbd5fe9efd76146c2e1baaed23da0681121159d1e346571"
     },
     "src/hub/features/imports/EzyVetImportPage.tsx": {
       "bytes": 35860,
@@ -2787,23 +2991,23 @@
     },
     "src/hub/features/imports/EzyVetMigrationRuns.tsx": {
       "bytes": 24030,
-      "sha256": "3bbff4d16eed9a4f23f80f5d15277e8bd783c8645d5fe98260ff0dae7ce99543"
+      "sha256": "8443c90c8bfede2b6ed228012bf85de357b11210bdd97fc986c811335930ace0"
     },
     "src/hub/features/imports/EzyVetPrescriptionImports.tsx": {
-      "bytes": 14574,
-      "sha256": "4b5f8968dc298805c941cebca956bfea521d8ca6505d83662393452900292751"
+      "bytes": 14629,
+      "sha256": "37f1963706a87eb5aa9f895405a0cd0d734b41eaef7b3a9ebb06aeab0a99d910"
     },
     "src/hub/features/imports/EzyVetPrescriptionItemImports.tsx": {
-      "bytes": 19944,
-      "sha256": "5a820561a04b4b02b602cc093e0974421700925b0938c33945c5985627d508dc"
+      "bytes": 19999,
+      "sha256": "0b38841810ae55a85fcb70f3c954686b1ca9b8ebdfa82f6394d7310202f07fe3"
     },
     "src/hub/features/imports/EzyVetVaccinationImports.tsx": {
-      "bytes": 19511,
-      "sha256": "f4470314ed28d8e6bee158cd70ed843673d51bcbc443f67b182230d9a0b4aad8"
+      "bytes": 19566,
+      "sha256": "8730b1795a923411a824cd079ed953ed0c5bdeabcfc40f67e44343ade65f3337"
     },
     "src/hub/features/imports/EzyVetWeightImports.tsx": {
-      "bytes": 23731,
-      "sha256": "09fc87140bc94c5cd0601ea49fc17d3fe9262e9b94ae734a8f757c6d87f93a82"
+      "bytes": 23781,
+      "sha256": "efa38d15f55c0c2db17246e47c0b030fba34fc657a1cf4843f7379349e0f2e0e"
     },
     "src/hub/features/imports/ImportedHistoryEvidence.tsx": {
       "bytes": 3193,
@@ -2819,7 +3023,7 @@
     },
     "src/hub/features/imports/MigrationBindingForm.tsx": {
       "bytes": 10379,
-      "sha256": "07b4d74e7180cd99f0e24c3c2814bf949f4712ca5772bd4576d84a38bfd56305"
+      "sha256": "c5accdd84ac6bd76b9ebe959be2786cc1f4f4ad79eff9b1b491cf7e911ff14df"
     },
     "src/hub/features/imports/MigrationHistoryEvidence.tsx": {
       "bytes": 3712,
@@ -2850,8 +3054,8 @@
       "sha256": "5126664d2e0bbdba5929b63abf9f23d66e402a37fe5c0e6fe9875e24e79d0ebf"
     },
     "src/hub/features/imports/MigrationScopeBuilder.tsx": {
-      "bytes": 13161,
-      "sha256": "d1592cbfe8d0f05949e9d681f1baa364036b24c55f48e0cf47defeead0eb037d"
+      "bytes": 13094,
+      "sha256": "53d68a345bfa812c6dea44da7b20987aa47e17809957229e4b4265f0352f9d27"
     },
     "src/hub/features/imports/MigrationVaccinationEvidence.tsx": {
       "bytes": 4086,
@@ -2898,8 +3102,8 @@
       "sha256": "6c6f555f7d504485255aee2ed39a9dbc4a7a4080a6686795d51c03ae7699b7f2"
     },
     "src/hub/features/imports/attachment-capture-api.ts": {
-      "bytes": 4907,
-      "sha256": "054801bf36a27924cdfb880362949ca8c11bd02b22b8af6ed85722d56175a064"
+      "bytes": 4979,
+      "sha256": "f97d1370636c60ee8a4e3f19e730bfdd6b5b88825beea3d002ebee487d4693b8"
     },
     "src/hub/features/imports/attachment-capture-state.ts": {
       "bytes": 7529,
@@ -2938,8 +3142,8 @@
       "sha256": "32e8d02a1557dd5223afd12af47a19f5acd7cb8a0fe2a7b230442311e38597b7"
     },
     "src/hub/features/imports/history-intent.ts": {
-      "bytes": 1170,
-      "sha256": "7109f8fc7723938140a65fffe616a7dc9cb4043d5062c0deef8784a50a05c901"
+      "bytes": 1225,
+      "sha256": "de059a6556a61d8fb55b1f8682c0c619dda784cd44622c3ba9702d8fd5306a85"
     },
     "src/hub/features/imports/history-state.ts": {
       "bytes": 12667,
@@ -3014,8 +3218,8 @@
       "sha256": "df6eecfb4b0dc635ea3993d18fd272553f4eb1922f505a2f3137b39879c35f0e"
     },
     "src/hub/features/imports/prescription-review-operation-state.ts": {
-      "bytes": 8811,
-      "sha256": "51e50b57b03abf6bc991ee136ac9da7f1dffa9698e65669f964ce09bed40e6b0"
+      "bytes": 8867,
+      "sha256": "f8008c4baa671d7b723a9e57bf9e3b9905d3bb2b89aee8967889daed10baa680"
     },
     "src/hub/features/imports/prescription-review-state.ts": {
       "bytes": 8055,
@@ -3026,16 +3230,16 @@
       "sha256": "d84cd40d76a8f0975067551173bf9e815d6b9240165072447fdc5e7c510e2ce9"
     },
     "src/hub/features/imports/usePrescriptionReviewOperation.ts": {
-      "bytes": 2399,
-      "sha256": "765f0738d655c3de9b05450c835f3f40fce5b465e92685e73bf3f31d6c9ad8e7"
+      "bytes": 2456,
+      "sha256": "1e21209d8581e0df867d7244ca39007307a4670b7e094972240fa5296a30d9c1"
     },
     "src/hub/features/imports/useProblemImportEvidence.ts": {
       "bytes": 733,
       "sha256": "7bd58525d8c00c7b6e46b47288a414a1c942750a3bd44b0ce3da2e538d99d172"
     },
     "src/hub/features/imports/useVaccinationReviewOperation.ts": {
-      "bytes": 2368,
-      "sha256": "2b1b29750348702b17d61ed97da2a34223785bb4200b9aa16a1ddf1e26bc50eb"
+      "bytes": 2425,
+      "sha256": "5176c6e5c3deb0f792e416a39a5eabc33d40e1bae3030abf2d1b6b48c158cd93"
     },
     "src/hub/features/imports/vaccination-api.ts": {
       "bytes": 10091,
@@ -3046,44 +3250,52 @@
       "sha256": "2d7d00608b297122b628d67623f177c91c425698cb4c15e321ce7257975d9810"
     },
     "src/hub/features/imports/vaccination-review-state.ts": {
-      "bytes": 8788,
-      "sha256": "c287fc27dd6bcaf4740daf48791a996ac7923325f70b59712f748cb9e76dcab9"
+      "bytes": 8844,
+      "sha256": "ec464e886e825f9e9b80e641b9ffe5206576241d05053b9320e02a9841b2bc17"
     },
     "src/hub/features/imports/weight-fields.ts": {
       "bytes": 1183,
       "sha256": "ae2a11b6f24a4c6b56a7faeef26f8809f74bb1100bc4803e74a9913889d0e264"
     },
     "src/hub/features/inbound-review/InboundReviewApi.ts": {
-      "bytes": 2760,
-      "sha256": "2b4782365372d6a1d017de65b18f80576ca571298a11f1f0412ed8f89386df28"
+      "bytes": 3138,
+      "sha256": "9a920e46c5c114f2af2bd6bffd1a6003029e2505250b303190d4ae3e2027407b"
     },
     "src/hub/features/inbound-review/InboundReviewState.ts": {
       "bytes": 4139,
       "sha256": "441a88ca95fcfb7af727689fbf7035cd419ec1e80760b1d77e45cd5a8fe10aa1"
     },
     "src/hub/features/inbound-review/InboxReviewPage.tsx": {
-      "bytes": 21226,
-      "sha256": "65af519660961d82b5dd4030defdb65cdf94092fdd9f51f6dda16b83103350cd"
+      "bytes": 22170,
+      "sha256": "31469ed90a203924d216845cbd4c52bb3dc394791a8eeed1e30e707018b09d52"
     },
     "src/hub/features/inbound-review/ProcessingApi.ts": {
       "bytes": 1651,
       "sha256": "615be6cbb4a84bc771bba72792b723865f17ba9735ef5b6179493640bc3473ee"
     },
     "src/hub/features/inbound-review/ProcessingQueuePage.tsx": {
-      "bytes": 21017,
-      "sha256": "44d149ccf4632d54a81fb67bcae4924d5ae806a8068e483550f59426f0adfecd"
+      "bytes": 21044,
+      "sha256": "f3a991b30efee58686fdc4abeee0a995b2676791e36c11eb348f924a4f411c76"
     },
     "src/hub/features/inbound-review/ProcessingState.ts": {
       "bytes": 5261,
       "sha256": "081577639e33631115604befd35320ef588ec993eeb82c8bc4c26d742e4dff69"
     },
+    "src/hub/features/inbound-review/UnknownSendersLink.tsx": {
+      "bytes": 1247,
+      "sha256": "252fd20e2f6898bac88fb6006a0dc71eb9488b282870b95e1d6926298a1a5452"
+    },
     "src/hub/features/inquiries/WebsiteInquiriesPage.tsx": {
-      "bytes": 21464,
-      "sha256": "88bcd158cff19d4b68304eaf0b96b4ed5163587108aa5a0e6ea733693982f711"
+      "bytes": 23604,
+      "sha256": "83084ff37008eb91899587ac35954af5fd008c95cca4370b239d6d72f7b2bfa2"
+    },
+    "src/hub/features/inquiries/inquiry-client.ts": {
+      "bytes": 958,
+      "sha256": "efa2724d5062625a1fc516ee0acf8e4eb971aa92514af11c0c11409e9a80e36d"
     },
     "src/hub/features/inventory/InventoryPage.tsx": {
-      "bytes": 19136,
-      "sha256": "49e709fd66d9136af73e4d12daa4f1d41367ead2cf7ca92f59a35e6a2b552012"
+      "bytes": 30121,
+      "sha256": "16a700a8597f825ec563f721b411923dda2c58810d6b7764b1a80ebdcad8955e"
     },
     "src/hub/features/inventory/api.ts": {
       "bytes": 1902,
@@ -3110,12 +3322,16 @@
       "sha256": "a1ed663b5ff7061efe876ccb2e8bef1ca223d39278172aff8d1001df7a4cb96c"
     },
     "src/hub/features/inventory/catalog-setup/catalog-setup-panel.tsx": {
-      "bytes": 13808,
-      "sha256": "bc7da22efbcde833c50b85e3dc14d3e707ef85a40c34b73f5342a1e3d94ae83f"
+      "bytes": 14116,
+      "sha256": "6b9a5e74bc730edf8ab215985a54b40b9bcd2613242e2a977b195785f98eee77"
     },
     "src/hub/features/inventory/catalog-setup/model.ts": {
       "bytes": 1116,
       "sha256": "5eccd8ec428c33fc938002abcacb57e31c4e87ffdb5a388edc85be4bb4bfb452"
+    },
+    "src/hub/features/inventory/refresh.ts": {
+      "bytes": 1499,
+      "sha256": "7b191a9ea10385fdbfb9bbc5840e55ec0fc3fb0edd2f16daa630c51b8c8f0b71"
     },
     "src/hub/features/inventory/restocking/RestockAlerts.tsx": {
       "bytes": 6426,
@@ -3130,8 +3346,8 @@
       "sha256": "b1166b9239045ae2b202219f22ae67f392bdaf117d9bab11d5385eb444f2e111"
     },
     "src/hub/features/inventory/stock-policy.ts": {
-      "bytes": 2192,
-      "sha256": "c3a5f71f25efb6627f6fb3225694f9cd5681a3363ca63a70974d15ce707dc71e"
+      "bytes": 2621,
+      "sha256": "3851184eb39beca6784bdf2cf67bd310947bfb67e874f94f3d46740d49d08f5c"
     },
     "src/hub/features/inventory/supplier-imports/IdentityForms.tsx": {
       "bytes": 16247,
@@ -3142,8 +3358,8 @@
       "sha256": "2b31c51ac47e5e3e35daba2821031ee8477f250010bbfd160bae07edbb482b5e"
     },
     "src/hub/features/inventory/supplier-imports/SupplierIdentityPanel.tsx": {
-      "bytes": 15408,
-      "sha256": "6b82c593b3d856c4b533c925af11c27580ba24580afddf80c9753ad05eed59e0"
+      "bytes": 15503,
+      "sha256": "d341635c145c777ef21e9475fe8e42d55c140c9d46a924089a35711811a0ce0c"
     },
     "src/hub/features/inventory/supplier-imports/identifier-model.ts": {
       "bytes": 1417,
@@ -3166,16 +3382,16 @@
       "sha256": "a0001f7058544deb1c4ff31eaf83ef25f05d3c2a6bfd34fa01055ce3fbb55e02"
     },
     "src/hub/features/inventory/supplier-imports/use-identity-review.ts": {
-      "bytes": 8133,
-      "sha256": "8fadca1967c4384183a99e4c92e71acf066deedb786f1f3f2cdd2223282951c1"
+      "bytes": 8217,
+      "sha256": "d7ad8aa764de540fc4c91fc79155b4c6710715c810161816c2fa0b9da2eaa750"
     },
     "src/hub/features/inventory/useContextMutation.ts": {
-      "bytes": 2483,
-      "sha256": "174fb7b84884f266b9852c77736973e817013e333f5160305f730444d99302a4"
+      "bytes": 2504,
+      "sha256": "2b5433dad9eb09c4dd6ec9b19a98931c463280d6e22f2d001a3e8489e9c4a248"
     },
     "src/hub/features/inventory/useStockMutation.ts": {
-      "bytes": 4976,
-      "sha256": "7f63cf8324503cf267a3b023d2b8605058a5b17f961f1e6ada075e4de615d5a4"
+      "bytes": 6027,
+      "sha256": "ab80b3c86b75167b9bc060c4b3496f56115553b4edc085eb41cb4bd26131f942"
     },
     "src/hub/features/lab-work/LabResultApi.ts": {
       "bytes": 1651,
@@ -3190,12 +3406,12 @@
       "sha256": "1bc67b1740dc06ada2a663243763ad5ce73386b4d0c36fca11c362dc4e1f56f8"
     },
     "src/hub/features/lab-work/PatientLabResults.tsx": {
-      "bytes": 38264,
-      "sha256": "75e6213f639c5fc4cc87801605277ae7ab934cb6b0fb6540624670d23a9bd135"
+      "bytes": 38320,
+      "sha256": "112ace3f4d587325494a02ebe9320e14b5c3a92242c144523ecae2cf086637e7"
     },
     "src/hub/features/lab-work/PatientLabWork.tsx": {
-      "bytes": 34188,
-      "sha256": "0d728158aa6761560b36f7cbbd272707fe006df8a318987f259f8a7a89273268"
+      "bytes": 35972,
+      "sha256": "faf4a7f02788603cace967c4818fb9b342a6f27252039c15efc364e516bedc95"
     },
     "src/hub/features/lab-work/model.ts": {
       "bytes": 2911,
@@ -3209,65 +3425,89 @@
       "bytes": 3647,
       "sha256": "a03d2cc7bbd0080b106e88f76c9a2ff10287c99e5d8cc77e0b9177c4475b3c70"
     },
+    "src/hub/features/message-problems/api.ts": {
+      "bytes": 3453,
+      "sha256": "aec4f0aea83e24965421e6a9977ca73f4ac400985bce60ac6c4883cfed1381e8"
+    },
+    "src/hub/features/message-problems/model.ts": {
+      "bytes": 3433,
+      "sha256": "f205f9b58c72db1d55d949446e9957c55d6a5302bce25a624582303c24fd5e84"
+    },
+    "src/hub/features/message-problems/use-message-problems.ts": {
+      "bytes": 449,
+      "sha256": "e03176913dbe461a4d59cd2cda1ab809327913170caacc3efab653e038622e03"
+    },
+    "src/hub/features/operations/NeedsAttention.tsx": {
+      "bytes": 3947,
+      "sha256": "a56c6431ffeda5d030ff7c49eb556b6d5bec8526628fa84dd2356718eae68104"
+    },
     "src/hub/features/operations/OperationsApi.ts": {
-      "bytes": 2129,
-      "sha256": "e2406de8cfeedfc553dc0c15b178eae41f3b67929f4ce35f78c905353120bdbf"
+      "bytes": 2573,
+      "sha256": "24f9f2df8eb94c285280f76e93f3956c61ee5e45f82e2bd75bb2065f0e08277a"
     },
     "src/hub/features/operations/OperationsPage.tsx": {
-      "bytes": 18273,
-      "sha256": "ec401dac6e528fffb07dd8b31c642a4afc2eb98d861ce4a178bdad4b1ffab037"
+      "bytes": 21673,
+      "sha256": "4a59cbe1e9b03e02c19cb8ccc120a586988c782f98d3a4faaa5c4de0e31ea623"
     },
     "src/hub/features/operations/OperationsState.ts": {
       "bytes": 6888,
       "sha256": "912a4b724774a0b2f67b12f7ea24c2728291404e526495478c1897c9431ba7a8"
+    },
+    "src/hub/features/operations/attention.ts": {
+      "bytes": 6069,
+      "sha256": "4935b088474d14a73b0c451d83ef4f8b3a3f88ddd34f8352942a93ae38cd9aea"
     },
     "src/hub/features/outbox-retry/OutboxRetryApi.ts": {
       "bytes": 1384,
       "sha256": "0ab9568137edeefe9bcf8126d3c023482990705e1224b6ae0afe4e3f5ae127a0"
     },
     "src/hub/features/outbox-retry/OutboxRetryPage.tsx": {
-      "bytes": 18685,
-      "sha256": "4712adb0d3bec4e983486c0d5a34dadd3fbca3f24f0862e707a2aa545e38e14b"
+      "bytes": 18739,
+      "sha256": "94aea8233e746a4c703fc4f7333869423d8f78ca633230dd8c781c10e0e09201"
     },
     "src/hub/features/outbox-retry/OutboxRetryState.ts": {
       "bytes": 5217,
       "sha256": "8f9b6cc6a921b753aab1f2dc2dea5d5f368716cfc8282f5804be10ab95a6674d"
     },
     "src/hub/features/patient-360/Header360.tsx": {
-      "bytes": 8843,
-      "sha256": "b38af2bf256e710b0a6da0242cc6263e24deb4b87c512690888f081975a6d644"
+      "bytes": 10685,
+      "sha256": "7d200e7e40b579cd28a9302dba649832ba6466b68fb0512c6cec5ea0ac60d358"
     },
     "src/hub/features/patient-360/NextSteps360.tsx": {
       "bytes": 4098,
       "sha256": "ab2bac24a3cd1ba65cce50a384ad81a238b75ee425481f070d9845cfc5f5e057"
     },
     "src/hub/features/patient-360/Section360.tsx": {
-      "bytes": 457,
-      "sha256": "347ae7e2c8f218adf6b6e04f15cda7b2d7f05389fbdd222c108c661f81e0bb33"
+      "bytes": 520,
+      "sha256": "40ca4750854a22b054dde8d645be54c7a47bab4b5409299677b7e4a3a5d17767"
     },
     "src/hub/features/patient-360/Timeline360.tsx": {
-      "bytes": 6049,
-      "sha256": "590fa2ef31fb72f290e5dffd556a26c292104c4369abd813cd6a1efd3f3d8ad3"
+      "bytes": 6046,
+      "sha256": "a3c2486b0fb5d2f025336706c39eced8a6c413ef3e659055bf8cb6bdd8b321bd"
     },
     "src/hub/features/patient-360/api.ts": {
       "bytes": 3405,
       "sha256": "9ff6409be64a79be2f9aa1902a548fcae6a730a014a945539a207174b31b9caf"
     },
     "src/hub/features/patient-360/model.ts": {
-      "bytes": 32877,
-      "sha256": "f0aad6dce7871b8f591d83257f282b969121f8376d8cebd4b8201bcf4f75187e"
+      "bytes": 34993,
+      "sha256": "2ab33574a150cab49dc5d6d35237757848ead3458c0ea8e0ae1370ec0682066d"
+    },
+    "src/hub/features/patient-360/patient-record-changed.ts": {
+      "bytes": 1136,
+      "sha256": "f271fec5382fae54fb5bbfac53baf45843d5dc3c504c5b6f684a05e52415df4a"
     },
     "src/hub/features/patient-360/section-seek.ts": {
       "bytes": 2120,
       "sha256": "b8bb0a52ba8d188bded98816a0c085dc5f655ffa6c720a2fa961e40d96c238e8"
     },
     "src/hub/features/patient-360/use-scroll-to-section.ts": {
-      "bytes": 1644,
-      "sha256": "827af9bdbc3a593813b72c5b693b965c0efafdddef855b61cc690c98ed99a392"
+      "bytes": 1690,
+      "sha256": "68ac8311b1aeb3a518676f099ca8071d367ef26f401da3921bfcb98040b01cfa"
     },
     "src/hub/features/patient-photos/PatientPhoto.tsx": {
-      "bytes": 11298,
-      "sha256": "13753834f2801393e7b522defaab982baa2bc2ece45a757d9fe5612b17b9d075"
+      "bytes": 11491,
+      "sha256": "73f10030627faf0f8cc8a0a05a51762c36c3fd5302cca1a3d23d33739d191c9e"
     },
     "src/hub/features/patient-photos/photo-api.ts": {
       "bytes": 3505,
@@ -3278,24 +3518,24 @@
       "sha256": "247eb11aaddcb997f807f1e517a31116c3ec840c0fec285c3ef4ebe7cdbc56fd"
     },
     "src/hub/features/patients/PatientFormDialog.tsx": {
-      "bytes": 12550,
-      "sha256": "556f7bfff50cc9c8f06cab191204e30de4d0e920f2610c9856341b192a47f50d"
+      "bytes": 13289,
+      "sha256": "4dabce70921ec059705bc38d1c74d65d833959cb65ca599dfdbfb2d247d50ed9"
     },
     "src/hub/features/patients/PatientPage.tsx": {
-      "bytes": 24471,
-      "sha256": "1a5ecff4b32c32acf8c8c0e0d8a6fd7fe305c4b25562e93e3fd5d34986c5f13c"
+      "bytes": 25926,
+      "sha256": "3411defe73b75b477e14cb54111ee12f31be70e9952208e63949230e9ddc86cf"
     },
     "src/hub/features/patients/WeightHistory.tsx": {
-      "bytes": 9254,
-      "sha256": "ef29c76e84f6369b6f64e472a45a1aab781cb9e40af290bbe523afd1cb407ce0"
+      "bytes": 9871,
+      "sha256": "3835d83e4f87d8f71ac28a504c77c69a31ee4379b7ed7a7492e7213d99b463cb"
     },
     "src/hub/features/patients/patient-details.ts": {
-      "bytes": 2861,
-      "sha256": "009789d6353e6b3da8a20ebbff402fdd68797d5c4bb4f6b1b0b6358f280a6c70"
+      "bytes": 3305,
+      "sha256": "387bfb498bf647f03572dcc5b0cdc4fd23b015a7a998794da26f29a572ee2a7a"
     },
     "src/hub/features/payments/InvoicePayments.tsx": {
-      "bytes": 26668,
-      "sha256": "f6c980bde479b196af438d471f3393975b63bfebc6ed62e964fcf8ee9c7dc1a5"
+      "bytes": 32853,
+      "sha256": "dd6b2d2ae3344c5519bc7e2d6db756a03e29d67fe4dd8180e0a9ce8bcd25d020"
     },
     "src/hub/features/payments/PaymentCollectionApi.ts": {
       "bytes": 838,
@@ -3314,8 +3554,8 @@
       "sha256": "ae33926a15c345978b611db644a0eedf3142b1f6a7e7a6530913b4b7dfc2b9e2"
     },
     "src/hub/features/payments/PaymentDeliveryPanel.tsx": {
-      "bytes": 25665,
-      "sha256": "5390c483005c32279db68ec6c8215759c744f1ca0ebbcdd6376c9d5b8f2c639d"
+      "bytes": 26219,
+      "sha256": "266b0a9ca67c1c1128b5110a61e3a0b70e1715f70d4c7fd337196bdcffdf100a"
     },
     "src/hub/features/payments/PaymentDeliveryState.ts": {
       "bytes": 10451,
@@ -3326,28 +3566,40 @@
       "sha256": "9282ac318e3bfcd327f6648e572cd232a6920db2fdc6f635532d60bf2125c4a9"
     },
     "src/hub/features/payments/ReconciliationPanel.tsx": {
-      "bytes": 20028,
-      "sha256": "48bbf700d5f9259990ad795501bb39ad24bd899ac0830d720c878009ea792511"
+      "bytes": 20620,
+      "sha256": "3c4dccc4184239416f77a088ced4a1b1f80832522b83b14c0008dda6bd79f2ec"
     },
     "src/hub/features/payments/ReconciliationState.ts": {
       "bytes": 10055,
       "sha256": "ed340a97b46f72f21d51d0e085fd887cb5514f12b95eb83ac9b541aa5a8fac05"
     },
+    "src/hub/features/payments/RecordPayment.tsx": {
+      "bytes": 12506,
+      "sha256": "9ec048f9412d9263c34c2d052d757d9bf2bc24bb125d37b0e796c489f12eac1b"
+    },
     "src/hub/features/payments/StripeRetryPanel.tsx": {
-      "bytes": 13702,
-      "sha256": "87a4e07a26c36e81002b9c02b7e2aa1ce98f1c6fc9d5e8f8369dfcc55d72a085"
+      "bytes": 13703,
+      "sha256": "d51cfe6936368efc2071045490291c966f3b0044eeb76ffffb7c4517b2e47a87"
     },
     "src/hub/features/payments/StripeRetryState.ts": {
-      "bytes": 6058,
-      "sha256": "7b727a7122a80f8a715f4790d5b98d02dab08a5a60e0619d7e801e364f0f5479"
+      "bytes": 6271,
+      "sha256": "5110a65c4dfcff2c606356fe301f8ee362d1c01dbcd7f2fdfb04334a507ac9d1"
     },
     "src/hub/features/payments/api.ts": {
-      "bytes": 94,
-      "sha256": "dcebbb5c67aa6537cee241d573dc6db2dba5265a2cfb20dfefdeb0ea803902f2"
+      "bytes": 840,
+      "sha256": "f9824b1c18a3de2844afc4d54c84db35cb649b476eeee6c8237f71daddaaf97a"
+    },
+    "src/hub/features/payments/in-person.ts": {
+      "bytes": 3112,
+      "sha256": "656a2944cb054f167ebba5579dc409e5ec967db782340ba2858ad43cecb1b138"
+    },
+    "src/hub/features/payments/only-choice.ts": {
+      "bytes": 372,
+      "sha256": "3c0c2a85b74f294171c905ea9c48129d828780fb18405ff47c1e65bb750b90d9"
     },
     "src/hub/features/payments/state.ts": {
-      "bytes": 8283,
-      "sha256": "6e3acb9028567fa8f401121288c36df6b6192996dc87538685e5c968666f6f23"
+      "bytes": 9880,
+      "sha256": "a9426e0583e991ff6542848d01bfedb4124491e14545c023cc07bd35442d69e3"
     },
     "src/hub/features/pharmacy/PaperSealStatus.tsx": {
       "bytes": 11297,
@@ -3366,16 +3618,16 @@
       "sha256": "00c481f5b8579faa5301fad709a5663101f9b25b51337c6c86828bd536a57f61"
     },
     "src/hub/features/pharmacy/PharmacyPage.tsx": {
-      "bytes": 10135,
-      "sha256": "9e934cf8e27d5cf6cb017ca70ae01cd8185204cde276fd7ef5b2bda2bcacf67a"
+      "bytes": 10255,
+      "sha256": "184ac2e35a36e363db8829f92207f15fe55ebe36b8a39448000ed4d6ee370421"
     },
     "src/hub/features/pharmacy/PharmacyPortalSettings.tsx": {
       "bytes": 8827,
       "sha256": "bad6c607be410628f37936173780334d4f009014f9afab5a2db551a69e0e57ab"
     },
     "src/hub/features/pharmacy/PharmacyQueue.tsx": {
-      "bytes": 7372,
-      "sha256": "d5b226c378de793b0400b7e37422c757cae7d2a0fba9f04894e53b471f0c8844"
+      "bytes": 7420,
+      "sha256": "eb028038f5b1a8cf887acb0bc8761bbfbf778d10b7f95dc018fcba0155cac315"
     },
     "src/hub/features/pharmacy/api.ts": {
       "bytes": 6749,
@@ -3398,20 +3650,20 @@
       "sha256": "2fc5d80bd55450f793bd0942e2e305ee76f3e3c8d1cb90d9ff076d4cc003c1de"
     },
     "src/hub/features/prescriptions/NativeDispenseFinance.tsx": {
-      "bytes": 17604,
-      "sha256": "55d30e213036db4aa1d2d1044dfaad733410f5e38355c0dadd63ef70be7d2518"
+      "bytes": 17322,
+      "sha256": "6b667c113b15ee5b8f3ca703bbd76f37b2497f6be1703662c73fc9f0d1243ffd"
     },
     "src/hub/features/prescriptions/NativeDispenseReturns.tsx": {
       "bytes": 45798,
       "sha256": "5b8f44a440ea3ed157a0fdfb179a90f4a0174fd94cf4b3f07363701d80524c31"
     },
     "src/hub/features/prescriptions/NativeReturnPolicySettings.tsx": {
-      "bytes": 6988,
-      "sha256": "a594845bb08ae28455d0f8b673473560898f994ddf10a9747d3e00c21e9c1204"
+      "bytes": 6986,
+      "sha256": "c46eaaf0a979a5336fd8b8aa1a06072168d2ae6fc7194333022ae7f792383b7b"
     },
     "src/hub/features/prescriptions/PatientPrescriptions.tsx": {
-      "bytes": 27053,
-      "sha256": "ed256b559909a4cd909fb545de307f9b9f22817b5e92950445f9e86910e66172"
+      "bytes": 28553,
+      "sha256": "f2fb9df27943ea37d70ff14face081710556d74f6c3929fa1b9f3a6f0d4b4593"
     },
     "src/hub/features/prescriptions/PrescriptionAuthorizationReview.tsx": {
       "bytes": 21260,
@@ -3422,8 +3674,8 @@
       "sha256": "6add958014f8eec412b9c86de19f95bf17891dfa3013f4a73f9b24842da02ea0"
     },
     "src/hub/features/prescriptions/PrescriptionFulfillment.tsx": {
-      "bytes": 41914,
-      "sha256": "65f2e99f13e780a2a4395004a623dee3e349af2d69f1d85f198b6649e4d04249"
+      "bytes": 42037,
+      "sha256": "e166be18220c51e4e45769b7c19fd10904109b3d9aeb6aea0fa3ec354c06d295"
     },
     "src/hub/features/prescriptions/PrescriptionFulfillmentCorrections.tsx": {
       "bytes": 18737,
@@ -3477,21 +3729,25 @@
       "bytes": 4775,
       "sha256": "c633449c65ad10aacce67278f0fb417913c95d5229720ecdaca10e2ec19cf8de"
     },
+    "src/hub/features/prescriptions/sign-problem.ts": {
+      "bytes": 291,
+      "sha256": "084f8c6b3231fdb2cb8315620e6017d4499e194421ed11f7c60c587323f0a2d6"
+    },
     "src/hub/features/prescriptions/useDispenseFinanceOperation.ts": {
-      "bytes": 8937,
-      "sha256": "a3c968babbbf9d976c2d5e571b2167cafcc331dc45adf73e20dc6cde6406d8f6"
+      "bytes": 8989,
+      "sha256": "33b008c59b9b6ac84af854a4b2e77445991328236de8687111ceb3ca5d2d12ba"
     },
     "src/hub/features/prescriptions/usePrescriptionOperation.ts": {
-      "bytes": 5813,
-      "sha256": "b806930736f9b9f1273a25dc7cee009c2a7a49ff0acd1ff8e0d070945ec85f72"
+      "bytes": 6823,
+      "sha256": "97dce21549da61c507882bc7936e12583d0f7a74e97a4b0466d5eb327183a105"
     },
     "src/hub/features/procedure-authorizations/ProcedureAuthorizations.tsx": {
       "bytes": 15746,
       "sha256": "0f5d52fdfd5afb8ea77cc18bb365456d65069f22625ed2cb20d87d426ac7975d"
     },
     "src/hub/features/procedure-authorizations/api.ts": {
-      "bytes": 3499,
-      "sha256": "c8eee92fcfa90befc4502163d14d612afe5ee040588211ffb4d473d561d2fb34"
+      "bytes": 3571,
+      "sha256": "69ea400069706213bb3fbe7d38277ff5e6ef128bba2b9512b123ba14f92d438f"
     },
     "src/hub/features/procedure-authorizations/index.ts": {
       "bytes": 99,
@@ -3502,8 +3758,8 @@
       "sha256": "b4046497cf58544c9aee2cc3d05b6aef144401ff9bbe4cd96875e96160ce8478"
     },
     "src/hub/features/procedures/DecisionTextDelivery.tsx": {
-      "bytes": 7162,
-      "sha256": "12d12c3e38376ec9e66c0856f06180d81d46c4184854f228f3425a9f547eed83"
+      "bytes": 7250,
+      "sha256": "395007a4966422552b6ed139b3412aedecc02668f64dcdbc4a727052cc87418a"
     },
     "src/hub/features/procedures/PlannedProcedureActions.tsx": {
       "bytes": 2940,
@@ -3518,16 +3774,16 @@
       "sha256": "a199ad7fbd157fd5edd092fb66d617cc4c7323eca91c9a5d4c2c8ab3dc100f82"
     },
     "src/hub/features/procedures/ProcedureOutcomeReview.tsx": {
-      "bytes": 6453,
-      "sha256": "a5602b7c1d2eafcae12d7acdf91faf018aee93ba40ee2645395c9ee664425f79"
+      "bytes": 6585,
+      "sha256": "e71ae2fe5e4d2b5d66a23aa5094fa66c13a737c3df76bc6f85125b8c84ed9990"
     },
     "src/hub/features/procedures/ProcedureVisitPanel.tsx": {
       "bytes": 9595,
       "sha256": "d7585e8a8bfcc48bb7ed195005b9f00e9854ad7c05459c55e14dbdd3a1a62158"
     },
     "src/hub/features/procedures/ProceduresPage.tsx": {
-      "bytes": 7351,
-      "sha256": "56c43f2ed03df52e9a4f0e2a96fb0e6d33661f063caa56f8c09039f1b81b3b21"
+      "bytes": 7441,
+      "sha256": "0ad7e594cd015104538911d83249b509dd67622de6ae6bb15a3ba201270f83bd"
     },
     "src/hub/features/procedures/VisitFormDelivery.tsx": {
       "bytes": 631,
@@ -3542,8 +3798,8 @@
       "sha256": "3ba5fde0a9ccd73cd817b81112003120160b64ad19f1b60bd40a38635f6e25f6"
     },
     "src/hub/features/procedures/decision-text.ts": {
-      "bytes": 2282,
-      "sha256": "5284bcb38cbe6303fed546afbba6bfac68ee4af7a484a18c8906548944c44e4c"
+      "bytes": 2068,
+      "sha256": "1e40b91ebb19eb98b86251242508e3b986a3dd48465a0b6ae98785800ad8a99c"
     },
     "src/hub/features/procedures/use-planned-procedures.ts": {
       "bytes": 1550,
@@ -3554,8 +3810,8 @@
       "sha256": "8e7c756b4124665c36acbd5ef9bb50a0417c22d48a12650e0e0f6419ec457578"
     },
     "src/hub/features/procedures/visit-model.ts": {
-      "bytes": 5413,
-      "sha256": "a070c484981ae3b71bcb986e7d2b48782d84bc0e941b53d6c9831dd5f094fd23"
+      "bytes": 5394,
+      "sha256": "e345f38083b85767481936def0011a18058e9601653d0c2f3f5d6adb8a74dc38"
     },
     "src/hub/features/record-releases/ApiOriginalPreviewDownloads.tsx": {
       "bytes": 5011,
@@ -3594,80 +3850,100 @@
       "sha256": "769346123d41326d45a545cd17f8cb94ec5c4dfafb39c93bb42c55bdef2d762e"
     },
     "src/hub/features/record-releases/refresh.ts": {
-      "bytes": 852,
-      "sha256": "26b139f8c2186667a41e7466b00c670d8dd673b9bf6283b3939e73ee391eea64"
+      "bytes": 195,
+      "sha256": "84277e691f94a2b8f529e2f40fdb3308d2a69c9c93a4cbfcb149de4efac6828b"
     },
     "src/hub/features/record-releases/selection.ts": {
       "bytes": 1830,
       "sha256": "3812de5711d22f91643e8eb4f24cefeddf451e368a4552493d56bbcc8a1f46f1"
     },
     "src/hub/features/records-requests/RecordsRequestsPage.tsx": {
-      "bytes": 25836,
-      "sha256": "ef8e3defff40ef36d5724ad07b25048308779dbd2a37e9bd4c1272da2712127c"
+      "bytes": 26382,
+      "sha256": "f4b72d55e000cca266368e3e745fdaa34e8e1cbf5cb8b952a869ee4b0a86602f"
     },
     "src/hub/features/records-requests/RequestWorkspace.tsx": {
-      "bytes": 39830,
-      "sha256": "a7cee61d76fa6816bfce0f532b2f359b60107ef75ec7a19aff6f9ff6f83760f7"
+      "bytes": 39795,
+      "sha256": "205773e2bca7adebd638bc34391ad9b08e395ed3474a19bdf5ddd30f5d84d6dd"
     },
     "src/hub/features/records-requests/api.ts": {
       "bytes": 6254,
       "sha256": "fcd5a37938a8494c534d2c8d10929ed97dc22420a79bd8a985811cd87cae71f6"
     },
     "src/hub/features/records-requests/model.ts": {
-      "bytes": 7711,
-      "sha256": "320743ac6f8d1a931b942ee1835f2a58dcc8cf2e80b843d89f5e045014ddbb15"
+      "bytes": 7599,
+      "sha256": "88b6f86144fbf31537e8da7f2c95b33f751f923a9f96fff04dcef17ac9fd20be"
+    },
+    "src/hub/features/records-requests/request-action-error.ts": {
+      "bytes": 1450,
+      "sha256": "a8dc57960fe1a0783827184bc9015d40e9d8a9cafec0637b19af25d96a22a4f0"
     },
     "src/hub/features/records-requests/use-request-action.ts": {
-      "bytes": 3838,
-      "sha256": "0635027167ccbc086e3114296fd7d21ade94d60849514d200fbc4d0503b68aac"
+      "bytes": 3129,
+      "sha256": "194f3da1ac5264b4ff553b397bec5a19e9e5aa1f5091d2e74801b1dce618b80b"
     },
     "src/hub/features/refills/NativeRefillEditor.tsx": {
-      "bytes": 19235,
-      "sha256": "d7f56e241055b9dfa7f58bc9961f15725798ae74099e187b86257868a0bf410c"
+      "bytes": 19308,
+      "sha256": "86e4a052f3cb5d686c0323e6dc2d60260c264aa00cf4145b73d31fdebddfb5b0"
+    },
+    "src/hub/features/refills/labels.ts": {
+      "bytes": 512,
+      "sha256": "e7b24ab714b720013082dfe36ad881d22ddcaa39bb18772ce6e129ba74757e53"
     },
     "src/hub/features/refills/refill-api.ts": {
-      "bytes": 16050,
-      "sha256": "5e2c55a67f68bc83f1c5e3a99626f4cf1bae25d01211891fdcb3407c1293ed01"
+      "bytes": 16134,
+      "sha256": "9271c5742184cfd5d97dd83231dc71290df7ae85cf5bffe53abf077aaceda1c1"
     },
     "src/hub/features/scheduling/AppointmentCatalogPage.tsx": {
-      "bytes": 28462,
-      "sha256": "eb91aa2ae99bb6810da0d68928a555948c1e9b37298301b92a65fe70ce62967f"
+      "bytes": 28506,
+      "sha256": "c12f039da234653d4cdfc5a375591bda41837901f90a6b49b47c325c4b6c6333"
     },
     "src/hub/features/scheduling/AppointmentEditor.tsx": {
-      "bytes": 55538,
-      "sha256": "e75dd05758067f71a4c1aaf836e939600cfd83fc33838c7cde6186897765fa91"
+      "bytes": 55715,
+      "sha256": "ec6d7e5b39c9c621db421f3c85a9fbe02d5207a01eb295d0e99718cd495c0705"
     },
     "src/hub/features/scheduling/ClientConfirmation.tsx": {
       "bytes": 2424,
       "sha256": "31510bff954cf2857c32f1c037518882d96d158839271281d2cf9fb453a4d5a9"
     },
+    "src/hub/features/scheduling/CloseVisitDialog.tsx": {
+      "bytes": 1800,
+      "sha256": "6bf49fd26950cfb05c62da6e33ec7fc9b63274e7eb2996f83b2e936697203abc"
+    },
     "src/hub/features/scheduling/HousecallDayRoute.tsx": {
       "bytes": 6143,
       "sha256": "0710cf6cbbdf5c8a1eee3edab5e669c1be7143b365155340d5ff5fa38f5b72da"
+    },
+    "src/hub/features/scheduling/HouseholdPicker.tsx": {
+      "bytes": 3867,
+      "sha256": "6d06b09144d95ad26b5940d7fb8f67b2b7e9328166ed0b7aae0a09f200f84deb"
     },
     "src/hub/features/scheduling/NextVisitDraftGuard.tsx": {
       "bytes": 732,
       "sha256": "72814fab447848ccb4d05087d4b7340397dbfd7192671256673b126cf4be1a59"
     },
     "src/hub/features/scheduling/NextVisitWorkspace.tsx": {
-      "bytes": 30168,
-      "sha256": "b04776978ccf1082c72c151b600b851fc68d3716949bb6c595112a8a28dd3b46"
+      "bytes": 30237,
+      "sha256": "3ede2045a851e1dc1d154a443cf6e6bfed96e650285aebd075d5428b935cf831"
     },
     "src/hub/features/scheduling/ProcedureChoices.tsx": {
       "bytes": 1953,
       "sha256": "99cdc9b63d039182d7d10e4e56de6d81a55f69a3489150092f0c650f69c324fe"
     },
     "src/hub/features/scheduling/SchedulePage.tsx": {
-      "bytes": 23020,
-      "sha256": "4bc89377740fe03268715630d23691f15e123a6dd1d19afc312c211aa91c4d61"
+      "bytes": 21907,
+      "sha256": "3d5549a4e4dc2e0865ddc29fff307a02dcf94431ce6e6a8014b2cd81c6e29a0f"
     },
     "src/hub/features/scheduling/TeleconsultJoiningInstructions.tsx": {
       "bytes": 4709,
       "sha256": "792bf64f453ad08bace1e6933a2142bf943318da08ac4fb99b7f714271ec18c4"
     },
     "src/hub/features/scheduling/VisitActionsMenu.tsx": {
-      "bytes": 3960,
-      "sha256": "454a7e78af7c38b476de1f0f46d4304a9fd0842b68fba4c38cbf5cee690ecac6"
+      "bytes": 4967,
+      "sha256": "b352a97b528a9b70b47df01e8e24687f74ccabb96421824573312aade09131db"
+    },
+    "src/hub/features/scheduling/VisitNextStep.tsx": {
+      "bytes": 1917,
+      "sha256": "47b1454a398d9f1d7dd8ef70adf79bf95fd49f3150ccf26eee45af3b297b44e2"
     },
     "src/hub/features/scheduling/appointment-review-api.ts": {
       "bytes": 3309,
@@ -3690,8 +3966,8 @@
       "sha256": "2fa3c646b159188badc9b9b9d4c0434de552b43c28895c8f0516076ffd55afe9"
     },
     "src/hub/features/scheduling/housecall-route.ts": {
-      "bytes": 5698,
-      "sha256": "1d76df457979cbb5e3dbdf59cedc602429e432420ad1d099d984588ac7ec8ac0"
+      "bytes": 5820,
+      "sha256": "1fae3c8425c701ad9e73bd68b3494f57f7742d3a7cbe7634dbaf745378e5053c"
     },
     "src/hub/features/scheduling/next-visit-api.ts": {
       "bytes": 5208,
@@ -3714,52 +3990,68 @@
       "sha256": "f62ce8f1d227fbf44854622b8b39bfc0cb3eba202746c521309731aa2d479a5e"
     },
     "src/hub/features/scheduling/refresh-schedule-facts.ts": {
-      "bytes": 865,
-      "sha256": "1a5a1fa7dd13252d686b69adadd7fdbb394a016e9520c57b0bd17bfcfb64867a"
+      "bytes": 1088,
+      "sha256": "ddbb590b0489f7d10c6e66b3ce5d5cfe70930d132e53e236bbb4e69a8dc2b1b3"
     },
     "src/hub/features/scheduling/time.ts": {
-      "bytes": 2765,
-      "sha256": "ce0cb46c87f8652ac117fe20805afa9159ef7bef398d2865fe535dd0e3418c01"
+      "bytes": 6233,
+      "sha256": "8288eb8904051db44abf0d8b58deedb2fd3da1a1af3ebf1d6d3642d36f5999b6"
     },
     "src/hub/features/scheduling/use-appointment-status.ts": {
-      "bytes": 4085,
-      "sha256": "ac7bc54da1cdc80a89bade56e86b5c17efd9bb8cdd0edd09d52a2018ba8461f3"
+      "bytes": 4185,
+      "sha256": "2b60fe5843b3c62afd11b71fe250b4ac6b23050525485e94cb586b6c519dc7ba"
     },
     "src/hub/features/scheduling/use-client-confirmations.ts": {
-      "bytes": 2519,
-      "sha256": "c16c12b55552e03f0f8d354b9a1ab03c95ade15ead1b022695e0e87b46fd65fd"
+      "bytes": 2645,
+      "sha256": "bfe8b42797517eb3b66ee1de2851db0f41d38345785e41da0e2738887901930c"
     },
     "src/hub/features/scheduling/use-completion-check.tsx": {
       "bytes": 5220,
       "sha256": "76ed0d7f41a5a1d5ab46f53770268dd2235622e5bbb526d1ccfb3e4ff1aa3a0b"
     },
     "src/hub/features/scheduling/use-next-visit-review.ts": {
-      "bytes": 6191,
-      "sha256": "1fbea5a944a787fcc3c215abeae73bc2f5d2132c43a71ce9d6f0f5c690b449e0"
+      "bytes": 6268,
+      "sha256": "ee71cd9ba4d6dd4cc9b502e71258e25298322e386f0679b35d3dda289bbb7be4"
     },
     "src/hub/features/scheduling/use-reviewed-action.ts": {
       "bytes": 4239,
       "sha256": "0a58df20be3eab1e96942eecbfdd74fc11388f480ec2ebf3f200f0e8b7aa59f4"
     },
     "src/hub/features/scheduling/use-schedule-day.ts": {
-      "bytes": 1567,
-      "sha256": "be9bb4f478a693749d14d23d6e4410796ae64d5ca41bcba60c67d1e44ec59cea"
+      "bytes": 1668,
+      "sha256": "47b11d81b766fd78e3e3e0c808bd1adc31101f57ab355e9b2b252efef91cf69e"
     },
     "src/hub/features/scheduling/visit-mode.ts": {
       "bytes": 805,
       "sha256": "d552691ce4f262b7671a839edb78768b68649fa7bb232597e63e2d0b8856ec6d"
     },
+    "src/hub/features/scheduling/visit-status.ts": {
+      "bytes": 3439,
+      "sha256": "7c0bec6fae0000ff7e8b46c363abd2fae59760e8757675b04cac7c7edf6d5ab5"
+    },
+    "src/hub/features/tickets/ticket-edits.ts": {
+      "bytes": 2636,
+      "sha256": "f5350a4988e1bc3438960960ee58cfc0ae91f94093f8df638869d28e009eedab"
+    },
+    "src/hub/features/time-clock/MyTimeTabs.tsx": {
+      "bytes": 885,
+      "sha256": "d584515392c8233204fcac1e463d11967a2c8d1ba0252c0e391343c8327231b4"
+    },
     "src/hub/features/time-clock/admin-time-entry.ts": {
       "bytes": 2440,
       "sha256": "942edac838c4227f947c7699dc8bce53823fb530265a6e41de2fb37a6c77e9ec"
+    },
+    "src/hub/features/time-clock/my-time.ts": {
+      "bytes": 635,
+      "sha256": "f2aae1af7cdf1206ec89412efb975eacf14b07eae1e529e5d8a0f3604317f033"
     },
     "src/hub/features/time-clock/time-totals.ts": {
       "bytes": 1074,
       "sha256": "23f5144c55f8e94cca6b196adb8a300cb88bf83c9d49b18264591c896edffbc1"
     },
     "src/hub/features/treatments/PatientTreatments.tsx": {
-      "bytes": 28883,
-      "sha256": "8d8fe63796767206b822a749a39a003243f26346ac52b6b19b6e3ccd2d1ce547"
+      "bytes": 28928,
+      "sha256": "6dd959d39e0541369571e9532ba7202610f791b33effb9375963862a36b599aa"
     },
     "src/hub/features/treatments/appointment-links/AppointmentTreatmentUsage.tsx": {
       "bytes": 2480,
@@ -3778,8 +4070,8 @@
       "sha256": "d17e2a2c8bbbde028d9466b8696344427d281d02fdea57f0b94fe5c0dc4a62e2"
     },
     "src/hub/features/vaccines/VaccineProfileForm.tsx": {
-      "bytes": 7053,
-      "sha256": "7fb27f7909128a9803162e631507a18341029d1df6395047c0f83997c98ab725"
+      "bytes": 7044,
+      "sha256": "648db723d3d93005bfc5e01babbfc2def4af26d74b331150d06b7c96d8a7b815"
     },
     "src/hub/features/vaccines/api.ts": {
       "bytes": 1648,
@@ -3794,16 +4086,16 @@
       "sha256": "44312ab7b833bb4a6596faba069538f09286f7ba055a31703beff60d2a824a69"
     },
     "src/hub/features/whogot/PerformedServices.tsx": {
-      "bytes": 17563,
-      "sha256": "d21317fbd86d8cfc1c08bbec837f4d7acad068935c1fc9fe171a484e5aa6e27d"
+      "bytes": 17411,
+      "sha256": "0cb66df048ac4198c022526f3fd9562f9d627eac4add5142259dc3ccd2e5eefc"
     },
     "src/hub/features/whogot/PrescriptionReport.tsx": {
       "bytes": 14581,
       "sha256": "ad3ab7ce68701518c12043ce02f28789fa8c6954f039457341ec0af8bb104487"
     },
     "src/hub/features/whogot/WhogotPage.tsx": {
-      "bytes": 20163,
-      "sha256": "a5838fd05d9281fc73b8a283c63d448fd7b6a5230f5e32697e55ff083c983c2b"
+      "bytes": 20087,
+      "sha256": "556bdcad8ee8227a2fcfe270f4cfa9762d7129ac3312c3b5f50709374267cd97"
     },
     "src/hub/features/whogot/WhogotSourcePage.tsx": {
       "bytes": 8356,
@@ -3826,8 +4118,8 @@
       "sha256": "f87f8ecb2372ba95e72ac7c400304fd9c79807741473ee921c7f6319436b04d6"
     },
     "src/hub/features/workforce/PeoplePage.tsx": {
-      "bytes": 22260,
-      "sha256": "0f8d732b81b237ac4db56c8b86d5dc4a0d3b6f366dbdfa15865a2582f5bee5f7"
+      "bytes": 22408,
+      "sha256": "3ef0c3ea31108e4854c8e6672dc7fc3ad940f813f0dfe5a76c4c9efb1502b0e3"
     },
     "src/hub/features/workforce/SickLeaveSetup.tsx": {
       "bytes": 102,
@@ -3838,20 +4130,20 @@
       "sha256": "c1a8f9f3b584c654db75e1a14a478722eb8e060d23f3d711c560fc6c38eb9072"
     },
     "src/hub/features/workforce/WorkforceForm.tsx": {
-      "bytes": 5055,
-      "sha256": "fce91406e37d65e5a3e30b6251cc0f157afbf896432f6aa9173f4ec517eebb01"
+      "bytes": 6580,
+      "sha256": "d47e1e1ba0c39513f81c38357d0e241573053d48e9c6fe09f75d9bf0da82ec40"
     },
     "src/hub/features/workforce/WorkforcePage.tsx": {
-      "bytes": 32991,
-      "sha256": "fb06702ff1d4452fd0eb7459e3f1c75e51cd2c0bbea8a3a0738ebafea4241ab2"
+      "bytes": 37349,
+      "sha256": "57b55a2463ab94c6909ed8f7ff6d7bc4eb11702e21c3a43853d2c8f3411ee3ae"
     },
     "src/hub/features/workforce/api.ts": {
       "bytes": 1700,
       "sha256": "8a64de22a6c039d19919747b6c1eecf3f18988669989b0d9b422c765ad67c421"
     },
     "src/hub/features/workforce/model.ts": {
-      "bytes": 10840,
-      "sha256": "a5506080ef488067a8a8936fe035662e121e1bd36315089c4378a16cbaec0c25"
+      "bytes": 11176,
+      "sha256": "d4e600ff7436f8a0bb9b61c57283bf3d8bf4d603a6790d9f7a060c2f77190795"
     },
     "src/hub/features/workforce/people-api.ts": {
       "bytes": 1987,
@@ -3861,9 +4153,13 @@
       "bytes": 6029,
       "sha256": "dcc436019eefe8b8496c94588b671cd64a9d42005fccca942947afbbc6dbacbe"
     },
+    "src/hub/hooks/refresh-messages.ts": {
+      "bytes": 818,
+      "sha256": "2e2a18e0075059d88e5f2089bee403c5bbc2b1be7a09c5e7519df8baebf7362a"
+    },
     "src/hub/hooks/use-admin-metrics.ts": {
-      "bytes": 9285,
-      "sha256": "61b2c3c232ff394ce9690ef6975a401f27b216981d2a4661a73959e8d81f888c"
+      "bytes": 9349,
+      "sha256": "4ea75af246f1d7e1b3d7559ebe6adb257a5e3835978394da302c0991e83f6507"
     },
     "src/hub/hooks/use-alerts.ts": {
       "bytes": 2008,
@@ -3893,9 +4189,13 @@
       "bytes": 2262,
       "sha256": "e3ff20949dddfc255f8a5c4ab085731d882ecde07e0eb416594eadf8657b94b9"
     },
+    "src/hub/hooks/use-contact-channels.ts": {
+      "bytes": 689,
+      "sha256": "bcac79ea75815de4463166ce5b42bffb3f9137565e9222f90efe50d9bc0c5e4d"
+    },
     "src/hub/hooks/use-conversations.ts": {
-      "bytes": 13456,
-      "sha256": "eda1ac4ac0b93b36e6cfc8cca02726b7402f5725ebff8a4b17acdb2e929a28b0"
+      "bytes": 13326,
+      "sha256": "5796d1db717cd75da52790a234204c9fc89dbbfe8f23b0b6641a35053a9aaa26"
     },
     "src/hub/hooks/use-incoming-attachments.ts": {
       "bytes": 1071,
@@ -3905,21 +4205,25 @@
       "bytes": 1065,
       "sha256": "3d4a2b1813e7e3f689844d7ce2def69bc361e82569b07d8aa55b52ed2faf4ec8"
     },
+    "src/hub/hooks/use-message-draft.ts": {
+      "bytes": 714,
+      "sha256": "166b78c957d842b032d667159c2ac3f708ca1314fec4f002b834699ae6c8cce0"
+    },
     "src/hub/hooks/use-message-queue.ts": {
-      "bytes": 9000,
-      "sha256": "4145a5df275c861d552b97be9705fe908c532a434747eccd0de317c4e0aa35f0"
+      "bytes": 8926,
+      "sha256": "968640d8f49412739a09c3d777de91a9be93ab2eed46518f58c3791d0f0cc66f"
     },
     "src/hub/hooks/use-outbound-deliveries.ts": {
       "bytes": 5551,
       "sha256": "3d2179e4f2ccabc8ed555a1dbfcfacba04889e64d7c81eb29bc97f9788664a0f"
     },
     "src/hub/hooks/use-outbox-status.ts": {
-      "bytes": 1411,
-      "sha256": "d041948e86cef95c9ad20aa6077aca939325f9a495f9d5e6dccd5fa733849026"
+      "bytes": 1028,
+      "sha256": "7870595db59817614566d2eba2025c19b555385c111504f543cecdaf541ff34c"
     },
     "src/hub/hooks/use-profiles.ts": {
-      "bytes": 1036,
-      "sha256": "0775b5512f194693d5eb6b7d6b44782ced0967c63e70a61695c27c368c72b132"
+      "bytes": 879,
+      "sha256": "e69cebfa2a12ba345fbceff04d5bdd672a45c5c25de301671977e926bf4e8ce8"
     },
     "src/hub/hooks/use-refills.ts": {
       "bytes": 3569,
@@ -3930,8 +4234,8 @@
       "sha256": "c1a2ae651d5226b4b25873546b06739b148c05a0286d685c2eda35eae5a6691f"
     },
     "src/hub/hooks/use-sms-consent.ts": {
-      "bytes": 2083,
-      "sha256": "996fced4bb2a6c6bedf3f311bf31e2c0aa842f4604dbd37527f088a7e8cd8b22"
+      "bytes": 2130,
+      "sha256": "80da4ac800199fa4dbfff4e82b5dcf6817d3bea777c0e64b3c0c5395555bb4d9"
     },
     "src/hub/hooks/use-surveys.ts": {
       "bytes": 3218,
@@ -3942,16 +4246,16 @@
       "sha256": "eb03a7b26e35c6c751236473c3853d23b0a940f5003c289ceb24e41074123502"
     },
     "src/hub/hooks/use-templates.ts": {
-      "bytes": 2522,
-      "sha256": "8b5b282804a5f5ebcb0c7ddf74d032fdced08f73918ece6f8a9ff5ebb791fffa"
+      "bytes": 2747,
+      "sha256": "8e32d184d6598aac7850e4e52aa84da7d4c4eaf6e6d22196377d81fcb18fef88"
     },
     "src/hub/hooks/use-tickets.ts": {
-      "bytes": 3577,
-      "sha256": "46cbb8482d31eac6e111803cd5f0162cee4f46dde877aa73b619a7d75fd63155"
+      "bytes": 5085,
+      "sha256": "5ccd87e1b4ce5991deff92168f441a859209c9ce2f069f0e83da295344c11d73"
     },
     "src/hub/hooks/use-time-clock.ts": {
-      "bytes": 7502,
-      "sha256": "cdd20d4e5be18da2f365a204719b222d46e2c7902f62d6ce1a972567acb45f0f"
+      "bytes": 7813,
+      "sha256": "4d262efe3288b98ff18af6eeefd31aa658e51018ac67a78f20386834d9b1f705"
     },
     "src/hub/lib/avatar-colors.ts": {
       "bytes": 636,
@@ -3965,105 +4269,137 @@
       "bytes": 3119,
       "sha256": "760c028985761f83a5f37177b1fd5758f27569bb90802c3c84381d7e18093f12"
     },
+    "src/hub/lib/function-error.ts": {
+      "bytes": 711,
+      "sha256": "4b47e62d5f7b086be62eef469267062a234d4e0512991a920d96065faeecb4b4"
+    },
+    "src/hub/lib/hub-storage.ts": {
+      "bytes": 5267,
+      "sha256": "b00f606ac1682b27919de0b3c74f1e1d7fcd1421c18fe2aa1a3b0b754a53c579"
+    },
     "src/hub/lib/password-setup-link.ts": {
-      "bytes": 2212,
-      "sha256": "768c2e4e790b2a2f4b80b725583e4ec89526f886a26ebac4ce0719a06df0695a"
+      "bytes": 2422,
+      "sha256": "f7d14e503802fc34e8718cf1d60efd16ed25010135cdfbf1bc1fadbfde65e3b2"
     },
     "src/hub/lib/password-setup-session.ts": {
       "bytes": 3176,
       "sha256": "addde29d42eb4b6a6be3b5d7ed7a5dbb5c46f3d90909bbecb34dd968fa41d739"
     },
+    "src/hub/lib/plain-error.ts": {
+      "bytes": 2982,
+      "sha256": "f55a18a5b843dd74b94e79169887632a9edb3ba4b0004201187e7665418d4080"
+    },
+    "src/hub/lib/refresh-staff.ts": {
+      "bytes": 641,
+      "sha256": "5b3b4b1ef9a52b7bc472c6d041a3024a42a80a8dcc2fc5507e0866468f121011"
+    },
+    "src/hub/lib/roles.ts": {
+      "bytes": 1420,
+      "sha256": "f0fae87af376ee203fc500fd4388122000a5671edaf7b4f135e4dcdcb6a6dbcc"
+    },
     "src/hub/lib/safe-redirect.ts": {
-      "bytes": 1358,
-      "sha256": "0ddaa0f3dada8797b24f4da82f73bb2743db2332872f9f116785885b38f71ceb"
+      "bytes": 1554,
+      "sha256": "0ce55662dfd0a6512b9f2e1ada84813bfe5e66a3f35a7d4793df67488c53f285"
+    },
+    "src/hub/lib/safe-retry.ts": {
+      "bytes": 1891,
+      "sha256": "b96a6942232a44a08f1fe550051a53d60887e9555891d970e9a3f1c8884a7a19"
+    },
+    "src/hub/lib/sign-in-problem.ts": {
+      "bytes": 533,
+      "sha256": "ba9fca468dc03623773bb85fb840f8594185e5f1fb0e970f16eb1f047d8e7b67"
+    },
+    "src/hub/lib/staff-settings.ts": {
+      "bytes": 318,
+      "sha256": "ba85af6a662d26301a88f7fda3010cab04ac9afedc46615c22ad4e19aec2a86b"
     },
     "src/hub/pages/AdminDashboardPage.tsx": {
-      "bytes": 10700,
-      "sha256": "18a0c380c5c72897d0754f078397c5243a2fbb678c366ed44aca0c494a28eea6"
+      "bytes": 10918,
+      "sha256": "4628759ca04e0c65d166e75a39f469615be8072fa43642f7b25eb9d869dc97a8"
     },
     "src/hub/pages/AdminStaffPage.tsx": {
-      "bytes": 9444,
-      "sha256": "98f6ded3f3a0db003ce4a896f5818091c8923b6fd34f500894510dce1708f07d"
+      "bytes": 17891,
+      "sha256": "8fb571f9868bb7aeb9d6c03ec2d108b813d17f80120a6c8849f037dffb0b75ec"
     },
     "src/hub/pages/ClientProfilePage.tsx": {
-      "bytes": 17235,
-      "sha256": "74f753d1c6cbe388ea6782f6f3f54b128cade1a2b9a9f888864a4c1301a727f6"
+      "bytes": 17292,
+      "sha256": "264ff920ddef8e4d178e988f7662b8a587e50c7b197c169e7d8a86f5b5aeed94"
     },
     "src/hub/pages/ClientsPage.tsx": {
-      "bytes": 4174,
-      "sha256": "4ed125dc1cea075738bf6b9aa7ff62e0d15b4b764fba3805d006b847d730a956"
+      "bytes": 4094,
+      "sha256": "e55b59ddfc50a056873f31028027d26cbd1b594aa6945c23e4ced3d1307fad57"
     },
     "src/hub/pages/ConversationDetailPage.tsx": {
-      "bytes": 17896,
-      "sha256": "bba78130f30ee9a255102c96f7aca28a6eeb77d5d9c1ff3ed47e42c8f39c39b3"
+      "bytes": 18481,
+      "sha256": "986dbdf0db776b4861e1b41e28c01b9f419782f0c05d1a6261a4d1a7f144b9fc"
     },
     "src/hub/pages/ConversationsPage.tsx": {
-      "bytes": 11376,
-      "sha256": "de808de9d3de8514be7e12f925086a2d854a385e5b22991da860e7550d377102"
+      "bytes": 14435,
+      "sha256": "8a08d210eae2488f00a7d0530da7f85563b1d25cac64eb2ad76cd70089cfd3c4"
     },
     "src/hub/pages/DeliveriesPage.tsx": {
-      "bytes": 15443,
-      "sha256": "2a7bd99680ad573a04b4c78954ba9436a2d55c7895b03ad47988014e820cee16"
+      "bytes": 17374,
+      "sha256": "0eb17eefe2d3fc7eff78d36a28c6c830eb5a340389f40eef77605f05ad3ef089"
     },
     "src/hub/pages/HubHomePage.tsx": {
-      "bytes": 35317,
-      "sha256": "8c6140ccdd625b3d6b49152f27490d83a06455b136087c38439ada43bb045190"
+      "bytes": 38243,
+      "sha256": "fee0d5636a32c324084cb1c9e4a79be451017fc077d566610e4ab647e94b765c"
     },
     "src/hub/pages/HubNotFoundPage.tsx": {
       "bytes": 1607,
       "sha256": "1df65912579c811b5430998a3fbcd01c857e269c0e6f0efa200977666669b40d"
     },
     "src/hub/pages/LoginPage.tsx": {
-      "bytes": 7088,
-      "sha256": "1bc0d994322773c8ca2475c6c56d50ea31ae3746b63c6b5887b16d93a5b50118"
+      "bytes": 8275,
+      "sha256": "6efb01c0848642e9f9735023c29c986e45d89f86e00d00a38f27a8302a2eb088"
     },
     "src/hub/pages/MyTimePage.tsx": {
-      "bytes": 12047,
-      "sha256": "e90d110718e7a95a1684a7b07fc086d4e31693326edcf9e4f901e43466e54ba8"
+      "bytes": 11969,
+      "sha256": "e42b38d906b0390837b785405b1ed34f03fcc7bd2d318e7c60b2fe69d62e00d5"
     },
     "src/hub/pages/PatientsPage.tsx": {
-      "bytes": 6046,
-      "sha256": "8ef55cebf8abb7cb7944b3247a0c7972f90aff558653b4ba3293b6ea037a331d"
+      "bytes": 6710,
+      "sha256": "a7983a7dd77caa5929e4af51541c52a9d32895fc9ded0e4158df8ef52451bc53"
     },
     "src/hub/pages/RefillsPage.tsx": {
-      "bytes": 9028,
-      "sha256": "4f108ee56cd1dcceb5fed07d3493bcfb9834230f25773ac5b3734dd8e5b74013"
+      "bytes": 9620,
+      "sha256": "87e122db564dc09ae9caa480fbdf1755dc5effd33367a3f219ae86adc5a8457e"
     },
     "src/hub/pages/ResetPasswordPage.tsx": {
-      "bytes": 4890,
-      "sha256": "e2f1296fe924033eec76c5a3f951676346ee034d44d05061dd938afd7996ec3d"
+      "bytes": 5452,
+      "sha256": "407de7863a896d328d69eff6a65a37dd0cc76def04fbb8990b223f3f76c9c759"
     },
     "src/hub/pages/SettingsPage.tsx": {
-      "bytes": 11864,
-      "sha256": "27e9684498e3182ca31ecb568b332668ff7b1bd7c87d653600da63827b48f438"
+      "bytes": 8578,
+      "sha256": "23e1ddc11bf0d3306c9565ba2f249141b34e3a03087aa45a01276f68a2cecb51"
     },
     "src/hub/pages/TemplatesPage.tsx": {
-      "bytes": 10582,
-      "sha256": "bba7452ce5ad8376f5cba658a9250e2aab120cdeb02721c4e607ebd0373f8645"
+      "bytes": 10078,
+      "sha256": "d613d3c169e562e7ee71c3c46611a22ce4cb20422633e6f25ec232b4c28f2e0e"
     },
     "src/hub/pages/TicketDetailPage.tsx": {
-      "bytes": 14064,
-      "sha256": "6934d050650760604373e46171e7f50d5138a362ce40eab0e9e06c3ff6b6b0b3"
+      "bytes": 17332,
+      "sha256": "6b7864ba6ca3acc96a17e2dd4c4a98ea179368907270fb99ef6806184ef5ee53"
     },
     "src/hub/pages/TicketsPage.tsx": {
-      "bytes": 7854,
-      "sha256": "96cf97932c7bff1b34699ee88b9d952df57c087dd52b14dd78340dce725585b2"
+      "bytes": 7589,
+      "sha256": "38ee7276b9ede1d406c7de4ad5de19a1939ef682e2388330af3399749b2de434"
     },
     "src/hub/pages/TimeClockPage.tsx": {
-      "bytes": 8487,
-      "sha256": "45474caf098ecd6f03c2466e059c68a57810cec97946a2bb7c9e9ab6c09d105c"
+      "bytes": 9621,
+      "sha256": "083e9ec0ed7f4a99e89f10b59ea848fa7987fb65525c944d641895c2d9ab3063"
     },
     "src/hub/pages/UnavailableToolPage.tsx": {
-      "bytes": 2385,
-      "sha256": "46adceec23dfa6d1f39a4c3fc0d63e14b3adc4cfc52ff8e5f1089c8443244df4"
+      "bytes": 2491,
+      "sha256": "d02d05288d53ecd46821217a67c1c9831d84de1bac563287195d2964017ed7d9"
     },
     "src/index.css": {
-      "bytes": 11422,
-      "sha256": "fab472a1a9a9bf49ed6e8909a1d1c5ed70f349e5ce14da522733e678b78ebabf"
+      "bytes": 12559,
+      "sha256": "cba4071e333e924b1095a14e8b3fa2325dd7e78acb9472ef0795f743daa811f1"
     },
     "src/integrations/supabase/client.ts": {
-      "bytes": 696,
-      "sha256": "f68e7fca9940f22c723dde24068bfaed4fc607f5936ba9eeca54667fb81f03fc"
+      "bytes": 1322,
+      "sha256": "88664fb475611b01190d3ad8ecac35e6417e770e10c11298570409e0bbb9ef12"
     },
     "src/integrations/supabase/previewAuthStorage.ts": {
       "bytes": 4294,
@@ -4074,28 +4410,32 @@
       "sha256": "6b9469e7f0033bfb8902c2dc011d3025a7d985836c9c10dd9461c1d5b9e816ab"
     },
     "src/integrations/supabase/types.ts": {
-      "bytes": 675248,
-      "sha256": "06e44853c1f66570942e126922c907be67b4b7ed56431c54ad95d78ed227dd55"
+      "bytes": 690248,
+      "sha256": "cae355ee8cb930ab6e058ea9ffebed44dca6990c7cdf6df739b3afd9a146c3b2"
+    },
+    "src/lib/phone.ts": {
+      "bytes": 771,
+      "sha256": "c043cd822311d4a3f5dec8355abeb8d3fd9f8f05799e353753ae1e5d38e43d31"
     },
     "src/lib/utils.ts": {
       "bytes": 169,
       "sha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27"
     },
     "src/main.tsx": {
-      "bytes": 6131,
-      "sha256": "051d13fae7e7c89a5cd8a7bf704ad69153c0f059f53c5f982d93a89e073cb718"
+      "bytes": 6162,
+      "sha256": "e655bd575bf00fc78a6a658a2b9aba331d090d24404bb1b95a36818b4ba4ae5b"
     },
     "src/marketing-fonts.css": {
       "bytes": 206,
       "sha256": "60ee4e2e33726e4a3011d5aff96bc8558b54a652a0354e79bc3f5dd61a52a008"
     },
     "src/pages/About.tsx": {
-      "bytes": 10885,
-      "sha256": "b8fb9727e6851072e89ed0b0111b3dbf06578cc15342793bef964470f4c0151e"
+      "bytes": 10844,
+      "sha256": "d8f22191fe9ebb36ed5cbfb9f7b18fc754c050298c374f0f5d66a2e40c21af7c"
     },
     "src/pages/Contact.tsx": {
-      "bytes": 29297,
-      "sha256": "4e6e81076769ad12c95575182f516aa98174e053c6e7cdcd545a7f18f7985c00"
+      "bytes": 32228,
+      "sha256": "146a1645f0cac064534ab76e578858c74be16a39cbf6cc226cab7f10fd0d0cc7"
     },
     "src/pages/Experience.tsx": {
       "bytes": 915,
@@ -4106,60 +4446,60 @@
       "sha256": "a3ac5f9163a4514a82874b1243b701166fae2b6194f61cc84562099e6dfb8365"
     },
     "src/pages/NotFound.tsx": {
-      "bytes": 1946,
-      "sha256": "b4557d89101089f96a19d74d08ade12e1bdfece5765e9f025406eb3afe1ed6fc"
+      "bytes": 2050,
+      "sha256": "6901b8a9b4469d046f4c8dc993ae05e24951914782513b703e8481354a9d220d"
     },
     "src/pages/PaymentOptions.tsx": {
       "bytes": 5077,
       "sha256": "c4fa7a6363c7ac1c692b4f9bdc8e9e78d62867b44363d7d59cf4c200ff92af0a"
     },
     "src/pages/Privacy.tsx": {
-      "bytes": 4836,
-      "sha256": "560a637eccf8cf0a7b33a9bd2128e329c82f70edb9873f8d7e3b8d8adf1d76ec"
+      "bytes": 4882,
+      "sha256": "dca45cead636dfc9f58acdf24c6b95289762dc74941da4e04da6e5489aa940c2"
     },
     "src/pages/Services.tsx": {
-      "bytes": 10987,
-      "sha256": "09ba5133318395f3bb4f4edb8816a4cd8c3d8b55fec25691b46e52c493b49847"
+      "bytes": 6106,
+      "sha256": "94f39101a7509ba17f85af8ad699c9a36fd02b533e13da46ca2aced650dae3b4"
     },
     "src/pages/Terms.tsx": {
-      "bytes": 4940,
-      "sha256": "b18e562ec421a0671ca11e344708a143347b9590e78872ba60e389fe7752b715"
+      "bytes": 5129,
+      "sha256": "3e19b1fc81f74f5e1a5dbb48b0612742475875a2affa1233af0a8e6f2226c55a"
     },
     "src/pages/services/Diagnostics.tsx": {
-      "bytes": 6339,
-      "sha256": "229964696896b63792544108b4cc8d62a94b51553ec1153b6517a791f0749472"
+      "bytes": 3959,
+      "sha256": "7b3ff322a94cff0b4d3dd12dfa9d5d0e4b8415284f69ffc4b7e34ecb13c36d90"
     },
     "src/pages/services/IllnessCare.tsx": {
-      "bytes": 4743,
-      "sha256": "d4a1b4f7c7b7a86ce138f7df7733af922b6cccbd5439f27c414656fd292e2966"
+      "bytes": 4244,
+      "sha256": "5a29027534db1ea0fc07bc5e4c6a74bda7c20db20a539db6960411113e72721c"
     },
     "src/pages/services/LaserTherapy.tsx": {
-      "bytes": 8436,
-      "sha256": "ae2929378e2adab315992df4fc1703f66c52642565bcea4b6ed122ebb8d745ae"
+      "bytes": 5790,
+      "sha256": "43d124187cd4d85aec07062ba9494b5356c99d8a073442becb13a87bd34d383c"
     },
     "src/pages/services/SeniorCare.tsx": {
-      "bytes": 6104,
-      "sha256": "7b8c321963442e70eb9d701dcc54b89857b82ff0be65c42606d2da1fd3176258"
+      "bytes": 5545,
+      "sha256": "52c5685c3fae161702bf5facccc39a2269fd3b31a240745179dfb6315a8e9ad0"
     },
     "src/pages/services/Surgery.tsx": {
-      "bytes": 6282,
-      "sha256": "87c49a191a1a33c119b9f1c0d3fbb09f8d45f86295e864029f46977bc8fa969e"
+      "bytes": 5340,
+      "sha256": "7122f1b3b50d03865facd8546bebbcac3a755b5ed7e462764f415daf84ca5957"
     },
     "src/pages/services/Vaccinations.tsx": {
-      "bytes": 12353,
-      "sha256": "03a15c8d3a6123830f36fda567e5b894812ea177afc602cc674837baf151c91c"
+      "bytes": 11623,
+      "sha256": "5ec70c3520fe66e14d1b0764208a05651c7465132310c738d28e7f00ddc102be"
     },
     "src/pages/services/WellnessCare.tsx": {
-      "bytes": 4928,
-      "sha256": "a4ae9760bd47b4d9fd2e3c33903a30886860986c97a781f03067ea2a4b9dca51"
+      "bytes": 4235,
+      "sha256": "b606188ee499026b24eab394e2dd1bd3f156d3a48fcba7ad4a5b7827a347ac73"
     },
     "src/shared/EstimateDecisionPage.tsx": {
-      "bytes": 14252,
-      "sha256": "f9109c2bec9af6313c4a3f83e9bf794f12335f3451bc4a88a89bb4b70fb50da2"
+      "bytes": 14355,
+      "sha256": "c4ef47f749365c053b2b786a47a067c111c48d20279e8dcdde8695dab5411e98"
     },
     "src/shared/PaymentPage.tsx": {
-      "bytes": 10988,
-      "sha256": "8121ed70f24afd649ff71e53899ed705ec072a7131b7ad528db837ce544bc0e1"
+      "bytes": 11634,
+      "sha256": "50ffa8362b6257842aa801e8152eea903934ebfe51f93d1e8259d7082c6cf178"
     },
     "src/shared/PrescriptionVerificationAccess.ts": {
       "bytes": 4861,
@@ -4178,12 +4518,28 @@
       "sha256": "fb154e2bd97ce44a862de7e794a19f3dcc47adb6ce4e1f3b29da489e751eb3ca"
     },
     "src/shared/ProcedureAuthorizationPage.tsx": {
-      "bytes": 11829,
-      "sha256": "302028a23f1f3371c6353cbd1ee91c7f3b814dca538e37bae7d89899473c3f57"
+      "bytes": 11890,
+      "sha256": "a72176bb85c07ef9795c684ee5efb87d0a518c9de1f71a9b0cec640c24b0754c"
     },
     "src/shared/SharedDocumentsPage.tsx": {
-      "bytes": 7214,
-      "sha256": "545056b19ca3475dabc523f501fd807c07ecb3c40b080db24e545fda9de0a792"
+      "bytes": 7317,
+      "sha256": "a7ffa76cf49da10c5a81eac51fb397463aa73524a0d37e23264ff09d712fafff"
+    },
+    "src/shared/clinic-details-store.ts": {
+      "bytes": 2536,
+      "sha256": "1f9a2917e8f63d5194c069262d89522a7f79eaa2a2f00450253eb02b21c5986c"
+    },
+    "src/shared/clinic-details.ts": {
+      "bytes": 3282,
+      "sha256": "0c55fb39dddf044ed1602c31b5019e7db1805f0c54ea7ca78e5d0f66afb25bc9"
+    },
+    "src/shared/clinic-settings-api.ts": {
+      "bytes": 3458,
+      "sha256": "e7ee85cc887077fdccaefa0aa0c6a1a042662b0bb9e0a415f397942d6c4e6dc8"
+    },
+    "src/shared/clinic-settings-schemas.ts": {
+      "bytes": 4886,
+      "sha256": "71ddd3ab1115e856ef262830041d012bd11aecc5268024b9a70d465beb977175"
     },
     "src/shared/document-link-client.ts": {
       "bytes": 4683,
@@ -4200,6 +4556,10 @@
     "src/shared/payment-client.ts": {
       "bytes": 7651,
       "sha256": "d96d8605cf4bbab4bb08bd975a512217a5480c2ed9403e28943535828e9a92e1"
+    },
+    "src/shared/use-practice-facts.ts": {
+      "bytes": 1383,
+      "sha256": "c502db3f2109f014b73d780244e0be47e7dbfa47263b9cb13774e640d2d9e3df"
     },
     "src/vite-env.d.ts": {
       "bytes": 38,
@@ -4218,8 +4578,8 @@
       "sha256": "664e8eca3c26738bd7a6dc034b8cb6334f6afdf3704bc5b37428fbae2a348a73"
     },
     "supabase/functions/_shared/estimate-publication-runtime.ts": {
-      "bytes": 826,
-      "sha256": "0317827ff852acaf47d1a6b4f8e6ad582b379a0158a84dba06488795213ca945"
+      "bytes": 815,
+      "sha256": "99e8c348f5c8e1ba965fc61a15bbc1cc693b2c22c89ed1f41bf162e585c07355"
     },
     "supabase/functions/_shared/inbound/document-capability-redaction.ts": {
       "bytes": 810,
@@ -4246,8 +4606,8 @@
       "sha256": "eabea1abdcf41ca94f5f2edc0c1ee8bb61223be717c97ea692c673eecff3c94f"
     },
     "supabase/functions/dispatch-outbox/index.ts": {
-      "bytes": 2843,
-      "sha256": "2f33bd951537756f1740f28e829867f5c74e85556b693bb0d88720d468a37206"
+      "bytes": 2979,
+      "sha256": "778b7054ff4053400c52b68a63450a3f8f9ff7fb7bd6d9b770c1b532d632f0b6"
     },
     "supabase/functions/prescription-verification/contract.ts": {
       "bytes": 4781,
@@ -4258,8 +4618,8 @@
       "sha256": "42035794617b9f834d335744e473ee109527ae7f2fa0854dd88ba4097a9f4996"
     },
     "supabase/functions/prescription-verification/deno.lock": {
-      "bytes": 1943,
-      "sha256": "101fe276b00a689e835ab445f23f32ade7f34a3c66ffa5e76d5c2649b6c81a84"
+      "bytes": 2272,
+      "sha256": "d42bf6bb450a322512e71eb40ca413d7e69c6885c2260afbe988313c1c739a73"
     },
     "supabase/functions/prescription-verification/http.ts": {
       "bytes": 5785,
@@ -4278,8 +4638,8 @@
       "sha256": "42035794617b9f834d335744e473ee109527ae7f2fa0854dd88ba4097a9f4996"
     },
     "supabase/functions/procedure-authorization/deno.lock": {
-      "bytes": 1943,
-      "sha256": "101fe276b00a689e835ab445f23f32ade7f34a3c66ffa5e76d5c2649b6c81a84"
+      "bytes": 2272,
+      "sha256": "d42bf6bb450a322512e71eb40ca413d7e69c6885c2260afbe988313c1c739a73"
     },
     "supabase/functions/procedure-authorization/http.ts": {
       "bytes": 6486,
@@ -4290,8 +4650,8 @@
       "sha256": "830b793f16f13e916d16a6c484b2434ab04680e6afb9953f8be9526ef5c0c7c7"
     },
     "supabase/functions/twilio-inbound-sms/index.ts": {
-      "bytes": 4664,
-      "sha256": "04db83e64b521883df5c7773962c8c58f65fb784fd7b661baa8161981ba0579a"
+      "bytes": 4659,
+      "sha256": "537dbd61ff75605fc9611e5aeec4d913902d104569e051cd26678e7a25310baf"
     },
     "supabase/migrations/20260308184039_cbd27973-fb79-4b1b-9fe4-3036b0fc4640.sql": {
       "bytes": 47039,
@@ -5217,6 +5577,22 @@
       "bytes": 14359,
       "sha256": "ccb6910dac2c219de6d83c7aeb734660b4a66282582ad39eb1449688501d6492"
     },
+    "supabase/migrations/20261224150000_recorded_payments.sql": {
+      "bytes": 62554,
+      "sha256": "1055705dc514d961b8fa048cba3080e498ef83d903565681e4184ba4aa2e7801"
+    },
+    "supabase/migrations/20261224160000_clinic_settings.sql": {
+      "bytes": 27236,
+      "sha256": "30cc08fa784e905c7d76c59bc196ad8d2c796e8865941f8874eba215b1045758"
+    },
+    "supabase/migrations/20261224165000_clinic_day_fixes.sql": {
+      "bytes": 19196,
+      "sha256": "6095834352ff714a8c97838e00d9106a2469e829a56b020ef3311c75dd123d55"
+    },
+    "supabase/migrations/20261224166000_security_fixes.sql": {
+      "bytes": 3858,
+      "sha256": "f1e14bbf1b2fc36e39015198d462d33c7a2abbd32d72d6bd9216a2c5fa012aa5"
+    },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
       "sha256": "3796803851993987f3716c6b079c6c55bdf0264a8ec9702045328a2b419fe985"
@@ -5293,6 +5669,10 @@
       "bytes": 20456,
       "sha256": "0782e43225a7222771498351584fd9ff8297d04b2d568cb0d664288b0ea82c4c"
     },
+    "tests/controlled-drugs/controlled-labels.test.ts": {
+      "bytes": 1703,
+      "sha256": "a44c4a8c5400beddb4b4945312c0daa908d843be0744237d3562f3cb2d0a112e"
+    },
     "tests/controlled-drugs/controlled-legacy-intent.test.ts": {
       "bytes": 10310,
       "sha256": "3d611690d7b9f5fba17b655894057319d456e9770c27d6160b1e387d4a06193d"
@@ -5306,8 +5686,8 @@
       "sha256": "fc10d0be1fb00b3d534bb2eae514cc4989f9d2742dc9500ce1c2608d9ff537c7"
     },
     "tests/controlled-drugs/controlled-witness-fixture.tsx": {
-      "bytes": 5301,
-      "sha256": "289feb079c8b86a74eeee6e58d5314054b5443c93886d815141dfe9d04d706a4"
+      "bytes": 5394,
+      "sha256": "b8454babf77dfa3948c347fc5d280558f09117785c3ac06e65caedb4fb985fb6"
     },
     "tests/controlled-drugs/controlled-witness-recorder.test.ts": {
       "bytes": 6996,
@@ -5346,8 +5726,8 @@
       "sha256": "30893e09c8d1369330f1b6d561492d98654947b0c779e33aeaa75819f90b32d4"
     },
     "tests/controlled-drugs/count-entry.test.ts": {
-      "bytes": 3338,
-      "sha256": "20c735bd3b8a62d39c2ba80170262340188fc5e5064718832a4c568889f331bb"
+      "bytes": 4638,
+      "sha256": "a1b6ebc9ddae09f457becd8960929dd79e7c513a368a328ba38f1cadcf3875ed"
     },
     "tests/controlled-drugs/count-management-controller.test.ts": {
       "bytes": 3857,
@@ -5910,8 +6290,8 @@
       "sha256": "1c89441250d8159bf21ac323931c0111680816a3e5ebbf5f41d892a3dc61ae2e"
     },
     "tests/controlled-drugs/native-browser.ts": {
-      "bytes": 8338,
-      "sha256": "ad6c860cd358a0f567d5429fe64627b6b3c151244afa01b70bea6adcecf5d500"
+      "bytes": 8583,
+      "sha256": "76848bae0fa67222ec8c577310ca68cae1aaf3137bd1629595f5d04a0f207b8a"
     },
     "tests/controlled-drugs/native-local.ts": {
       "bytes": 9443,
@@ -6281,6 +6661,10 @@
       "bytes": 3989,
       "sha256": "53e59bfe925ff0b9878c82611c7b97b758cb82f8959444c1820b6dc028bc8c1e"
     },
+    "tests/controlled-drugs/register-report-range.test.ts": {
+      "bytes": 1739,
+      "sha256": "331a6fffc1d3481388a9c1d75ed12d13449c7b54dce9f2d05caedaed15ce2305"
+    },
     "tests/controlled-drugs/register-wire.test.ts": {
       "bytes": 11752,
       "sha256": "a3b827880c792e72b0262c8828ba20edcbf7c0ab0812c2ba09ca61cec1cb55c9"
@@ -6418,20 +6802,20 @@
       "sha256": "e468c32911ebfa05a898891c9848df97e4f68e6d9b9d8aaf80033295fc299678"
     },
     "tests/procedure-operations/visit.test.ts": {
-      "bytes": 5746,
-      "sha256": "aa2dc9c93d40b820b4feb3135d53037ac85cdab1b0d395f90cc81d9dffbcf729"
+      "bytes": 5748,
+      "sha256": "8903788fa682ebfa3e91cdfcff7232c3845b095003fae76aea4db70d092fb67b"
     },
     "tests/procedure-operations/wire.sql": {
       "bytes": 1354,
       "sha256": "9ed33106cda6c40c505ac25f65b9fa9d9204657a9f6142438e51d9ecd95101b1"
     },
     "tests/public-discovery/public-discovery.test.ts": {
-      "bytes": 7375,
-      "sha256": "7060e3172d519ee56120cb2e5bad63b772743559b70628c8f8b489b73d1d1880"
+      "bytes": 7399,
+      "sha256": "a8b1d6f23a04465bf910ddec56017471a6f71d014a99e1e6844fa5c9c0a11175"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24471,
-      "sha256": "5b702f73d3a22d1d5883f6e3f89b37043d21013466febae72071022d49a026e9"
+      "bytes": 24641,
+      "sha256": "beb3834e6472096ef09e1649f25daa6fa6225aef7ed5853018ee2ad08284753f"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

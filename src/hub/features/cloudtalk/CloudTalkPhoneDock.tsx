@@ -1,23 +1,24 @@
-import { useEffect, useState } from "react";
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ExternalLink, Minus, Phone } from "lucide-react";
+import { ExternalLink, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { PhoneButton } from "./PhoneButton";
+import { isConversationPath, phoneUrl, publishPhone, withdrawPhone } from "./phone-status";
 
-const phoneUrl = "https://phone.cloudtalk.io?partner=livingroom-vet-care";
 // Remembers that this browser uses the embedded phone, so it reloads after a
 // page refresh and incoming calls keep ringing. Never stores call data.
 const activeKey = "cloudtalk-phone-active";
 
 function readActive(): boolean {
-  try { return window.localStorage.getItem(activeKey) === "1"; } catch { return false; }
+  try { return hubDeviceStorage.getItem(activeKey) === "1"; } catch { return false; }
 }
 
 function writeActive(active: boolean) {
   try {
-    if (active) window.localStorage.setItem(activeKey, "1");
-    else window.localStorage.removeItem(activeKey);
+    if (active) hubDeviceStorage.setItem(activeKey, "1");
+    else hubDeviceStorage.removeItem(activeKey);
   } catch { /* Storage can be blocked; the phone still works for this page load. */ }
 }
 
@@ -61,9 +62,15 @@ export function CloudTalkPhoneDock() {
     return () => window.removeEventListener("message", onMessage);
   }, [mounted]);
 
+  const openPhone = useCallback(() => { setMounted(true); setOpen(true); setRinging(false); }, []);
+  const floating = allowed && !open && !isConversationPath(pathname);
+  useEffect(() => {
+    publishPhone({ available: allowed, floating, ringing, onCall }, openPhone);
+    return withdrawPhone;
+  }, [allowed, floating, ringing, onCall, openPhone]);
+
   if (!allowed) return null;
 
-  const openPhone = () => { setMounted(true); setOpen(true); setRinging(false); };
   const popOut = () => {
     const popup = window.open(phoneUrl, "cloudtalk-phone", "popup,width=400,height=720");
     if (!popup) return;
@@ -75,19 +82,13 @@ export function CloudTalkPhoneDock() {
 
   return (
     <>
-      {!open && (
-        <>
-          <Button
-            type="button"
-            onClick={openPhone}
-            className={cn("fixed bottom-20 right-4 z-50 hidden rounded-full shadow-lg min-[440px]:inline-flex md:bottom-4", ringing && "animate-pulse")}
-          >
-            <Phone className="mr-2 h-4 w-4" aria-hidden="true" />{ringing ? "Incoming call" : onCall ? "On call" : "Phone"}
-          </Button>
-          <Button asChild className="fixed bottom-20 right-4 z-50 rounded-full shadow-lg min-[440px]:hidden">
-            <a href={phoneUrl} target="_blank" rel="noopener noreferrer"><Phone className="mr-2 h-4 w-4" aria-hidden="true" />Phone</a>
-          </Button>
-        </>
+      {floating && (
+        <PhoneButton
+          ringing={ringing}
+          onCall={onCall}
+          onOpen={openPhone}
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 shadow-lg md:bottom-4"
+        />
       )}
       {mounted && (
         <aside

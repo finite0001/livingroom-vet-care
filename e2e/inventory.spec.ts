@@ -58,6 +58,10 @@ test("Susan catalog drafts retain blanks and recover a product save without dupl
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/hub/inventory", { waitUntil: "domcontentloaded" });
+  await expect(page.getByLabel("Search catalog drafts", { exact: true })).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Open inventory setup", exact: true })
+    .click({ timeout: 60000 });
   await expect(
     page.getByText("217 matching source rows.", { exact: false }),
   ).toBeVisible({ timeout: 60000 });
@@ -177,6 +181,8 @@ async function fixture(
           "77777777-7777-4777-8777-777777777777",
         ),
       });
+    if (path === "/rest/v1/rpc/read_price_permissions")
+      return route.fulfill({ json: { can_change_prices: true, staff: null } });
     if (path === "/rest/v1/rpc/list_appointment_catalog")
       return route.fulfill({ json: { items: [], next: null } });
     if (path === "/rest/v1/rpc/read_appointment_catalog_binding")
@@ -340,10 +346,149 @@ test("catalog create retains exact operation after ambiguous response", async ({
     .click();
   await expect.poll(() => calls.length).toBe(2);
   expect(calls[1]).toEqual(calls[0]);
+  await expect(page.getByText("Synthetic vaccine added.", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Product name", { exact: true })).toHaveValue("");
   await page.screenshot({
     path: testInfo.outputPath("inventory-workflow.png"),
     fullPage: true,
   });
+});
+test("entering a product again after a reload reuses the unconfirmed id and stores only that id", async ({ page }) => {
+  const calls = await fixture(page);
+  const enter = async (name: string) => {
+    await page.getByLabel("Product name", { exact: true }).fill(name);
+    await page.getByLabel("Stock unit (e.g. tablet, dose, mL)").fill("dose");
+    await page.getByLabel("Price per unit (USD)").fill("35.00");
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+  };
+  await page.goto("/hub/inventory");
+  await enter("Synthetic vaccine");
+  await expect(page.getByRole("alert")).toContainText("Outcome unconfirmed");
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  await expect(page.getByText("An earlier save was not confirmed.", { exact: false })).toBeVisible();
+  const kept = await page.evaluate(() => Object.entries(sessionStorage).filter(([key]) => key.startsWith("lrv:safe-retry:")));
+  expect(kept).toHaveLength(1);
+  expect(kept[0][1]).toBe((calls[0] as { p_id: string }).p_id);
+  await enter("Synthetic vaccine");
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1]).toEqual(calls[0]);
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).some((key) => key.startsWith("lrv:safe-retry:")))).toBe(false);
+});
+for (const width of [390, 1280]) {
+  test(`a short count is entered as a removal and shows the resulting stock at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    await fixture(page);
+    let balance = 9;
+    const writes: Array<Record<string, unknown>> = [];
+    await page.route(`${backend}/rest/v1/rpc/inventory_lot_balances`, (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: lot,
+            product_id: "77777777-7777-4777-8777-777777777777",
+            product_name: "Rabies vaccine",
+            kind: "vaccine",
+            unit: "dose",
+            active: true,
+            lot_number: "R123",
+            expires_on: "2099-12-31",
+            location: "Clinic",
+            balance,
+          },
+        ],
+      }),
+    );
+    await page.route(`${backend}/rest/v1/rpc/adjust_inventory`, (route) => {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      if (writes.length === 1)
+        return route.fulfill({ status: 503, json: { message: "Outcome unavailable" } });
+      balance += body.p_quantity;
+      return route.fulfill({
+        json: {
+          id: body.p_id,
+          lot_id: lot,
+          kind: "adjust",
+          quantity: body.p_quantity,
+          treatment_id: null,
+          reason: body.p_reason,
+          created_by: actor,
+          created_at: "2026-11-10T01:30:00Z",
+        },
+      });
+    });
+    await page.goto("/hub/inventory");
+    const open = page.getByRole("button", { name: "Add or remove stock", exact: true });
+    await open.click();
+    await expect(
+      page.getByRole("heading", { name: /^Add or remove stock: Rabies vaccine/ }),
+    ).toBeFocused();
+    const amount = page.getByLabel("Change in stock (dose)", { exact: true });
+    await amount.fill("8");
+    // A count of 8 typed here must not silently become 17.
+    await page.getByLabel("Reason for the change").fill("Monthly shelf count");
+    await page.getByRole("button", { name: "Save stock change" }).click();
+    expect(writes).toHaveLength(0);
+    await page.getByLabel("Add or remove?").selectOption("remove");
+    await expect(page.getByText("9 dose now → 1 dose after this change")).toBeVisible();
+    await amount.fill("10");
+    await expect(page.getByText("This removes more than the 9 dose recorded", { exact: false })).toBeVisible();
+    await amount.fill("1");
+    await expect(page.getByText("9 dose now → 8 dose after this change")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("stock-change.png"), fullPage: true });
+    await page.getByRole("button", { name: "Save stock change" }).click();
+    await expect(page.getByRole("button", { name: "Retry same change" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeDisabled();
+    await expect(open).toBeDisabled();
+    await page.getByRole("button", { name: "Retry same change" }).click();
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toEqual(writes[0]);
+    expect(writes[0]).toMatchObject({ p_lot_id: lot, p_quantity: -1, p_reason: "Monthly shelf count" });
+    await expect(page.getByText("8 dose now", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(open).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+test("receive stock keeps its product while the product list is searched, and edit can be cancelled", async ({
+  page,
+}, testInfo) => {
+  await fixture(page);
+  const listed = ["Gabapentin 100 mg", "Carprofen 75 mg"].map((name, index) => ({
+    id: `7777777${index}-7777-4777-8777-777777777777`,
+    name,
+    kind: "medication",
+    unit: "tablet",
+    active: true,
+    manufacturer: "",
+    unit_price_cents: 100,
+    version: 1,
+  }));
+  await page.route(`${backend}/rest/v1/rpc/search_inventory_products`, (route) => {
+    const needle = route.request().postDataJSON().p_search.toLowerCase();
+    return route.fulfill({ json: listed.filter((p) => p.name.toLowerCase().includes(needle)) });
+  });
+  await page.goto("/hub/inventory");
+  const receive = page.getByLabel("Stock product", { exact: true });
+  await receive.selectOption({ label: "Gabapentin 100 mg (tablet)" });
+  await page.getByLabel("Lot number", { exact: true }).fill("G-1");
+  await page.getByLabel("Search products", { exact: true }).fill("Carprofen");
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
+  await expect(receive).toHaveValue(listed[0].id);
+  await page.getByLabel("Find product to receive", { exact: true }).fill("Carprofen");
+  await expect(receive.getByRole("option", { name: /Carprofen/ })).toHaveCount(1);
+  await expect(receive).toHaveValue(listed[0].id);
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue("G-1");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Edit Carprofen 75 mg" })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath("edit-product.png"), fullPage: true });
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "New product", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
 });
 test("treatment requires historical alert review and retries same debit and charge", async ({
   page,
@@ -503,8 +648,9 @@ test("saving an important diagnosis refreshes treatment and booking alerts in th
   await page
     .getByRole("button", { name: "Book appointment", exact: true })
     .click();
-  await page.getByLabel("Household", { exact: true }).selectOption(client);
-  await page.getByLabel("Patient", { exact: true }).selectOption(pet);
+  await page.getByLabel("Household", { exact: true }).fill("Synthetic");
+  await page.getByRole("button", { name: "Synthetic Family", exact: true }).click();
+  await expect(page.getByLabel("Patient", { exact: true })).toHaveValue(pet);
   await expect(
     page.getByRole("note").filter({ hasText: "Important patient history" }),
   ).toContainText("Newly flagged reaction");

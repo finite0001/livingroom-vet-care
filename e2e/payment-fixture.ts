@@ -11,8 +11,8 @@ import type {
   RefundArgs,
   PaymentState,
 } from "../src/hub/features/payments/state";
-export async function paymentFixture(page: Page, baseURL: string | undefined) {
-  await fixture(page, baseURL);
+export async function paymentFixture(page: Page, baseURL: string | undefined, role = "STAFF") {
+  await fixture(page, baseURL, false, role);
   const state = {
     profile: true,
     losePrepare: "none" as "none" | "before" | "after",
@@ -162,7 +162,7 @@ export async function paymentFixture(page: Page, baseURL: string | undefined) {
     exact: true,
   });
   await panel
-    .getByRole("button", { name: "Recover recorded payment state" })
+    .getByRole("button", { name: "Refresh payments" })
     .click();
   await expect(
     panel.getByText("Stripe test mode — simulated money", { exact: true }),

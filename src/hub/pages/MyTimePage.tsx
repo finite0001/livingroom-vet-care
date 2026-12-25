@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Clock, CalendarIcon, Search, X, Download } from "lucide-react";
 import { format } from "date-fns";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { cn } from "@/lib/utils";
 import { PageShell } from "@/hub/components/shared/PageShell";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
@@ -17,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { AllStaffTimesheet } from "@/hub/components/timesheet/AllStaffTimesheet";
+import { MyTimeTabs } from "@/hub/features/time-clock/MyTimeTabs";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { useMyShiftsRange } from "@/hub/hooks/use-time-clock";
 
@@ -49,7 +49,6 @@ function endOfDay(d: Date) {
 }
 
 export default function MyTimePage() {
-  usePageTitle("Timesheet");
   const { hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
   // Admins can flip to an all-staff view; everyone else only sees their own.
@@ -121,16 +120,18 @@ export default function MyTimePage() {
   const showAll = isAdmin && view === "all";
 
   return (
-    <PageShell className="max-w-4xl space-y-6">
+    <PageShell>
       <PageHeader
-        title="Timesheet"
+        path="/hub/time"
         description={showAll ? "Clock-in/out history for all staff." : "Your clock-in/out history."}
       />
+
+      <MyTimeTabs />
 
       {isAdmin && (
         <Tabs value={view} onValueChange={(v) => setView(v as "mine" | "all")}>
           <TabsList>
-            <TabsTrigger value="mine">My time</TabsTrigger>
+            <TabsTrigger value="mine">Just me</TabsTrigger>
             <TabsTrigger value="all">All staff</TabsTrigger>
           </TabsList>
         </Tabs>
@@ -167,7 +168,7 @@ export default function MyTimePage() {
               <CardTitle className="text-base">Entries</CardTitle>
               <div className="flex gap-2 self-start sm:self-auto">
                 {hasFilters && (
-                  <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8">
+                  <Button variant="ghost" size="sm" onClick={clearFilters}>
                     <X className="h-3.5 w-3.5" /> Clear filters
                   </Button>
                 )}
@@ -176,7 +177,6 @@ export default function MyTimePage() {
                   size="sm"
                   onClick={exportCsv}
                   disabled={isLoading || isError || filtered.length === 0}
-                  className="h-8"
                 >
                   <Download className="h-3.5 w-3.5" /> Export CSV
                 </Button>

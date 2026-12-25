@@ -1,23 +1,15 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Zap, Dog, Heart, Stethoscope } from "lucide-react";
-import laserImage from "@/assets/service-laser.jpg";
 
 const LaserTherapy = () => {
-  usePublicRouteMetadata("/services/laser-therapy");
-
   return (
     <ServiceDetailLayout
-      title="Laser Therapy"
+      path="/services/laser-therapy"
       subtitle="Drug-Free Pain Relief"
-      description="Therapeutic laser therapy uses light energy to reduce inflammation, accelerate healing, and provide drug-free pain relief. It's non-invasive, painless, and many pets find the treatment relaxing—some even fall asleep during sessions."
-      heroImage={laserImage}
-      heroImageAlt="Dog receiving comfortable laser therapy treatment"
-      icon={Zap}
+      description="Therapeutic laser therapy uses light energy to reduce inflammation and provide drug-free pain relief. It's non-invasive, painless, and many pets find the treatment relaxing—some even fall asleep during sessions."
+      heroImageAlt="Concept image of a dog having laser therapy"
       benefits={[
         "Drug-free pain relief for chronic conditions",
         "Reduced inflammation and swelling",
-        "Accelerated healing after surgery or injury",
         "Improved mobility and range of motion",
         "No known side effects",
         "Relaxing, spa-like experience for pets",
@@ -50,20 +42,6 @@ const LaserTherapy = () => {
           description: "We track your pet's improvement and adjust the treatment protocol as needed to ensure optimal results.",
         },
       ]}
-      conditions={[
-        "Arthritis & Joint Pain",
-        "Hip Dysplasia",
-        "Post-Surgical Healing",
-        "Soft Tissue Injuries",
-        "Sprains & Strains",
-        "Intervertebral Disc Disease",
-        "Chronic Pain",
-        "Wound Healing",
-        "Ear Infections",
-        "Hot Spots",
-        "Lick Granulomas",
-        "Gingivitis & Dental Pain",
-      ]}
       faq={[
         {
           question: "How does laser therapy work?",
@@ -87,13 +65,13 @@ const LaserTherapy = () => {
         },
       ]}
       relatedServices={[
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/senior-care",
+        "/services/wellness",
+        "/services/diagnostics",
       ]}
     >
       {/* How It Works Section */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-4xl mx-auto">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-8 text-center">
@@ -103,7 +81,7 @@ const LaserTherapy = () => {
               {[
                 {
                   title: "Photobiomodulation",
-                  description: "Light energy is absorbed by cells, stimulating the mitochondria to produce more ATP (cellular energy), which accelerates healing and repair.",
+                  description: "Light energy is absorbed by cells, stimulating the mitochondria to produce more ATP (cellular energy).",
                 },
                 {
                   title: "Reduced Inflammation",
@@ -124,45 +102,6 @@ const LaserTherapy = () => {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Care planning */}
-      <section className="py-20 bg-background">
-        <div className="container">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
-              Care Planning Options
-            </h2>
-            <p className="text-muted-foreground text-lg mb-8">
-              Laser therapy pricing and package options will be confirmed before appointments open.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                { name: "Initial Treatment", sessions: "Visit plan TBD", best: "Trial or minor issues" },
-                { name: "Treatment Series", sessions: "Frequency TBD", best: "Acute injuries" },
-                { name: "Maintenance Plan", sessions: "Cadence TBD", best: "Chronic conditions" },
-              ].map((pkg) => (
-                <div 
-                  key={pkg.name} 
-                  className="rounded-2xl bg-cream-light p-6 shadow-soft"
-                >
-                  <h3 className="font-heading font-bold text-lg mb-1 text-foreground">
-                    {pkg.name}
-                  </h3>
-                  <p className="text-sm font-medium mb-2 text-primary">
-                    {pkg.sessions}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Best for: {pkg.best}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <p className="text-muted-foreground text-sm mt-6">
-              Final visit cadence, pricing, and household policies require owner approval.
-            </p>
           </div>
         </div>
       </section>

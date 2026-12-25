@@ -14,7 +14,7 @@ test("requires both real contact values without an override", () => {
     assert.throws(() => normalizeClientForm({ ...complete, primary_phone: value }), /Phone number is required/);
     assert.throws(() => normalizeClientForm({ ...complete, primary_email: value }), /Email address is required/);
   }
-  for (const phone of ["unknown", "3035550100", "+03035550100", "+13035550100 ext 2", "+1", "+1234567890123456"]) {
+  for (const phone of ["unknown", "303555010", "0035550100", "23035550100", "303-555-0100 ext 2", "+03035550100", "+13035550100 ext 2", "+1", "+1234567890123456"]) {
     assert.throws(() => normalizeClientForm({ ...complete, primary_phone: phone }), /valid phone/);
   }
   for (const email of [".jane@example.test", "jane..doe@example.test", "jane@-example.test", "jane@example", "jane@example..test"]) {
@@ -23,6 +23,13 @@ test("requires both real contact values without an override", () => {
   assert.equal(hasCompleteClientContacts({ primary_phone: null, primary_email: complete.primary_email }), false);
   assert.equal(hasCompleteClientContacts({ primary_phone: complete.primary_phone, primary_email: null }), false);
   assert.equal(hasCompleteClientContacts(complete), true);
+});
+
+test("accepts a US phone number typed without its country code", () => {
+  for (const phone of ["303-555-0100", "(303) 555-0100", "3035550100", "1 303 555 0100", "+1 303.555.0100"])
+    assert.equal(normalizeClientForm({ ...complete, primary_phone: phone }).primary_phone, "+13035550100");
+  assert.equal(normalizeClientForm({ ...complete, primary_phone: "+44 20 7946 0958" }).primary_phone, "+442079460958");
+  assert.equal(hasCompleteClientContacts({ ...complete, primary_phone: "3035550100" }), false, "a saved number still needs its country code");
 });
 
 test("normalizes contact values while keeping visit and mailing addresses separate", () => {

@@ -1,4 +1,4 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { createRecoveryClient } from "./client.ts";
 import { createRecoveryCountClient } from "./count-client.ts";
 import { createRecoveryOperations } from "./operation-controller.ts";
 import type { RecoveryReceipt, RecoveryStatus } from "./schema.ts";
+import { NarcoticsPageHeader } from "../NarcoticsPageHeader";
 import { RecoveryOverview } from "./RecoveryOverview";
 
 export interface RecoveryAgreement { readonly product_id: string; readonly site_id: string; readonly count_id: string; readonly outcome_id: string }
@@ -75,11 +76,9 @@ export function RecoveryWorkspace({ sessions, identity, config, fetcher = global
   }
   let pending = false, storageBlocked = false;
   try { pending = !!connection?.operations.pending(identity.actorId); } catch { storageBlocked = true; }
-  return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics recovery</PageTitle>
-    <p className="text-sm text-muted-foreground">Review a restored backup, independently recount stock, and resolve differences before normal recording resumes.</p>
-    <nav aria-label="Narcotics recovery navigation" className="flex flex-wrap gap-2"><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Narcotics log</Link></Button>
+  return <PageShell className="min-w-0 space-y-6"><NarcoticsPageHeader tools={false} label="Narcotics recovery navigation" title="Narcotics recovery" description="Review a restored backup, independently recount stock, and resolve differences before normal recording resumes."><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Narcotics log</Link></Button>
       <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/recovery">Recovery overview</Link></Button>
-      <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/reports">Reports and files</Link></Button></nav></header>
+      <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics/reports">Reports and files</Link></Button></NarcoticsPageHeader>
     {!validRoute && <p role="alert">This recovery address is unavailable. Open the recovery overview to choose a medication and site.</p>}
     {!connection && <p role="alert">The recovery connection is unavailable.</p>}{message && <p role="status">{message}</p>}
     {connection && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void work(refresh)}>Refresh recovery status</Button>}
@@ -108,7 +107,7 @@ export function RecoveryWorkspace({ sessions, identity, config, fetcher = global
       </>}
       {overview && status.mode === "armed" && status.epoch_id && status.fresh_session && !status.needs_new_epoch && <AuthorizedScopeChooser sessions={sessions} identity={identity} client={connection.count} allowed={status.scopes} selected={null} onSelect={choose} />}
     </>}
-  </main>;
+  </PageShell>;
 }
 export function RecoveryPage() {
   const config = useMemo(() => ({ projectRef: import.meta.env.VITE_SUPABASE_PROJECT_ID, url: import.meta.env.VITE_SUPABASE_URL, publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }), []);

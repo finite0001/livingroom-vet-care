@@ -1,28 +1,22 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Activity, Heart, Dog, Stethoscope, Scissors } from "lucide-react";
-import diagnosticsImage from "@/assets/service-diagnostics.jpg";
+import { carePlans, getDatedCarePlans } from "@/config/care-plans";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 
 const IllnessCare = () => {
-  usePublicRouteMetadata("/services/illness-care");
-
+  const { practice } = usePracticeFacts();
   return (
     <ServiceDetailLayout
-      title="Illness Care"
+      path="/services/illness-care"
       subtitle="Thoughtful Care When Your Pet Isn't Feeling Well"
+      notice={practice.emergencyInstructions}
       description="When something feels off with your pet, you need answers and a plan. Our planned illness visits will center on careful listening, thorough exams, and clear next steps, with availability and urgent-care boundaries confirmed before scheduling opens."
-      heroImage={diagnosticsImage}
-      heroImageAlt="Veterinarian gently examining a pet during a sick visit"
-      icon={Activity}
+      heroImageAlt="Concept image of a veterinarian sitting on the floor beside a resting dog"
       benefits={[
         "Illness appointments for sick pets when availability allows",
-        "Thoughtful, unhurried exams that let us listen first",
         "Planned lab and imaging options when clinically appropriate",
         "Clear treatment plans with tiered options",
         "Written estimates before any major treatment",
         "Low-stress handling throughout every visit",
-        "Direct follow-up so you're never wondering what's next",
-        "Coordinated referrals when specialty care is needed",
       ]}
       whatToExpect={[
         {
@@ -58,6 +52,10 @@ const IllnessCare = () => {
       ]}
       faq={[
         {
+          question: "What if my pet has an emergency?",
+          answer: getDatedCarePlans(practice).emergency,
+        },
+        {
           question: "How quickly can I get a sick visit?",
           answer:
             "Illness-care availability will be confirmed before launch. The public website form is not monitored for urgent or emergency requests.",
@@ -73,9 +71,8 @@ const IllnessCare = () => {
             "Yes. For anything beyond a basic exam, we'll provide a written estimate with tiered options so you can make an informed decision before we proceed.",
         },
         {
-          question: "What if my pet needs emergency or specialty care?",
-          answer:
-            "We'll stabilize your pet, communicate directly with the emergency hospital or specialist, and share all records and imaging so the next team can pick up right where we left off.",
+          question: "What if my pet needs a specialist?",
+          answer: carePlans.referrals,
         },
         {
           question: "Is this different from a wellness visit?",
@@ -84,10 +81,10 @@ const IllnessCare = () => {
         },
       ]}
       relatedServices={[
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Surgery", href: "/services/surgery", icon: Scissors },
+        "/services/diagnostics",
+        "/services/wellness",
+        "/services/senior-care",
+        "/services/surgery",
       ]}
     />
   );

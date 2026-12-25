@@ -23,7 +23,7 @@ test("an uncertain approval stays recoverable and cannot be sent twice", async (
 });
 test("a fresh correction has blank physical changes and guards unsubmitted reasons", async ({ page }) => {
   await page.goto(fixture); await page.getByRole("button", { name: "Load stock reviews", exact: true }).click(); await page.getByRole("button", { name: "Check eligibility for a new correction", exact: true }).click();
-  await expect(page.getByLabel(/Signed quantity change/)).toHaveValue(""); await expect(page.getByLabel("Reason for this correction", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(/Quantity change, plus or minus/)).toHaveValue(""); await expect(page.getByLabel("Reason for this correction", { exact: true })).toHaveValue("");
   await page.getByLabel("Reason for this correction", { exact: true }).fill("Unsubmitted synthetic reason"); await page.getByRole("link", { name: "Leave synthetic correction" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible(); await expect(page.getByLabel("Synthetic mutations")).toHaveText("0");
 });

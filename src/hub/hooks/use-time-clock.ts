@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { plainError } from "@/hub/lib/plain-error";
+import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { updateTimeEntry, deleteTimeEntry, type OriginalTimeEntry, type TimeEntryCorrection, type TimeEntryClient } from "@/hub/features/time-clock/admin-time-entry";
 
@@ -53,6 +55,9 @@ export function useCurrentShift() {
   });
 }
 
+export const clockError = (error: unknown, action: "clock you in" | "clock you out") =>
+  plainError(error, { action, check: "your time clock" });
+
 export function useClockIn() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -60,8 +65,9 @@ export function useClockIn() {
       const { error } = await supabase.rpc("clock_in");
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["time-clock"] });
+    // Also after a failure: the reply may have been lost after it was saved.
+    onSettled: () => {
+      void refreshStaffFacts(queryClient);
     },
   });
 }
@@ -73,8 +79,9 @@ export function useClockOut() {
       const { error } = await supabase.rpc("clock_out");
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["time-clock"] });
+    // Also after a failure: the reply may have been lost after it was saved.
+    onSettled: () => {
+      void refreshStaffFacts(queryClient);
     },
   });
 }
@@ -169,7 +176,7 @@ export function useAdminUpdateTimeEntry() {
   return useMutation({
     mutationFn: ({ original, values }: { original: OriginalTimeEntry; values: TimeEntryCorrection }) =>
       updateTimeEntry(timeEntryClient, original, values),
-    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ["time-clock"] }); },
+    onSettled: () => { void refreshStaffFacts(queryClient); },
   });
 }
 
@@ -177,7 +184,7 @@ export function useAdminDeleteTimeEntry() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (original: OriginalTimeEntry) => deleteTimeEntry(timeEntryClient, original),
-    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ["time-clock"] }); },
+    onSettled: () => { void refreshStaffFacts(queryClient); },
   });
 }
 

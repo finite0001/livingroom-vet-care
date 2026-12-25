@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import type { FinanceCloseResult, FinanceReceipt } from "./dispense-finance-api";
 import {
@@ -51,7 +52,7 @@ export function useDispenseFinanceOperation({
         state: restoredFinanceState(
           actor,
           target,
-          loadFinanceIntent(sessionStorage, actor, target, parseOperation),
+          loadFinanceIntent(hubTabStorage, actor, target, parseOperation),
         ),
         blocked: false,
         error: "",
@@ -93,7 +94,7 @@ export function useDispenseFinanceOperation({
     if (!valid() || lock.current || storageBlocked) return;
     try {
       parseOperation(op);
-      if (loadFinanceIntent(sessionStorage, actor, target, parseOperation))
+      if (loadFinanceIntent(hubTabStorage, actor, target, parseOperation))
         throw new Error("Recover the earlier financial request first.");
       update(reviewPrescriptionOperation(current.current, op));
       setError("");
@@ -115,7 +116,7 @@ export function useDispenseFinanceOperation({
   function confirm(pending: PrescriptionOperationState, receipt: FinanceReceipt) {
     const op = pending.operation!;
     try {
-      clearFinanceIntent(sessionStorage, actor, target, op, parseOperation);
+      clearFinanceIntent(hubTabStorage, actor, target, op, parseOperation);
     } catch {
       setStorageBlocked(true);
       setError(
@@ -144,7 +145,7 @@ export function useDispenseFinanceOperation({
     if (pending.phase !== "committing" || !pending.operation) return;
     const op = pending.operation;
     try {
-      persistFinanceIntent(sessionStorage, actor, target, op, parseOperation);
+      persistFinanceIntent(hubTabStorage, actor, target, op, parseOperation);
     } catch (e) {
       setError(
         e instanceof Error
@@ -169,7 +170,7 @@ export function useDispenseFinanceOperation({
       );
       if (next.phase === "editing") {
         try {
-          clearFinanceIntent(sessionStorage, actor, target, op, parseOperation);
+          clearFinanceIntent(hubTabStorage, actor, target, op, parseOperation);
         } catch {
           setStorageBlocked(true);
         }
@@ -239,7 +240,7 @@ export function useDispenseFinanceOperation({
       } else {
         // Only the validated durable server closure makes abandoning this UUID safe.
         // If storage cleanup fails, retain the original recovery state for retry.
-        clearFinanceIntent(sessionStorage, actor, target, pending.operation, parseOperation);
+        clearFinanceIntent(hubTabStorage, actor, target, pending.operation, parseOperation);
         update(emptyPrescriptionOperation(actor, target.pet_id));
         setNotice("The original request was closed without recording a financial operation. Review current evidence before starting again.");
         onClosed();

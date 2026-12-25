@@ -1,7 +1,11 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { formVisitsPath } from "@/hub/features/form-library/links";
 import {
@@ -30,8 +34,6 @@ import {
   type CommunicationCursor,
   type CommunicationStatus,
 } from "@/hub/features/daily-communications/model";
-const selectClass =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const at = (stamp: string) =>
   new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Denver",
@@ -192,18 +194,9 @@ function CommunicationCard({
             aria-label="Communication history"
           >
             {history.isPending ? (
-              <p>Loading history…</p>
+              <LoadingState compact label="Loading history…" />
             ) : history.isError ? (
-              <>
-                <p role="alert">Could not load communication history.</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void history.refetch()}
-                >
-                  Reload history
-                </Button>
-              </>
+              <LoadErrorState compact label="Communication history" onRetry={() => void history.refetch()} />
             ) : !history.data ? (
               <p>
                 This row was superseded by its canonical message. Refresh the
@@ -246,9 +239,11 @@ function CommunicationCard({
   );
 }
 export default function DeliveriesPage() {
-  usePageTitle("Daily communications");
   const { session, hasRole } = useAuth();
   const actor = session?.user.id ?? "";
+  const [params] = useSearchParams();
+  if (params.get("show") === "problems")
+    return <MessagesToCheck key={actor} actor={actor} admin={hasRole("ADMIN")} />;
   return (
     <DailyCommunicationsSession
       key={actor}
@@ -257,12 +252,62 @@ export default function DeliveriesPage() {
     />
   );
 }
+/** Only the messages Home and Operations count, read from the same rule. */
+function MessagesToCheck({ actor, admin }: SessionProps) {
+  const [shown, setShown] = useState(20);
+  const problems = useMessageProblems(actor);
+  const visible = problems.data?.slice(0, shown) ?? [];
+  return (
+    <PageShell>
+      <PageHeader
+        path="/hub/deliveries"
+        description="Messages a person needs to check."
+        actions={<Button asChild variant="outline"><Link to="/hub/deliveries">All messages</Link></Button>}
+      />
+      {problems.isPending ? (
+        <LoadingState label="Checking messages…" />
+      ) : problems.isError ? (
+        <LoadErrorState compact label="Messages to check" onRetry={() => void problems.refetch()} />
+      ) : !visible.length ? (
+        <EmptyState icon={Send} title="No failed or stuck messages" description="Reminders stopped because a visit moved or an invoice was paid are not problems, so they are not listed." />
+      ) : (
+        <>
+          <p role="status" className="text-sm text-muted-foreground">
+            {problems.data.length} to check. Each leaves this list once it is sent.
+          </p>
+          {visible.map(({ id }) => (
+            <ProblemMessage key={id} id={id} actor={actor} admin={admin} onChange={() => void problems.refetch()} />
+          ))}
+          {problems.data.length > shown && (
+            <Button variant="outline" onClick={() => setShown(shown + 20)}>Show more</Button>
+          )}
+        </>
+      )}
+    </PageShell>
+  );
+}
+interface ProblemMessageProps extends SessionProps {
+  id: string;
+  onChange: () => void;
+}
+function ProblemMessage({ id, ...card }: ProblemMessageProps) {
+  const message = useQuery({
+    queryKey: ["message-problems", card.actor, id],
+    queryFn: () => readDailyCommunication({ source: "outbox", id }),
+    retry: 1,
+  });
+  if (message.isPending) return <LoadingState compact label="Loading message…" />;
+  if (message.isError || !message.data)
+    return <LoadErrorState compact label="This message" onRetry={() => void message.refetch()} />;
+  return <CommunicationCard row={message.data.record} {...card} />;
+}
 interface SessionProps {
   actor: string;
   admin: boolean;
 }
 function DailyCommunicationsSession({ actor, admin }: SessionProps) {
-  const [draft, setDraft] = useState(initialFilters),
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(() => initialFilters(params.get("status"))),
     [applied, setApplied] = useState(draft);
   const [generation, setGeneration] = useState(0),
     [error, setError] = useState("");
@@ -293,15 +338,11 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
   const set = (key: keyof typeof draft, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <PageTitle>Daily communications</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Scheduled reminders, outgoing messages and delivery outcomes.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <PageShell>
+      <PageHeader
+        path="/hub/deliveries"
+        description="Scheduled reminders, outgoing messages and delivery outcomes."
+        actions={<>
           <Button asChild variant="outline">
             <Link to={formVisitsPath}>Send &amp; track forms</Link>
           </Button>
@@ -309,8 +350,8 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
             <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
             Refresh
           </Button>
-        </div>
-      </header>
+        </>}
+      />
       <form
         onSubmit={apply}
         className="space-y-3 rounded-lg border bg-card p-4"
@@ -339,22 +380,20 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
           </div>
           <div>
             <Label htmlFor="daily-channel">Channel</Label>
-            <select
+            <NativeSelect
               id="daily-channel"
-              className={selectClass}
               value={draft.channel}
               onChange={(e) => set("channel", e.target.value)}
             >
               <option value="">Email and text</option>
               <option value="EMAIL">Email</option>
               <option value="SMS">Text</option>
-            </select>
+            </NativeSelect>
           </div>
           <div>
             <Label htmlFor="daily-status">Status</Label>
-            <select
+            <NativeSelect
               id="daily-status"
-              className={selectClass}
               value={draft.status}
               onChange={(e) => set("status", e.target.value)}
             >
@@ -364,7 +403,7 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
                   {statusLabels[s]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         </div>
         <div>
@@ -395,14 +434,9 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
         policy and final eligibility checks.
       </p>
       {list.isPending ? (
-        <p role="status">Loading communications…</p>
+        <LoadingState label="Loading communications…" />
       ) : list.isError && !rows.length ? (
-        <div role="alert">
-          <p>Could not load daily communications.</p>
-          <Button variant="outline" onClick={refresh}>
-            Try again
-          </Button>
-        </div>
+        <LoadErrorState compact label="Communications" onRetry={refresh} />
       ) : (
         <>
           <p role="status" className="text-xs text-muted-foreground">
@@ -446,6 +480,6 @@ function DailyCommunicationsSession({ actor, admin }: SessionProps) {
           )}
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

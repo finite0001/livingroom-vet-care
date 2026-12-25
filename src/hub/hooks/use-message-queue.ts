@@ -1,8 +1,10 @@
+import { hubTabStorage } from "../lib/hub-storage.ts";
 import { withConversationEmailReview, type ConversationEmailApproval } from "@/hub/features/communications/conversation-email-queue";
 import type { ConversationEmailReview } from "@/hub/features/communications/conversation-email-review";
 import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
+import { refreshMessages } from "@/hub/hooks/refresh-messages";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -16,15 +18,15 @@ import {
 
 function pointer(key: string) {
   try {
-    return sessionStorage.getItem(`lrv-message-request:${key}`);
+    return hubTabStorage.getItem(`lrv-message-request:${key}`);
   } catch {
     return null;
   }
 }
 const intents = new QueueIntentStore({
-  get: (key) => sessionStorage.getItem(`lrv-message-request:${key}`),
-  set: (key, id) => sessionStorage.setItem(`lrv-message-request:${key}`, id),
-  remove: (key) => sessionStorage.removeItem(`lrv-message-request:${key}`),
+  get: (key) => hubTabStorage.getItem(`lrv-message-request:${key}`),
+  set: (key, id) => hubTabStorage.setItem(`lrv-message-request:${key}`, id),
+  remove: (key) => hubTabStorage.removeItem(`lrv-message-request:${key}`),
 });
 let activeActor: string | null = null;
 function receipt(value: unknown): QueueReceipt | null {
@@ -230,14 +232,7 @@ export function useMessageQueue(scope: string, active = true) {
       const selectedTransport = review ? withConversationEmailReview(transport, supabase, scope, check, review) : transport;
       const result = await intents.send(key, payload, selectedTransport);
       check();
-      await Promise.all(
-        [
-          "messages",
-          "conversation",
-          "conversations",
-          "communication-outbox",
-        ].map((name) => queryClient.invalidateQueries({ queryKey: [name] })),
-      );
+      await refreshMessages(queryClient);
       if (current.current === actor) await recover().catch(() => {});
       return result;
     } catch (error) {

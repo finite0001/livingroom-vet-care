@@ -97,7 +97,7 @@ async function requestLeave(page: Page, note: string) {
   await page.getByLabel("Last day", { exact: true }).fill(leaveDay);
   await page.getByLabel("Total hours requested").fill("8");
   await page.getByLabel("Private note to approvers").fill(note);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Send request", exact: true }).click();
 }
 
 for (const width of [390, 768, 1280, 1920]) {
@@ -131,7 +131,7 @@ test("an unconfirmed leave save retries the same request without a duplicate", a
   await page.goto("/hub/team/time-off");
   await requestLeave(page, "Synthetic retry");
   await expect(page.getByRole("alert")).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Send request", exact: true }).click();
   await expect(page.getByText("Synthetic retry", { exact: true })).toHaveCount(1);
   expect(state.requestIds).toHaveLength(2);
   expect(state.requestIds[0]).toBe(state.requestIds[1]);

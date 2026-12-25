@@ -1,19 +1,15 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Dog, Heart, Zap, Stethoscope } from "lucide-react";
-import seniorImage from "@/assets/service-senior.jpg";
+import { getDatedCarePlans } from "@/config/care-plans";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 
 const SeniorCare = () => {
-  usePublicRouteMetadata("/services/senior-care");
-
+  const { practice } = usePracticeFacts();
   return (
     <ServiceDetailLayout
-      title="Senior Care"
+      path="/services/senior-care"
       subtitle="Golden Years Support"
       description="As pets age, their needs change. Our senior care program is designed to maximize quality of life, manage age-related conditions, and help your beloved companion enjoy their golden years with comfort and dignity."
-      heroImage={seniorImage}
-      heroImageAlt="Gentle senior dog receiving compassionate care"
-      icon={Dog}
+      heroImageAlt="Concept image of an older dog resting with a caregiver"
       benefits={[
         "Early detection of age-related diseases",
         "Personalized pain management strategies",
@@ -50,20 +46,6 @@ const SeniorCare = () => {
           description: "We're here for the journey. We'll schedule regular check-ins and adjust care as your pet's needs evolve.",
         },
       ]}
-      conditions={[
-        "Arthritis & Joint Pain",
-        "Kidney Disease",
-        "Heart Disease",
-        "Diabetes",
-        "Thyroid Disorders",
-        "Cognitive Dysfunction",
-        "Cancer",
-        "Vision & Hearing Loss",
-        "Dental Disease",
-        "Mobility Issues",
-        "Chronic Pain",
-        "Incontinence",
-      ]}
       faq={[
         {
           question: "When is my pet considered a senior?",
@@ -71,25 +53,29 @@ const SeniorCare = () => {
         },
         {
           question: "How often should senior pets be examined?",
-          answer: "We recommend semi-annual exams for senior pets. Since pets age faster than humans, six months is equivalent to 2-3 human years—a lot can change! Regular bloodwork helps us catch issues early.",
+          answer: "We recommend semi-annual exams for senior pets. Regular bloodwork helps us catch issues early.",
         },
         {
           question: "What are signs of pain in older pets?",
           answer: "Pets often hide pain. Watch for: reluctance to jump or climb stairs, decreased activity, changes in sleep patterns, decreased appetite, excessive panting, or changes in posture. If something seems 'off,' trust your instincts.",
         },
         {
+          question: "Which conditions will you help with?",
+          answer: "We're still finalizing the list. Tell us about your pet and we'll let you know.",
+        },
+        {
           question: "Can you help with end-of-life decisions?",
-          answer: "Yes, with compassion and without judgment. We provide quality of life assessments and can discuss hospice care, pain management, and when the time comes, peaceful in-home euthanasia options.",
+          answer: `We plan to talk with you about your pet's comfort and quality of life, without judgment. ${getDatedCarePlans(practice).endOfLife}`,
         },
       ]}
       relatedServices={[
-        { title: "Laser Therapy", href: "/services/laser-therapy", icon: Zap },
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/laser-therapy",
+        "/services/wellness",
+        "/services/diagnostics",
       ]}
     >
       {/* Quality of Life Section */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">

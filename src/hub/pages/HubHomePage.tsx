@@ -1,3 +1,7 @@
+import { messageProblemsPath } from "@/hub/features/message-problems/model";
+import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
+import { systemItems } from "@/hub/features/operations/attention";
+import { neverQueuedReminders, overview, schedulerJobs } from "@/hub/features/operations/OperationsApi";
 import { RestockAlerts } from "@/hub/features/inventory/restocking/RestockAlerts";
 import {DailyTasksPanel} from "@/hub/features/daily-tasks/DailyTasksPanel";
 import {OperationalRecovery} from "@/hub/features/daily-tasks/OperationalRecovery";
@@ -6,6 +10,7 @@ import {NextVisitWorkspace} from "@/hub/features/scheduling/NextVisitWorkspace";
 import type {NextVisitContext} from "@/hub/features/scheduling/next-visit-model";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   BellRing,
   Check,
   ClipboardList,
@@ -13,12 +18,13 @@ import {
   MailWarning,
   MessageSquare,
   PawPrint,
+  PhoneCall,
   Pill,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { PageShell } from "@/hub/components/shared/PageShell";
-import { areaClass, navItems } from "@/hub/components/layout/nav-items";
+import { areaClass, navItems, pageName } from "@/hub/components/layout/nav-items";
 import { useGuidedMode } from "@/hub/components/layout/guided-mode";
 import {
   StatusChip,
@@ -28,10 +34,12 @@ import {
 import { useUnreadCount } from "@/hub/hooks/use-conversations";
 import {
   useClockIn,
+  clockError,
   useCurrentShift,
 } from "@/hub/hooks/use-time-clock";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatDenverDayLabel, formatDenverTime, denverLocal } from "@/hub/features/scheduling/time";
@@ -46,12 +54,16 @@ import { ClientConfirmedMark } from "@/hub/features/scheduling/ClientConfirmatio
 import { useClientConfirmations } from "@/hub/features/scheduling/use-client-confirmations";
 import { useCompletionCheck } from "@/hub/features/scheduling/use-completion-check";
 import { cn } from "@/lib/utils";
+import { BeforeYouHeadHome } from "@/hub/features/clinic-day/BeforeYouHeadHome";
+import { noReminderReason } from "@/hub/features/clinic-day/end-of-day-lines";
+import { useVisitsWithoutReminder } from "@/hub/features/clinic-day/use-visits-without-reminder";
+import { notInstalled } from "@/shared/clinic-settings-api";
 import { householdHref, patientHref } from "@/hub/features/patient-360/model";
+import { VisitNextStep } from "@/hub/features/scheduling/VisitNextStep";
+import { isOpenVisit, todaySummary } from "@/hub/features/scheduling/visit-status";
 import { visitTypeLabel } from "@/hub/features/scheduling/visit-mode";
 
 const client = supabase;
-
-const TERMINAL_STATUSES = ["COMPLETED", "CANCELLED", "NO_SHOW"];
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -269,9 +281,7 @@ export default function HubHomePage() {
 
   const visits = schedule.data?.appointments ?? [];
   const confirmations = useClientConfirmations(visits);
-  const liveVisits = visits.filter(
-    (visit) => !TERMINAL_STATUSES.includes(visit.status),
-  );
+  const liveVisits = visits.filter(isOpenVisit);
   const nowMs = Date.now();
   const hero =
     liveVisits.find((visit) => visit.status === "CONFIRMED") ??
@@ -287,9 +297,6 @@ export default function HubHomePage() {
     liveVisits[0] ??
     null;
   const restOfDay = visits.filter((visit) => visit.id !== hero?.id);
-  const plannedToday = visits.filter(
-    (visit) => visit.status === "SCHEDULED" || visit.status === "CONFIRMED",
-  ).length;
 
   // --- Attention counts (same queries the old count cards used) ---
   const unread = useUnreadCount();
@@ -365,17 +372,14 @@ export default function HubHomePage() {
     path: patientHref(note.pet_id, "medical", "soap"),
   }));
 
-  // Admin-gated: the query stays disabled (and unread) for non-admins, and the
-  // item below is only built for admins, so the card can never get stuck on
-  // "Loading…" for staff without the admin role.
-  const outbox = useCount("outbox", !!actor && isAdmin, async () => {
-    const { count, error } = await supabase
-      .from("communication_outbox")
-      .select("id", { count: "exact", head: true })
-      .eq("state", "failed");
-    if (error) throw error;
-    if (count === null) throw new Error("Outbox failure count unavailable");
-    return count;
+  // Messages a person must act on. The link opens exactly these.
+  const problemMessages = useMessageProblems(actor);
+  const outbox = { ...problemMessages, data: problemMessages.data?.length };
+
+  // The rest of the Operations list: background jobs, payments and reminders.
+  const system = useCount("system", !!actor && isAdmin, async () => {
+    const [counts, blocked, jobs] = await Promise.all([overview(), neverQueuedReminders(), schedulerJobs()]);
+    return systemItems(counts, blocked, jobs.items).length;
   });
 
   const inquiries = useCount("inquiries", !!actor, async () => {
@@ -387,23 +391,44 @@ export default function HubHomePage() {
     return count;
   });
 
+  const noReminder = useVisitsWithoutReminder();
+  const noReminderVisits = noReminder.data?.visits.slice(0, 3) ?? [];
+  const noReminderCount = noReminder.data?.count ?? 0;
+  const visitLink = (visit: { id: string; scheduled_at: string }) =>
+    `/hub/schedule?date=${denverLocal(visit.scheduled_at).slice(0, 10)}&visit=${visit.id}`;
+
   const attentionItems: AttentionItem[] = [
+    {
+      key: "outbox",
+      accessibleLabel: "Messages not delivered",
+      title:
+        (outbox.data ?? 0) === 1
+          ? "1 message may not have reached its client"
+          : `${outbox.data ?? 0} messages may not have reached their clients`,
+      detail: "Failed, unconfirmed, or still waiting to send.",
+      actionLabel: "Check messages",
+      path: messageProblemsPath,
+      tone: "destructive",
+      icon: MailWarning,
+      clearLabel: "No failed or stuck messages.",
+      query: outbox,
+    },
     ...(isAdmin
       ? [
           {
-            key: "outbox",
-            accessibleLabel: "Outbox failures",
+            key: "system",
+            accessibleLabel: "Background work",
             title:
-              (outbox.data ?? 0) === 1
-                ? "1 message failed to send"
-                : `${outbox.data ?? 0} messages failed to send`,
-            detail: "Something a client was waiting for never arrived.",
-            actionLabel: "Review and resend",
-            path: "/hub/admin/outbox",
-            tone: "destructive" as StatusTone,
-            icon: MailWarning,
-            clearLabel: "Every message and invoice went out on time.",
-            query: outbox,
+              (system.data ?? 0) === 1
+                ? "1 background check needs a look"
+                : `${system.data ?? 0} background checks need a look`,
+            detail: "Something that runs by itself is late, on hold or not set up.",
+            actionLabel: `Open ${pageName("/hub/admin/operations")}`,
+            path: "/hub/admin/operations",
+            tone: "warning" as const,
+            icon: Activity,
+            clearLabel: "Background work is running.",
+            query: system,
           },
         ]
       : []),
@@ -415,7 +440,7 @@ export default function HubHomePage() {
           ? "1 conversation is waiting for a reply"
           : `${unread.data ?? 0} conversations are waiting for a reply`,
       detail: "Clients are waiting to hear back from the practice.",
-      actionLabel: "Open inbox",
+      actionLabel: `Open ${pageName("/hub/chats")}`,
       path: "/hub/chats",
       tone: "info",
       icon: MessageSquare,
@@ -424,7 +449,7 @@ export default function HubHomePage() {
     },
     {
       key: "inquiries",
-      accessibleLabel: "New inquiries",
+      accessibleLabel: pageName("/hub/inquiries"),
       title:
         (inquiries.data ?? 0) === 1
           ? "1 new inquiry to look at"
@@ -437,19 +462,38 @@ export default function HubHomePage() {
       clearLabel: "No new inquiries waiting.",
       query: inquiries,
     },
+    ...(notInstalled(noReminder.error) ? [] : [{
+      key: "no-reminder",
+      accessibleLabel: "Visits with no reminder",
+      title: `No reminder will go out for ${noReminderCount === 1 ? "1 coming visit" : `${noReminderCount} coming visits`}`,
+      detail: noReminderVisits.length === 1
+        ? `${noReminderReason(noReminderVisits[0].channel)} ${noReminderVisits[0].phone ? `Call ${noReminderVisits[0].client_name} at ${noReminderVisits[0].phone}` : `Contact ${noReminderVisits[0].client_name}`} to confirm.`
+        : "These clients can't be sent one. Call each client to confirm.",
+      actionLabel: noReminderCount > 1 ? "Open the next visit" : "Open the visit",
+      path: noReminderVisits[0] ? visitLink(noReminderVisits[0]) : "/hub/schedule",
+      links: noReminderVisits.map((visit) => ({
+        key: visit.id,
+        label: `${visit.client_name}${visit.phone ? ` · ${visit.phone}` : ""} · ${formatDenverDayLabel(denverLocal(visit.scheduled_at).slice(0, 10))}`,
+        path: visitLink(visit),
+      })),
+      tone: "warning" as const,
+      icon: PhoneCall,
+      clearLabel: "No coming visit has its reminder blocked.",
+      query: { data: noReminder.data?.count, isPending: noReminder.isPending, isError: noReminder.isError, refetch: noReminder.refetch },
+    }]),
     {
       key: "refills",
       accessibleLabel: "Open refill requests",
       title:
         (refills.data ?? 0) === 1
-          ? "1 refill request is waiting for approval"
-          : `${refills.data ?? 0} refill requests are waiting for approval`,
-      detail: "Approving tells the team to prepare the medication.",
-      actionLabel: "Approve refills",
+          ? "1 refill request is waiting"
+          : `${refills.data ?? 0} refill requests are waiting`,
+      detail: "A veterinarian approves a refill by signing a prescription.",
+      actionLabel: "Review refill requests",
       path: "/hub/tools/refills",
       tone: "success",
       icon: Pill,
-      clearLabel: "No refills waiting for approval.",
+      clearLabel: "No refill requests are waiting.",
       query: refills,
     },
     {
@@ -487,6 +531,13 @@ export default function HubHomePage() {
     },
   ];
 
+  // Guided steps never say "nothing to do" for a count that is not known yet.
+  const uncheckedStep = (count: { isError: boolean; data: number | undefined }, what: string) =>
+    count.isError
+      ? { title: `Couldn't check ${what}`, detail: "Open the page to check, or try again in a moment." }
+      : Number.isFinite(count.data)
+        ? {}
+        : { title: `Checking ${what}…`, detail: "One moment." };
   const countReady = (key: string) =>
     attentionItems.some((item) => item.key === key && !item.query.isError && Number.isFinite(item.query.data));
   const problems = attentionItems.filter(
@@ -511,13 +562,18 @@ export default function HubHomePage() {
       title: "Clock in for your shift",
       detail: onDuty
         ? `On duty since ${formatDenverTime(shiftEntry.clock_in_at)}.`
-        : "Tap the button so the team knows you're here.",
+        : shift.isError
+          ? "Couldn't check whether you're clocked in."
+          : "Tap the button so the team knows you're here.",
       done: onDuty,
       action: onDuty
         ? undefined
         : {
             label: clockIn.isPending ? "Clocking in…" : "Clock in",
-            onClick: () => clockIn.mutate(undefined),
+            onClick: () =>
+              clockIn.mutate(undefined, {
+                onError: (error) => toast.error(clockError(error, "clock you in")),
+              }),
           },
     },
     ...(isAdmin
@@ -526,14 +582,15 @@ export default function HubHomePage() {
             key: "outbox",
             title:
               (outbox.data ?? 0) > 0
-                ? `Resend ${outbox.data} ${(outbox.data ?? 0) === 1 ? "message" : "messages"} that failed overnight`
-                : "No failed sends to fix",
+                ? `Check ${outbox.data} ${(outbox.data ?? 0) === 1 ? "message" : "messages"} that may not have sent`
+                : "No messages to fix",
             detail:
               (outbox.data ?? 0) > 0
-                ? "An invoice or reminder never reached its client."
-                : "Everything sent overnight arrived.",
+                ? "Failed, unconfirmed, or still waiting to send."
+                : "Nothing failed and nothing is stuck.",
             done: (outbox.data ?? 0) === 0 && countReady("outbox"),
-            action: { label: "Resend now", path: "/hub/admin/outbox" },
+            ...uncheckedStep(outbox, "messages"),
+            action: { label: "Open", path: messageProblemsPath },
           },
         ]
       : []),
@@ -548,22 +605,26 @@ export default function HubHomePage() {
           ? "Someone asked about appointments and isn't matched to a household yet."
           : "The website inbox is handled.",
       done: (inquiries.data ?? 0) === 0 && countReady("inquiries"),
-      action: { label: "Match inquiry", path: "/hub/inquiries" },
+      ...uncheckedStep(inquiries, "new inquiries"),
+      action: { label: countReady("inquiries") ? "Match inquiry" : "Open", path: "/hub/inquiries" },
     },
     {
       key: "refills",
       title:
         (refills.data ?? 0) > 0
-          ? `Approve ${refills.data} refill ${(refills.data ?? 0) === 1 ? "request" : "requests"}`
-          : "No refills waiting for approval",
+          ? `Review ${refills.data} refill ${(refills.data ?? 0) === 1 ? "request" : "requests"}`
+          : "No refill requests are waiting",
       detail:
         (refills.data ?? 0) > 0
-          ? "A pet's medication is ready to be prepared once you approve it."
+          ? "A veterinarian approves each one by signing a prescription."
           : "Every refill request is handled.",
       done: (refills.data ?? 0) === 0 && countReady("refills"),
-      action: { label: "Approve refills", path: "/hub/tools/refills" },
+      ...uncheckedStep(refills, "refill requests"),
+      action: { label: countReady("refills") ? "Review requests" : "Open", path: "/hub/tools/refills" },
     },
   ];
+
+  const consentLink = (visitId: string) => `/hub/schedule?date=${today}&visit=${visitId}`;
 
   // --- Right now hero ---
   const heroAddress = hero && hero.visit_type !== "teleconsult" ? visitAddress(hero.address_snapshot) : null;
@@ -572,12 +633,11 @@ export default function HubHomePage() {
     : null;
   const heroTime = hero ? formatDenverTime(hero.scheduled_at) : null;
   const heroHappening = hero?.status === "CONFIRMED";
+  const heroLate = !!hero && nowMs - Date.parse(hero.scheduled_at) >= 60_000;
 
   const firstName = profile?.first_name || "there";
-  const visitLine =
-    plannedToday === 0
-      ? "No visits on the books today"
-      : `${plannedToday} ${plannedToday === 1 ? "visit" : "visits"} today`;
+  // Never "no visits" while the schedule is still loading or could not load.
+  const visitLine = schedule.data ? todaySummary(visits) : "Today's visits aren't loaded yet";
 
   return (
     <PageShell className="max-w-6xl space-y-6">
@@ -600,7 +660,7 @@ export default function HubHomePage() {
                     {problems.length === 1 ? "thing needs" : "things need"} your
                     attention
                   </strong>
-                  {" before the first house call."}
+                  .
                 </>
               )}
               {problems.length === 0 &&
@@ -646,7 +706,7 @@ export default function HubHomePage() {
             ) : hero ? (
               <>
                 <p className="text-sm font-semibold text-area">
-                  {heroHappening ? "Right now" : "Up next"} · {heroTime}
+                  {heroHappening ? "Right now" : heroLate ? "Not checked in yet" : "Up next"} · {heroTime}
                 </p>
                 <h2 className="mt-1 font-display text-2xl md:text-3xl">
                   {hero.pets?.name ?? "Patient"} — {hero.appointment_type}
@@ -686,35 +746,8 @@ export default function HubHomePage() {
                   </p>
                 )}
                 <div className="mt-4 flex flex-wrap gap-3">
-                  {hero.status === "SCHEDULED" && (
-                    <Button
-                      className="guided-touch"
-                      disabled={updateStatus.isPending}
-                      onClick={() =>
-                        updateStatus.mutate({
-                          appointment: hero,
-                          status: "CONFIRMED",
-                        })
-                      }
-                    >
-                      Check in for this visit
-                    </Button>
-                  )}
-                  {heroHappening && (
-                    <Button
-                      className="guided-touch"
-                      disabled={updateStatus.isPending || completion.checking}
-                      onClick={() =>
-                        void completion.check({
-                          saved: hero.pet_id ? { id: hero.id, petId: hero.pet_id, clientId: hero.client_id } : null,
-                          reviewConsent: `/hub/schedule?date=${today}&visit=${hero.id}`,
-                          proceed: () => updateStatus.mutate({ appointment: hero, status: "COMPLETED" }),
-                        })
-                      }
-                    >
-                      Complete visit
-                    </Button>
-                  )}
+                  <VisitNextStep full visit={hero} update={updateStatus} completion={completion}
+                    reviewConsent={consentLink(hero.id)} />
                   {hero.pet_id ? (
                     <Button variant="outline" asChild>
                       <Link to={patientHref(hero.pet_id)}>
@@ -738,7 +771,7 @@ export default function HubHomePage() {
                 </h2>
                 <p className="mt-1 text-sm text-foreground/80">
                   Every visit today is finished — {visits.filter((v) => v.status === "COMPLETED").length} completed in
-                  total. Time to tidy up and head home.
+                  total.
                 </p>
               </>
             ) : (
@@ -761,6 +794,8 @@ export default function HubHomePage() {
               </>
             )}
           </section>
+
+          {schedule.data && !hero && <BeforeYouHeadHome />}
 
           {/* The rest of your day */}
           <section
@@ -847,6 +882,8 @@ export default function HubHomePage() {
                       <div className="flex flex-col items-end gap-1">
                         <StatusChip status={visit.status} />
                         <ClientConfirmedMark confirmation={confirmations.data?.get(visit.id)} />
+                        <VisitNextStep visit={visit} petName={visit.pets?.name ?? "this visit"} update={updateStatus}
+                          completion={completion} reviewConsent={consentLink(visit.id)} />
                       </div>
                     </li>
                   );

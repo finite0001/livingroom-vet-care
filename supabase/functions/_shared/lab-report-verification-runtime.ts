@@ -1,4 +1,4 @@
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createLabReportVerificationHandler} from "./lab-report-verification.ts";
 export function labReportVerificationRuntime(){
  const client=(token?:string)=>createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get(token?"SUPABASE_ANON_KEY":"SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false},...(token?{global:{headers:{Authorization:`Bearer ${token}`}}}:{})});

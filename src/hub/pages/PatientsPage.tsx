@@ -1,4 +1,8 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, PawPrint } from "lucide-react";
@@ -8,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { COMMON_SPECIES, SPECIES_CHOICES } from "@/hub/features/patients/patient-details";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 
 interface PatientRow {
@@ -23,10 +27,9 @@ interface PatientRow {
   clients: { full_name: string } | null;
 }
 
-const SPECIES = ["Dog", "Cat", "Other"];
+const COLUMNS = "id, name, species, breed, sex, client_id, archived_at, deceased_at";
 
 export default function PatientsPage() {
-  usePageTitle("Patients");
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -41,32 +44,38 @@ export default function PatientsPage() {
   const patients = useQuery({
     queryKey: ["patients-list", debounced, species, status],
     queryFn: async (): Promise<PatientRow[]> => {
-      let query = supabase
-        .from("pets")
-        .select(
-          "id, name, species, breed, sex, client_id, archived_at, deceased_at, clients!pets_client_id_fkey(full_name)",
-        )
-        .order("name")
-        .limit(250);
-      if (debounced) query = query.ilike("name", `%${debounced.replace(/[\\%_]/g, "\\$&")}%`);
-      if (species) query = query.eq("species", species);
-      if (status === "active") query = query.is("archived_at", null).is("deceased_at", null);
-      if (status === "inactive") query = query.or("archived_at.not.is.null,deceased_at.not.is.null");
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as unknown as PatientRow[];
+      const pattern = `%${debounced.replace(/[\\%_]/g, "\\$&")}%`;
+      const read = async (match: "pet" | "owner"): Promise<PatientRow[]> => {
+        let query = supabase
+          .from("pets")
+          .select(`${COLUMNS}, clients!pets_client_id_fkey${match === "owner" ? "!inner" : ""}(full_name)`)
+          .order("name")
+          .limit(250);
+        if (debounced) query = query.ilike(match === "owner" ? "clients.full_name" : "name", pattern);
+        // Species is saved as typed, so "dog" and "Dog" are the same filter.
+        if (species === "Other") for (const known of COMMON_SPECIES) query = query.not("species", "ilike", known);
+        else if (species) query = query.ilike("species", species);
+        if (status === "active") query = query.is("archived_at", null).is("deceased_at", null);
+        if (status === "inactive") query = query.or("archived_at.not.is.null,deceased_at.not.is.null");
+        const { data, error } = await query;
+        if (error) throw error;
+        return (data ?? []) as unknown as PatientRow[];
+      };
+      if (!debounced) return read("pet");
+      const found = (await Promise.all([read("pet"), read("owner")])).flat();
+      return [...new Map(found.map((row) => [row.id, row])).values()].sort((a, b) => a.name.localeCompare(b.name));
     },
   });
 
   const rows = patients.data ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
-      <div>
-        <PageTitle>Patients</PageTitle>
-        <p className="text-sm text-muted-foreground mt-1">All patients across households.</p>
-        <Button asChild variant="outline" className="mt-3"><Link to="/hub/whogot">Whogot</Link></Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        path="/hub/patients"
+        description="All patients across households."
+        actions={<Button asChild variant="outline"><Link to="/hub/whogot">Whogot</Link></Button>}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
@@ -74,33 +83,33 @@ export default function PatientsPage() {
           <Input
             aria-label="Search patients"
             maxLength={100}
-            placeholder="Search patient name…"
+            placeholder="Search pet or owner"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-sm"
+            className="pl-9"
           />
         </div>
-        <select
+        <NativeSelect
           aria-label="Species filter"
           value={species}
           onChange={(e) => setSpecies(e.target.value)}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="w-auto"
         >
           <option value="">All species</option>
-          {SPECIES.map((s) => (
+          {SPECIES_CHOICES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           aria-label="Patient status filter"
           value={status}
           onChange={(e) => setStatus(e.target.value as "all" | "active" | "inactive")}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="w-auto"
         >
           <option value="all">All patients</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
+        </NativeSelect>
       </div>
 
       {rows.length >= 250 && (
@@ -116,11 +125,7 @@ export default function PatientsPage() {
           ))}
         </div>
       ) : patients.isError ? (
-        <EmptyState
-          icon={PawPrint}
-          title="Failed to load patients"
-          description="Something went wrong. Please try again."
-        />
+        <LoadErrorState label={pageName("/hub/patients")} onRetry={() => void patients.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState icon={PawPrint} title="No patients found" description="No patients match your filters." />
       ) : (
@@ -153,6 +158,6 @@ export default function PatientsPage() {
           })}
         </ul>
       )}
-    </div>
+    </PageShell>
   );
 }

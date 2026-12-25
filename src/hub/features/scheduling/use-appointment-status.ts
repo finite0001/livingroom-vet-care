@@ -7,7 +7,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import { useNextVisitReview } from "./use-next-visit-review";
 import { nextVisitCompletionRequest } from "./next-visit-api";
 import type { NextVisitContext } from "./next-visit-model";
-import { statusLabel } from "@/hub/components/shared/StatusChip";
+import { visitActions } from "./visit-status";
+import { plainError } from "@/hub/lib/plain-error";
 
 type Appointment = Tables<"appointments">;
 export type AppointmentStatus = Appointment["status"];
@@ -24,10 +25,7 @@ function failureMessage(error: unknown): string {
       : null;
   if (code === "PT409")
     return "This appointment changed. Refresh and review before trying again.";
-  return (
-    (error as { message?: string })?.message ??
-    "Couldn't update the visit. Refresh to check the saved state before retrying."
-  );
+  return plainError(error, { action: "update this visit", check: "the schedule" });
 }
 
 /**
@@ -86,14 +84,17 @@ export function useAppointmentStatus({ onCompleted }: StatusOptions = {}) {
       });
       if (error) throw error;
     },
-    onSuccess: (_data, { appointment, status }) => {
+    // Also after a failure: the reply may have been lost after the visit was saved.
+    onSettled: (_data, _error, { appointment }) => {
       refreshScheduleFacts(
         cache,
         session?.user.id ?? "",
         appointment.pet_id,
         appointment.client_id,
       );
-      toast.success(status === "CONFIRMED" ? "Checked in" : `${statusLabel(status)} saved`);
+    },
+    onSuccess: (_data, { status }) => {
+      toast.success(status === "SCHEDULED" ? "Visit updated" : visitActions[status].done);
     },
     onError: (error) => toast.error(failureMessage(error)),
   });

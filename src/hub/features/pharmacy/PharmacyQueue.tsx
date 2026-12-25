@@ -1,9 +1,13 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronRight, RefreshCw, Search } from "lucide-react";
+import { ChevronRight, PillBottle, RefreshCw, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { formatDay } from "../patient-360/model";
 import { listPharmacyWork } from "./api";
 import { pharmacyPath, providerLabel, stageLabel, type PharmacyRow } from "./model";
@@ -110,16 +114,12 @@ export function PharmacyQueue({ actor }: PharmacyQueueProps) {
         For a verification call, choose All to include cancelled orders. Search the first eight characters of the reference, then check the full order and its current status.
       </p>
       {queue.isPaused ? <p role="status">Reconnect to refresh pharmacy orders.</p>
-        : searching || queue.isPending ? <p role="status">Loading pharmacy orders…</p>
+        : searching || queue.isPending ? <LoadingState label="Loading pharmacy orders…" />
         : <>
-          {failed && <div role="alert" className="flex flex-wrap items-center gap-3">
-            Couldn’t load pharmacy orders.
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void queue.refetch()}>Retry</Button>
-          </div>}
-          {!failed && !rows.length && <div className="rounded-xl border bg-card p-5 text-sm shadow-card">
-            <p role="status">{search ? "No matching orders in this view." : filter.empty}</p>
-            {search && <Button type="button" variant="link" className="px-0" onClick={() => setInput("")}>Clear search</Button>}
-          </div>}
+          {failed && <LoadErrorState compact label={pageName("/hub/tools/pharmacies")} onRetry={() => void queue.refetch()} />}
+          {!failed && !rows.length && <EmptyState compact icon={PillBottle}
+            title={search ? "No matching orders in this view." : filter.empty}
+            actionLabel={search ? "Clear search" : undefined} onAction={() => setInput("")} />}
           {!failed && rows.length > 0 && <>
             <p role="status" className="sr-only">{rows.length} {rows.length === 1 ? "order" : "orders"} shown</p>
             <ul className="divide-y rounded-xl border bg-card shadow-card">

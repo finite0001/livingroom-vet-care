@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createHandler } from "./handler.ts";
 import { ImportError } from "../ezyvet-import/adapter.ts";
 import type { CaptureContext, CaptureIntent } from "./types.ts";

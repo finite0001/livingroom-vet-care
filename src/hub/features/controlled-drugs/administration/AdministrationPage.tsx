@@ -1,4 +1,4 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,9 @@ import type { ReviewStaffSessionSource } from "../record-review/staff-session.ts
 import type { ReviewIdentity } from "../record-review/raw-rpc.ts";
 import { createAdministrationClient, type AdministrationClient } from "./query-client.ts";
 import type { AdministrationOptions } from "./queries.ts";
+import { readFailed } from "../labels.ts";
+import { NarcoticsPageHeader } from "../NarcoticsPageHeader";
+import { LoadOnRequestNote } from "../RecordDetails";
 import { AdministrationWorkspace } from "./AdministrationWorkspace";
 interface SessionAdministrationPageProps { readonly sessions: ReviewStaffSessionSource; readonly identity: ReviewIdentity; readonly client: AdministrationClient }
 function SessionAdministrationPage({ sessions, identity, client }: SessionAdministrationPageProps) {
@@ -17,10 +20,10 @@ function SessionAdministrationPage({ sessions, identity, client }: SessionAdmini
     if (inflight.current || !sessions.isCurrent(identity)) return;
     inflight.current = true; setBusy(true); setError("");
     try { const value = await client.options({ schema_version: 1, actor_id: identity.actorId, cursor: null, page_size: 100 }, identity); if (alive.current && sessions.isCurrent(identity)) setOptions(value); }
-    catch { if (alive.current && sessions.isCurrent(identity)) setError("Administrator setup could not be loaded. A current administrator account and the installed backend are required."); }
+    catch { if (alive.current && sessions.isCurrent(identity)) setError(`${readFailed("Administrator setup")} You need an administrator account.`); }
     finally { inflight.current = false; if (alive.current && sessions.isCurrent(identity)) setBusy(false); }
   }
-  return <main className="mx-auto min-w-0 max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics log setup</PageTitle><p className="text-sm text-muted-foreground">Register stock, establish an opening, and configure staff permissions and independent review.</p><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button></header>{error && <p role="alert" className="text-destructive">{error}</p>}{options ? <AdministrationWorkspace sessions={sessions} identity={identity} client={client} options={options} onOptionsPage={setOptions} /> : <Button type="button" className="min-h-11" disabled={busy} onClick={() => void load()}>{busy ? "Loading administrator records…" : "Load administrator records"}</Button>}</main>;
+  return <PageShell className="min-w-0 space-y-6"><NarcoticsPageHeader title="Narcotics log setup" description="Register stock, establish an opening, and configure staff permissions and independent review."><Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button></NarcoticsPageHeader>{error && <p role="alert" className="text-destructive">{error}</p>}{options ? <AdministrationWorkspace sessions={sessions} identity={identity} client={client} options={options} onOptionsPage={setOptions} /> : <div className="space-y-2"><Button type="button" className="min-h-11" disabled={busy} onClick={() => void load()}>{busy ? "Loading setup…" : "Load setup"}</Button><LoadOnRequestNote /></div>}</PageShell>;
 }
 export function AdministrationPage() {
   const sessions = useReviewStaffSessions(), identity = useSyncExternalStore(sessions.subscribe, sessions.getSnapshot, sessions.getSnapshot);

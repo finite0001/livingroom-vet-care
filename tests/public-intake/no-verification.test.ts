@@ -26,9 +26,12 @@ const none: IntakeConfig = {
   allowedHostnames: [],
 };
 function fixture(config: IntakeConfig = none) {
-  const state = { budget: true, limited: false, budgetCalls: 0, fetches: 0 };
+  const state = { source: true, budget: true, limited: false, budgetCalls: 0, fetches: 0 };
   const rows = new Map<string, { hash: string; payload: ContactPayload }>();
   const backend: IntakeBackend = {
+    async consumeSource() {
+      return state.source;
+    },
     async consumeBudget() {
       state.budgetCalls++;
       return state.budget;
@@ -52,10 +55,10 @@ function fixture(config: IntakeConfig = none) {
   };
   return { handler: createContactHandler(config, backend, fetcher), state, rows };
 }
-const request = (value: Record<string, unknown> = {}, origin = "https://thelivingroom.vet") =>
+const request = (value: Record<string, unknown> = {}, origin = "https://thelivingroom.vet", address = "") =>
   new Request("https://edge.example.test", {
     method: "POST",
-    headers: { origin, "Content-Type": "application/json" },
+    headers: { origin, "Content-Type": "application/json", ...(address ? { "CF-Connecting-IP": address } : {}) },
     body: JSON.stringify({ request_id: id, capability: cap, action: "submit", payload: fields, ...value }),
   });
 test("none mode accepts without a token, never calls the verifier, and keeps exact-retry receipts", async () => {
@@ -105,8 +108,14 @@ test("none mode keeps the global and claimed-email budgets", async () => {
   const f = fixture();
   f.state.budget = false;
   assert.equal((await f.handler(request())).status, 429);
-  assert.equal((await f.handler(request({ action: "receipt" }))).status, 429);
+  // A receipt check saves nothing, so it neither spends nor needs the shared limit.
+  assert.equal((await f.handler(request({ action: "receipt" }))).status, 200);
+  assert.equal(f.state.budgetCalls, 1);
   f.state.budget = true;
+  f.state.source = false;
+  assert.equal((await f.handler(request({}, undefined, "192.0.2.10"))).status, 429);
+  assert.equal(f.state.budgetCalls, 1);
+  f.state.source = true;
   f.state.limited = true;
   assert.equal((await f.handler(request())).status, 429);
   assert.equal(f.rows.size, 0);

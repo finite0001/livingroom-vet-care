@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -117,7 +118,7 @@ function NoteSession({
     [notice, setNotice] = useState("");
   const [pending, setPending] = useState<Pending | null>(() => {
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       return raw ? pendingSchema.parse(JSON.parse(raw)) : null;
     } catch {
       return null;
@@ -167,8 +168,8 @@ function NoteSession({
     ) ?? [];
   const attempt = job?.job.attempts[0];
   function persist(value: Pending | null) {
-    if (value) sessionStorage.setItem(key, JSON.stringify(value));
-    else sessionStorage.removeItem(key);
+    if (value) hubTabStorage.setItem(key, JSON.stringify(value));
+    else hubTabStorage.removeItem(key);
     setPending(value);
   }
   async function adopt(value: JobRead) {

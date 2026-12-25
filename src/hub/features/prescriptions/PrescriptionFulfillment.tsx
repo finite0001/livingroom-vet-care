@@ -3,7 +3,7 @@ import { NativeDispenseFinance } from "./NativeDispenseFinance";
 import { NativeDispenseReturns } from "./NativeDispenseReturns";
 import { PrescriptionFulfillmentCorrections } from "./PrescriptionFulfillmentCorrections";
 import { useQueryClient } from "@tanstack/react-query";
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { refreshStock } from "../inventory/refresh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ import type {
 } from "./prescription-api";
 import { usePrescriptionOperation } from "./usePrescriptionOperation";
 import { PrescriptionOperationControls } from "./PrescriptionOperationControls";
+import { printedQuantity, printedTime } from "../../../../supabase/functions/_shared/native-prescription-renderer.ts";
 import { renderReviewedPrescriptionCopy } from "./prescription-print";
 interface Props {
   evidenceRevision: number;
@@ -157,7 +158,7 @@ function FulfillmentWorkspace({
     execute: api.execute,
     recover: api.recover,
     onConfirmed: () => {
-      void refreshPatientReleases(releaseCache, petId);
+      void refreshStock(releaseCache, petId);
       onEvidenceChanged();
       setMode(null);
       setPreview(null);
@@ -738,8 +739,7 @@ function FulfillmentWorkspace({
             {mode === "pickup" && (
               <>
                 <p>
-                  {selected?.quantity} {selected?.unit} dispensed on{" "}
-                  {selected?.dispensed_at}
+                  {selected && `${printedQuantity(selected.quantity, selected.unit)} dispensed on ${printedTime(selected.dispensed_at)}`}
                 </p>
                 <Label htmlFor="pickup-recipient">Recipient name</Label>
                 <Input
@@ -945,7 +945,7 @@ function FulfillmentWorkspace({
         {history.dispenses.map((d) => (
           <article key={d.id} className="space-y-2 rounded border p-3">
             <p>
-              {d.quantity} {d.unit} · fill {d.slot_index + 1} · {d.dispensed_at}{" "}
+              {printedQuantity(d.quantity, d.unit)} · fill {d.slot_index + 1} · {printedTime(d.dispensed_at)}{" "}
               · {cents(d.amount_cents)}
             </p>
             {d.artifact.lots.map((l) => (
@@ -1063,9 +1063,9 @@ function FulfillmentWorkspace({
           </Button>
         )}
       </section>
-      {correctionTarget && <PrescriptionFulfillmentCorrections evidenceRevision={evidenceRevision} actor={actor} dispense={correctionTarget} medicationName={authorization.artifact.medication.name} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setCorrectionDirty} onClose={() => { setCorrectionTarget(null); setCorrectionDirty(false); }} onConfirmed={() => { void refreshPatientReleases(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
+      {correctionTarget && <PrescriptionFulfillmentCorrections evidenceRevision={evidenceRevision} actor={actor} dispense={correctionTarget} medicationName={authorization.artifact.medication.name} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setCorrectionDirty} onClose={() => { setCorrectionTarget(null); setCorrectionDirty(false); }} onConfirmed={() => { void refreshStock(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
       {financeTarget && <NativeDispenseFinance actor={actor} dispense={financeTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty} onDirtyChange={setFinanceDirty} onClose={() => { setFinanceTarget(null); setFinanceDirty(false); }} />}
-      {returnTarget && <NativeDispenseReturns actor={actor} dispense={returnTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty || correctionDirty} onDirtyChange={setReturnDirty} onClose={() => { setReturnTarget(null); setReturnDirty(false); }} onConfirmed={() => { void refreshPatientReleases(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
+      {returnTarget && <NativeDispenseReturns actor={actor} dispense={returnTarget} medicationName={authorization.artifact.medication.name} evidenceRevision={evidenceRevision} disabled={disabled || busy || mode !== null || operation.dirty || correctionDirty} onDirtyChange={setReturnDirty} onClose={() => { setReturnTarget(null); setReturnDirty(false); }} onConfirmed={() => { void refreshStock(releaseCache, petId); onEvidenceChanged(); setPrintHtml(""); setCurrent(null); setLoaded(false); }} />}
       {printHtml && (
         <section aria-label="Dispensing label copy">
           <p className="text-sm">

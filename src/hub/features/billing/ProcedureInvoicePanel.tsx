@@ -1,3 +1,4 @@
+import { refreshMoney } from "./refresh-money";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -129,15 +130,7 @@ export function ProcedureInvoicePanel({
         setError("The result is uncertain. Retry this same request to recover the saved line.");
       }
     } finally {
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: ["procedure-billing", actor, visit.pet_id, visit.encounter_id] }),
-        cache.invalidateQueries({ queryKey: ["procedure-visit", actor, visit.appointment_id] }),
-        cache.invalidateQueries({ queryKey: ["procedure-billing-origins", actor, visit.client_id] }),
-        cache.invalidateQueries({ queryKey: ["household-invoices", visit.client_id] }),
-        cache.invalidateQueries({ queryKey: ["billing", "drafts", visit.client_id] }),
-        cache.invalidateQueries({ queryKey: ["invoice", review.invoice] }),
-        cache.invalidateQueries({ queryKey: ["invoice-details", review.invoice] }),
-      ]);
+      await refreshMoney(cache, { invoiceId: review.invoice, clientId: visit.client_id });
       lock.current = false;
       setBusy(false);
     }

@@ -16,7 +16,7 @@ async function fixture(page: Page, inactive = false) {
   const payload = Buffer.from(JSON.stringify({ sub: staffId, exp: expires, role: 'authenticated', aud: 'authenticated' })).toString('base64url');
   const session = { access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.synthetic`, refresh_token: 'synthetic', token_type: 'bearer', expires_in: 3600, expires_at: expires, user };
   await page.addInitScript(value => localStorage.setItem('sb-127-auth-token', JSON.stringify(value)), session);
-  const state: { row: Encounter | null; conflict: boolean; saves: number; sourceReads: number; addenda: { id: string; encounter_id: string; content: string; created_by: string; created_at: string }[] } = { row: null, conflict: false, saves: 0, sourceReads: 0, addenda: [] };
+  const state: { row: Encounter | null; conflict: boolean; loseReply: boolean; saves: number; sourceReads: number; addenda: { id: string; encounter_id: string; content: string; created_by: string; created_at: string }[] } = { row: null, conflict: false, loseReply: false, saves: 0, sourceReads: 0, addenda: [] };
   const appOrigin = new URL(test.info().project.use.baseURL!).origin;
   await page.route('**/*', route => new URL(route.request().url()).origin === appOrigin ? route.continue() : route.abort());
   await page.route(`${backend}/**`, async route => {
@@ -50,6 +50,7 @@ async function fixture(page: Page, inactive = false) {
       if (state.conflict) { state.conflict = false; return route.fulfill({ status: 409, json: { code: 'PT409', message: 'Encounter version conflict' } }); }
       const body = route.request().postDataJSON();
       state.row = { id: body.p_id ?? '44444444-4444-4444-8444-444444444444', pet_id: petId, visit_at: body.p_visit_at, visit_type: body.p_visit_type, location: body.p_location, subjective: body.p_subjective, objective: body.p_objective, assessment: body.p_assessment, plan: body.p_plan, status: 'draft', version: (state.row?.version ?? 0) + 1, created_by: staffId, updated_by: staffId, signed_by: null, signed_at: null, created_at: '2026-09-12T15:00:00Z', updated_at: '2026-09-12T15:00:00Z' };
+      if (state.loseReply) { state.loseReply = false; return route.abort('connectionreset'); }
       return route.fulfill({ json: state.row });
     }
     if (path === '/rest/v1/rpc/sign_clinical_encounter') {
@@ -59,7 +60,7 @@ async function fixture(page: Page, inactive = false) {
     }
     if (path === '/rest/v1/rpc/add_clinical_addendum') {
       const row = { id: 'addendum-1', encounter_id: state.row!.id, content: route.request().postDataJSON().p_content, created_by: staffId, created_at: '2026-09-12T17:00:00Z' };
-      state.addenda.push(row); return route.fulfill({ json: row });
+      state.addenda.push(row); if (state.loseReply) { state.loseReply = false; return route.abort('connectionreset'); } return route.fulfill({ json: row });
     }
     return route.fulfill({ json: [] });
   });
@@ -71,7 +72,7 @@ test('patient important history, SOAP conflict retention, signature and append-o
   await page.goto(`/hub/patient/${petId}?tab=medical`);
   await expect(page.getByRole('heading', { name: 'Synthetic Juniper' })).toBeVisible();
   await expect(page.getByLabel('Important patient history')).toContainText('Historical vaccine reaction (resolved)');
-  await page.getByRole('button', { name: 'New encounter', exact: true }).click();
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await expect(page.getByLabel('Visit location')).toHaveValue('2619 Spruce Street, Boulder, CO');
   await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
   await page.getByLabel('Subjective', { exact: true }).fill('First saved note');
@@ -107,7 +108,7 @@ test('patient important history, SOAP conflict retention, signature and append-o
 test('unsaved SOAP text blocks route navigation until staff explicitly discards it', async ({ page }) => {
   await fixture(page);
   await page.goto(`/hub/patient/${petId}?tab=medical`);
-  await page.getByRole('button', { name: 'New encounter', exact: true }).click();
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await page.getByLabel('Subjective', { exact: true }).fill('Do not lose this note');
   await page.getByRole('link', { name: 'Synthetic Household', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Leave with unsaved changes?');
@@ -124,13 +125,21 @@ test('saved clinical changes refresh the already-mounted record release sources'
   await expect(page.getByRole('heading', { name: 'Synthetic Juniper' })).toBeVisible({ timeout: 20000 });
   await expect.poll(() => state.sourceReads).toBe(1);
   await page.getByRole('tab', { name: 'Medical', exact: true }).click();
-  await page.getByRole('button', { name: 'New encounter', exact: true }).click();
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
   await page.getByLabel('Subjective', { exact: true }).fill('Clinical release refresh regression');
   let before = state.sourceReads;
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   await expect.poll(() => state.sourceReads).toBeGreaterThan(before);
+  // The database refuses a note without these two, so the page says so first.
+  await page.getByRole('button', { name: 'Review and sign' }).click();
+  await expect(page.getByText("This note can't be signed yet. Fill in Assessment and Plan, choose Save draft, then sign.")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign saved encounter' })).toHaveCount(0);
+  await page.getByLabel('Assessment', { exact: true }).fill('Synthetic assessment');
+  await page.getByLabel('Plan', { exact: true }).fill('Synthetic plan');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeDisabled();
   before = state.sourceReads;
   await page.getByRole('button', { name: 'Review and sign' }).click();
   await page.getByRole('button', { name: 'Sign saved encounter' }).click();
@@ -155,4 +164,63 @@ test('saved clinical changes refresh the already-mounted record release sources'
   await page.getByRole('button', { name: 'Save problem', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Problem saved' })).toBeVisible();
   await expect.poll(() => state.sourceReads).toBeGreaterThan(before);
+});
+
+test('a new note and an addendum are never saved twice when the reply is lost', async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto(`/hub/patient/${petId}?tab=medical`);
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
+  await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
+  await page.getByLabel('Subjective', { exact: true }).fill('Saved once');
+  await page.getByLabel('Assessment', { exact: true }).fill('Synthetic assessment');
+  await page.getByLabel('Plan', { exact: true }).fill('Synthetic plan');
+  const save = page.getByRole('button', { name: 'Save draft', exact: true });
+  state.loseReply = true;
+  await save.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The connection was interrupted' })).toBeVisible();
+  await expect(page.getByLabel('Subjective', { exact: true })).toHaveValue('Saved once');
+  await save.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  expect(state.saves).toBe(1);
+  await page.getByRole('button', { name: 'Review and sign' }).click();
+  await page.getByRole('button', { name: 'Sign saved encounter' }).click();
+  await expect(page.getByText(/Signed by Synthetic Staff/)).toBeVisible();
+  await page.getByLabel('Append a correction or additional information').fill('One addendum');
+  state.loseReply = true;
+  await page.getByRole('button', { name: 'Save addendum' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The connection was interrupted' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save addendum' }).click();
+  await expect(page.getByLabel('Append a correction or additional information')).toHaveValue('');
+  expect(state.addenda).toHaveLength(1);
+});
+
+test('edits made after a lost reply update the saved note instead of adding another', async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto(`/hub/patient/${petId}?tab=medical`);
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
+  await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
+  await page.getByLabel('Subjective', { exact: true }).fill('First text');
+  state.loseReply = true;
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The connection was interrupted' })).toBeVisible();
+  await page.getByLabel('Subjective', { exact: true }).fill('First text, then more');
+  const update = page.waitForRequest(request => request.url().includes('save_clinical_encounter'));
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  expect((await update).postDataJSON()).toMatchObject({ p_id: '44444444-4444-4444-8444-444444444444', p_expected_version: 1, p_subjective: 'First text, then more' });
+  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+});
+
+for (const width of [390, 1280]) test(`a section from an older version of the app asks for a reload and keeps the typed note at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 844 });
+  await fixture(page);
+  await page.route('**/imaging/PatientImaging*', route => route.abort());
+  await page.goto(`/hub/patient/${petId}?tab=medical`);
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
+  await page.getByLabel('Subjective', { exact: true }).fill('Still here');
+  const problem = page.getByRole('alert').filter({ hasText: 'The app was updated. Reload.' });
+  await problem.scrollIntoViewIfNeeded();
+  await expect(problem).toContainText('Save anything open on this page first.');
+  await expect(problem).not.toContainText('module');
+  await expect(page.getByLabel('Subjective', { exact: true })).toHaveValue('Still here');
+  await page.screenshot({ path: testInfo.outputPath(`app-updated-${width}.png`) });
 });

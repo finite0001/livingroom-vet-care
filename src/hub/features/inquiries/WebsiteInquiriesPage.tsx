@@ -1,4 +1,10 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -12,6 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageRecoveryPanel } from "@/hub/components/conversations/MessageRecoveryPanel";
+import { CreateClientSheet } from "@/hub/components/clients/CreateClientSheet";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { InquiryConsent } from "@/hub/features/clinic-day/InquiryConsent";
+import { inquiryClientValues } from "./inquiry-client";
 import { useMessageQueue } from "@/hub/hooks/use-message-queue";
 import type { MessageIntent } from "@/hub/features/communications/queue-intent";
 import type { Tables } from "@/integrations/supabase/types";
@@ -24,6 +34,20 @@ function errorMessage(error: unknown, fallback: string) {
     ? error.message
     : fallback;
 }
+/** The one set of names for where an inquiry stands. */
+const inquiryStatuses: Record<string, string> = {
+  new: "New",
+  in_progress: "In progress",
+  resolved: "Done",
+  spam: "Spam",
+};
+const listFilters: [string, string][] = [
+  ["open", "Open (new and in progress)"],
+  ["all", "All"],
+  ...Object.entries(inquiryStatuses),
+];
+const statusName = (status: string) => inquiryStatuses[status] ?? status;
+
 const detailSchema = z.object({
   submission: z.object({
     id: z.string(),
@@ -68,8 +92,8 @@ function useInquiryCount() {
 export function InquiryNavigationLink() {
   const count = useInquiryCount();
   return (
-    <Link to="/hub/inquiries" className="text-sm underline">
-      Website inquiries{" "}
+    <Link to="/hub/inquiries" className="inline-flex min-h-11 items-center text-sm text-primary underline md:min-h-0">
+      {pageName("/hub/inquiries")}{" "}
       {count.isError
         ? "(count unavailable)"
         : count.data !== undefined
@@ -117,12 +141,11 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
         : undefined,
   });
   return (
-    <main className="space-y-4 p-4">
-      <PageTitle>Website inquiries</PageTitle>
-      <p className="text-sm text-muted-foreground">
-        These are requests, not confirmed appointments. Submitted identities and
-        contact details are unverified.
-      </p>
+    <PageShell>
+      <PageHeader
+        path="/hub/inquiries"
+        description="These are requests, not confirmed appointments. Submitted identities and contact details are unverified."
+      />
       <div className="flex flex-wrap gap-3">
         <label>
           Find inquiry
@@ -134,28 +157,22 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
         </label>
         <label>
           Status
-          <select
-            className="block rounded border bg-background p-2"
+          <NativeSelect
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {["open", "all", "new", "in_progress", "resolved", "spam"].map(
-              (s) => (
-                <option key={s}>{s}</option>
-              ),
-            )}
-          </select>
+            {listFilters.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </NativeSelect>
         </label>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,1fr)_2fr]">
         <section aria-label="Inquiry list">
           {list.isError && (
-            <p role="alert">
-              Inquiry list could not refresh.{" "}
-              <Button onClick={() => void list.refetch()}>Retry</Button>
-            </p>
+            <LoadErrorState compact label="Inquiries" onRetry={() => void list.refetch()} />
           )}
-          {list.isPending && <p>Loading inquiries…</p>}
+          {list.isPending && <LoadingState label="Loading inquiries…" />}
           {list.data?.pages.flat().map((item) => (
             <button
               key={item.inquiry_id}
@@ -164,7 +181,7 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
             >
               <strong>{item.subject}</strong>
               <span className="block">
-                {item.claimed_name} · {item.status}
+                {item.claimed_name} · {statusName(item.status)}
               </span>
               <time className="text-sm text-muted-foreground">
                 {new Date(item.submitted_at).toLocaleString()}
@@ -172,7 +189,7 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
             </button>
           ))}
           {list.data?.pages.flat().length === 0 && (
-            <p>No matching inquiries.</p>
+            <EmptyState compact icon={Inbox} title="No matching inquiries." />
           )}
           {list.hasNextPage && (
             <Button
@@ -189,7 +206,7 @@ function InquiryWorkspace({ actor }: WorkspaceProps) {
           <p>Select an inquiry to review.</p>
         )}
       </div>
-    </main>
+    </PageShell>
   );
 }
 function InquiryDetail({ id, actor }: DetailProps) {
@@ -215,7 +232,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
     },
   });
   // Notes written on the retired Contact submissions page (A19). Read-only;
-  // New inquiries is the single triage surface.
+  // This page is the single triage surface.
   const legacyNotes = useQuery({
     queryKey: ["website-inquiries", actor, id, "legacy-notes"],
     queryFn: async () => {
@@ -336,20 +353,18 @@ function InquiryDetail({ id, actor }: DetailProps) {
         <legend>Triage</legend>
         <label>
           Status
-          <select
-            className="block border bg-background p-2"
+          <NativeSelect
             value={status || t.status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {["new", "in_progress", "resolved", "spam"].map((s) => (
-              <option key={s}>{s}</option>
+            {Object.entries(inquiryStatuses).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           Assigned staff
-          <select
-            className="block border bg-background p-2"
+          <NativeSelect
             value={assignee ?? t.assigned_to_id ?? ""}
             onChange={(e) => setAssignee(e.target.value)}
           >
@@ -359,7 +374,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
                 {p.full_name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {profiles.isError && <p role="alert">Staff list unavailable.</p>}
         <label>
@@ -419,23 +434,47 @@ function InquiryDetail({ id, actor }: DetailProps) {
           clients.data?.map((c) => (
             <Button
               variant="outline"
+              className="h-auto w-full flex-col items-start gap-0 whitespace-normal text-left"
               key={c.id}
               onClick={() => {
                 setClient(c);
                 setConfirmed(false);
               }}
             >
-              {c.full_name}
+              <span>{c.full_name}</span>
+              <span className="break-all text-xs font-normal text-muted-foreground">
+                {[c.primary_email, c.primary_phone].filter(Boolean).join(" · ") || "No contact details"}
+              </span>
             </Button>
           ))}
+        {search.trim().length >= 2 && clients.data?.length === 0 && (
+          <p className="text-sm">No matching clients.</p>
+        )}
+        {!t.client_id && !client && (
+          <CreateClientSheet
+            key={s.id}
+            prefill={{ values: inquiryClientValues(s), triggerLabel: `Add ${s.name} as a new client` }}
+            onCreated={(id) =>
+              void run(async () => {
+                const { data, error } = await supabase
+                  .from("clients")
+                  .select("*")
+                  .eq("id", id)
+                  .single();
+                if (error) throw error;
+                setClient(data);
+                setConfirmed(false);
+              })
+            }
+          />
+        )}
         {client && (
           <>
             <p>Selected: {client.full_name}</p>
             <label>
               Reply channel
-              <select
+              <NativeSelect
                 value={channel}
-                className="block border bg-background p-2"
                 onChange={(e) => {
                   setChannel(e.target.value as "EMAIL" | "SMS");
                   setConfirmed(false);
@@ -443,7 +482,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
               >
                 <option>EMAIL</option>
                 <option>SMS</option>
-              </select>
+              </NativeSelect>
             </label>
             <p>
               Current household destination:{" "}
@@ -494,6 +533,10 @@ function InquiryDetail({ id, actor }: DetailProps) {
           </>
         )}
       </fieldset>
+      {t.client_id && s.sms_consent && (
+        <InquiryConsent key={t.client_id} actor={actor} inquiryId={id} clientId={t.client_id}
+          clientName={detail.data.household_name || "This client"} />
+      )}
       {t.client_id && t.reply_channel && t.reply_recipient && (
         <InquiryReply
           id={id}
@@ -624,7 +667,7 @@ function InquiryReply({
       />
       {!enabled && (
         <p>
-          Set status to in progress and review the destination before replying.
+          Set status to {statusName("in_progress")} and review the destination before replying.
         </p>
       )}
       {channel === "EMAIL" && (

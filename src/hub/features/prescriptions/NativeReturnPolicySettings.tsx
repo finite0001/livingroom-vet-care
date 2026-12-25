@@ -118,7 +118,7 @@ function PolicyWorkspace({
       className="space-y-3 rounded border p-4"
       aria-label="Native return policy"
     >
-      <h2 className="font-semibold">Return to available stock policy</h2>
+      <h2 className="font-semibold">Restocking returned medication</h2>
       <p>
         This native pathway is disabled until explicitly reviewed. It does not
         authorize reuse of all returned medication or replace Dr. Edler’s

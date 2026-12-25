@@ -1,4 +1,8 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { useEffect, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -15,11 +19,14 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-import { careDb, selectClass } from "./model";
+import { useAuth } from "@/hub/contexts/auth-context";
+import { deliveryLabel, deliveryStatusUnavailable } from "@/hub/features/communications/delivery-status";
+import { careDb } from "./model";
 import { RecurringCareTemplates } from "@/hub/features/care-plans/RecurringCareTemplates";
 import { RecurringCareDashboard } from "@/hub/features/care-plans/RecurringCareDashboard";
 import { RecurringCareDeliverySettings } from "@/hub/features/care-plans/RecurringCareDeliverySettings";
 import { ReminderDeliverySettings } from "./ReminderDeliverySettings";
+import { StoppedReminders } from "@/hub/features/clinic-settings/StoppedReminders";
 import { CareReminderSettings } from "./CareReminderSettings";
 import { denverCalendarDay, addCareDays } from "./date-tools";
 import { patientHref } from "@/hub/features/patient-360/model";
@@ -40,7 +47,13 @@ interface DueItem {
   due: string;
   detail: string;
 }
+const reminderKind = (kind: string) =>
+  kind === "lab" ? "Lab work" : kind === "vaccine" ? "Vaccine" : "Care plan";
+
 export function CareRemindersPage() {
+  const { hasRole } = useAuth();
+  // Veterinarians set the care intervals; administrators set wording and delivery.
+  const canSetUp = hasRole("ADMIN") || hasRole("DVM");
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [deliveryDirty, setDeliveryDirty] = useState(false);
   const [recurrenceDirty, setRecurrenceDirty] = useState(false);
@@ -127,7 +140,7 @@ export function CareRemindersPage() {
           petId: v.pet_id,
           name: v.group_key,
           due: v.current_due_on,
-          detail: `Reviewed current plan · reminders ${v.reminders_enabled ? "eligible" : "disabled"}`,
+          detail: v.reminders_enabled ? "Reminders on" : "Reminders off",
         })),
         ...(labRows ?? []).slice(0, 20).map((l) => ({
           id: l.id,
@@ -135,7 +148,7 @@ export function CareRemindersPage() {
           petId: l.pet_id,
           name: l.test_name,
           due: l.due_date!,
-          detail: `Native lab order · ${l.status}`,
+          detail: `Lab order ${l.status}`,
         })),
       ];
       const petIds = [
@@ -233,68 +246,44 @@ export function CareRemindersPage() {
     },
   });
   function deliveryState(kind: string, id: string) {
-    if (links.isError || outcomes.isError) return "Delivery status unavailable";
+    if (links.isError || outcomes.isError) return deliveryStatusUnavailable;
     if (links.isLoading) return "Loading delivery status…";
     const link = links.data?.find(
       (item) => item.job_kind === kind && item.job_id === id,
     );
-    if (!link) return "Prepared; no outbox handoff";
-    if (link.state === "blocked") return "Blocked before enqueue; not sent";
-    if (outcomes.isLoading) return "Loading outbox status…";
+    if (!link) return "Not sent yet";
+    if (link.state === "blocked") return deliveryLabel(link.state);
+    if (outcomes.isLoading) return "Loading delivery status…";
     const outcome = outcomes.data?.find((item) => item.id === link.outbox_id);
-    const labels: Record<string, string> = {
-      pending: "Queued in outbox",
-      claimed: "Delivery attempt in progress",
-      accepted: "Provider accepted; delivery unconfirmed",
-      delivered: "Delivered",
-      failed: "Outbox failed",
-      uncertain: "Delivery uncertain; review required",
-    };
-    return outcome
-      ? (labels[outcome.state] ?? "Outbox status unavailable")
-      : "Outbox status unavailable";
+    return deliveryLabel(outcome?.state);
   }
   return (
     <section className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {guard}
-        <header>
-          <PageTitle>
-            Care due dates and reminders
-          </PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Reviewed recurring care plans, vaccine plans and native lab due orders. Delivery status
-            comes from the durable outbox; provider acceptance is distinct from
-            delivery. Automation requires reviewed enabled policies and
-            deployment configuration.
-          </p>
-        </header>
+        <PageHeader path="/hub/tools/care-reminders" description="Pets due for care, and the reminders going out." />
+        <StoppedReminders />
         <RecurringCareDashboard />
-        <RecurringCareTemplates onDirtyChange={setRecurrenceDirty} />
+        <section aria-labelledby="vaccines-labs-due" className="space-y-3">
+        <h2 id="vaccines-labs-due" className="font-display text-xl">Vaccines and lab work due</h2>
         <div className="max-w-sm">
-          <Label htmlFor="care-filter">Due date view (Denver)</Label>
-          <select
+          <Label htmlFor="care-filter">Show</Label>
+          <NativeSelect
             id="care-filter"
-            className={selectClass}
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value);
               setPage(0);
             }}
           >
-            <option value="upcoming">Upcoming 30 days</option>
+            <option value="upcoming">Next 30 days</option>
             <option value="overdue">Overdue</option>
-            <option value="all">All current due dates</option>
-          </select>
+            <option value="all">All due dates</option>
+          </NativeSelect>
         </div>
-        {data.isLoading && <p role="status">Loading current due dates…</p>}
+        {data.isLoading && <LoadingState label="Loading current due dates…" />}
         {data.isError && (
-          <p role="alert">
-            Due dates could not load.{" "}
-            <Button onClick={() => void data.refetch()}>
-              Retry care due dates
-            </Button>
-          </p>
+          <LoadErrorState compact label="Due dates" onRetry={() => void data.refetch()} />
         )}
         <ul className="space-y-2">
           {data.data?.rows.map((row) => (
@@ -339,14 +328,15 @@ export function CareRemindersPage() {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Each page reads up to 20 vaccine plans and 20 lab orders. Archived or
-          deceased patients are excluded.
+          Up to 20 vaccines and 20 lab orders at a time. Archived and deceased
+          pets are left out.
         </p>
+        </section>
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Latest care reminder jobs</h2>
+          <h2 className="font-display text-xl">Reminders for due care</h2>
           <p className="text-sm text-muted-foreground">
-            Most recent 30 prepared jobs, with separate outbox delivery status.
-            Invalidated snapshots remain as history and cannot be reused.
+            The latest 30 vaccine, lab and care reminders, and what happened to
+            each one. Sent does not mean delivered until it says so.
           </p>
           {jobs.isError && (
             <p role="alert">
@@ -371,11 +361,13 @@ export function CareRemindersPage() {
               </Button>
             </p>
           )}
+          {jobs.isSuccess && !jobs.data.length && <p className="text-sm">No care reminders yet.</p>}
           {jobs.data?.map((job) => (
             <div key={job.id} className="rounded-md border p-3">
               <p>
-                {job.source_kind} · {job.channel} · {job.status} · scheduled{" "}
+                {reminderKind(job.source_kind)} · {job.channel === "sms" ? "Text" : "Email"} · sends{" "}
                 {job.scheduled_on} · due {job.due_on}
+                {job.status === "pending" ? "" : ` · ${job.status}`}
               </p>
               <p className="text-sm">{deliveryState("care", job.id)}</p>
               <p className="whitespace-pre-wrap text-sm">{job.rendered_body}</p>
@@ -386,8 +378,8 @@ export function CareRemindersPage() {
           ))}
         </section>
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">
-            Existing appointment reminder queue
+          <h2 className="font-display text-xl">
+            Appointment reminders
           </h2>
           <p className="text-sm text-muted-foreground">
             Up to 30 reminders for upcoming visits. Open an appointment to review its wording,
@@ -416,12 +408,24 @@ export function CareRemindersPage() {
             </div>;
           })}
           <Link className="text-primary underline" to="/hub/schedule">
-            Open schedule
+            Open {pageName("/hub/schedule")}
           </Link>
         </section>
-        <CareReminderSettings onDirtyChange={setSettingsDirty} />
-        <ReminderDeliverySettings onDirtyChange={setDeliveryDirty} />
-        <RecurringCareDeliverySettings onDirtyChange={setRecurringDeliveryDirty} />
+        {canSetUp && (
+          <details className="rounded-md border p-4">
+            <summary className="min-h-11 cursor-pointer content-center font-display text-xl">Reminder setup</summary>
+            <p className="mb-6 text-sm text-muted-foreground">
+              Care intervals, message wording and when reminders may go out.
+            </p>
+            {/* Stays mounted while closed, so the unsaved-changes warning still works. */}
+            <div className="space-y-6">
+              <RecurringCareTemplates onDirtyChange={setRecurrenceDirty} />
+              <CareReminderSettings onDirtyChange={setSettingsDirty} />
+              <ReminderDeliverySettings onDirtyChange={setDeliveryDirty} />
+              <RecurringCareDeliverySettings onDirtyChange={setRecurringDeliveryDirty} />
+            </div>
+          </details>
+        )}
       </div>
     </section>
   );

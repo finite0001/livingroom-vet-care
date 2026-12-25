@@ -17,6 +17,10 @@ async function setup(page: Page, baseURL: string | undefined) {
       return route.fulfill({
         json: [{ role: state.admin ? "ADMIN" : "STAFF" }],
       });
+    if (name === "communication_outbox")
+      return route.fulfill({ json: [{ id, state: "uncertain", last_error: null, first_attempt_at: time, created_at: time }] });
+    if (name === "reminder_outbox_links")
+      return route.fulfill({ status: 200, body: "", headers: { "access-control-expose-headers": "content-range", "content-range": "*/0" } });
     if (!name.startsWith("operations_") && !name.includes("stripe_event"))
       return route.fallback();
     const args = route.request().postDataJSON();
@@ -191,12 +195,75 @@ async function setup(page: Page, baseURL: string | undefined) {
   });
   return state;
 }
+const openTechnical = (page: Page) =>
+  page.getByText("Technical details", { exact: true }).click();
+test("operations opens on plain problems and keeps the machinery closed", async ({
+  page,
+  baseURL,
+}) => {
+  const state = await setup(page, baseURL);
+  state.evidence = true;
+  await page.goto("/hub/admin/operations");
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  await expect(attention).toContainText("1 message may not have sent");
+  await expect(attention).toContainText("1 card payment update is on hold");
+  await expect(attention).toContainText("“Reminders” failed the last time it ran");
+  await expect(attention).not.toContainText("Sending messages");
+  await expect(page.getByRole("region", { name: "Scheduled jobs" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "ezyVet import" })).toHaveAttribute("href", "/hub/tools/ezyvet");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.screenshot({ path: test.info().outputPath(`operations-${width}.png`), fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await expect(attention.getByRole("link", { name: "Check now" })).toHaveAttribute("href", "/hub/deliveries?show=problems");
+  await attention.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Payment processing recovery" })).toBeFocused();
+});
+test("Home and Operations report the same stuck messages, late queues and jobs that never ran", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL);
+  state.evidence = true;
+  const filters: string[] = [];
+  await page.route(`${backend}/rest/v1/communication_outbox*`, (route) => {
+    filters.push(new URL(route.request().url()).searchParams.get("or") ?? "");
+    return route.fulfill({ json: [id, old].map((message, index) => ({ id: message, state: index ? "failed" : "uncertain", last_error: null, first_attempt_at: time, created_at: time })) });
+  });
+  await page.goto("/hub");
+  const messages = page.getByRole("region", { name: "Messages not delivered" });
+  await expect(messages).toContainText("2 messages may not have reached their clients", { timeout: 30_000 });
+  await expect(messages.getByRole("link", { name: "Check messages" })).toHaveAttribute("href", "/hub/deliveries?show=problems");
+  // On hold payment, two unhealthy jobs and three that never ran.
+  await expect(page.getByRole("region", { name: "Background work" })).toContainText("6 background checks need a look");
+  await expect(page.getByText("No failed or stuck messages.")).toHaveCount(0);
+  expect(filters[0]).toMatch(/failed,uncertain.*claimed.*pending/);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await messages.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`home-problems-${width}.png`) });
+  }
+  await page.goto("/hub/admin/operations");
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  await expect(attention).toContainText("1 message may not have sent");
+  await expect(attention).toContainText("1 message failed to send");
+  await expect(attention).toContainText("“Payment updates” has never run");
+  await expect(attention).toContainText("“Daily task checks” has never run");
+});
+test("operations never says all clear when a check failed", async ({ page, baseURL }) => {
+  await setup(page, baseURL);
+  await page.route(`${backend}/rest/v1/rpc/operations_overview`, (route) =>
+    route.fulfill({ status: 503, json: { message: "unavailable" } }));
+  await page.goto("/hub/admin/operations");
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  await expect(attention.getByRole("alert").first()).toContainText("could not be checked", { timeout: 15_000 });
+  await expect(attention).not.toContainText("Nothing recorded needs attention");
+});
 test("operations observes independent sections, exact cursors and safe workflow links without mutations", async ({
   page,
   baseURL,
 }) => {
   const state = await setup(page, baseURL);
   await page.goto("/hub/admin/operations");
+  await openTechnical(page);
   await expect(
     page.getByText("No recorded run", { exact: true }),
   ).toBeVisible();
@@ -248,7 +315,9 @@ test("older unfinished payment notification reaches exact existing history previ
   baseURL,
 }) => {
   const state = await setup(page, baseURL);
-  await page.goto("/hub/admin");
+  await page.goto("/hub/admin/operations");
+  await openTechnical(page);
+  await page.locator("summary").filter({ hasText: "Payment notifications" }).click();
   await page
     .getByRole("button", { name: "Older notifications", exact: true })
     .click();
@@ -278,6 +347,7 @@ test("old blocked source and unresolved scheduler evidence have stable reference
   const state = await setup(page, baseURL);
   state.evidence = true;
   await page.goto("/hub/admin/operations");
+  await openTechnical(page);
   const blocks = page.getByRole("region", {
     name: "Blocked reminder handoffs",
     exact: true,

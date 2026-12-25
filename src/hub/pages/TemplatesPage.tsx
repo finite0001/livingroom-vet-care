@@ -1,4 +1,8 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { EmptyState } from "@/hub/components/shared/EmptyState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { formVisitsPath } from "@/hub/features/form-library/links";
@@ -11,12 +15,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { templateBlanksHelp } from "@/hub/features/communications/message-template";
 import {
   useTemplates, useCreateTemplate, useUpdateTemplate, useDeleteTemplate,
   type MessageTemplate,
@@ -29,7 +32,6 @@ interface FormState { title: string; content: string; category: string; channel:
 const EMPTY: FormState = { title: "", content: "", category: "General", channel: "SMS" };
 
 export default function TemplatesPage() {
-  usePageTitle("Message Templates");
   const { hasRole } = useAuth();
   const isAdmin = hasRole("ADMIN");
   const { data: templates, isLoading, isError, refetch } = useTemplates();
@@ -81,58 +83,56 @@ export default function TemplatesPage() {
   }, {});
 
   return (
-    <div className="flex flex-col">
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card px-4">
-        <PageTitle>Message Templates</PageTitle>
-        <Button size="sm" className="h-8 gap-1 text-xs" onClick={openCreate}><Plus className="h-3.5 w-3.5" /> New</Button>
-      </header>
-
-      <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
+    <PageShell>
+      <PageHeader
+        path="/hub/tools/templates"
+        description={<>
           For procedure consent and waivers, use{" "}
           <Link className="font-medium text-primary underline" to={formVisitsPath}>Send &amp; track forms</Link>.
           Keep signing links and form wording out of reusable messages.
-        </p>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search templates…" className="pl-9" />
-        </div>
+        </>}
+        actions={<Button onClick={openCreate}><Plus aria-hidden="true" /> New template</Button>}
+      />
 
-        {isLoading ? (
-          <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}</div>
-        ) : isError ? (
-          <LoadErrorState label="Message templates" onRetry={() => void refetch()} />
-        ) : Object.keys(grouped).length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <FileText className="mb-3 h-10 w-10 text-muted-foreground" />
-            <p className="text-sm font-medium">{q ? "No matching templates" : "No templates yet"}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{q ? "Try a different search." : "Create your first template to speed up replies."}</p>
-          </div>
-        ) : (
-          Object.entries(grouped).map(([cat, items]) => (
-            <Card key={cat}>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{cat}</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                {items.map((t) => (
-                  <div key={t.id} className="group/row flex items-start gap-3 rounded-lg bg-muted/50 p-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-sm font-medium">{t.title}</p>
-                        <Badge variant="outline" className="h-5 text-[10px]">{t.channel}</Badge>
-                      </div>
-                      <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-muted-foreground">{t.content}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" aria-label="Edit template" onClick={() => openEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      {isAdmin && <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" aria-label="Delete template" onClick={() => setPendingDelete({ id: t.id, name: t.title })}><Trash2 className="h-3.5 w-3.5" /></Button>}
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          ))
-        )}
+      <div className="relative">
+        <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search templates…" aria-label="Search templates" className="pl-9" />
       </div>
+
+      {isLoading ? (
+        <LoadingState label="Loading message templates…" />
+      ) : isError ? (
+        <LoadErrorState label={pageName("/hub/tools/templates")} onRetry={() => void refetch()} />
+      ) : Object.keys(grouped).length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title={q ? "No matching templates" : "No templates yet"}
+          description={q ? "Try a different search." : "Create your first template to speed up replies."}
+        />
+      ) : (
+        Object.entries(grouped).map(([cat, items]) => (
+          <Card key={cat}>
+            <CardHeader className="pb-2"><CardTitle className="text-base">{cat}</CardTitle></CardHeader>
+            <CardContent className="space-y-2">
+              {items.map((t) => (
+                <div key={t.id} className="group/row flex items-start gap-3 rounded-lg bg-muted/50 p-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-medium">{t.title}</p>
+                      <Badge variant="outline" className="h-5 text-[10px]">{t.channel}</Badge>
+                    </div>
+                    <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-muted-foreground">{t.content}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label={`Edit ${t.title}`} onClick={() => openEdit(t)}><Pencil /></Button>
+                    {isAdmin && <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Delete ${t.title}`} onClick={() => setPendingDelete({ id: t.id, name: t.title })}><Trash2 /></Button>}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))
+      )}
 
       <Sheet open={sheetOpen} onOpenChange={(o) => { setSheetOpen(o); if (!o) setEditing(null); }}>
         <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
@@ -161,7 +161,7 @@ export default function TemplatesPage() {
             <div className="space-y-1.5">
               <Label className="text-sm">Content</Label>
               <Textarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} placeholder="Hi {{client_name}}, this is a reminder…" rows={6} />
-              <p className="text-xs text-muted-foreground">Use {"{{client_name}}"}, {"{{pet_name}}"}, {"{{date}}"} as placeholders.</p>
+              <p className="text-xs text-muted-foreground">{templateBlanksHelp}</p>
             </div>
             <Button className="w-full" onClick={handleSave} disabled={saving}>
               {saving ? "Saving…" : editing ? "Save changes" : "Create template"}
@@ -182,6 +182,6 @@ export default function TemplatesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageShell>
   );
 }

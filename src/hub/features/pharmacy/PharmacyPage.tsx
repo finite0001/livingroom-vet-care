@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, PawPrint, Settings } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { formatDateTime, formatDay, patientHref } from "../patient-360/model";
 import { PharmacyQueue } from "./PharmacyQueue";
@@ -17,7 +18,6 @@ import {
 } from "./model";
 
 export default function PharmacyPage() {
-  usePageTitle("Pharmacy orders");
   const { session, hasRole } = useAuth();
   const actor = session?.user.id;
   const [params] = useSearchParams();
@@ -28,14 +28,14 @@ export default function PharmacyPage() {
     <div className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-6">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <PageTitle>Pharmacy orders</PageTitle>
+          <PageTitle path="/hub/tools/pharmacies" />
           <div className="flex flex-wrap gap-2">
             {!detail && hasRole("ADMIN") && <Button variant="outline" asChild>
               <Link to="/hub/settings#pharmacy-portals"><Settings aria-hidden="true" /> Pharmacy settings</Link>
             </Button>}
             <Button variant="outline" asChild>
               {detail ? <Link to={pharmacyBase}><ArrowLeft aria-hidden="true" /> All pharmacy orders</Link>
-                : <Link to="/hub/tools/refills"><ClipboardList aria-hidden="true" /> Refills</Link>}
+                : <Link to="/hub/tools/refills"><ClipboardList aria-hidden="true" /> {pageName("/hub/tools/refills")}</Link>}
             </Button>
           </div>
         </div>
@@ -64,10 +64,11 @@ function Order({ actor, target }: { actor: string; target: Target }) {
     void order.refetch();
   }
   if (order.isPending || order.isFetching || order.isPaused) {
-    return <p role="status">{order.isPaused ? "Waiting for connection…" : "Checking signed order and current pharmacy history…"}</p>;
+    return <LoadingState rows={2} compact={order.isPaused}
+      label={order.isPaused ? "Waiting for connection…" : "Checking signed order and current pharmacy history…"} />;
   }
   if (order.isError) {
-    return <LoadErrorState label="Current pharmacy order" onRetry={() => refresh(saved)}
+    return <LoadErrorState compact label="Current pharmacy order" onRetry={() => refresh(saved)}
       detail={saved ? "Your change was saved. Refresh to see the latest history before continuing."
         : "Check your access and the signed order. Refresh before taking action."} />;
   }

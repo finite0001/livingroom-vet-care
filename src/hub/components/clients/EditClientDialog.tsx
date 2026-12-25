@@ -9,7 +9,7 @@ import { ClientFormFields } from "./ClientFormFields";
 import { normalizeClientForm, type ClientFormValues } from "./client-form";
 import { supabase } from "@/integrations/supabase/client";
 
-interface EditClientDialogProps { client: ClientWithPets; }
+interface EditClientDialogProps { client: ClientWithPets; startOpen?: boolean }
 
 function valuesFromClient(client: ClientWithPets): ClientFormValues {
   return {
@@ -20,10 +20,10 @@ function valuesFromClient(client: ClientWithPets): ClientFormValues {
   };
 }
 
-export function EditClientDialog({ client }: EditClientDialogProps) {
+export function EditClientDialog({ client, startOpen = false }: EditClientDialogProps) {
   const { session } = useAuth();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [values, setValues] = useState(() => valuesFromClient(client));
   const [expectedVersion, setExpectedVersion] = useState(client.version);
   const [saving, setSaving] = useState(false);

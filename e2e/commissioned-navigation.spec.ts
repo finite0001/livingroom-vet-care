@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pageName } from "../src/hub/components/layout/nav-items.ts";
 const cloudtalkEnabled = process.env.VITE_CLOUDTALK_ENABLED === "true";
 const backend = "http://127.0.0.1:54321";
 const staff = "11111111-1111-4111-8111-111111111111";
@@ -96,6 +97,7 @@ async function fixture(page: Page, baseURL: string | undefined, actor = staff) {
         "/rest/v1/rpc/list_inbox_workspace",
         "/rest/v1/rpc/list_native_refills",
         "/rest/v1/appointments",
+        "/rest/v1/communication_outbox",
       ].includes(path) ||
       (method === "HEAD" &&
         ["/rest/v1/conversations", "/rest/v1/tickets", "/rest/v1/appointments", "/rest/v1/clinical_encounters", "/rest/v1/patient_vaccine_due_plans", "/rest/v1/patient_lab_orders", "/rest/v1/communication_outbox"].includes(path));
@@ -236,7 +238,7 @@ test("optional direct routes stay read-only and never mount their legacy data ho
         (r) =>
           !["GET", "HEAD"].includes(r.method) && r.path.startsWith("/rest/v1/"),
       )
-      .every((r) => r.path === "/rest/v1/rpc/inbox_unread_totals"),
+      .every((r) => ["/rest/v1/rpc/inbox_unread_totals", "/rest/v1/rpc/public_clinic_details"].includes(r.path)),
   ).toBe(true);
 });
 
@@ -247,8 +249,8 @@ test("CloudTalk direct routes show staff activity without mounting legacy callin
   test.skip(!cloudtalkEnabled, "CloudTalk phone remains gated until provider acceptance");
   const state = await fixture(page, baseURL);
   for (const [path, heading] of [
-    ["/hub/call", "CloudTalk phone"],
-    ["/hub/voicemails", "Voicemail"],
+    ["/hub/call", pageName("/hub/call")],
+    ["/hub/voicemails", pageName("/hub/voicemails")],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
@@ -294,7 +296,7 @@ test("desktop home exposes today counts, implemented tools and personal unread s
     );
   if (cloudtalkEnabled) await expect(page.getByRole("button", { name: "Phone", exact: true })).toBeVisible();
   else await expect(page.getByRole("button", { name: "Phone", exact: true })).toHaveCount(0);
-  for (const name of ["Messages", "Schedule", "Care reminders", "Templates"])
+  for (const name of ["/hub/chats", "/hub/schedule", "/hub/tools/care-reminders", "/hub/tools/templates"].map(pageName))
     await expect(
       page.locator("main").getByRole("link", { name, exact: true }),
     ).toBeVisible();
@@ -352,7 +354,7 @@ test("home distinguishes loading and failed reads from zero and supports retry",
     "Open refill requests",
     "Reminders due",
     "Unsigned notes",
-    "Outbox failures",
+    "Messages not delivered",
   ])
     await expect(
       page.getByRole("region", { name: label, exact: true }),
@@ -365,7 +367,7 @@ test("home distinguishes loading and failed reads from zero and supports retry",
     "Open refill requests",
     "Reminders due",
     "Unsigned notes",
-    "Outbox failures",
+    "Messages not delivered",
   ])
     await page
       .getByRole("button", { name: `Retry ${label.toLowerCase()}`, exact: true })
@@ -419,7 +421,7 @@ test("mobile navigation keeps schedule and care reminders while hiding unavailab
   await expect(page).toHaveURL(/\/hub\/tools\/care-reminders$/);
   await expect(
     page.getByRole("heading", {
-      name: "Care due dates and reminders",
+      name: pageName("/hub/tools/care-reminders"),
       exact: true,
     }),
   ).toBeVisible();

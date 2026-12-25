@@ -9,6 +9,7 @@ if (port === noTurnstilePort) throw new Error("E2E servers require distinct port
 const baseURL = `http://127.0.0.1:${port}`;
 const noTurnstileURL = `http://127.0.0.1:${noTurnstilePort}`;
 const noTurnstile = /public-intake-no-turnstile\.spec\.ts/;
+const viteCache = (serverPort: number) => ({ E2E_VITE_CACHE_DIR: `node_modules/.vite-e2e/${serverPort}` });
 const backend = {
   VITE_CONTACT_INTAKE_URL: "http://127.0.0.1:54321/functions/v1/public-contact",
   VITE_SUPABASE_URL: "http://127.0.0.1:54321",
@@ -41,13 +42,13 @@ export default defineConfig({
       command: `npm run dev -- --config vite.legacy-e2e.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
       url: baseURL,
       reuseExistingServer: false,
-      env: { ...backend, VITE_CONTACT_TURNSTILE_SITE_KEY: "synthetic-site-key" },
+      env: { ...backend, ...viteCache(port), VITE_CONTACT_TURNSTILE_SITE_KEY: "synthetic-site-key" },
     },
     {
       command: `npm run dev -- --config vite.legacy-e2e.config.ts --host 127.0.0.1 --port ${noTurnstilePort} --strictPort`,
       url: noTurnstileURL,
       reuseExistingServer: false,
-      env: { ...backend, VITE_CONTACT_TURNSTILE_SITE_KEY: "" },
+      env: { ...backend, ...viteCache(noTurnstilePort), VITE_CONTACT_TURNSTILE_SITE_KEY: "" },
     },
   ],
 });

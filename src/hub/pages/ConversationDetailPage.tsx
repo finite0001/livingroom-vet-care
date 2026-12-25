@@ -1,3 +1,5 @@
+import { draftKey } from "@/hub/features/communications/message-drafts";
+import { noteMessages, savePrivateNote } from "@/hub/features/communications/private-note";
 import type { SelectedConversationAttachment } from "@/hub/features/communications/attachment-selection";
 import { uploadConversationAttachment } from "@/hub/features/communications/attachment-upload";
 import { createAttachmentUploadTransport } from "@/hub/features/communications/attachment-upload-api";
@@ -13,17 +15,22 @@ import { ArrowLeft, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessageTimeline } from "@/hub/components/conversations/MessageTimeline";
-import { ReplyComposer } from "@/hub/components/conversations/ReplyComposer";
+import { ReplyComposer, type ReplyInsert } from "@/hub/components/conversations/ReplyComposer";
 import { BrandAvatar } from "@/hub/components/conversations/BrandAvatar";
 import {
   useConversationMessages,
   useConversation,
   useMarkRead,
 } from "@/hub/hooks/use-conversations";
+import { refreshMessages } from "@/hub/hooks/refresh-messages";
 import { useClientConsent } from "@/hub/hooks/use-sms-consent";
-import { smsBlockedReason, smsBlockedText } from "@/hub/features/communications/sms-consent-status";
+import { contactChannels } from "@/hub/features/communications/contact-channels";
+import { queuedToast } from "@/hub/features/communications/delivery-status";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { HeaderPhoneButton } from "@/hub/features/cloudtalk/PhoneButton";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 
@@ -38,15 +45,19 @@ function ConversationDetailContent() {
   const queue = useMessageQueue(`conversation:${id}`);
   const messageQuery = useConversationMessages(id);
   const { data: messages, isLoading: msgsLoading } = messageQuery;
-  const { data: conversation, isLoading: convLoading } = useConversation(id);
-  // Strict opt-in: SMS is blocked unless the client has an explicit opted_in=true
-  // record, matching the server's enqueue-message consent gate. Gate on consentFetched so we stay
-  // optimistic (SMS enabled) while consent is still loading — otherwise the empty
-  // composer would auto-switch off SMS before we know an opted-in client is fine.
+  const conversationQuery = useConversation(id);
+  const { data: conversation, isLoading: convLoading } = conversationQuery;
+  const queryClient = useQueryClient();
+  const [replyInsert, setReplyInsert] = useState<ReplyInsert | null>(null);
   const { data: consent, isFetched: consentFetched } = useClientConsent(
     conversation?.client.id,
   );
-  const smsOptedOut = consentFetched && consent?.can_message !== true;
+  const channels = contactChannels({
+    phone: conversation?.client.primary_phone,
+    email: conversation?.client.primary_email,
+    consent,
+    loaded: consentFetched,
+  });
   const readMutation = useMarkRead();
   const { mutate: markRead } = readMutation;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -94,7 +105,8 @@ function ConversationDetailContent() {
   };
 
 
-  const conversationNotFound = !convLoading && !conversation;
+  const conversationFailed = !conversation && conversationQuery.isError;
+  const conversationNotFound = !convLoading && !conversation && !conversationFailed;
   usePageTitle(
     conversation ? `Chat — ${conversation.client.full_name}` : "Chat",
   );
@@ -190,41 +202,33 @@ function ConversationDetailContent() {
         )
           throw new Error("Restore the exact saved draft before retrying.");
         const result = await queue.send(restored, restored.attachment_ids.length ? requestAttachmentReview : undefined);
-        toast.success(`Message recorded: ${result.state}`);
+        toast.success(queuedToast(result.state, restored.channel));
         return true;
       }
       if (channel === "NOTE") {
-        const { error } = await supabase.from("messages").insert({
-          conversation_id: id,
-          content,
-          type: "NOTE",
-          sender_type: "STAFF",
-          sender_id: session.user.id,
-          is_internal: true,
+        const outcome = await savePrivateNote(draftKey(session.user.id, id), content, {
+          insert: async (noteId, text) => supabase.from("messages").insert({
+            id: noteId,
+            conversation_id: id,
+            content: text,
+            type: "NOTE",
+            sender_type: "STAFF",
+            sender_id: session.user.id,
+            is_internal: true,
+          }),
+          read: async (noteId) => supabase.from("messages").select("content").eq("id", noteId).maybeSingle(),
         });
-        if (error) throw error;
-        toast.success("Note added");
-        return true;
-      } else if (channel === "SMS") {
-        if (
-          !consentFetched ||
-          consent?.can_message !== true ||
-          !conversation.client.primary_phone ||
-          consent.phone_number?.replace(/\D/g, "") !==
-            conversation.client.primary_phone.replace(/\D/g, "")
-        ) {
-          toast.error(
-            (consent?.phone_number?.replace(/\D/g, "") ===
-              conversation.client.primary_phone?.replace(/\D/g, "") &&
-              consent &&
-              smsBlockedText(consent)) ||
-              "No SMS consent on record for this number",
-          );
+        if (outcome !== "refused") void refreshMessages(queryClient);
+        if (outcome !== "saved") {
+          toast.error(noteMessages[outcome]);
           return false;
         }
-        const phone = conversation.client.primary_phone;
-        if (!phone) {
-          toast.error("Client has no phone number");
+        toast.success("Private note saved. Not sent to the client.");
+        return true;
+      } else if (channel === "SMS") {
+        const phone = channels.SMS.to;
+        if (!phone || !channels.SMS.allowed) {
+          toast.error(`Not sent. SMS unavailable: ${channels.SMS.reason ?? "still checking consent. Try again in a moment"}.`);
           return false;
         }
         const result = await queue.send({
@@ -235,16 +239,12 @@ function ConversationDetailContent() {
           body: content,
           attachment_ids: [],
         });
-        toast.success(
-          result.state === "pending"
-            ? "SMS queued"
-            : `Message recorded: ${result.state}`,
-        );
+        toast.success(queuedToast(result.state, "SMS"));
         return true;
       } else if (channel === "EMAIL") {
-        const email = conversation.client.primary_email;
+        const email = channels.EMAIL.to;
         if (!email) {
-          toast.error("Client has no email address");
+          toast.error("Not sent. This client has no email address on file.");
           return false;
         }
         const uploadTransport = createAttachmentUploadTransport(supabase, session.user.id,
@@ -263,18 +263,14 @@ function ConversationDetailContent() {
           body: content,
           attachment_ids: attachmentIds,
         }, attachmentIds.length ? requestAttachmentReview : undefined);
-        toast.success(
-          result.state === "pending"
-            ? "Email queued"
-            : `Message recorded: ${result.state}`,
-        );
+        toast.success(queuedToast(result.state, "EMAIL"));
         return true;
       }
       return false;
     } catch (err) {
       toast.error(
         channel === "NOTE"
-          ? "Unable to save the internal note. Your draft has been kept."
+          ? "The private note was not saved. Your draft has been kept."
           : err instanceof Error
             ? err.message
             : "Unable to confirm queue status. Keep the draft and retry unchanged.",
@@ -286,7 +282,7 @@ function ConversationDetailContent() {
     }
   };
 
-  if (conversationNotFound) {
+  if (conversationNotFound || conversationFailed) {
     return (
       <div className="flex min-h-0 flex-col h-full">
         <div className="flex items-center gap-3 border-b px-3 py-2.5 bg-card">
@@ -299,8 +295,15 @@ function ConversationDetailContent() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <p className="text-sm font-semibold">Conversation</p>
+          <p className="flex-1 text-sm font-semibold">Conversation</p>
+          <HeaderPhoneButton />
         </div>
+        {conversationFailed ? (
+          <LoadErrorState
+            label="This conversation"
+            onRetry={() => void conversationQuery.refetch()}
+          />
+        ) : (
         <div className="flex items-center justify-center flex-1 gap-3 flex-col">
           <p className="text-sm text-muted-foreground">
             Conversation not found
@@ -310,9 +313,10 @@ function ConversationDetailContent() {
             size="sm"
             onClick={() => navigate("/hub/chats")}
           >
-            Back to chats
+            Back to messages
           </Button>
         </div>
+        )}
       </div>
     );
   }
@@ -360,8 +364,9 @@ function ConversationDetailContent() {
             </Button>
           </>
         ) : (
-          <Skeleton className="h-8 w-48" />
+          <div className="flex-1"><Skeleton className="h-8 w-48" /></div>
         )}
+        <HeaderPhoneButton />
       </div>
 
       {/* Messages */}
@@ -426,7 +431,10 @@ function ConversationDetailContent() {
             ))}
           </div>
         ) : messages && messages.length > 0 ? (
-          <MessageTimeline messages={messages} />
+          <MessageTimeline
+            messages={messages}
+            onCopyToReply={(text, channel) => setReplyInsert({ text, channel })}
+          />
         ) : (
           <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
             No messages yet. Send the first one below.
@@ -457,16 +465,13 @@ function ConversationDetailContent() {
           key={`${session?.user.id}:${id}`}
           queue={queue}
           conversationId={id!}
-          recipients={{
-            EMAIL: conversation.client.primary_email,
-            SMS: conversation.client.primary_phone,
-          }}
+          channels={channels}
           onSend={handleSend}
-          defaultChannel={
+          insert={replyInsert}
+          clientFirstName={conversation.client.first_name}
+          preferredChannel={
             conversation.client.preferred_channel === "EMAIL" ? "EMAIL" : "SMS"
           }
-          smsOptedOut={smsOptedOut}
-          smsUnavailableReason={consent ? smsBlockedReason(consent) : null}
           disabled={isSending}
         />
       )}

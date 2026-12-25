@@ -530,6 +530,7 @@ try {
     exact: true,
   });
   await clinical.getByRole("button", { name: /· clinic · draft$/ }).click();
+  await clinical.getByRole("button", { name: /^Dictation and note helpers/ }).click();
   const panel = clinical.locator('details[aria-label="Dictation drafts"]');
   await panel.locator("summary").click();
   await panel

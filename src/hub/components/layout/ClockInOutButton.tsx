@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { useCurrentShift, useClockIn, useClockOut, durationSeconds } from "@/hub/hooks/use-time-clock";
+import { useCurrentShift, useClockIn, useClockOut, clockError, durationSeconds } from "@/hub/hooks/use-time-clock";
 
 // Header quick-action for clocking in/out. Shares the use-time-clock hook (and
 // its ["time-clock"] query cache) with the /hub/time page, so clocking in/out
@@ -31,18 +31,17 @@ export function ClockInOutButton() {
   if (!profile) return null;
   const onDuty = !!current;
   const pending = clockIn.isPending || clockOut.isPending;
-  const errMsg = (e: unknown, fb: string) => (e as { message?: string })?.message || fb;
 
   const handle = () => {
     if (onDuty) {
       clockOut.mutate(undefined, {
         onSuccess: () => toast.success("Clocked out"),
-        onError: (e) => toast.error(errMsg(e, "Couldn't clock out")),
+        onError: (e) => toast.error(clockError(e, "clock you out")),
       });
     } else {
       clockIn.mutate(undefined, {
         onSuccess: () => toast.success("Clocked in"),
-        onError: (e) => toast.error(errMsg(e, "Couldn't clock in")),
+        onError: (e) => toast.error(clockError(e, "clock you in")),
       });
     }
   };
@@ -64,7 +63,7 @@ export function ClockInOutButton() {
         variant={onDuty ? "outline" : "default"}
         disabled={pending}
         onClick={handle}
-        className={cn("h-8", onDuty ? "border-success/40 text-success hover:bg-success/10 hover:text-success" : "bg-success text-success-foreground hover:bg-success/90")}
+        className={cn("md:h-8", onDuty ? "border-success/40 text-success hover:bg-success/10 hover:text-success" : "bg-success text-success-foreground hover:bg-success/90")}
       >
         {onDuty ? <LogOut className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />}
         <span className="ml-1.5">{onDuty ? "Clock Out" : "Clock In"}</span>

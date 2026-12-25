@@ -55,7 +55,7 @@ export function Timeline360({ scope, id, clientId, filters, title = "Timeline", 
               onClick={() => setFilter(option.id)}
               className={cn(
                 "min-h-[36px] shrink-0 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                filter === option.id ? "border-terracotta bg-terracotta text-primary-foreground" : "bg-background hover:bg-accent",
+                filter === option.id ? "border-selected bg-selected text-selected-foreground" : "bg-background hover:bg-accent",
               )}
             >
               {option.label}

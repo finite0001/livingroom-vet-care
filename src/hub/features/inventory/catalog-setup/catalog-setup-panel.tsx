@@ -6,7 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { PriceLockedNote } from "@/hub/features/clinic-settings/PriceLockedNote";
+import { usePriceLocked } from "@/hub/features/clinic-settings/use-price-permission";
 import { products } from "../api";
+import { refreshProducts } from "../refresh";
 import {
   centsValue,
   errorMessage,
@@ -35,6 +38,7 @@ interface SourceFormProps {
 function SourceForm({ source, onSaved, onClose }: SourceFormProps) {
   const { session } = useAuth();
   const storageKey = `${session?.user.id}:${source.id}`;
+  const priceLocked = usePriceLocked();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(
@@ -200,14 +204,17 @@ function SourceForm({ source, onSaved, onClose }: SourceFormProps) {
               name="price"
               required
               inputMode="decimal"
+              key={String(priceLocked)}
+              readOnly={priceLocked}
               defaultValue={
                 pending.current
                   ? (pending.current.p_unit_price_cents / 100).toFixed(2)
-                  : ""
+                  : priceLocked ? "0.00" : ""
               }
             />
           </div>
         </fieldset>
+        {priceLocked && <PriceLockedNote newItem />}
         <p className="text-sm text-muted-foreground">
           Creates an active catalog product. Receive its actual lot and quantity
           separately. No stock or treatment is recorded here.
@@ -294,8 +301,7 @@ export function CatalogSetupPanel() {
     setMessage(
       "Catalog product linked. Receive stock when its lot, expiration and quantity are known.",
     );
-    void cache.invalidateQueries({ queryKey: ["inventory"] });
-    void cache.invalidateQueries({ queryKey: ["whogot-products"] });
+    void refreshProducts(cache);
   };
   return (
     <Card>

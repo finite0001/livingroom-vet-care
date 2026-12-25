@@ -166,12 +166,13 @@ test("filtered inbox uses bounded keyset pages and personal unread totals", asyn
   await page.getByLabel("Search household, pet or message").fill("Synthetic");
   await expect.poll(() => state.lists.at(-1)?.p_search).toBe("Synthetic");
   expect(state.lists.at(-1)?.p_before_id).toBeUndefined();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page
     .getByLabel("Assigned staff", { exact: true })
     .selectOption("unassigned");
   await page.getByLabel("Priority", { exact: true }).selectOption("URGENT");
   await page.getByLabel("Channel", { exact: true }).selectOption("EMAIL");
-  await page.getByLabel("Read status", { exact: true }).selectOption("unread");
+  await page.getByRole("button", { name: "Unread", exact: true }).click();
   await page.getByLabel("Tag", { exact: true }).fill("followup");
   await expect.poll(() => state.lists.at(-1)?.p_tags).toEqual(["followup"]);
   expect(state.lists.at(-1)).toMatchObject({
@@ -180,6 +181,12 @@ test("filtered inbox uses bounded keyset pages and personal unread totals", asyn
     p_channel: "EMAIL",
     p_read: "unread",
   });
+  await page.getByRole("button", { name: "Filters (4)", exact: true }).click();
+  await page.getByRole("button", { name: "Mine", exact: true }).click();
+  await expect.poll(() => state.lists.at(-1)?.p_assigned_to_id).toBe(staff);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect.poll(() => state.lists.at(-1)?.p_assignment).toBe("all");
+  expect(state.lists.at(-1)?.p_read).toBe("all");
 });
 
 test("read actions send exact displayed message and actor snapshot boundary", async ({
@@ -199,7 +206,15 @@ test("read actions send exact displayed message and actor snapshot boundary", as
     p_conversation_id: conversation,
     p_message_id: message,
   });
-  await page.getByRole("button", { name: "Read all active" }).click();
+  const readAll = async () => {
+    await page.getByRole("button", { name: "More message actions" }).click();
+    await page.getByRole("menuitem", { name: "Mark all as read" }).click();
+  };
+  await readAll();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  expect(state.snapshot).toBe(0);
+  await readAll();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Mark all as read" }).click();
   await expect.poll(() => state.applied).toBe(1);
   expect(state.snapshot).toBe(1);
   await expect(

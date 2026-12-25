@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { readAppointmentPreview, type SavedAppointmentContext } from "../scheduling/appointment-review-api";
+import { deliveryLabel } from "../communications/delivery-status";
 import { denverInstant, reminderOffsets } from "../scheduling/time";
 
 const reminderTime = new Intl.DateTimeFormat("en-US", {
@@ -16,10 +17,6 @@ const eligibility = {
   blocked: "Blocked at delivery review",
   policy_off: "Reminder policy off or missing",
   wording: "Wording or reviewer needs review",
-};
-const delivery = {
-  pending: "Queued", claimed: "In progress", accepted: "Accepted by provider",
-  delivered: "Delivered", uncertain: "Delivery uncertain", blocked: "Blocked", failed: "Delivery failed",
 };
 
 interface BookingRemindersProps {
@@ -78,7 +75,7 @@ export function SavedReminderPreview({ visit, disabled }: SavedReminderPreviewPr
       : preview.data?.jobs.length ? <ul className="divide-y">
         {preview.data.jobs.map((job) => <li key={job.id} className="space-y-1 py-2">
           <p className="font-medium">{reminderTime.format(new Date(job.remind_at))} (Denver) · {job.channel}</p>
-          <p>{job.delivery ? delivery[job.delivery] : job.status === "PENDING" ? "Pending" : job.status.toLowerCase()}</p>
+          <p>{job.delivery ? deliveryLabel(job.delivery) : job.status === "PENDING" ? "Pending" : job.status.toLowerCase()}</p>
           {(!job.delivery || (["pending","claimed"].includes(job.delivery) && job.eligibility !== "eligible"))
             && <p>{eligibility[job.eligibility]}</p>}
           {job.subject && <p>{job.subject}</p>}

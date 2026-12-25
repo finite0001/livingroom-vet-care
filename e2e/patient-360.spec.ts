@@ -1,5 +1,6 @@
 import { procedureVisit } from "./fixtures/procedure-visit";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import { deliveryLabel } from "../src/hub/features/communications/delivery-status";
 
 const staff = "11111111-1111-4111-8111-111111111111";
 const client = "33333333-3333-4333-8333-333333333333";
@@ -136,12 +137,13 @@ test("mobile patient 360 shows header, red flags, next steps and a unified timel
   const header = page.getByRole("region", { name: "Patient summary" });
   await expect(header.getByRole("heading", { name: "Luna" })).toBeVisible({ timeout: 30_000 });
   await expect(header.getByRole("link", { name: "Ada Lovelace", exact: true })).toBeVisible();
-  const flags = header.getByRole("list", { name: "Alerts and status" });
+  const flags = header.getByRole("list", { name: "Alerts" });
+  const status = header.getByRole("list", { name: "Status" });
   await expect(flags).toContainText("Allergy: Penicillin");
   await expect(flags).toContainText("Seizure history");
-  await expect(flags).toContainText("SMS blocked");
-  await expect(flags).toContainText("Prefers Text");
-  await expect(flags.getByRole("link", { name: "Balance due $40.00" })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=invoices`);
+  await expect(status).toContainText("SMS blocked");
+  await expect(status).toContainText("Prefers Text");
+  await expect(status.getByRole("link", { name: "Balance due $40.00" })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=invoices`);
   await expect(header.getByRole("link", { name: /^Call Ada Lovelace/ })).toHaveAttribute("href", "tel:+17205550360");
   await expect(header.getByRole("link", { name: "ada@example.test" })).toHaveAttribute("href", "mailto:ada@example.test");
 
@@ -162,7 +164,7 @@ test("mobile patient 360 shows header, red flags, next steps and a unified timel
   const timeline = page.getByRole("region", { name: "Timeline" });
   await expect(timeline.getByRole("link", { name: /Text from client/ })).toHaveAttribute("href", `/hub/conversation/${thread}`);
   await expect(timeline.getByRole("link", { name: /Incoming call/ })).toContainText("Missed incoming call");
-  await expect(timeline.getByRole("link", { name: /Visit note \(SOAP\)/ })).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=soap`);
+  await expect(timeline.getByRole("link", { name: /Visit note \(SOAP\)/ })).toHaveAttribute("href", `/hub/patient/${luna}?tab=medical&section=soap&record=55555555-5555-4555-8555-000000000003`);
   await timeline.getByRole("button", { name: "Load older entries" }).click();
   await expect(timeline.getByRole("link", { name: /Invoice/ })).toContainText("$40.00 due");
   await expect(timeline.getByRole("button", { name: "Load older entries" })).toHaveCount(0);
@@ -175,6 +177,46 @@ test("mobile patient 360 shows header, red flags, next steps and a unified timel
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
+});
+
+test("on a phone many red alerts stay short, counted and one tap away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  const problems = ["Seizure history", "Bites when handled around the back legs", "Heart murmur", "Collapsed trachea", "Kidney disease"];
+  await page.route("**/rest/v1/rpc/read_patient_360", (route) => route.fulfill({ json: {
+    ...patientRead,
+    high_priority_problems: problems.map((title, i) => ({ id: `prob-${i}`, pet_id: luna, pet_name: "Luna", title })),
+  } }));
+  await page.goto(`/hub/patient/${luna}`);
+  const alerts = page.getByRole("list", { name: "Alerts" });
+  await expect(alerts.getByText("Allergy: Penicillin")).toBeVisible({ timeout: 30_000 });
+  await expect(alerts.getByText("Kidney disease")).toBeHidden();
+  expect((await alerts.locator("xpath=..").boundingBox())!.height).toBeLessThan(844 * 0.2);
+  await page.getByRole("region", { name: "Timeline" }).getByRole("listitem").last().scrollIntoViewIfNeeded();
+  await expect(alerts.getByText("Allergy: Penicillin")).toBeInViewport();
+  await expect(page.getByRole("list", { name: "Status" })).not.toBeInViewport();
+  await alerts.getByRole("button", { name: "Show all 6 alerts" }).click();
+  for (const problem of problems) await expect(alerts.getByText(problem)).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const problem of problems) await expect(alerts.getByText(problem)).toBeVisible();
+  await expect(alerts.getByRole("button")).toBeHidden();
+});
+
+test("on a phone an allergy is never behind the button, however it was recorded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  const problems = ["Seizure history", "Heart murmur", "Allergy: Cephalexin", "Severe chicken allergy"];
+  await page.route("**/rest/v1/rpc/read_patient_360", (route) => route.fulfill({ json: {
+    ...patientRead,
+    high_priority_problems: problems.map((title, i) => ({ id: `prob-${i}`, pet_id: luna, pet_name: "Luna", title })),
+  } }));
+  await page.goto(`/hub/patient/${luna}`);
+  const alerts = page.getByRole("list", { name: "Alerts" });
+  for (const allergy of ["Allergy: Penicillin", "Allergy: Cephalexin", "Severe chicken allergy"])
+    await expect(alerts.getByText(allergy)).toBeInViewport({ timeout: 30_000 });
+  await expect(alerts.getByText("Seizure history")).toBeHidden();
+  await alerts.getByRole("button", { name: "Show all 5 alerts" }).click();
+  for (const problem of problems) await expect(alerts.getByText(problem)).toBeVisible();
 });
 
 test("next steps deep-link into the owning tab and section", async ({ page }) => {
@@ -199,8 +241,8 @@ test("household 360 aggregates pets and keeps legacy tab links working", async (
   const header = page.getByRole("region", { name: "Household summary" });
   await expect(header.getByRole("heading", { name: "Ada Lovelace" })).toBeVisible({ timeout: 30_000 });
   await expect(header).toContainText("2 active patients");
-  await expect(header.getByRole("list", { name: "Alerts and status" })).toContainText("Allergy (Luna): Penicillin");
-  await expect(header.getByRole("list", { name: "Alerts and status" })).toContainText("Luna: Seizure history");
+  await expect(header.getByRole("list", { name: "Alerts" })).toContainText("Allergy (Luna): Penicillin");
+  await expect(header.getByRole("list", { name: "Alerts" })).toContainText("Luna: Seizure history");
   const nextSteps = page.getByRole("list", { name: "Next steps" });
   await expect(nextSteps).toContainText("Luna: Visit note (SOAP) not signed");
   await expect(nextSteps.getByRole("link", { name: /Milo: Senior panel overdue/ })).toHaveAttribute("href", `/hub/patient/${milo}?tab=medical&section=labs`);
@@ -225,7 +267,7 @@ test("book visit quick action opens the existing booking form prefilled", async 
   await expect(page).toHaveURL(/\/hub\/schedule\?book=1/);
   const dialog = page.getByRole("dialog", { name: "Book appointment" });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
-  await expect(dialog.getByLabel("Household", { exact: true })).toHaveValue(client);
+  await expect(dialog.getByLabel("Household", { exact: true })).toHaveValue("Ada Lovelace");
   await dialog.getByRole("button", { name: /cancel|close/i }).first().click();
   await expect(page).toHaveURL(/\/hub\/schedule$/);
 
@@ -690,7 +732,7 @@ test("visit review keeps a deferred procedure separate from estimate acceptance 
   await clinical.getByText("Visit review, consent and follow-up", {exact: true}).click();
   await expect(clinical.getByText("Form required", {exact: true})).toBeVisible();
   await expect(clinical.getByText("Accepted · Text delivered")).toBeVisible();
-  await expect(clinical.getByText("$95.50 outstanding · Text accepted by provider, delivery unconfirmed")).toBeVisible();
+  await expect(clinical.getByText(`$95.50 outstanding · Text ${deliveryLabel("accepted").toLowerCase()}`)).toBeVisible();
   await clinical.getByRole("button", {name: "Record outcome"}).click();
   const dialog = page.getByRole("dialog", {name});
   await expect(dialog.getByRole("option", {name: "Performed"})).toHaveJSProperty("disabled", true);
@@ -720,4 +762,126 @@ test("visit review keeps a deferred procedure separate from estimate acceptance 
   await expect(page.getByText(/The visit could not be matched to this patient/)).toBeVisible();
   await expect(page.getByRole("button", {name: "Use this encounter"})).toHaveCount(0);
   await expect(page.getByText(/We couldn’t verify the visit/)).toBeVisible();
+});
+
+const api360 = "http://127.0.0.1:54321/rest/v1";
+interface NoteRow { id: string; pet_id: string; visit_at: string; visit_type: string; location: string; subjective: string; objective: string; assessment: string; plan: string; status: string; version: number; created_by: string; updated_by: string; signed_by: string | null; signed_at: string | null; created_at: string; updated_at: string }
+function noteRow(extra: Partial<NoteRow> = {}): NoteRow {
+  const at = `${shift(today, -2)}T18:00:00Z`;
+  return { id: "55555555-5555-4555-8555-000000000003", pet_id: luna, visit_at: at, visit_type: "clinic", location: "Clinic", subjective: "Saved history", objective: "", assessment: "", plan: "", status: "draft", version: 1, created_by: staff, updated_by: staff, signed_by: null, signed_at: null, created_at: at, updated_at: at, ...extra };
+}
+async function notes(page: Page, rows: NoteRow[]) {
+  await fixture(page);
+  await page.route(`${api360}/clinical_encounters?*`, (route) => route.fulfill({ json: rows }));
+  await page.route(`${api360}/rpc/read_encounter_appointment_plan`, (route) => route.fulfill({ json: null }));
+  await page.route(`${api360}/rpc/save_clinical_encounter`, (route) => {
+    const body = route.request().postDataJSON();
+    const row = noteRow({ id: "55555555-5555-4555-8555-000000000009", visit_at: body.p_visit_at, subjective: body.p_subjective });
+    rows.unshift(row);
+    return route.fulfill({ json: row });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`New visit note opens a blank note ready to type and stays put after saving (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await notes(page, []);
+    await page.goto(`/hub/patient/${luna}`);
+    await page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "New visit note" }).click({ timeout: 30_000 });
+    const text = page.getByLabel("Subjective", { exact: true });
+    await expect(text).toBeFocused();
+    await expect(text).toBeInViewport();
+    await page.waitForTimeout(1_800); // longer than the section alignment window
+    await expect(text).toBeFocused();
+    await page.keyboard.type("Limping since Tuesday");
+    await page.screenshot({ path: test.info().outputPath(`new-note-${width}.png`) });
+    const save = page.getByRole("button", { name: "Save draft", exact: true });
+    await save.scrollIntoViewIfNeeded();
+    const before = (await text.boundingBox())!.y;
+    await save.click();
+    await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeInViewport();
+    await page.waitForTimeout(500);
+    expect(Math.abs((await text.boundingBox())!.y - before)).toBeLessThan(60);
+    await expect(text).toHaveValue("Limping since Tuesday");
+    const helpers = page.getByRole("button", { name: /Dictation and note helpers/ });
+    await expect(helpers).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#note-helpers")).toBeHidden();
+    await expect(page.locator("#note-helpers").locator("> *")).not.toHaveCount(0);
+    await helpers.click();
+    await expect(page.locator("#note-helpers")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath(`saved-note-${width}.png`) });
+  });
+}
+
+test("New visit note offers today's saved draft before starting another", async ({ page }) => {
+  await notes(page, [noteRow({ visit_at: new Date().toISOString(), subjective: "Started this morning" })]);
+  await page.goto(`/hub/patient/${luna}`);
+  await page.getByRole("link", { name: "New visit note" }).click({ timeout: 30_000 });
+  const offer = page.getByRole("group", { name: "Today's draft" });
+  await expect(offer).toBeInViewport();
+  await expect(page.getByLabel("Subjective", { exact: true })).toHaveCount(0);
+  await offer.getByRole("button", { name: "Continue today's draft" }).click();
+  await expect(page.getByLabel("Subjective", { exact: true })).toHaveValue("Started this morning");
+  await expect(page.getByLabel("Subjective", { exact: true })).toBeFocused();
+  await expect(offer).toHaveCount(0);
+});
+
+test("a timeline visit opens that note, and never replaces unsaved text", async ({ page }) => {
+  await notes(page, [noteRow()]);
+  await page.goto(`/hub/patient/${luna}`);
+  await page.getByRole("link", { name: /Visit note \(SOAP\).*Draft/ }).click({ timeout: 30_000 });
+  const text = page.getByLabel("Subjective", { exact: true });
+  await expect(text).toHaveValue("Saved history");
+  await expect(page.getByRole("heading", { name: "Draft visit note" })).toBeInViewport();
+  await text.fill("Not saved yet");
+  await page.getByRole("link", { name: "New visit note" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "unfinished work" })).toBeInViewport();
+  await expect(text).toHaveValue("Not saved yet");
+});
+
+test("a timeline lab result opens that lab order", async ({ page }) => {
+  await fixture(page);
+  const id = "55555555-5555-4555-8555-00000000000a";
+  const row = { id, pet_id: luna, test_name: "Senior panel", status: "resulted", due_date: null, result_date: today, collected_date: null, accession: "", notes: "", template_id: null, template_version: null, interval_days: null, interval_anchor: null, override_reason: "", result_document_id: null, reminders_enabled: false, version: 1, created_at: `${today}T12:00:00Z` };
+  await page.route(`${api360}/patient_lab_orders?*`, (route) => route.fulfill({ json: [row] }));
+  await page.route(`${api360}/rpc/list_patient_timeline`, (route) => route.fulfill({ json: { version: 1, entries: [timelineEntry("lab", id, `${today}T12:00:00Z`, { title: "Senior panel", status: "resulted", ref: { lab: "order" } })], has_more: false, next_cursor: null } }));
+  await page.goto(`/hub/patient/${luna}`);
+  await page.getByRole("link", { name: /Senior panel/ }).click({ timeout: 30_000 });
+  await expect(page.getByLabel("Test name")).toHaveValue("Senior panel");
+  await expect(page.getByRole("group", { name: /Edit saved lab work/ })).toBeInViewport();
+});
+
+test("Add allergy saves a red alert that shows in the header at once", async ({ page }) => {
+  await fixture(page);
+  const alerts = [...patientRead.high_priority_problems];
+  await page.route(`${api360}/rpc/read_patient_360`, (route) => route.fulfill({ json: { ...patientRead, high_priority_problems: alerts } }));
+  await page.route(`${api360}/rpc/save_patient_problem`, (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ p_title: "Allergy: Cephalexin", p_importance: "high", p_status: "active" });
+    alerts.push({ id: "prob-2", pet_id: luna, pet_name: "Luna", title: body.p_title });
+    return route.fulfill({ json: { id: "prob-2", pet_id: luna, title: body.p_title, notes: "", onset_date: null, status: "active", importance: "high", version: 1 } });
+  });
+  await page.goto(`/hub/patient/${luna}?tab=medical`);
+  await page.getByRole("navigation", { name: "Jump to" }).getByRole("link", { name: "Problems and allergies" }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Add allergy", exact: true }).click();
+  const title = page.getByLabel("Problem or diagnosis", { exact: true });
+  await expect(title).toBeFocused();
+  await expect(page.getByRole("button", { name: "Save problem" })).toBeDisabled();
+  await page.keyboard.type("Cephalexin");
+  await page.getByRole("button", { name: "Save problem" }).click();
+  await expect(page.getByRole("list", { name: "Alerts" })).toContainText("Allergy: Cephalexin");
+});
+
+test("household cards fit a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  await page.goto(`/hub/client/${client}`);
+  await expect(page.getByRole("region", { name: "Household timeline" })).toBeVisible({ timeout: 30_000 });
+  for (const name of ["Household details", "Household timeline"]) {
+    const box = (await page.getByRole("region", { name }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  const add = (await page.getByRole("region", { name: "Household details" }).getByRole("button", { name: "Add patient" }).boundingBox())!;
+  expect(add.x + add.width).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: test.info().outputPath("household-390.png"), fullPage: true });
 });

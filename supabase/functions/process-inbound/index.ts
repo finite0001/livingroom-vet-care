@@ -1,6 +1,6 @@
 import { authenticateWorker } from "../_shared/worker-auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { processInboundBatch } from "../_shared/inbound/process.ts";
 serve(async (req) => {
   const key = authenticateWorker(req, {

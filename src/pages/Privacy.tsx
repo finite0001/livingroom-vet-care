@@ -1,4 +1,4 @@
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -43,13 +43,14 @@ const privacySections: readonly LegalSection[] = [
   {
     title: "Updates",
     body: [
-      "This policy may be updated as the practice opens, confirms contact channels, and adds owner-approved services.",
+      "This policy may be updated as the practice opens, confirms contact channels, and adds services.",
       "Questions about this policy can be sent to {email}, by phone at {phone}, or through the contact form.",
     ],
   },
 ];
 
 const Privacy = () => {
+  const { practice } = usePracticeFacts();
   usePublicRouteMetadata("/privacy");
 
   return (

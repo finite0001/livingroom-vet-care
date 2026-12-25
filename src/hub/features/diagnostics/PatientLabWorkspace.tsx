@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,8 @@ interface Props {
   plannedAppointmentId?: string | null;
   plannedProcedureId?: string | null;
   plannedEncounterId?: string | null;
+  recordId?: string | null;
+  linkKey?: string;
 }
 /** One patient navigation signal combines both editors; peer editors cannot overwrite it. */
 export function PatientLabWorkspace({
@@ -21,6 +24,8 @@ export function PatientLabWorkspace({
   plannedAppointmentId,
   plannedProcedureId,
   plannedEncounterId,
+  recordId,
+  linkKey,
 }: Props) {
   const { session } = useAuth();
   const actor = session?.user.id ?? "";
@@ -40,9 +45,9 @@ export function PatientLabWorkspace({
   const [opened, setOpened] = useState(() => {
     try {
       return (
-        sessionStorage.getItem(preference) === "true" ||
+        hubTabStorage.getItem(preference) === "true" ||
         Boolean(
-          sessionStorage.getItem(`lrv:diagnostic-action:${actor}:${petId}`),
+          hubTabStorage.getItem(`lrv:diagnostic-action:${actor}:${petId}`),
         )
       );
     } catch {
@@ -77,7 +82,7 @@ export function PatientLabWorkspace({
               disabled={disabled || labDirty}
               onClick={() => {
                 try {
-                  sessionStorage.setItem(preference, "true");
+                  hubTabStorage.setItem(preference, "true");
                 } catch {
                   /* Optional view preference; opening is still available. */
                 }
@@ -101,6 +106,8 @@ export function PatientLabWorkspace({
         <PatientLabWork
           petId={petId}
           onDirtyChange={setLabDirty}
+          recordId={recordId}
+          linkKey={linkKey}
           plannedLab={plannedLab && plannedAppointmentId && plannedEncounterId ? {
             appointmentId: plannedAppointmentId,
             encounterId: plannedEncounterId,

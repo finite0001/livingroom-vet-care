@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -79,7 +80,7 @@ function RecapSession({
   const storageKey = `lrv:recap-pending:${actor}:${petId}`;
   const [invalidStorage] = useState(() => {
     try {
-      const raw = sessionStorage.getItem(storageKey);
+      const raw = hubTabStorage.getItem(storageKey);
       if (raw) {
         const value = pendingRecapSchema.parse(JSON.parse(raw));
         if (value.actor_id !== actor || value.pet_id !== petId) throw Error();
@@ -91,7 +92,7 @@ function RecapSession({
   });
   const [pending, setPending] = useState<PendingRecap | null>(() => {
     try {
-      const raw = sessionStorage.getItem(storageKey);
+      const raw = hubTabStorage.getItem(storageKey);
       const value = raw ? pendingRecapSchema.parse(JSON.parse(raw)) : null;
       return value?.actor_id === actor && value?.pet_id === petId
         ? value
@@ -170,11 +171,11 @@ function RecapSession({
   const sourceBlocked = controlsBlocked || reviewDirty || attemptActive;
   function persist(value: PendingRecap | null) {
     if (value)
-      sessionStorage.setItem(
+      hubTabStorage.setItem(
         storageKey,
         JSON.stringify(pendingRecapSchema.parse(value)),
       );
-    else sessionStorage.removeItem(storageKey);
+    else hubTabStorage.removeItem(storageKey);
     setPending(value);
   }
   function clearAuthorization() {

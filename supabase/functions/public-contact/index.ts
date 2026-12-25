@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createContactHandler } from "./handler.ts";
 const db = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
@@ -19,6 +19,13 @@ Deno.serve(
       allowedHostnames: list("CONTACT_ALLOWED_HOSTNAMES"),
     },
     {
+      async consumeSource(hash) {
+        const { data, error } = await db.rpc("consume_contact_source_budget", {
+          p_source_hash: hash,
+        });
+        if (error) throw error;
+        return data === true;
+      },
       async consumeBudget() {
         const { data, error } = await db.rpc("consume_contact_intake_budget");
         if (error) throw error;

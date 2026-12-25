@@ -1,0 +1,34 @@
+{
+  "kind": "clinic-day-fixes-cli234-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 233,
+  "migration_count": 234,
+  "migration": "20261224165000_clinic_day_fixes.sql",
+  "framing": {
+    "bytes": 19196,
+    "sha256": "6095834352ff714a8c97838e00d9106a2469e829a56b020ef3311c75dd123d55",
+    "statement_count": 16,
+    "compact_array_sha256": "15e8eb8e7a407e3372fc1da96af10bdba99b0102a37c7f338313153de9ebd831",
+    "postgres_array_sha256": "dfa2a42b8d21a9b22393c38b6fb381df7ead9c8adfed1ac8ce7c075b600f96e7",
+    "postgres_array_bytes": 19461,
+    "statement_sha256s": [
+      "339b040aa81f728989fe15fe0e976839f234dafb6575685c397f1c5497c4290c",
+      "86f97a8ce6d99abc4c42dfa744f27ab0172ce74f075c3aba57bbdc6980f8343f",
+      "61383b7c8f9cf45a36090532504c460e111f7666610ee054a9245f01af74bb6b",
+      "1923407c9d6f5fbc99973889f95cde704e89de1f1afad7ae7a79a6a19469f39b",
+      "6b5707d91b51378e444cd5a6cf77b36973486c3894bdc0269ea24ec06ad3af18",
+      "71e0ab48ffc780cf0dbf411e69758d637d7a5b5ac299d72ccf0364ad1e41ae64",
+      "4d79e108f504bbe2c86de848cba5c97246f03063b0fb6c498a7050edcefee372",
+      "6224ef9d930b75bfb1ca060a51843bb065640f974450a841770b9bf7a8485a00",
+      "824dade8294b5cf6c0e9e10c268c0da9642de23a31a37c0f35c5ac25769abaa8",
+      "5e3bf421b62bda1bb9154d074dd7725f15ed328e897d2dcf9bd5edeab0f9e1f9",
+      "4d5b61eb5e3c229bb907c4ad0fce0332dcc6ce3e4165297f46f73d1aea419242",
+      "e30aa8a1018791bd24b6cc3661faae19c921b52529d63c63fc609d0a2b24ff2c",
+      "bd0ce4302ad054833d1e2a34f1b93491630a250b3769418e915ea18d1e027bf5",
+      "cd3429769ca3fc2e17669b72d340bfcdc9058037630f3558a844e31e1a4788dc",
+      "73342d2853fefd157ef11e2efc40f3306b684f099da76bd3a226cbf15cc7f7d6",
+      "6ac27091e09a64801bce053b6ee35a30c01c7c7a323af6b951fc7cc829175eef"
+    ]
+  },
+  "database_operations": 0
+}

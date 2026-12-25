@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { practice, practiceAddress, practiceLaunchSummary, practicePhoneHref, visitButtonLabel } from "../src/config/practice.ts";
 
 const backend = "http://127.0.0.1:54321";
 const user = {
@@ -47,7 +48,7 @@ test.beforeEach(async ({ page }) => {
 
 test("password setup is a public route and invalid links offer recovery", async ({ page }, testInfo) => {
   await page.goto("/hub/reset-password#error=access_denied&error_code=otp_expired&error_description=Expired");
-  await expect(page.getByRole("heading", { name: "Set your password" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("expired or is invalid");
   await expect(page.getByRole("button", { name: "Save password" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("expired-reset-link.png"), fullPage: true });
@@ -62,19 +63,18 @@ test("contact CTA reaches a working form with accurate launch and domain informa
   await page.goto("/");
   const domain = await page.evaluate(async (moduleUrl) => (await import(moduleUrl)).practice.domain, "/src/config/practice.ts");
   expect(domain).toBe("thelivingroom.vet");
-  await page.getByRole("link", { name: "Request a Visit", exact: true }).first().click();
+  await page.getByRole("link", { name: visitButtonLabel, exact: true }).first().click();
   await expect(page).toHaveURL(/\/contact#contact-form$/);
-  await expect(page.getByRole("heading", { name: "Request a Visit or Ask a Question" })).toBeInViewport();
-  await expect(page.getByText(/Housecalls: targeting late 2027/).first()).toBeVisible();
-  await expect(page.getByText(/Clinic: targeting early 2027/).first()).toBeVisible();
-  await expect(page.getByText(/If you can’t reach us, contact your nearest local 24-hour emergency veterinary service\./)).toBeVisible();
-  await expect(page.getByText("2619 Spruce Street, Boulder, CO", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: visitButtonLabel })).toBeInViewport();
+  await expect(page.getByText(practiceLaunchSummary).first()).toBeVisible();
+  await expect(page.getByText(practice.emergencyInstructions)).toBeVisible();
+  await expect(page.getByText(practiceAddress, { exact: true }).first()).toBeVisible();
   const contactLinks = page.locator("#main-content");
-  await expect(contactLinks.locator('a[href="tel:+17207646677"]')).toHaveText("(720) 764-6677");
-  await expect(contactLinks.locator('a[href="mailto:admin@thelivingroom.vet"]')).toHaveText("admin@thelivingroom.vet");
+  await expect(contactLinks.locator(`a[href="${practicePhoneHref}"]`)).toHaveText(practice.phone!);
+  await expect(contactLinks.locator(`a[href="mailto:${practice.email}"]`)).toHaveText(practice.email!);
   await expect(contactLinks.locator('a[href^="tel:"], a[href^="mailto:"]')).toHaveCount(2);
-  await expect(page.locator('footer a[href="tel:+17207646677"]')).toHaveCount(1);
-  await expect(page.getByText("© 2026 The Living Room Vet PLLC. All rights reserved.")).toBeVisible();
+  await expect(page.locator(`footer a[href="${practicePhoneHref}"]`)).toHaveCount(1);
+  await expect(page.getByText(`© 2026 ${practice.legalName}. All rights reserved.`)).toBeVisible();
   await page.getByRole("button", { name: "Send Message" }).click();
   await expect(page.getByText("Name is required", { exact: true })).toBeVisible();
   await page.getByLabel("Name", { exact: false }).fill("Synthetic Browser Check");
@@ -88,7 +88,7 @@ test("contact CTA reaches a working form with accurate launch and domain informa
     return route.fulfill({ status: 200, json: {received:true} });
   });
   await page.getByRole("button", { name: "Send Message" }).click();
-  await expect(page.getByText("Request received", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Thank you. We have your message." })).toBeVisible();
   await expect(page.getByText(/This is not a confirmed appointment/).first()).toBeVisible();
   expect(requests).toBe(1);
   await page.screenshot({ path: testInfo.outputPath("contact-request.png"), fullPage: true });

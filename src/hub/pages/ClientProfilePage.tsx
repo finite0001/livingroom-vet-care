@@ -95,14 +95,14 @@ export default function ClientProfilePage() {
   }
 
   const read = summary.data;
-  const shown = (value: HouseholdTab) => cn("mt-0 space-y-5", tab !== value && "hidden");
+  const shown = (value: HouseholdTab) => cn("mt-4 space-y-5", tab !== value && "hidden");
   const activePets = client.pets.filter((pet) => !pet.archived_at && !pet.deceased_at);
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <AlertDialog open={blocker.state === "blocked"}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Leave unfinished household work?</AlertDialogTitle><AlertDialogDescription>Unsent edits will be discarded. Submitted requests may already be recorded. Estimate recovery requests remain saved; recover those requests and review invoice history before submitting again.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel onClick={() => blocker.state === "blocked" && blocker.reset()}>Stay and reconcile</AlertDialogCancel><AlertDialogAction onClick={() => blocker.state === "blocked" && blocker.proceed()}>Leave and recover later</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
 
-      {read ? <Header360 read={read} manage={<EditClientDialog client={client} />} /> : (
+      {read ? <Header360 read={read} manage={<EditClientDialog client={client} startOpen={searchParams.get("edit") === "1"} />} /> : (
         <header className="sticky top-0 z-20 border-b bg-card">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:px-6">
             <div className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export default function ClientProfilePage() {
           <TabsContent value="overview" forceMount className={shown("overview")}>
             {visited.has("overview") && <>
               <NextSteps360 steps={steps} loading={summary.isPending} error={summary.isError} onRetry={() => void summary.refetch()} />
-              <div className="grid items-start gap-5 lg:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_2fr]">
                 <section aria-labelledby="household-details" className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
                   <h2 id="household-details" className="font-display text-lg">Household details</h2>
                   <dl className="space-y-2">

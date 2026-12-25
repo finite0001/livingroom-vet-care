@@ -1,8 +1,8 @@
 import { refreshScheduleFacts } from "./refresh-schedule-facts";
 import { editorCompletionReceiptSchema } from "./next-visit-review-model";
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router-dom";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { usePatientAlertReview } from "../clinical/alert-review";
@@ -17,13 +17,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Tables } from "@/integrations/supabase/types";
-import { denverInstant, denverLocal, reminderOffsets } from "./time";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { navItems } from "@/hub/components/layout/nav-items";
+import { defaultBookingTime, denverInstant, denverLocal, reminderOffsets, shortLocalLabel } from "./time";
+import { HouseholdPicker, type Household } from "./HouseholdPicker";
+import { didNotHappen, visitActions, visitStatuses } from "./visit-status";
 import { practiceBaseAddress } from "./housecall-route";
 import { appointmentBinding, catalogList } from "./catalog-api";
 import { listProcedures, type Procedure } from "../procedures/api";
 import { ProcedureChoices } from "./ProcedureChoices";
 import { additionalPetExam, remoteService, serviceReviewIssue } from "./procedure-services";
 import { ProcedureVisitPanel } from "@/hub/features/procedures/ProcedureVisitPanel";
+import { NoReminderNote } from "../clinic-day/NoReminderNote";
 import { BookingReminders, SavedReminderPreview } from "../care-reminders/BookingReminders";
 import { TeleconsultJoiningInstructions } from "./TeleconsultJoiningInstructions";
 import { visitTypeLabel, type VisitMode } from "./visit-mode";
@@ -48,20 +54,16 @@ import type {
 } from "./next-visit-model";
 type Appointment = Tables<"appointments">;
 const baseAddress = practiceBaseAddress;
-const statusLabels = {
-  SCHEDULED: "Booked",
-  CONFIRMED: "Checked in",
-  COMPLETED: "Completed",
-  CANCELLED: "Canceled",
-  NO_SHOW: "No show",
-};
 const selectClass =
   "flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 import { toast } from "sonner";
 import { useCompletionCheck } from "./use-completion-check";
+import { outcomeUnknown, plainError } from "@/hub/lib/plain-error";
 interface EditorProps {
   appointment: Appointment | null;
   initialDay: string;
+  /** Days already on screen behind the form, so a saved visit elsewhere gets a "View day" link. */
+  shownDays?: string[];
   initialClientId?: string;
   initialPetId?: string;
   siblingVisit?: Appointment | null;
@@ -75,6 +77,7 @@ interface EditorProps {
 export function AppointmentEditor({
   appointment,
   initialDay,
+  shownDays,
   initialClientId,
   initialPetId,
   siblingVisit,
@@ -85,25 +88,28 @@ export function AppointmentEditor({
   followup,
   onOutcome,
 }: EditorProps) {
-  const { session } = useAuth();
+  const { session, hasRole } = useAuth();
+  const navigate = useNavigate();
   const cache = useQueryClient();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [editingInstructions, setEditingInstructions] = useState(false);
   const [relatedId, setRelatedId] = useState(siblingVisit?.id ?? "");
   const [error, setError] = useState("");
-  const [householdSearch, setHouseholdSearch] = useState("");
+  const [picked, setPicked] = useState<Household | null>(null);
+  const [moreOpen, setMoreOpen] = useState(Boolean(appointment));
   const [clientId, setClientId] = useState(
     appointment?.client_id ??
       followup?.occurrence.client_id ??
       initialClientId ??
       "",
   );
-  const [petId, setPetId] = useState(
-    appointment?.pet_id ?? followup?.occurrence.pet_id ?? initialPetId ?? "",
+  // Null means not chosen by hand, so the form may offer an obvious answer.
+  const [petChoice, setPetId] = useState<string | null>(
+    appointment?.pet_id ?? followup?.occurrence.pet_id ?? (initialPetId || null),
   );
-  const [clinician, setClinician] = useState(
-    appointment?.assigned_dvm_id ?? "",
+  const [clinicianChoice, setClinician] = useState<string | null>(
+    appointment ? (appointment.assigned_dvm_id ?? "") : null,
   );
   const priorMode = siblingVisit?.visit_type ?? followup?.occurrence.snapshot.visit_type;
   const chooseLocation = Boolean(siblingVisit || followup);
@@ -116,7 +122,7 @@ export function AppointmentEditor({
       ? denverLocal(appointment.scheduled_at)
       : followup
         ? ""
-        : `${initialDay}T09:00`,
+        : defaultBookingTime(initialDay),
   );
   const [duration, setDuration] = useState(
     String(appointment?.duration_minutes ?? 30),
@@ -137,13 +143,10 @@ export function AppointmentEditor({
     (appointment?.reminder_offsets ?? [48, 24]).join(","),
   );
   const lookups = useQuery({
-    queryKey: ["schedule-lookups", householdSearch, clientId],
+    queryKey: ["schedule-lookups", clientId],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const results = await Promise.all([
-        supabase.rpc("search_clients", {
-          p_search: householdSearch,
-          p_limit: 50,
-        }),
         supabase
           .from("pets")
           .select("id,name,species,client_id,archived_at,deceased_at,allergies")
@@ -158,17 +161,24 @@ export function AppointmentEditor({
       ]);
       for (const result of results) if (result.error) throw result.error;
       return {
-        clients: [
-          ...results[0].data!,
-          ...results[3].data!.filter(
-            (client) => !results[0].data!.some((row) => row.id === client.id),
-          ),
-        ],
-        pets: results[1].data!,
-        staff: results[2].data!,
+        household: results[2].data![0] as Household | undefined,
+        pets: results[0].data!,
+        staff: results[1].data!,
       };
     },
   });
+  const household = !clientId
+    ? null
+    : ([lookups.data?.household, picked].find((row) => row?.id === clientId) ??
+      { id: clientId, full_name: null, housecall_address: null });
+  const pets = lookups.data?.pets.filter(
+    (pet) =>
+      pet.client_id === clientId &&
+      pet.id !== siblingVisit?.pet_id &&
+      ((!pet.archived_at && !pet.deceased_at) || pet.id === appointment?.pet_id),
+  ) ?? [];
+  const onlyPet = pets.length === 1 && clientId !== appointment?.client_id ? pets[0].id : "";
+  const petId = petChoice ?? onlyPet;
   const [typeId, setTypeId] = useState(""),
     [resourceId, setResourceId] = useState(""),
     [reviewNote, setReviewNote] = useState("");
@@ -199,6 +209,12 @@ export function AppointmentEditor({
     (entry) => entry.published?.id === typeId,
   )?.published;
   const definition = selectedType?.definition as TypeDefinition | undefined;
+  // The person booking is usually the one seeing the visit, unless it needs a veterinarian and they are not one.
+  const me = session?.user.id ?? "";
+  const suggestMe = lookups.data?.staff.some((staff) => staff.id === me)
+    && (definition?.staffing !== "dvm" || hasRole("DVM"));
+  const clinician = clinicianChoice ?? (suggestMe ? me : "");
+  const setupStaff = hasRole("DVM") || hasRole("ADMIN");
   const [planned, setPlanned] = useState<Pick<Procedure, "id" | "name" | "version">[]>([]);
   const procedures = useQuery({
     queryKey: ["procedures"],
@@ -286,7 +302,7 @@ export function AppointmentEditor({
       if (saved.context) onCompleted?.(saved.context);
       else
         toast.success(
-          "Appointment saved. No new completion transition was recorded.",
+          "Visit saved.",
         );
     },
   );
@@ -303,8 +319,8 @@ export function AppointmentEditor({
     completionAction.pending;
   const fields = JSON.stringify({
     clientId,
-    petId,
-    clinician,
+    petChoice,
+    clinicianChoice,
     visitType,
     address,
     local,
@@ -363,7 +379,7 @@ export function AppointmentEditor({
       setReviewNote("");
       setPlanned([]);
       setNotice(
-        "The patient or location changed. Your entered times are retained; choose and review a matching appointment type.",
+        "The patient or location changed. Your times are kept. Choose a visit type that fits.",
       );
     }
   }
@@ -423,14 +439,31 @@ export function AppointmentEditor({
         if (context) onCompleted?.(context);
         else
           toast.success(
-            "Appointment saved. No new completion transition was recorded.",
+            "Visit saved.",
           );
       } catch {
         toast.error(
-          "Appointment saved; next-visit review could not load. Open its patient history or the pending queue.",
+          "Visit saved, but the next-visit step could not load. Open it from Pending next visits.",
         );
       }
-    }
+    } else announce(saved);
+  }
+  /** Say what was saved, and offer the day when it isn't the one on screen. */
+  function announce(saved: BookingReceipt["appointment"]) {
+    const day = local.slice(0, 10);
+    const pet = pets.find((row) => row.id === petId)?.name ?? "Visit";
+    const when = `${pet}, ${shortLocalLabel(local)}`;
+    const text = !appointment
+      ? `Booked: ${when}`
+      : didNotHappen({ status })
+        ? visitActions[status as "CANCELLED" | "NO_SHOW"].done
+        : denverLocal(appointment.scheduled_at) !== local
+          ? `Visit moved: ${when}`
+          : "Visit updated";
+    toast.success(text, shownDays?.includes(day) ? undefined : {
+      duration: 10_000,
+      action: { label: "View day", onClick: () => navigate(`/hub/schedule?date=${day}#appointment-${saved.id}`) },
+    });
   }
   const alerts = usePatientAlertReview(petId);
   function reviewedBooking(nextStatus: Appointment["status"]) {
@@ -500,6 +533,12 @@ export function AppointmentEditor({
       ((typeId || replacing) && !selectedType)
     )
       return;
+    // Open the hidden section when what needs fixing is inside it.
+    try {
+      reminderOffsets(offsets);
+    } catch {
+      setMoreOpen(true);
+    }
     if (followup) {
       try {
         const booking = reviewedBooking("SCHEDULED");
@@ -576,17 +615,121 @@ export function AppointmentEditor({
       if (error) throw error;
       await completeManaged({ appointment: data });
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : ((cause as { message?: string })?.message ??
-              "Appointment could not be saved. Your changes are retained."),
-      );
+      setError(plainError(cause, { action: "save this appointment", check: "the schedule" }));
+      if (outcomeUnknown(cause)) refreshScheduleFacts(cache, session.user.id, petId, clientId);
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
+  const needsTimeNote = Boolean(
+    definition && requiresTimeReview(definition, Number(duration), Number(before), Number(after)),
+  );
+  // Never hide something this visit needs or already carries.
+  const moreForced = Boolean(definition?.resource_kind) || staleResource
+    || (visitType === "clinic" && (Number(before) > 0 || Number(after) > 0));
+  const roomField = (
+    visitType && !remote && <div>
+    <Label htmlFor="booking-room">
+      Room or equipment{definition?.resource_kind ? "" : " (optional)"}
+    </Label>
+    {selectedType ? (
+      <select
+        id="booking-room"
+        className={selectClass}
+        required={Boolean(definition?.resource_kind)}
+        value={resourceId}
+        onChange={(event) => {
+          setResourceId(event.target.value);
+          setRoom(
+            catalog.data?.resources.find(
+              (entry) =>
+                entry.published?.id === event.target.value,
+            )?.published?.definition.name ?? "",
+          );
+        }}
+      >
+        <option value="">
+          {definition?.resource_kind
+            ? "Choose one"
+            : "None"}
+        </option>
+        {staleResource && (
+          <option value={resourceId}>
+            No longer available. Choose again
+          </option>
+        )}
+        {catalog
+          .data?.resources.filter((entry) => {
+            const resource = entry.published?.definition as
+              ResourceDefinition | undefined;
+            return (
+              resource &&
+              resource.visit_types.some(
+                (mode) => mode === visitType,
+              ) &&
+              (!definition?.resource_kind ||
+                resource.resource_kind ===
+                  definition.resource_kind)
+            );
+          })
+          .map((entry) => (
+            <option key={entry.id} value={entry.published!.id}>
+              {entry.published!.definition.name}
+            </option>
+          ))}
+      </select>
+    ) : (
+      <Input
+        id="booking-room"
+        readOnly={frozen}
+        value={room}
+        maxLength={150}
+        onChange={(event) => setRoom(event.target.value)}
+      />
+    )}
+  </div>
+  );
+  const travelFields = (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div>
+        <Label htmlFor="booking-before">
+          Travel time before (minutes)
+        </Label>
+        <Input
+          id="booking-before"
+          readOnly={
+            frozen ||
+            Boolean(definition && !definition.allow_override)
+          }
+          type="number"
+          min={0}
+          max={240}
+          required
+          value={before}
+          onChange={(event) => setBefore(event.target.value)}
+        />
+      </div>
+      <div>
+        <Label htmlFor="booking-after">
+          Travel time after (minutes)
+        </Label>
+        <Input
+          id="booking-after"
+          readOnly={
+            frozen ||
+            Boolean(definition && !definition.allow_override)
+          }
+          type="number"
+          min={0}
+          max={240}
+          required
+          value={after}
+          onChange={(event) => setAfter(event.target.value)}
+        />
+      </div>
+    </div>
+  );
   return (
     <>
       <Dialog
@@ -605,18 +748,6 @@ export function AppointmentEditor({
                   : "Book appointment"}
             </DialogTitle>
           </DialogHeader>
-          <div>
-            <Label htmlFor="booking-search">Find household by name</Label>
-            <Input
-              id="booking-search"
-              disabled={blocked || editingInstructions || Boolean(siblingVisit)}
-              value={householdSearch}
-              onChange={(event) => setHouseholdSearch(event.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">
-              Showing up to 50 matches. Refine the name to find a household.
-            </p>
-          </div>
           {lookups.isPending ||
           catalog.isPending ||
           Boolean(appointment && binding.isPending) ? (
@@ -638,43 +769,28 @@ export function AppointmentEditor({
             </div>
           ) : (
             <form onSubmit={save} className="space-y-4">
+              {appointment && !followup && <NoReminderNote appointmentId={appointment.id} />}
               <fieldset disabled={blocked || editingInstructions} className="space-y-4">
                 {siblingVisit && <p className="rounded-md border bg-muted p-3 text-sm">
-                  Choose another pet, a reviewed visit type and a separate time. Each pet keeps its own chart, approvals and bill.
+                  Choose another pet, a visit type and a separate time. Each pet keeps its own chart, approvals and bill.
                 </p>}
                 {chooseLocation && <p className="text-sm text-muted-foreground">
                   {priorMode && `${siblingVisit ? "Other pet’s visit" : "Completed visit"} · ${visitTypeLabel(priorMode)}. `}
                   Choose the location for this new visit.
                 </p>}
                 <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <Label htmlFor="booking-client">Household</Label>
-                    <select
-                      id="booking-client"
-                      required
-                      className={selectClass}
-                      value={clientId}
-                      disabled={frozen || Boolean(followup) || Boolean(siblingVisit)}
-                      onChange={(event) => {
-                        clearChoice();
-                        setClientId(event.target.value);
-                        setPetId("");
-                        if (visitType === "housecall")
-                          setAddress(
-                            lookups.data.clients.find(
-                              (c) => c.id === event.target.value,
-                            )?.housecall_address ?? "",
-                          );
-                      }}
-                    >
-                      <option value="">Select household</option>
-                      {lookups.data.clients.map((client) => (
-                        <option key={client.id} value={client.id}>
-                          {client.full_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <HouseholdPicker
+                    household={household}
+                    locked={frozen || Boolean(followup) || Boolean(siblingVisit)}
+                    onChoose={(chosen) => {
+                      clearChoice();
+                      setPicked(chosen);
+                      setClientId(chosen?.id ?? "");
+                      setPetId(null);
+                      if (visitType === "housecall")
+                        setAddress(chosen?.housecall_address ?? "");
+                    }}
+                  />
                   <div>
                     <Label htmlFor="booking-pet">Patient</Label>
                     <select
@@ -689,14 +805,7 @@ export function AppointmentEditor({
                       }}
                     >
                       <option value="">Select patient</option>
-                      {lookups.data.pets
-                        .filter(
-                          (pet) =>
-                            pet.client_id === clientId &&
-                            pet.id !== siblingVisit?.pet_id &&
-                            ((!pet.archived_at && !pet.deceased_at) ||
-                              pet.id === appointment?.pet_id),
-                        )
+                      {pets
                         .map((pet) => (
                           <option key={pet.id} value={pet.id}>
                             {pet.name}
@@ -766,7 +875,7 @@ export function AppointmentEditor({
                         setReplacing(true);
                         setRoom("");
                         setReason("");
-                        setNotice("Choose a reviewed type for the new location and confirm the planned services again.");
+                        setNotice("Choose a visit type for the new location and confirm the planned services again.");
                       }
                       setVisitType(event.target.value);
                       if (event.target.value === "teleconsult") {
@@ -780,21 +889,19 @@ export function AppointmentEditor({
                       setAddress(
                         event.target.value === "clinic"
                           ? baseAddress
-                          : (lookups.data.clients.find(
-                              (c) => c.id === clientId,
-                            )?.housecall_address ?? ""),
+                          : (household?.housecall_address ?? ""),
                       );
                     }}
                   >
                     {!visitType && <option value="">Choose a location</option>}
                     <option value="clinic">Clinic</option>
-                    <option value="housecall">Housecall</option>
+                    <option value="housecall">House call</option>
                     {!siblingVisit && <option value="teleconsult">Teleconsult</option>}
                   </select>
                 </div>
                 <div>
                   <Label htmlFor="booking-catalog-type">
-                    Reviewed appointment type
+                    Visit type
                   </Label>
                   <select
                     id="booking-catalog-type"
@@ -805,8 +912,8 @@ export function AppointmentEditor({
                   >
                     <option value="">
                       {binding.data && !replacing
-                        ? `Keep frozen type: ${binding.data.type.definition.name} (revision ${binding.data.type.version})`
-                        : "Custom visit / select a reviewed type"}
+                        ? `Keep: ${binding.data.type.definition.name}`
+                        : "Other (type a reason)"}
                     </option>
                     {catalog
                       .data!.types.filter(
@@ -821,24 +928,25 @@ export function AppointmentEditor({
                       )
                       .map((entry) => (
                         <option key={entry.id} value={entry.published!.id}>
-                          {entry.published!.definition.name} · revision{" "}
-                          {entry.published!.version}
+                          {entry.published!.definition.name}
                         </option>
                       ))}
                   </select>
                   <p className="text-sm text-muted-foreground">
                     {definition
-                      ? `${definition.category} visit · ${definition.staffing === "dvm" ? "Veterinarian required" : "Active staff"}. Choosing a type proposes its reviewed times.`
+                      ? `${definition.staffing === "dvm" ? "Needs a veterinarian. " : ""}The usual time is filled in for you.`
                       : frozen
-                        ? "Reviewed fields are preserved. Choose a current published type to review changes to them."
-                        : "Only published types matching this patient’s species and location are shown. Custom visits require manual review."}
+                        ? "The reason, length and travel time stay as booked. Choose a type to change them."
+                        : "Only types for this pet’s species and location are listed."}
                   </p>
-                  <Link
-                    to="/hub/tools/appointment-catalog"
-                    className="inline-flex min-h-11 items-center text-sm text-primary underline"
-                  >
-                    Review appointment catalog
-                  </Link>
+                  {setupStaff && (
+                    <Link
+                      to="/hub/tools/appointment-catalog"
+                      className="inline-flex min-h-11 items-center text-sm text-primary underline"
+                    >
+                      {navItems.find((item) => item.path === "/hub/tools/appointment-catalog")?.label}
+                    </Link>
+                  )}
                 </div>
                 {binding.data && replacing && (
                   <Button
@@ -846,7 +954,7 @@ export function AppointmentEditor({
                     variant="outline"
                     onClick={() => chooseType("")}
                   >
-                    Restore original reviewed settings
+                    Keep the original visit type
                   </Button>
                 )}
                 {frozen && originalProcedures.length > 0 && (
@@ -861,7 +969,7 @@ export function AppointmentEditor({
                 )}
                 {selectedType && originalProcedures.length > 0 && (
                   <p className="text-sm text-muted-foreground">
-                    This review replaces the previous list of planned procedures. Add the procedures you want to keep.
+                    Saving replaces the previous list of planned procedures. Add the procedures you want to keep.
                   </p>
                 )}
                 {definition?.procedure_ids?.length ? (
@@ -917,8 +1025,8 @@ export function AppointmentEditor({
                 )}
                 {staleResource && (
                   <p role="alert">
-                    The selected resource is no longer published. Clear it or
-                    choose a current resource before saving.
+                    That room or equipment is no longer available. Clear it or
+                    choose another before saving.
                   </p>
                 )}
                 {notice && (
@@ -928,21 +1036,21 @@ export function AppointmentEditor({
                 )}
                 {typeId && !selectedType && (
                   <p role="alert">
-                    The selected type is no longer published. Choose a current
-                    type or explicitly keep the original booking.
+                    That visit type is no longer available. Choose another
+                    before saving.
                   </p>
                 )}
-                <div>
+                {!selectedType && <div>
                   <Label htmlFor="booking-reason">Visit reason</Label>
                   <Input
                     id="booking-reason"
-                    readOnly={frozen || Boolean(selectedType)}
+                    readOnly={frozen}
                     required
                     maxLength={150}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                   />
-                </div>
+                </div>}
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <Label htmlFor="booking-clinician">Assigned staff</Label>
@@ -970,24 +1078,23 @@ export function AppointmentEditor({
                       ))}
                     </select>
                   </div>
-                  <div>
+                  {appointment && <div>
                     <Label htmlFor="booking-status">Status</Label>
                     <select
                       id="booking-status"
-                      disabled={Boolean(followup)}
                       className={selectClass}
                       value={status}
                       onChange={(event) =>
                         setStatus(event.target.value as Appointment["status"])
                       }
                     >
-                      {Object.entries(statusLabels).map(([value, label]) => (
+                      {Object.entries(visitStatuses).map(([value, { label }]) => (
                         <option key={value} value={value}>
                           {label}
                         </option>
                       ))}
                     </select>
-                  </div>
+                  </div>}
                   <div>
                     <Label htmlFor="booking-time">
                       Date and time (America/Denver)
@@ -1020,82 +1127,21 @@ export function AppointmentEditor({
                       onChange={(event) => setDuration(event.target.value)}
                     />
                   </div>
-                  {visitType && !remote && <div>
-                    <Label htmlFor="booking-room">
-                      Shared room/resource (optional)
-                    </Label>
-                    {selectedType ? (
-                      <select
-                        id="booking-room"
-                        className={selectClass}
-                        required={Boolean(definition?.resource_kind)}
-                        value={resourceId}
-                        onChange={(event) => {
-                          setResourceId(event.target.value);
-                          setRoom(
-                            catalog.data!.resources.find(
-                              (entry) =>
-                                entry.published?.id === event.target.value,
-                            )?.published?.definition.name ?? "",
-                          );
-                        }}
-                      >
-                        <option value="">
-                          {definition?.resource_kind
-                            ? "Select required resource"
-                            : "No shared resource"}
-                        </option>
-                        {staleResource && (
-                          <option value={resourceId}>
-                            Selected resource unavailable — choose again
-                          </option>
-                        )}
-                        {catalog
-                          .data!.resources.filter((entry) => {
-                            const resource = entry.published?.definition as
-                              ResourceDefinition | undefined;
-                            return (
-                              resource &&
-                              resource.visit_types.some(
-                                (mode) => mode === visitType,
-                              ) &&
-                              (!definition?.resource_kind ||
-                                resource.resource_kind ===
-                                  definition.resource_kind)
-                            );
-                          })
-                          .map((entry) => (
-                            <option key={entry.id} value={entry.published!.id}>
-                              {entry.published!.definition.name}
-                            </option>
-                          ))}
-                      </select>
-                    ) : (
-                      <Input
-                        id="booking-room"
-                        readOnly={frozen}
-                        value={room}
-                        maxLength={150}
-                        onChange={(event) => setRoom(event.target.value)}
-                      />
-                    )}
-                  </div>}
                 </div>
-                {!visitType ? null : remote ? <p className="rounded-md border bg-muted p-3 text-sm">
-                  Use the reviewed teleconsult type above. After saving, open the appointment to record phone or secure video details.
+                {remote ? <p className="rounded-md border bg-muted p-3 text-sm">
+                  Choose a teleconsult visit type above. After saving, open the visit to add phone or video details.
                   Keep joining instructions out of the visit reason and notes.
-                </p> : <>
+                </p> : visitType === "housecall" && <>
                 <div>
                   <Label htmlFor="booking-address">Visit address</Label>
                   <Input
                     id="booking-address"
                     required
-                    readOnly={visitType === "clinic"}
                     maxLength={1000}
                     value={address}
                     onChange={(event) => setAddress(event.target.value)}
                   />
-                  {visitType === "housecall" && address && (
+                  {address && (
                     <a
                       className="text-sm text-primary underline"
                       href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`}
@@ -1106,91 +1152,33 @@ export function AppointmentEditor({
                     </a>
                   )}
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <Label htmlFor="booking-before">
-                      Travel buffer before (minutes)
-                    </Label>
-                    <Input
-                      id="booking-before"
-                      readOnly={
-                        frozen ||
-                        Boolean(definition && !definition.allow_override)
-                      }
-                      type="number"
-                      min={0}
-                      max={240}
-                      required
-                      value={before}
-                      onChange={(event) => setBefore(event.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="booking-after">
-                      Travel buffer after (minutes)
-                    </Label>
-                    <Input
-                      id="booking-after"
-                      readOnly={
-                        frozen ||
-                        Boolean(definition && !definition.allow_override)
-                      }
-                      type="number"
-                      min={0}
-                      max={240}
-                      required
-                      value={after}
-                      onChange={(event) => setAfter(event.target.value)}
-                    />
-                  </div>
-                </div>
+                {travelFields}
                 </>}
-                {selectedType && (
+                {(needsTimeNote || (selectedType && reviewNote)) && (
                   <div>
                     <Label htmlFor="booking-review">
-                      Booking time review note
+                      Why is the time different?
                     </Label>
                     <Textarea
                       id="booking-review"
                       maxLength={2000}
-                      required={Boolean(
-                        definition &&
-                        requiresTimeReview(
-                          definition,
-                          Number(duration),
-                          Number(before),
-                          Number(after),
-                        ),
-                      )}
+                      required={needsTimeNote}
                       value={reviewNote}
                       onChange={(event) => setReviewNote(event.target.value)}
                     />
                     <p className="text-sm text-muted-foreground">
-                      Required for case-specific duration or permitted changes
-                      to the reviewed times.
+                      This visit type has a usual time. Say why this visit differs.
                     </p>
                   </div>
                 )}
                 {frozen && binding.data?.override_note && (
                   <p className="text-sm text-muted-foreground">
-                    Saved time review: {binding.data.override_note}
+                    Why the time is different: {binding.data.override_note}
                   </p>
                 )}
                 <div>
-                  <Label htmlFor="booking-reminders">
-                    Reminders (hours before, comma separated)
-                  </Label>
-                  <Input
-                    id="booking-reminders"
-                    value={offsets}
-                    onChange={(event) => setOffsets(event.target.value)}
-                  />
-                  <BookingReminders local={local} offsets={offsets} onOffsets={setOffsets}
-                    active={status === "SCHEDULED" || status === "CONFIRMED"} />
-                </div>
-                <div>
                   <Label htmlFor="booking-notes">
-                    Access and appointment notes
+                    Notes
                   </Label>
                   <Textarea
                     id="booking-notes"
@@ -1199,35 +1187,64 @@ export function AppointmentEditor({
                     onChange={(event) => setNotes(event.target.value)}
                   />
                 </div>
-                {error && (
-                  <p role="alert" className="text-destructive">
-                    {error}
-                  </p>
+                {!moreForced && (
+                  <Button type="button" variant="outline" className="w-full justify-between"
+                    aria-expanded={moreOpen} aria-controls="booking-more" onClick={() => setMoreOpen(!moreOpen)}>
+                    More options
+                    <ChevronDown className={cn("transition-transform", moreOpen && "rotate-180")} aria-hidden="true" />
+                  </Button>
                 )}
-                <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={dismiss}>
-                    Close
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={
-                      !petId ||
-                      !visitType ||
-                      Boolean(serviceIssue) ||
-                      alerts.isPending ||
-                      alerts.isError ||
-                      Boolean((typeId || replacing) && !selectedType) ||
-                      staleResource || staleProcedures
-                    }
-                  >
-                    {busy || managed.busy || followupAction.busy
-                      ? "Saving…"
-                      : followup
-                        ? "Book and record next visit"
-                        : "Save appointment"}
-                  </Button>
+                {/* Kept in the form while hidden, so a problem inside still stops the save and opens this. */}
+                <div id="booking-more" hidden={!moreForced && !moreOpen} className="space-y-4"
+                  onInvalidCapture={() => setMoreOpen(true)}>
+                  {roomField}
+                  {visitType === "clinic" && travelFields}
+                  <div>
+                    <Label htmlFor="booking-reminders">
+                      Reminders (hours before the visit, separated by commas)
+                    </Label>
+                    <Input
+                      id="booking-reminders"
+                      value={offsets}
+                      onChange={(event) => setOffsets(event.target.value)}
+                    />
+                    <BookingReminders local={local} offsets={offsets} onOffsets={setOffsets}
+                      active={status === "SCHEDULED" || status === "CONFIRMED"} />
+                  </div>
                 </div>
               </fieldset>
+              {/* Save, and anything that went wrong with it, stay in view on a long form. */}
+              <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 space-y-2 border-t bg-background px-6 py-3">
+              {error && (
+                <p role="alert" className="text-destructive">
+                  {error}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" disabled={blocked || editingInstructions} onClick={dismiss}>
+                  Close
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    blocked ||
+                    editingInstructions ||
+                    !petId ||
+                    !visitType ||
+                    Boolean(serviceIssue) ||
+                    alerts.isPending ||
+                    alerts.isError ||
+                    Boolean((typeId || replacing) && !selectedType) ||
+                    staleResource || staleProcedures
+                  }
+                >
+                  {busy || managed.busy || followupAction.busy
+                    ? "Saving…"
+                    : followup
+                      ? "Book and record next visit"
+                      : "Save appointment"}
+                </Button>
+              </div>
               {completionAction.error && (
                 <p role="alert" className="text-destructive">
                   {completionAction.error}
@@ -1308,7 +1325,7 @@ export function AppointmentEditor({
                   disabled={managed.busy}
                   onClick={() => void catalog.refetch()}
                 >
-                  Reload published catalog
+                  Reload visit types
                 </Button>
               )}
               {managed.unconfirmed && (
@@ -1339,6 +1356,7 @@ export function AppointmentEditor({
                   </Button>
                 </div>
               )}
+              </div>
             </form>
           )}
           {visit && appointment && <>

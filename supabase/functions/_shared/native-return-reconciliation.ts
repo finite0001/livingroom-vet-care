@@ -2,7 +2,7 @@
 import { correctionEvidenceEqual as same, validateCorrectionHead, renderNativePrescriptionV2, type CorrectionTarget, type CorrectionPickupIdentity } from "./native-dispense-corrections.ts";
 import { validateReturnBalance, validateReturnPolicy, type ReturnEvent, type NativePrescriptionPrintV3 } from "./native-dispense-returns.ts";
 import { replayNativeReturnQuantities, type ReturnQuantityReplay } from "./native-return-quantity-replay.ts";
-import { nativePrescriptionInstantMicros as instant, type NativeDispenseDetails } from "./native-prescription-renderer.ts";
+import { nativePrescriptionInstantMicros as instant, printedTime, type NativeDispenseDetails } from "./native-prescription-renderer.ts";
 import type { ReconciliationEvent, ReconciliationDisclosure, ReconciliationSummary, ReturnDiscrepancyEvent, ReturnDiscrepancyState, ReturnPhysicalAttestations } from "./native-return-reconciliation-contract.ts";
 
 export interface NativePrescriptionPrintV4 extends Omit<NativePrescriptionPrintV3, "version" | "return_summary" | "dispense_returns"> {
@@ -224,11 +224,13 @@ export function renderReconciliationDisclosure(v: ReconciliationDisclosure, unit
 export function renderNativePrescriptionV4(v: NativePrescriptionPrintV4): string {
   keys(v, "version prescription status dispense correction_summary dispense_corrections original_pickup return_summary dispense_returns"); require(v.version === 4);
   const { return_summary: summary, dispense_returns: disclosure, ...base } = v;
-  const html = renderNativePrescriptionV2({ ...base, version: 2 }); validateReconciliationSummary(summary);
+  const html = renderNativePrescriptionV2({ ...base, version: 2 }, "readable"); validateReconciliationSummary(summary);
   if (v.dispense === null) require(disclosure === null);
   else {
     require(disclosure !== null); validateReconciliationDisclosure(disclosure, { authorization_id: v.prescription.authorization_id, pet_id: v.prescription.patient.id, dispense_id: v.dispense.id }, v.prescription.authorization_hash, v.dispense, v.original_pickup, v.status.checked_at);
     require(disclosure.events.length <= summary.event_count && disclosure.discrepancies.head.version <= summary.discrepancy_event_count && disclosure.discrepancies.open_case_count <= summary.open_case_count && (!disclosure.events.length && !disclosure.discrepancies.head.version || summary.affected_dispense_count > 0));
   }
-  return html.replace("<footer>", `${renderReconciliationSummary(summary)}${disclosure ? renderReconciliationDisclosure(disclosure, v.prescription.unit) : ""}<footer>`).replace("Native prescription print format 2", "Native prescription print format 4");
+  return html.replace("<footer>", `${renderReconciliationSummary(summary)}${disclosure ? renderReconciliationDisclosure(disclosure, v.prescription.unit) : ""}<footer>`).replace("Native prescription print format 2", "Native prescription print format 4")
+    // Amendment and return entries carry their own recorded times.
+    .replace(/<dd>(\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))<\/dd>/g, (_match, at: string) => `<dd>${printedTime(at)}</dd>`);
 }

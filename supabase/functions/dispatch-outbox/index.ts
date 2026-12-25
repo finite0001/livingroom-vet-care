@@ -1,10 +1,11 @@
 import { authenticateWorker } from "../_shared/worker-auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import {
   dispatchBatch,
   type OutboxEnvironment,
 } from "../_shared/outbox-dispatch.ts";
+import { SWITCHED_OFF_STATUS } from "../_shared/switched-off.ts";
 import { SmsProviderConfigurationError } from "../_shared/cloudtalk-sms.ts";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -61,7 +62,8 @@ serve(async (req) => {
     ] as const)
       env[name] = Deno.env.get(name);
     const db = createClient(Deno.env.get("SUPABASE_URL")!, key);
-    return json(await dispatchBatch(db, env));
+    const summary = await dispatchBatch(db, env);
+    return json(summary, summary.disabled ? SWITCHED_OFF_STATUS : 200);
   } catch (error) {
     // Nothing was claimed: an unknown SMS_PROVIDER stops the worker before any row is touched.
     if (error instanceof SmsProviderConfigurationError) {

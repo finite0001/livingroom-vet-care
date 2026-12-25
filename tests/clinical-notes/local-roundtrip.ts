@@ -694,6 +694,7 @@ try {
       exact: true,
     });
     await clinical.getByRole("button", { name: / · clinic · draft$/ }).click();
+    await clinical.getByRole("button", { name: /^Dictation and note helpers/ }).click();
     await clinical.getByRole("region", {
       name: "Template note drafts",
       exact: true,

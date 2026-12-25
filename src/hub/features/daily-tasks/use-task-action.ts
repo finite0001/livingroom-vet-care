@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import { useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,7 +64,7 @@ export function useOperationalAction(
   function finish(meta: OperationalMetadata, result: OperationalReceipt) {
     if (frozen.current)
       result = verifyOperationalReceipt(meta, frozen.current.request, result);
-    forgetOperationalReview(localStorage, meta);
+    forgetOperationalReview(hubDeviceStorage, meta);
     frozen.current = null;
     uncertain.current = false;
     setPending(false);
@@ -95,7 +96,7 @@ export function useOperationalAction(
             actor_id: actorId,
             operation,
           };
-          rememberOperationalReview(localStorage, meta);
+          rememberOperationalReview(hubDeviceStorage, meta);
           frozen.current = { meta, request: structuredClone(checked) };
           setPending(true);
           changed();
@@ -155,7 +156,7 @@ export function useOperationalAction(
           await authorize();
           if (generation !== identity.current.generation) return null;
           if (saved) return finish(meta, saved);
-          forgetOperationalReview(localStorage, meta);
+          forgetOperationalReview(hubDeviceStorage, meta);
           frozen.current = null;
           setPending(false);
           changed();
@@ -186,7 +187,7 @@ export function useOperationalAction(
       if (generation !== identity.current.generation) return;
       if (saved) finish(meta, saved);
       else {
-        forgetOperationalReview(localStorage, meta);
+        forgetOperationalReview(hubDeviceStorage, meta);
         frozen.current = null;
         uncertain.current = false;
         setPending(false);

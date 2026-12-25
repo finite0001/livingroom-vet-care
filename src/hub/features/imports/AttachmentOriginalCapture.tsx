@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { AttachmentDecisionForm } from "./AttachmentDecisionForm";
 import { AttachmentReviewHistory } from "./AttachmentReviewHistory";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -93,7 +94,7 @@ export function AttachmentOriginalCapture({
     });
     window.addEventListener("pagehide", clear);
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       if (raw) {
         const saved = captureIntentSchema.parse(JSON.parse(raw));
         if (saved.p_animal_link_id !== mapping.link_id)
@@ -123,7 +124,7 @@ export function AttachmentOriginalCapture({
   );
   function persist(value: CaptureIntent) {
     const parsed = captureIntentSchema.parse(value);
-    sessionStorage.setItem(key, JSON.stringify(parsed));
+    hubTabStorage.setItem(key, JSON.stringify(parsed));
     intentRef.current = parsed;
     setIntent(parsed);
     setUncertain(true);
@@ -315,7 +316,7 @@ export function AttachmentOriginalCapture({
             !["ready", "blocked", "abandoned"].includes(capture.status)
           }
           onClick={() => {
-            sessionStorage.removeItem(key);
+            hubTabStorage.removeItem(key);
             intentRef.current = null;
             setIntent(null);
             setCapture(null);

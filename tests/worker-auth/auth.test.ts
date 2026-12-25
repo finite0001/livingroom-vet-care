@@ -1,3 +1,4 @@
+import { SWITCHED_OFF_STATUS } from "../../supabase/functions/_shared/switched-off.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -125,7 +126,11 @@ test("all three actual worker entrypoints deny unauthenticated callers before da
     ])
       assert.equal((await f.handler(req(headers))).status, 401);
     assert.deepEqual(f.calls, []);
-    assert.equal((await f.handler(req({ apikey: secret }))).status, 200);
+    // Reminders are switched off here, which must not look like a run that worked.
+    assert.equal(
+      (await f.handler(req({ apikey: secret }))).status,
+      name === "queue-reminders" ? SWITCHED_OFF_STATUS : 200,
+    );
     if (name === "queue-reminders") assert.deepEqual(f.calls, []);
     else
       assert.deepEqual(f.calls, [

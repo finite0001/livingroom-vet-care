@@ -1,4 +1,4 @@
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { denverLocal } from "../scheduling/time";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -324,7 +324,7 @@ export function PatientCertificates({
       setDetails({});
       setTreatment("");
       await Promise.all([
-        refreshPatientReleases(cache, petId),
+        patientRecordChanged(cache, petId),
         cache.invalidateQueries({ queryKey: ["patient-certificates", petId] }),
       ]);
       setOpened(await readCertificate(parseCertificateRow(data).id));
@@ -378,7 +378,7 @@ export function PatientCertificates({
       voidRef.current = null;
       setVoidReason("");
       await Promise.all([
-        refreshPatientReleases(cache, petId),
+        patientRecordChanged(cache, petId),
         cache.invalidateQueries({ queryKey: ["patient-certificates", petId] }),
       ]);
       setOpened(await readCertificate(args.p_certificate_id));

@@ -36,8 +36,9 @@ export const estimatePublicationSnapshotSchema = z.object({
   target: z.object({ estimate_id: uuid, client_id: uuid, pet_id: uuid }).strict(),
   draft_version: revision, draft_record_hash: hash,
   practice: z.object({
-    version: z.literal(1), name: z.literal("The Living Room Veterinary Care"),
-    address: z.literal("2619 Spruce Street, Boulder, CO"), domain: z.literal("thelivingroom.vet"),
+    // The database checks these against every saved version of the clinic's details,
+    // so an estimate keeps the name and address the client saw.
+    version: z.literal(1), name: text(1, 120), address: text(1, 320), domain: z.literal("thelivingroom.vet"),
   }).strict(),
   client: z.object({ id: uuid, version: revision, name: text(1, 301), mailing_address: text(0, 1000).nullable() }).strict(),
   patient: z.object({ id: uuid, version: revision, name: text(1, 150), species: text(1, 100), breed: text(0, 150).nullable() }).strict(),
@@ -112,10 +113,11 @@ export function estimatePublicationFilename(snapshot: EstimatePublicationSnapsho
   return `estimate-${snapshot.target.estimate_id}-draft-${snapshot.draft_version}-publication-${snapshot.preparation_id}.html`;
 }
 
+/** What the client reads. A pricing reason is an internal staff note, so it is never printed here. */
 export function renderEstimatePublication(input: unknown): string {
   const snapshot = estimatePublicationSnapshotSchema.parse(input);
   const rows = snapshot.lines.map(({ line, amount_cents }) => `<tr>
-    <td><strong>${escape(line.description)}</strong><p>${escape(line.kind)} · ${escape(line.unit)}</p>${line.pricing_reason ? `<p>Pricing reason: ${escape(line.pricing_reason)}</p>` : ""}</td>
+    <td><strong>${escape(line.description)}</strong><p>${escape(line.kind)} · ${escape(line.unit)}</p></td>
     <td class="number">${escape(line.quantity)}</td>
     <td class="number">${line.pricing.kind === "unit" ? `${money(line.pricing.unit_price_cents)} per ${escape(line.unit)}` : "Allocated line total"}</td>
     <td class="number">${money(amount_cents)}</td></tr>`).join("");

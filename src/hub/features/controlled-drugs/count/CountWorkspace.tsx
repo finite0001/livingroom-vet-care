@@ -12,9 +12,13 @@ import type { CountOperationController } from "./count-operation-controller.ts";
 import type { CountDiscoveryCursor, CountDiscoveryReply } from "./count-discovery.ts";
 import type { CountReadData } from "./count-read-wire.ts";
 import { parseCountRequest, type CountMutationAction, type CountStatementRequest } from "./count-request-schema.ts";
+import { BoulderTime } from "../BoulderTime";
+import { LoadOnRequestNote } from "../RecordDetails";
+import { progressLabels, readFailed } from "../labels.ts";
 import { CountRecord } from "./CountRecord";
 import { CountStatementForm } from "./CountStatementForm";
 
+const listFailed = readFailed("The count list"), countFailed = readFailed("That count");
 export interface CountWorkspaceProps {
   readonly sessions: ReviewStaffSessionSource; readonly client: CountClient; readonly operations: CountOperationController;
   /** Selected through authenticated configuration discovery, never typed IDs. */
@@ -53,7 +57,7 @@ function SignedInCountWorkspace({ sessions, client, operations, scope, identity 
   try { pending = operations.pending(identity.actorId); } catch { recoveryBlocked = true; }
   const active = () => alive.current && sessions.isCurrent(identity);
   const supports = (action: CountDiscoveryReply["available_actions"][number]) => page?.available_actions.includes(action) === true;
-  async function run(task: () => Promise<void>, propagate = false): Promise<void> {
+  async function run(task: () => Promise<void>, propagate = false, failure = "The result could not be confirmed. Check pending-save recovery before recording anything else."): Promise<void> {
     if (inflight.current || !active()) {
       if (propagate) throw new ControlledOperationNotSentError();
       return;
@@ -61,7 +65,7 @@ function SignedInCountWorkspace({ sessions, client, operations, scope, identity 
     inflight.current = true; setBusy(true); setMessage("");
     try { await task(); }
     catch (error) {
-      if (active()) setMessage(error instanceof ControlledOperationNotSentError ? "This action was not sent. Wait for the other action, then submit deliberately." : "The result could not be confirmed. Check pending-save recovery before recording anything else.");
+      if (active()) setMessage(error instanceof ControlledOperationNotSentError ? "This action was not sent. Wait for the other action, then submit deliberately." : failure);
       if (propagate) { if (error instanceof ControlledOperationNotSentError) throw error; throw new Error("The count result is unconfirmed."); }
     } finally {
       inflight.current = false;
@@ -128,7 +132,8 @@ function SignedInCountWorkspace({ sessions, client, operations, scope, identity 
       <p className="text-xs text-muted-foreground">Closing preserves an action that already saved. Otherwise it prevents that attempt from saving later. It does not submit your entries again.</p>
     </section>}
     {!data && <>
-      <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => load())}>{page ? "Refresh count list" : "Load counts"}</Button>
+      <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => load(), false, listFailed)}>{page ? "Refresh count list" : "Load counts"}</Button>
+      {!page && <LoadOnRequestNote />}
       {page?.capabilities.observe && supports("start") && <div className="grid gap-3 rounded-xl border p-4 md:grid-cols-[1fr_auto] md:items-end">
         <div className="grid gap-1"><Label htmlFor="count-second-observer">Second observer</Label><select id="count-second-observer" className={selectClass} disabled={locked} value={actorB} onChange={event => setActorB(event.target.value)}>
           <option value="">Choose another eligible staff member</option>{page.observers.filter(person => person.id !== identity.actorId).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
@@ -137,16 +142,16 @@ function SignedInCountWorkspace({ sessions, client, operations, scope, identity 
       {page && <div className="space-y-3"><h3 className="font-medium">Recorded counts</h3>
         {!page.counts.length && <p className="text-sm text-muted-foreground">No counts found for this medication and site.</p>}
         <ul className="space-y-2">{page.counts.map(count => <li key={count.count_id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
-          <div className="min-w-0"><p className="text-sm">{new Date(count.captured_at).toLocaleString()} · {count.history_state === "open" ? "Observations in progress" : count.history_state}</p>
+          <div className="min-w-0"><p className="text-sm"><BoulderTime at={count.captured_at} /> · {progressLabels[count.history_state]}</p>
             <p className="break-words text-sm text-muted-foreground">{count.participants.map(person => `${person.name}: ${person.submitted ? "recorded" : "needed"}`).join(" · ")}</p></div>
-          <Button type="button" variant="outline" className="min-h-11" disabled={busy || !supports("read")} onClick={() => void run(() => open(count.count_id))}>Open count</Button>
+          <Button type="button" variant="outline" className="min-h-11" disabled={busy || !supports("read")} onClick={() => void run(() => open(count.count_id), false, countFailed)}>Open count</Button>
         </li>)}</ul>
-        {page.has_more && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => load(page.next_cursor))}>Older counts</Button>}
+        {page.has_more && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => load(page.next_cursor), false, listFailed)}>Older counts</Button>}
       </div>}
     </>}
     {data && <>
       <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => dirty ? setDiscard(true) : setData(null)}>Back to count list</Button>
-      <CountRecord data={data} refreshing={busy} locked={dirty} onRefresh={() => void run(() => open(data.count_id))} />
+      <CountRecord data={data} refreshing={busy} locked={dirty} onRefresh={() => void run(() => open(data.count_id), false, countFailed)} />
       {participant && page?.capabilities.observe && supports("statement") && <ObservationEditor key={`${data.count_id}:${data.snapshot_id}:${data.read_at}`}
         actorId={identity.actorId} data={data} busy={busy || cancelReason !== "" || reviewed} pending={!!pending || recoveryBlocked} dirty={setDirty}
         submit={(request: CountStatementRequest) => run(() => mutate("statement", request), true)} />}

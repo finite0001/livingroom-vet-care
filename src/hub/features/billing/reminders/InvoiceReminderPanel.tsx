@@ -1,3 +1,5 @@
+import { deliveryLabel } from "@/hub/features/communications/delivery-status";
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -27,6 +29,8 @@ interface InvoiceReminderPanelProps {
   canEdit: boolean;
   disabled?: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  /** Unfinished work or an error. */
+  onAttentionChange?: (needed: boolean) => void;
 }
 export function InvoiceReminderPanel(props: InvoiceReminderPanelProps) {
   const { session, hasRole } = useAuth();
@@ -52,6 +56,7 @@ function ReminderSession({
   canEdit,
   disabled,
   onDirtyChange,
+  onAttentionChange,
 }: ReminderSessionProps) {
   const data = useQuery({
     queryKey: ["invoice-reminders", actor, invoiceId, clientId],
@@ -92,6 +97,11 @@ function ReminderSession({
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
+  const attention = Boolean(pending) || termsDirty || policyDirty || Boolean(error) || data.isError;
+  useEffect(() => {
+    onAttentionChange?.(attention);
+    return () => onAttentionChange?.(false);
+  }, [attention, onAttentionChange]);
   function load(value: Awaited<ReturnType<typeof readReminders>>) {
     const p = value.policy?.definition ?? defaultPolicy;
     const t = value.terms
@@ -392,12 +402,10 @@ function ReminderSession({
                 <p>
                   {j.offset_days}-day reminder · {money(Number(j.amount_cents))}{" "}
                   ·{" "}
-                  {j.state === "accepted"
-                    ? "Provider accepted; delivery unconfirmed"
-                    : j.state === "failed" &&
-                        j.last_error?.startsWith("invoice_reminder_")
-                      ? "Suppressed before sending"
-                      : j.state}
+                  {j.state === "failed" &&
+                  j.last_error?.startsWith("invoice_reminder_")
+                    ? "Suppressed before sending"
+                    : deliveryLabel(j.state)}
                 </p>
                 <p className="text-muted-foreground">
                   {new Date(j.created_at).toLocaleString("en-US", {
@@ -409,7 +417,7 @@ function ReminderSession({
                   <p>
                     {j.last_error.startsWith("invoice_reminder_")
                       ? "Invoice balance or reminder eligibility changed."
-                      : "Review the message in Daily communications before retrying."}
+                      : `Review the message in ${pageName("/hub/deliveries")} before retrying.`}
                   </p>
                 )}
               </li>
@@ -418,7 +426,7 @@ function ReminderSession({
           {data.data.has_more && (
             <p className="text-sm text-muted-foreground">
               Latest 20 reminders shown. Earlier delivery history remains in
-              Daily communications.
+              {pageName("/hub/deliveries")}.
             </p>
           )}
         </div>

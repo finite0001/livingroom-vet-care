@@ -35,7 +35,7 @@ import {
   operationalLocal,
   operationalInstant,
 } from "./task-ui";
-import { refreshOperationalFacts } from "./task-invalidation";
+import { refreshScheduleFacts } from "../scheduling/refresh-schedule-facts";
 interface TaskDetailProps {
   task: OperationalTask;
   close: () => void;
@@ -52,6 +52,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
   const closed = ["completed", "superseded"].includes(task.current.state);
   const [checked, setChecked] = useState(task.current.checked_ids),
     [note, setNote] = useState(""),
+    [noteMissing, setNoteMissing] = useState(false),
     [assignee, setAssignee] = useState(task.current.assignee_id ?? ""),
     [due, setDue] = useState(
       task.current.due_at ? operationalLocal(task.current.due_at) : "",
@@ -63,6 +64,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
     [historyOpen, setHistoryOpen] = useState(false),
     [done, setDone] = useState(false),
     [reloadError, setReloadError] = useState("");
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const initial = useRef(
     canonicalOperationalValue({
       checked,
@@ -75,7 +77,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
   );
   const action = useOperationalAction(actor, "task", () => {
     setDone(true);
-    refreshOperationalFacts(cache, actor);
+    refreshScheduleFacts(cache, actor);
     close();
   });
   const frozen = action.busy || action.pending,
@@ -144,6 +146,13 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
     (item) => item.id === task.template_id,
   )?.published;
   async function save(operation: TaskRequest["action"]) {
+    // Claiming and starting say it all; every other action needs staff's own words.
+    const words = note.trim() || (operation === "claim" ? "Claimed" : operation === "start" ? "Started" : "");
+    if (!words) {
+      setNoteMissing(true);
+      noteField.current?.focus();
+      return;
+    }
     try {
       await action.save({
         id: task.id,
@@ -157,7 +166,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
               ? assignee || null
               : null,
         checked_ids: operation === "complete" ? checked : [],
-        note: note.trim(),
+        note: words,
         due_at:
           operation === "resolve" ? operationalInstant(due, resolution) : null,
         template_version_id: operation === "replace" ? replacement!.id : null,
@@ -166,7 +175,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
       action.setError(
         cause instanceof Error
           ? cause.message
-          : "Review the checklist and current source.",
+          : "Review the checklist and the visit.",
       );
     }
   }
@@ -181,13 +190,13 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
       if (!latest) throw new Error("Task unavailable");
       reloaded(latest);
     } catch {
-      setReloadError("Current task facts could not be reloaded.");
+      setReloadError("This task could not be reloaded. Try again.");
     }
   }
   return (
     <OperationalDialog
       title={task.enrollment.definition.name}
-      description={`Frozen checklist · task revision ${task.version}. Changes to published templates do not rewrite completed work.`}
+      description={closed ? "This task is finished." : "Tick each step, add a note, then mark it done."}
       dirty={dirty}
       busy={action.busy}
       pending={action.pending}
@@ -195,7 +204,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
     >
       <section className="space-y-2 rounded-xl border p-3">
         <p className="font-semibold break-words">
-          {task.resource_name || "Retained resource"}
+          {task.resource_name || "Room or equipment no longer listed"}
         </p>
         <StatusChip status={`task:${task.current.state}`} />
         <p className="text-sm">
@@ -216,10 +225,10 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
         </p>
       </section>
       <section
-        aria-label="Current task source"
+        aria-label="About this task"
         className="space-y-2 rounded-xl border p-3"
       >
-        <h3 className="font-semibold">Current source facts</h3>
+        <h3 className="font-semibold">About this task</h3>
         {task.context.appointment && (
           <>
             <StatusChip
@@ -239,7 +248,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
               className="inline-flex min-h-11 items-center underline"
               to={`/hub/schedule?date=${denverLocal(task.context.appointment.scheduled_at).slice(0, 10)}`}
             >
-              Open source schedule
+              Open the schedule for that day
             </Link>
           </>
         )}
@@ -273,12 +282,12 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
         )}
         {sourceUnavailable && (
           <p role="status" className="text-sm">
-            Current visit details are not confirmed. Reload before an action.
+            The visit details aren't loaded. Reload before saving.
           </p>
         )}
         {sourceStale && (
           <p role="alert" className="text-sm">
-            The source changed after this task was loaded. Reload and review it.
+            The visit changed after you opened this task. Reload it before saving.
           </p>
         )}
         <p className="text-sm break-words">{task.current.note}</p>
@@ -301,7 +310,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
           }
         >
           <section className="space-y-2">
-            <h3 className="font-semibold">Frozen checklist</h3>
+            <h3 className="font-semibold">Checklist</h3>
             <p className="text-sm break-words">
               {task.enrollment.definition.sop_reference}
             </p>
@@ -341,19 +350,33 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
           {!closed && (
             <>
               <div>
-                <Label htmlFor="operational-task-note">Task action note</Label>
+                <Label htmlFor="operational-task-note">Note (required)</Label>
                 <Textarea
                   id="operational-task-note"
-                  required
+                  ref={noteField}
+                  aria-required="true"
+                  aria-invalid={noteMissing || undefined}
+                  aria-describedby="operational-task-note-help"
                   maxLength={2000}
                   value={note}
-                  onChange={(e) => setNote(e.target.value)}
+                  onChange={(e) => {
+                    setNote(e.target.value);
+                    setNoteMissing(false);
+                  }}
                 />
+                {noteMissing && (
+                  <p role="alert" className="text-sm text-destructive">
+                    Add a short note first.
+                  </p>
+                )}
+                <p id="operational-task-note-help" className="text-sm text-muted-foreground">
+                  Say what you did or what got in the way. You can claim or start without one.
+                </p>
               </div>
               {(eligible || reviewer) && (
                 <section className="space-y-2">
                   <Label htmlFor="operational-task-assignee">
-                    Eligible assignment
+                    Assigned to
                   </Label>
                   <select
                     id="operational-task-assignee"
@@ -400,7 +423,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
                     disabled={people.isPending || people.isError}
                     onClick={() => void save("assign")}
                   >
-                    Save task assignment
+                    Save assignment
                   </Button>
                 </section>
               )}
@@ -435,11 +458,11 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
                     variant="outline"
                     onClick={() => void save("block")}
                   >
-                    Record task blocked
+                    Can&apos;t finish
                   </Button>
                 )}
                 <Button className="min-h-11" disabled={!completeReady}>
-                  Complete reviewed checklist
+                  Mark done
                 </Button>
               </div>
               {reviewer && task.current.state === "needs_review" && (
@@ -542,7 +565,7 @@ export function TaskDetailDialog({ task, close, reloaded }: TaskDetailProps) {
           variant="outline"
           onClick={() => void reload()}
         >
-          Reload current task
+          Reload task
         </Button>
       )}
       <section aria-label="Task history" className="space-y-2">

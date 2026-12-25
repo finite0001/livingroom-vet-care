@@ -1,3 +1,4 @@
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fetchArtifact, fetchManifest, sandboxedReport, validCapability } from "./document-link-client";
@@ -9,6 +10,7 @@ interface SharedDocumentsPageProps {
 }
 
 export default function SharedDocumentsPage({ grantId, token }: SharedDocumentsPageProps) {
+  const { practice } = usePracticeFacts();
   const [manifest, setManifest] = useState<DocumentManifest | null>(null);
   const [report, setReport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,7 +97,7 @@ export default function SharedDocumentsPage({ grantId, token }: SharedDocumentsP
     <main className="min-h-screen bg-background px-4 py-8 font-sans text-foreground md:px-8 md:py-12">
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="border-b border-border pb-6">
-          <p className="text-sm font-medium text-muted-foreground">The Living Room Vet</p>
+          <p className="text-sm font-medium text-muted-foreground">{practice.name}</p>
           <h1 className="mt-2 font-serif text-3xl">Your documents</h1>
         </header>
         <section aria-label="Document access" aria-busy={busy} className="space-y-4 rounded-lg border border-border bg-card p-5 md:p-6">

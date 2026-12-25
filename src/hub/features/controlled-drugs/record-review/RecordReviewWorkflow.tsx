@@ -4,6 +4,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { displayReviewEvidence } from "./display-evidence.ts";
 import { summarizePreparedReview } from "./review-summary.ts";
+import { BoulderTime } from "../BoulderTime";
+import { RecordDetails } from "../RecordDetails";
 import { reviewMeaningText } from "./prepared-packet.ts";
 import { recordReviewRequestSchema, type RecordReviewRequest } from "./request.ts";
 import type { createReviewLifecycle } from "./lifecycle.ts";
@@ -124,7 +126,7 @@ export function RecordReviewWorkflow({ model, selection, onDraftDirtyChange }: R
       <div className="space-y-3"><h3 className="font-display text-xl">Record {String(packet.target.sequence)}</h3>
         <dl className="grid min-w-0 gap-3 text-sm md:grid-cols-2">
           <div><dt className="text-muted-foreground">Decision to record</dt><dd className="font-medium">{state.request!.decision === "approve" ? "Approve" : "Reject"}</dd></div>
-          <div><dt className="text-muted-foreground">Server expiry</dt><dd className="break-words"><time dateTime={state.prepared.data.expires_at}>{state.prepared.data.expires_at}</time></dd></div>
+          <div><dt className="text-muted-foreground">Sign before</dt><dd className="break-words"><BoulderTime at={state.prepared.data.expires_at} /></dd></div>
           <div className="min-w-0 md:col-span-2"><dt className="text-muted-foreground">Exact review reason</dt><dd className="whitespace-pre-wrap break-words">{state.request!.reason}</dd></div>
           <div className="min-w-0 md:col-span-2"><dt className="text-muted-foreground">Preparation reference</dt><dd className="break-all font-mono text-xs">{state.prepared.data.packet_hash}</dd></div>
         </dl>
@@ -133,10 +135,10 @@ export function RecordReviewWorkflow({ model, selection, onDraftDirtyChange }: R
         <div className="space-y-3"><h4 className="font-medium">Recorded event</h4>
           <dl className="grid min-w-0 gap-3 text-sm md:grid-cols-2">
             <div><dt className="text-muted-foreground">Event</dt><dd>{summary.eventKind} · {summary.observation}</dd></div>
-            <div><dt className="text-muted-foreground">Historical product</dt><dd className="break-words">{summary.product}</dd></div>
+            <div><dt className="text-muted-foreground">Medication, as recorded</dt><dd className="break-words">{summary.product}</dd></div>
             <div><dt className="text-muted-foreground">Original performer</dt><dd className="break-words">{summary.originalPerformer}</dd></div>
-            <div><dt className="text-muted-foreground">Actual event time</dt><dd className="break-words">{summary.observedAt ?? "No actual event time retained"}</dd></div>
-            <div><dt className="text-muted-foreground">Server recorded time</dt><dd className="break-words">{summary.recordedAt}</dd></div>
+            <div><dt className="text-muted-foreground">Actual event time</dt><dd className="break-words">{summary.observedAt ? <BoulderTime at={summary.observedAt} /> : "No actual event time retained"}</dd></div>
+            <div><dt className="text-muted-foreground">Recorded time</dt><dd className="break-words"><BoulderTime at={summary.recordedAt} /></dd></div>
             <div className="min-w-0 md:col-span-2"><dt className="text-muted-foreground">Original note</dt><dd className="whitespace-pre-wrap break-words">{summary.originalNote}</dd></div>
             {summary.clinicalDose !== null && <div><dt className="text-muted-foreground">Descriptive clinical dose</dt><dd className="break-words">{summary.clinicalDose}</dd></div>}
             {summary.clinicalRoute !== null && <div><dt className="text-muted-foreground">Recorded clinical route</dt><dd className="break-words">{summary.clinicalRoute}</dd></div>}
@@ -145,27 +147,27 @@ export function RecordReviewWorkflow({ model, selection, onDraftDirtyChange }: R
         <div className="space-y-3"><h4 className="font-medium">Recorded stock changes</h4>
           <p className="text-sm text-muted-foreground">These quantities describe stock and custody changes, separately from a clinical dose.</p>
           {summary.stockLines.length ? <ul className="space-y-2">{summary.stockLines.map(line => <li key={line.id} className="space-y-1 rounded-lg bg-muted p-3 text-sm">
-            <p className="break-words font-medium">{line.container} · {line.channel}</p>
+            <p className="break-words font-medium">{line.container} · {line.channel} · {line.lot}</p>
             <p className="break-words"><span className="font-mono">{line.quantity}</span> {line.unit}</p>
           </li>)}</ul> : <p className="text-sm">No stock-change lines are retained for this record.</p>}
         </div>
         <div className="space-y-3"><h4 className="font-medium">Correction and amendment relationships</h4>
           {summary.relationships.length ? <dl className="space-y-3 text-sm">{summary.relationships.map((relationship, index) => <div key={index}>
-            <dt className="text-muted-foreground">{relationship.label}</dt><dd className="break-all">{relationship.id}
-              {relationship.recordHash && <span className="mt-1 block font-mono text-xs">Recorded reference: {relationship.recordHash}</span>}</dd>
+            <dt className="text-muted-foreground">{relationship.label}</dt><dd className="break-all">ID {relationship.id}
+              <RecordDetails items={[{ label: "Recorded reference", value: relationship.recordHash }]} /></dd>
           </div>)}</dl> : <p className="text-sm">{["retraction_v1", "discrepancy_v1", "annotation_v1"].includes(packet.adapter.adapter_id) ?
             "Historical relationship information missing." : "No structured correction or amendment relationship is retained for this event."}</p>}
         </div>
-        <div className="space-y-3"><h4 className="font-medium">Review deadline provenance</h4>
-          <p className="text-sm">{summary.deadline}{summary.dueAt ? ` · ${summary.dueAt}` : " · No resolved due time"}</p>
+        <div className="space-y-3"><h4 className="font-medium">How the deadline was set</h4>
+          <p className="text-sm">{summary.deadline} · {summary.dueAt ? <BoulderTime at={summary.dueAt} /> : "No due time"}</p>
           {summary.deadlineReason && <p className="text-sm">{summary.deadlineReason}</p>}
           <dl className="grid min-w-0 gap-3 text-sm md:grid-cols-2">
-            <div><dt className="text-muted-foreground">Selection time ({summary.anchorBasis})</dt><dd className="break-words">{summary.anchor}</dd></div>
-            <div><dt className="text-muted-foreground">Historical local date</dt><dd>{summary.anchorLocalDate}</dd></div>
+            <div><dt className="text-muted-foreground">Deadline counted from ({summary.anchorBasis})</dt><dd className="break-words"><BoulderTime at={summary.anchor} /></dd></div>
+            <div><dt className="text-muted-foreground">Local date at the time</dt><dd>{summary.anchorLocalDate}</dd></div>
             <div><dt className="text-muted-foreground">Selected staffed date</dt><dd>{summary.selectedStaffedDate}</dd></div>
-            <div><dt className="text-muted-foreground">Historical policy</dt><dd className="break-all">{summary.historicalPolicy}</dd></div>
-            <div><dt className="text-muted-foreground">Historical calendar</dt><dd className="break-all">{summary.historicalCalendar}</dd></div>
           </dl>
+          <RecordDetails items={[{ label: "Review policy at the time", value: summary.historicalPolicy }, { label: "Calendar at the time", value: summary.historicalCalendar },
+            { label: "Event time (UTC)", value: summary.observedAt }, { label: "Recorded (UTC)", value: summary.recordedAt }, { label: "Due (UTC)", value: summary.dueAt }]} />
         </div>
       </div>}
       <div className="space-y-2"><h4 className="font-medium">Complete retained evidence</h4>{Object.entries(sections).map(([key, label]) => <details key={key} className="min-w-0 rounded-lg border">
@@ -179,7 +181,7 @@ export function RecordReviewWorkflow({ model, selection, onDraftDirtyChange }: R
     </div>}
     {state.phase === "resolved" && state.outcome?.state === "saved" && <dl className="space-y-2 text-sm">
       <div><dt className="text-muted-foreground">Recorded decision</dt><dd>{state.outcome.data.receipt.decision === "approve" ? "Approved" : "Rejected"}</dd></div>
-      <div><dt className="text-muted-foreground">Recorded at</dt><dd className="break-words">{state.outcome.data.receipt.recorded_at}</dd></div>
+      <div><dt className="text-muted-foreground">Recorded at</dt><dd className="break-words"><BoulderTime at={state.outcome.data.receipt.recorded_at} /></dd></div>
       <div><dt className="text-muted-foreground">Receipt reference</dt><dd className="break-all font-mono text-xs">{state.outcome.data.receipt.receipt_hash}</dd></div>
     </dl>}
     {state.phase === "resolved" && state.message && <p className="text-sm">{state.message}</p>}

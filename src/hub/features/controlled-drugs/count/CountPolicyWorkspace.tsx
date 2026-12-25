@@ -6,6 +6,8 @@ import type { ReviewStaffSessionSource } from "../record-review/staff-session.ts
 import type { CountClient } from "./count-client.ts";
 import type { CountOperationController } from "./count-operation-controller.ts";
 import type { CountPolicyPublishRequest, CountPolicyPublishReceipt, CountPolicyReply } from "./count-admin-schema.ts";
+import { LoadOnRequestNote, RecordDetails } from "../RecordDetails";
+import { readFailed } from "../labels.ts";
 import { CountPolicyForm } from "./CountPolicyForm";
 
 interface CountPolicyWorkspaceProps {
@@ -26,12 +28,12 @@ export function CountPolicyWorkspace({ sessions, identity, client, operations, p
   const active = () => alive.current && sessions.isCurrent(identity);
   let pending: ReturnType<CountOperationController["pending"]> = null, blocked = false;
   try { pending = operations.pending(identity.actorId); } catch { blocked = true; }
-  async function run(work: () => Promise<void>, propagate = false) {
+  async function run(work: () => Promise<void>, propagate = false, failure = "The result could not be confirmed. Recover any pending publication before continuing.") {
     if (latch.current || !active()) { if (propagate) throw new ControlledOperationNotSentError(); return; }
     latch.current = true; setBusy(true); setMessage("");
     try { await work(); }
     catch (error) {
-      if (active()) setMessage(error instanceof ControlledOperationNotSentError ? "This publication was not sent. Wait for the other action, then publish deliberately." : "The result could not be confirmed. Recover any pending publication before continuing.");
+      if (active()) setMessage(error instanceof ControlledOperationNotSentError ? "This publication was not sent. Wait for the other action, then publish deliberately." : failure);
       if (propagate) { if (error instanceof ControlledOperationNotSentError) throw error; throw new Error("Publication unconfirmed."); }
     } finally { latch.current = false; if (active()) { setBusy(false); revise(value => value + 1); } }
   }
@@ -63,8 +65,8 @@ export function CountPolicyWorkspace({ sessions, identity, client, operations, p
         <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void run(() => recover("close"))}>Close pending attempt</Button></div>
       <p className="text-xs text-muted-foreground">Closing preserves an existing save. Otherwise it prevents that attempt from saving later. Nothing is resubmitted.</p>
     </section>}
-    {receipt && <div className="space-y-1 rounded-xl border p-4"><p className="font-medium">Published policy version {receipt.result_ref.version}</p><p className="break-all font-mono text-xs">Receipt: {receipt.receipt_digest}</p></div>}
-    {!policy && <Button type="button" className="min-h-11" disabled={busy} onClick={() => void run(load)}>Read current settings</Button>}
+    {receipt && <div className="space-y-1 rounded-xl border p-4"><p className="font-medium">Published policy version {receipt.result_ref.version}</p><RecordDetails items={[{ label: "Receipt", value: receipt.receipt_digest }]} /></div>}
+    {!policy && <div className="space-y-2"><Button type="button" className="min-h-11" disabled={busy} onClick={() => void run(load, false, readFailed("Current settings"))}>Load current settings</Button><LoadOnRequestNote /></div>}
     {policy && <CountPolicyForm key={policy.data.policy?.policy_id ?? "first-policy"} actorId={identity.actorId} productId={productId} siteId={siteId}
       policy={policy.data.policy} busy={busy} pending={!!pending || blocked} onDraftDirtyChange={value => { draftDirty.current = value; }} publish={request => run(() => publish(request), true)} />}
   </section>;

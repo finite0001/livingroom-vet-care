@@ -1,11 +1,11 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { denverInstant, denverLocal, shiftDay } from "../scheduling/time";
 import {
   readWorkforce,
@@ -13,7 +13,9 @@ import {
   toggleWorkforceJobs,
   workforceCommand,
 } from "./api";
-import { attendance, timeTotals } from "./model";
+import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
+import { myTimeName } from "../time-clock/my-time";
+import { attendance, timeTotals, validRange } from "./model";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { LeaveStatement } from "./LeaveStatement";
 import { SickLeaveSetup } from "./SickLeaveSetup";
@@ -32,16 +34,28 @@ const instantFields: FormField[] = [
 ];
 const str = (v: Record<string, string | boolean>, key: string) =>
   String(v[key] ?? "");
+const RANGE_HINT = "Choose a first and last day, up to one year apart.";
 const number = (v: Record<string, string | boolean>, key: string) =>
   str(v, key) === "" ? null : Number(v[key]);
 export default function WorkforcePage() {
-  usePageTitle("Time & leave");
   const { session } = useAuth();
   const client = useQueryClient();
   const today = denverLocal(new Date()).slice(0, 10);
   const [from, setFrom] = useState(shiftDay(today, -31));
   const [until, setUntil] = useState(shiftDay(today, 60));
-  const [tab, setTab] = useState("leave");
+  // What the date boxes show. The page keeps the last complete range while a date is being typed.
+  const [typed, setTyped] = useState({ from, until });
+  const rangeReady = validRange(typed.from, typed.until);
+  function pickRange(next: { from: string; until: string }) {
+    setTyped(next);
+    if (!validRange(next.from, next.until)) return;
+    setFrom(next.from);
+    setUntil(next.until);
+  }
+  // Time Clock links here with ?tab=time&fix=<shift> to open a correction already filled in.
+  const [params, setParams] = useSearchParams();
+  const fixId = params.get("fix");
+  const [tab, setTab] = useState(params.get("tab") === "time" ? "time" : "leave");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -49,27 +63,55 @@ export default function WorkforcePage() {
     queryKey: ["workforce", session?.user.id, from, until],
     queryFn: () => readWorkforce(from, until),
     enabled: Boolean(session?.user.id),
+    // Keep this person's page (and anything half typed) on screen while new dates load.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === session?.user.id ? previous : undefined,
   });
+  /** Saves one command. Throws on refusal, so a form can show the reason beside its button. */
   async function perform(action: string, values: unknown, id?: string) {
     setPending(true);
     setError("");
     setNotice("");
     try {
       await workforceCommand(action, values, id);
-      await client.invalidateQueries({ queryKey: ["workforce"] });
-      await client.invalidateQueries({ queryKey: ["time-clock"] });
-      setNotice("Saved.");
+      await refreshStaffFacts(client);
       return true;
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not save. Please retry.",
-      );
-      return false;
     } finally {
       setPending(false);
     }
   }
+  /** Buttons on a row have no form, so their result shows at the top of the page. */
+  async function performRow(act: string, values: unknown, id: string) {
+    try {
+      await perform(act, values, id);
+      setNotice("Saved.");
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not save. Please retry.",
+      );
+    }
+  }
   const d = query.data;
+  const own = session?.user.id;
+  const myLeaveKinds = kindOptions.filter((k) =>
+    d?.balances.some((b) => b.staff_id === own && b.kind === k.value),
+  );
+  const noApprover =
+    d?.can_assign &&
+    !d.access.some(
+      (a) => a.time_manager && d.staff.some((s) => s.id === a.staff_id),
+    );
+  const myEntries = d?.entries.filter((e) => e.staff_id === own) ?? [];
+  const entryTimes = (id: string | null) => {
+    const entry = myEntries.find((e) => e.id === id && e.clock_out_at);
+    return entry?.clock_out_at
+      ? {
+          starts_at: denverLocal(entry.clock_in_at),
+          ends_at: denverLocal(entry.clock_out_at),
+        }
+      : null;
+  };
+  const fixTimes = entryTimes(fixId);
   const name = (id: string) =>
     d?.staff.find((s) => s.id === id)?.name ?? "Staff";
   const staffField: FormField = {
@@ -83,7 +125,7 @@ export default function WorkforcePage() {
       size="sm"
       variant="outline"
       disabled={pending}
-      onClick={() => void perform(act, values, id)}
+      onClick={() => void performRow(act, values, id)}
     >
       {label}
     </Button>
@@ -95,18 +137,17 @@ export default function WorkforcePage() {
       timeStyle: "short",
     }).format(new Date(value));
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-6">
-      <header>
-        <PageTitle>Time & leave</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Your hours, time off and team availability. All scheduled times use
-          Denver time.
-        </p>
-        <div className="mt-3 flex gap-4 text-sm underline">
+    <PageShell>
+      <PageHeader
+        path="/hub/team/time-off"
+        description="Your hours, time off and team availability. All scheduled times use Denver time."
+      />
+      <div>
+        <div className=" flex gap-4 text-sm underline">
           <Link to="/hub/time">Clock in / out</Link>
           <Link to="/hub/timesheet">Timesheets</Link>
         </div>
-      </header>
+      </div>
       <div className="flex flex-wrap gap-3">
         <label className="text-sm">
           From
@@ -114,8 +155,8 @@ export default function WorkforcePage() {
             aria-label="Range start"
             type="date"
             className="ml-2 rounded border bg-background p-2"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
+            value={typed.from}
+            onChange={(e) => pickRange({ ...typed, from: e.target.value })}
           />
         </label>
         <label className="text-sm">
@@ -124,11 +165,23 @@ export default function WorkforcePage() {
             aria-label="Range end"
             type="date"
             className="ml-2 rounded border bg-background p-2"
-            value={until}
-            onChange={(e) => setUntil(e.target.value)}
+            value={typed.until}
+            onChange={(e) => pickRange({ ...typed, until: e.target.value })}
           />
         </label>
       </div>
+      {!rangeReady && (
+        <p role="status" className="text-sm">
+          {RANGE_HINT} Still showing {from} to {until}.
+        </p>
+      )}
+      {query.isPlaceholderData && <p role="status">Loading new dates…</p>}
+      {query.isError && d && (
+        <div role="alert" className="rounded border p-4">
+          <p>This page could not refresh, so it may be out of date.</p>
+          <Button onClick={() => void query.refetch()}>Refresh</Button>
+        </div>
+      )}
       {error && (
         <p
           role="alert"
@@ -140,7 +193,7 @@ export default function WorkforcePage() {
       {notice && <p role="status">{notice}</p>}
       {query.isPending ? (
         <p role="status">Loading time and leave…</p>
-      ) : query.isError ? (
+      ) : query.isError && !d ? (
         <div role="alert" className="rounded border p-4">
           <p>{query.error.message}</p>
           <Button onClick={() => void query.refetch()}>Retry</Button>
@@ -170,6 +223,14 @@ export default function WorkforcePage() {
                 </Button>
               ))}
             </nav>
+            {noApprover && tab !== "access" && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning bg-card p-4">
+                <p>Nobody can approve time off yet.</p>
+                <Button size="sm" onClick={() => setTab("access")}>
+                  Choose an approver
+                </Button>
+              </div>
+            )}
             {tab === "leave" && <LeaveStatement />}
             {tab === "leave" && (
               <>
@@ -201,7 +262,7 @@ export default function WorkforcePage() {
                   title="Request time off"
                   pending={pending}
                   fields={[
-                    { name: "kind", label: "Leave type", options: kindOptions },
+                    { name: "kind", label: "Leave type", options: myLeaveKinds },
                     ...dateFields,
                     {
                       name: "hours",
@@ -215,6 +276,13 @@ export default function WorkforcePage() {
                       optional: true,
                     },
                   ]}
+                  button="Send request"
+                  success="Request sent. You will see the answer under your requests."
+                  unavailable={
+                    myLeaveKinds.length === 0
+                      ? "Your time off isn't set up yet. Ask your manager."
+                      : undefined
+                  }
                   submit={(v, requestId) =>
                     perform(
                       "request_leave",
@@ -409,27 +477,40 @@ export default function WorkforcePage() {
                 <WorkforceForm
                   title="Request a missed shift or correction"
                   pending={pending}
-                  description="For a missed shift, leave the existing entry empty. An approver must review every request."
+                  description={
+                    fixTimes
+                      ? "Change the start or end to the time you really worked, then send it. An approver reviews every request."
+                      : myEntries.some((e) => !e.clock_out_at)
+                        ? "You are still clocked in. Clock out first, then fix that shift here. An approver reviews every request."
+                        : "For a missed shift, leave the existing entry empty. An approver reviews every request."
+                  }
+                  valuesKey={fixTimes ? (fixId ?? "") : ""}
+                  autofill={(name, value) =>
+                    name === "entry_id" ? (entryTimes(value) ?? {}) : {}
+                  }
+                  button="Send request"
+                  success="Request sent. An approver will review it."
                   fields={[
                     {
                       name: "entry_id",
                       label: "Existing entry",
                       optional: true,
-                      options: d.entries
-                        .filter(
-                          (e) =>
-                            e.staff_id === session?.user.id && e.clock_out_at,
-                        )
+                      value: fixTimes ? fixId : null,
+                      options: myEntries
+                        .filter((e) => e.clock_out_at)
                         .map((e) => ({
                           value: e.id,
                           label: stamp(e.clock_in_at),
                         })),
                     },
-                    ...instantFields,
+                    ...instantFields.map((f) => ({
+                      ...f,
+                      value: fixTimes?.[f.name as keyof typeof fixTimes],
+                    })),
                     { name: "reason", label: "What needs correcting?" },
                   ]}
-                  submit={(v, requestId) =>
-                    perform(
+                  submit={async (v, requestId) => {
+                    const saved = await perform(
                       "correction",
                       {
                         ...v,
@@ -438,8 +519,10 @@ export default function WorkforcePage() {
                         ends_at: denverInstant(str(v, "ends_at")),
                       },
                       requestId,
-                    )
-                  }
+                    );
+                    if (fixId) setParams({ tab: "time" }, { replace: true });
+                    return saved;
+                  }}
                 />
                 {d.corrections.map((c) => (
                   <article
@@ -496,19 +579,24 @@ export default function WorkforcePage() {
                   ))}
                 <section className="space-y-2">
                   <h2 className="font-display text-xl">Attendance</h2>
-                  {d.settings.late_grace_minutes === null && (
+                  {d.can_manage && d.settings.late_grace_minutes === null && (
                     <p>Lateness rules need setup.</p>
                   )}
-                  {attendance(d, Date.now()).map((r) => (
+                  {/* Staff receive everyone's shifts but only their own punches. */}
+                  {attendance(d, Date.now())
+                    .filter((r) => d.can_manage || r.staffId === own)
+                    .map((r) => (
                     <p key={r.shiftId}>
                       {name(r.staffId)} · {stamp(r.scheduled)} ·{" "}
                       {r.excused
                         ? "Approved absence / closure"
                         : r.actual
                           ? r.lateMinutes === null
-                            ? "Grace rule not set"
+                            ? d.can_manage
+                              ? "Grace rule not set"
+                              : `Clocked in ${stamp(r.actual)}`
                             : `${r.lateMinutes} minutes late after grace`
-                          : "No matching punch — review"}
+                          : "No clock-in found for this shift"}
                     </p>
                   ))}
                 </section>
@@ -522,7 +610,11 @@ export default function WorkforcePage() {
                   </p>
                   {d.settings.weekly_hours === null ||
                   d.settings.workweek_start === null ? (
-                    <p>Workweek and overtime rules need setup.</p>
+                    <p>
+                      {d.can_manage
+                        ? "Workweek and overtime rules need setup."
+                        : `Your hours are on the ${myTimeName} page, under Timesheet.`}
+                    </p>
                   ) : (
                     timeTotals(d.entries, d.settings, from, until).map((t) => (
                       <p key={t.staffId}>
@@ -549,7 +641,7 @@ export default function WorkforcePage() {
             {tab === "manage" && d.can_manage && (
               <div className="grid items-start gap-4 md:grid-cols-2">
                 <WorkforceForm
-                  key={d.settings.version}
+                  valuesKey={d.settings.version}
                   title="Attendance rules"
                   description="Leave a value blank until the clinic approves its policy. Blank auto clock-out keeps automation off."
                   pending={pending}
@@ -736,9 +828,7 @@ export default function WorkforcePage() {
                       setPending(true);
                       try {
                         await toggleWorkforceJobs(!d.job_active);
-                        await client.invalidateQueries({
-                          queryKey: ["workforce"],
-                        });
+                        await refreshStaffFacts(client);
                         setNotice("Schedule updated.");
                       } catch (e) {
                         setError(
@@ -765,9 +855,7 @@ export default function WorkforcePage() {
                       setPending(true);
                       try {
                         await runWorkforceJobs();
-                        await client.invalidateQueries({
-                          queryKey: ["workforce"],
-                        });
+                        await refreshStaffFacts(client);
                         setNotice("Jobs completed.");
                       } catch (e) {
                         setError(
@@ -833,6 +921,6 @@ export default function WorkforcePage() {
           </>
         )
       )}
-    </div>
+    </PageShell>
   );
 }

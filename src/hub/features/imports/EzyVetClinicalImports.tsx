@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { SourceHistoryApproval } from "./SourceHistoryApproval";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -141,7 +142,7 @@ function ClinicalPatient({ actor, mapping, onLocked }: PatientProps) {
   useEffect(() => {
     let stored: string | null = null;
     try {
-      stored = sessionStorage.getItem(key);
+      stored = hubTabStorage.getItem(key);
     } catch {
       /* Recover through server discovery. */
     }
@@ -159,7 +160,7 @@ function ClinicalPatient({ actor, mapping, onLocked }: PatientProps) {
     setError("");
   }, [key]);
   const persist = (value: string) => {
-    sessionStorage.setItem(key, value);
+    hubTabStorage.setItem(key, value);
     idRef.current = value;
     setId(value);
   };
@@ -299,7 +300,7 @@ function ClinicalPatient({ actor, mapping, onLocked }: PatientProps) {
             (run.status === "running" && run.scope === "patient_scoped")
           }
           onClick={() => {
-            sessionStorage.removeItem(key);
+            hubTabStorage.removeItem(key);
             idRef.current = null;
             setId(null);
             setRun(null);

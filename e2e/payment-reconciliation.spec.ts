@@ -211,6 +211,8 @@ for (const loss of ["before", "after"])
       })
       .click();
     if (loss === "after") {
+      // "Uncertain" shows while the request is still running; the alert means it has failed.
+      await expect(panel.getByRole("alert")).toContainText("Review unavailable or unconfirmed");
       await expect(panel.getByText(/response is uncertain/)).toBeVisible();
       state.recoverFail = false;
     } else

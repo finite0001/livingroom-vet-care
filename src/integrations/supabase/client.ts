@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { staffFetch } from '@/hub/contexts/auth-request-state';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -9,11 +10,23 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
+const authStorage = brokeredPreviewStorage();
+// The same name the library would choose, stated here so sign-out can remove it.
+const authStorageKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: brokeredPreviewStorage(),
+    storage: authStorage,
+    storageKey: authStorageKey,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
-  }
+  },
+  // Holds saves back while a staff member's access cannot be confirmed.
+  global: { fetch: staffFetch },
 });
+
+/** Removes the saved sign-in from this device. The library keeps it when the server cannot be reached. */
+export async function forgetSavedSignIn(): Promise<void> {
+  await authStorage?.removeItem(authStorageKey);
+}

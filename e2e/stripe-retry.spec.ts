@@ -108,6 +108,12 @@ async function setup(page: Page, baseURL: string | undefined) {
   });
   return state;
 }
+/** Payment recovery lives under Operations, closed until somebody opens it. */
+async function openPayments(page: Page) {
+  await page.goto("/hub/admin/operations");
+  await page.getByText("Technical details", { exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Payment notifications" }).click();
+}
 for (const loss of ["before", "after"]) {
   test(`administrator retry ${loss} lost response preserves exact retry and history`, async ({
     page,
@@ -116,7 +122,7 @@ for (const loss of ["before", "after"]) {
     const state = await setup(page, baseURL);
     state.lose = loss;
     state.completed = loss === "after";
-    await page.goto("/hub/admin");
+    await openPayments(page);
     await page
       .getByLabel("Payment notification", { exact: true })
       .selectOption(receiptId);
@@ -165,7 +171,7 @@ test("ineligible and ordinary staff cannot queue administrator processing retrie
 }) => {
   const state = await setup(page, baseURL);
   state.eligible = false;
-  await page.goto("/hub/admin");
+  await openPayments(page);
   await page
     .getByLabel("Payment notification", { exact: true })
     .selectOption(receiptId);

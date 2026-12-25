@@ -1,3 +1,4 @@
+import { SWITCHED_OFF_STATUS } from "./switched-off.ts";
 import {
   authenticateWorker,
   type WorkerAuthEnvironment,
@@ -32,7 +33,7 @@ export function createReminderSchedulerHandler(
     if (!key) return json({ error: "Service authorization required" }, 401);
     // Disabled means no database client, no claims and no outbox work.
     if (env.REMINDER_SCHEDULER_ENABLED !== "true") {
-      return json({ disabled: true, queued: 0, dispatched: false });
+      return json({ disabled: true, queued: 0, dispatched: false }, SWITCHED_OFF_STATUS);
     }
     if (!["staging", "production"].includes(env.APP_ENV ?? "")) {
       return json(

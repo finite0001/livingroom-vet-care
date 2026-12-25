@@ -1,10 +1,12 @@
 import { ControlledOperationNotSentError } from "../operation-errors.ts";
-import { useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { buildCountStatement, countObservationChoices, type CountEntryFields, type CountObservationChoice, type CountStatementIdentity } from "./count-entry.ts";
+import { BoulderTimeField } from "../BoulderTimeField";
+import { channelLabels, containerKindLabels } from "../labels.ts";
+import { buildCountStatement, type CountEntryFields, type CountStatementIdentity } from "./count-entry.ts";
 import type { CountReadData } from "./count-read-wire.ts";
 import type { CountStatementRequest } from "./count-request-schema.ts";
 
@@ -29,12 +31,6 @@ function ObservationForm({ identity, data, busy, pendingRecovery, onSubmit, onDi
     presence: Object.fromEntries(data.containers.map(container => [container.container_id, ""])), findings: [],
   }));
   const [error, setError] = useState("");
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const timeChoices = useMemo<readonly CountObservationChoice[]>(() => {
-    if (!timeZone) return [];
-    try { return fields.observedAt ? countObservationChoices(fields.observedAt) : []; }
-    catch { return []; /* Validate again on explicit submit. */ }
-  }, [fields.observedAt, timeZone]);
   const disabled = busy || pendingRecovery || attempted || data.history_state !== "collecting" || data.current_boundary_state !== "unchanged";
   function change(next: CountEntryFields) { setFields(next); setError(""); onDirtyChange?.(true); }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -60,28 +56,21 @@ function ObservationForm({ identity, data, busy, pendingRecovery, onSubmit, onDi
       <p className="text-sm text-muted-foreground">{data.product.name} · {data.site.label}. Enter what you personally observed. Expected quantities stay hidden until both people submit.</p></div>
     {data.current_boundary_state === "changed" && <p role="alert" className="text-destructive">Stock or policy changed. Refresh and start a new count.</p>}
     <fieldset disabled={disabled} className="min-w-0 space-y-5">
-      <div className="grid gap-1"><Label htmlFor={`${prefix}-observed`}>When did you observe the stock?</Label>
-        <Input id={`${prefix}-observed`} type="datetime-local" step="1" required value={fields.observedAt} onChange={event => change({ ...fields, observedAt: event.target.value, observedOffset: "" })} />
-        <p className="text-xs text-muted-foreground">Local time: {timeZone}</p>
-        {timeChoices.length > 1 && <><Label htmlFor={`${prefix}-offset`}>Which occurrence of this time?</Label>
-          <select id={`${prefix}-offset`} required className={selectClass} value={fields.observedOffset} onChange={event => change({ ...fields, observedOffset: event.target.value })}>
-            <option value="">Choose the observation’s UTC offset</option>{timeChoices.map((choice, index) => <option key={choice.instant} value={choice.offset}>UTC{choice.offset} · {index === 0 ? "first occurrence" : "later occurrence"}</option>)}
-          </select></>}
-      </div>
+      <BoulderTimeField label="When did you observe the stock?" local={fields.observedAt} offset={fields.observedOffset}
+        onChange={time => change({ ...fields, observedAt: time.local, observedOffset: time.offset })} />
       {data.containers.map(container => {
         const location = data.locations.find(item => item.id === container.location_id);
         return <fieldset key={container.container_id} className="min-w-0 space-y-3 rounded-xl border p-4">
           <legend className="max-w-full break-words px-1 font-medium">{container.label}</legend>
-          <p className="break-words text-sm text-muted-foreground">{location?.label} · {container.kind === "prepared" ? "Prepared container" : "Stock container"}</p>
+          <p className="break-words text-sm text-muted-foreground">{location?.label} · {containerKindLabels[container.kind]}</p>
           <div className="grid gap-1"><Label htmlFor={`${prefix}-presence-${container.container_id}`}>Was this container present?</Label>
             <select id={`${prefix}-presence-${container.container_id}`} required className={selectClass} value={fields.presence[container.container_id]} onChange={event => change({ ...fields, presence: { ...fields.presence, [container.container_id]: event.target.value as "present" | "missing" | "" } })}>
               <option value="">Choose your observation</option><option value="present">Present</option><option value="missing">Missing</option>
             </select></div>
           {data.units.filter(unit => unit.container_id === container.container_id).map(unit => {
             const lot = data.lots.find(item => item.id === unit.lot_id);
-            const channel = { available: "Available stock", prepared: "Prepared stock", return_held: "Held return" }[unit.channel];
             return <div key={unit.cell_id} className="grid gap-1 border-t pt-3">
-              <Label htmlFor={`${prefix}-quantity-${unit.cell_id}`}>{channel} · lot {lot?.lot_number} · quantity ({unit.stock_unit})</Label>
+              <Label htmlFor={`${prefix}-quantity-${unit.cell_id}`}>{channelLabels[unit.channel]} · lot {lot?.lot_number} · quantity ({unit.stock_unit})</Label>
               <Input id={`${prefix}-quantity-${unit.cell_id}`} inputMode="decimal" autoComplete="off" maxLength={15} required value={fields.quantities[unit.cell_id]} onChange={event => change({ ...fields, quantities: { ...fields.quantities, [unit.cell_id]: event.target.value } })} />
               <p className="text-xs text-muted-foreground">Enter zero if you observed none. Up to three decimal places.</p>
             </div>;

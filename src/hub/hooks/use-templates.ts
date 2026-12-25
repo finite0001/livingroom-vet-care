@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface MessageTemplate {
@@ -12,10 +12,14 @@ export interface MessageTemplate {
   updated_at: string;
 }
 
+/** Call after any template save, so the list and every reply box agree. */
+export const refreshMessageTemplates = (cache: QueryClient) => cache.invalidateQueries({ queryKey: ["message-templates"] });
+
 export function useTemplates() {
   return useQuery({
     queryKey: ["message-templates"],
-    staleTime: 5 * 60 * 1000,
+    // Short, so a template someone else saved appears when you come back to the page.
+    staleTime: 15_000,
     queryFn: async (): Promise<MessageTemplate[]> => {
       const { data, error } = await supabase
         .from("message_templates")
@@ -36,7 +40,7 @@ export function useCreateTemplate() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["message-templates"] }); },
+    onSuccess: () => { void refreshMessageTemplates(queryClient); },
   });
 }
 
@@ -50,7 +54,7 @@ export function useUpdateTemplate() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["message-templates"] }); },
+    onSuccess: () => { void refreshMessageTemplates(queryClient); },
   });
 }
 
@@ -65,6 +69,6 @@ export function useDeleteTemplate() {
       if (error) throw error;
       if (!data || data.length === 0) throw new Error("You don't have permission to delete this template");
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["message-templates"] }); },
+    onSuccess: () => { void refreshMessageTemplates(queryClient); },
   });
 }

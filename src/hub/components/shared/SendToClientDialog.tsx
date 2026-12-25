@@ -3,7 +3,6 @@ import { useAuth } from "@/hub/contexts/auth-context";
 import type { MessageIntent } from "@/hub/features/communications/queue-intent";
 import { useMessageQueue } from "@/hub/hooks/use-message-queue";
 import { useEffect, useRef, useState } from "react";
-import { Mail, MessageSquare } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -18,11 +17,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useClient } from "@/hub/hooks/use-client";
-import { useClientConsent } from "@/hub/hooks/use-sms-consent";
-import { smsBlockedReason } from "@/hub/features/communications/sms-consent-status";
+import { useContactChannels } from "@/hub/hooks/use-contact-channels";
+import { ChannelPicker } from "@/hub/components/conversations/ChannelPicker";
+import { defaultChannel } from "@/hub/features/communications/contact-channels";
+import { queuedToast } from "@/hub/features/communications/delivery-status";
+import { blanksMessage } from "@/hub/features/communications/message-template";
 
 interface SendToClientDialogProps {
   clientId: string;
@@ -33,10 +33,6 @@ interface SendToClientDialogProps {
   /** Controlled usage: manage open state from the parent. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-}
-
-function normalizePhone(phone: string) {
-  return phone.replace(/\D/g, "");
 }
 
 /**
@@ -74,14 +70,8 @@ function SendToClientContent({
   const isOpen = open ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
 
-  const queryClient = useQueryClient();
   const queue = useMessageQueue(`client-dialog:${clientId}`, isOpen);
-  const { data: client, isFetched: clientFetched } = useClient(clientId);
-  // Strict opt-in, matching the server's enqueue-message consent gate: SMS is
-  // offered only once consent has actually been fetched AND there is an explicit
-  // opted_in=true row for the client's primary phone (per-phone match).
-  const { data: consent, isFetched: consentFetched } =
-    useClientConsent(clientId);
+  const { client, channels } = useContactChannels(clientId);
 
   const [channel, setChannel] = useState<"SMS" | "EMAIL" | null>(null);
   const [subject, setSubject] = useState(defaultSubject);
@@ -93,15 +83,7 @@ function SendToClientContent({
   const recoveryBlocksSend =
     !!queue.recovery && (queue.recovery.status !== "prepared" || !restored);
   const busy = sending || queue.pending;
-  const phone = client?.primary_phone ?? null;
-  const email = client?.primary_email ?? null;
-  const smsAllowed =
-    !!phone &&
-    consentFetched &&
-    consent?.can_message === true &&
-    normalizePhone(consent.phone_number ?? "") === normalizePhone(phone);
-  const emailAllowed = !!email;
-  const contactsFetched = clientFetched && consentFetched;
+  const blanks = blanksMessage(channel === "EMAIL" ? subject : "", body);
 
   const previouslyOpen = useRef(false);
   // Defaults populate only on opening, never when a parent rerenders mid-draft.
@@ -117,33 +99,15 @@ function SendToClientContent({
 
   // Pick a default channel once we know what's actually allowed.
   useEffect(() => {
-    if (!isOpen || channel !== null || !contactsFetched) return;
-    if (smsAllowed) setChannel("SMS");
-    else if (emailAllowed) setChannel("EMAIL");
-  }, [isOpen, channel, contactsFetched, smsAllowed, emailAllowed]);
-
-  const consentForPhone =
-    consent && normalizePhone(consent.phone_number ?? "") === normalizePhone(phone ?? "")
-      ? consent
-      : null;
-  // Lower-case phrase: "SMS unavailable: client replied STOP on Sep 30, 2026."
-  const smsDisabledReason = !phone
-    ? "no phone number on file"
-    : !smsAllowed
-      ? (consentForPhone && smsBlockedReason(consentForPhone)) ||
-        "no SMS consent on record for this number"
-      : null;
-  const emailDisabledReason = !email ? "No email address on file" : null;
-  const nothingAllowed = contactsFetched && !smsAllowed && !emailAllowed;
+    if (!isOpen || channel !== null || !channels.loaded) return;
+    const first = defaultChannel(channels, "SMS");
+    if (first !== "NOTE") setChannel(first);
+  }, [isOpen, channel, channels]);
 
   const handleSend = async () => {
-    if (!channel || !body.trim() || sendingRef.current || recoveryBlocksSend)
+    if (!channel || !body.trim() || blanks || sendingRef.current || recoveryBlocksSend)
       return;
-    if (
-      !restored &&
-      ((channel === "SMS" && !smsAllowed) ||
-        (channel === "EMAIL" && !emailAllowed))
-    ) {
+    if (!restored && !channels[channel].allowed) {
       toast.error("No permitted recipient is available for this channel");
       return;
     }
@@ -161,9 +125,7 @@ function SendToClientContent({
       const to =
         restored && queue.recovery
           ? restored.to
-          : channel === "SMS"
-            ? phone
-            : email;
+          : channels[channel].to;
       if (!to) throw new Error("Client has no recipient for this channel");
       const result = await queue.send({
         conversation_id: conversationId,
@@ -173,13 +135,7 @@ function SendToClientContent({
         body,
         attachment_ids: [],
       });
-      toast.success(
-        result.state === "pending"
-          ? "Message queued"
-          : `Message recorded: ${result.state}`,
-      );
-      queryClient.invalidateQueries({ queryKey: ["conversations"] });
-      queryClient.invalidateQueries({ queryKey: ["messages"] });
+      toast.success(queuedToast(result.state, channel));
       setOpen(false);
     } catch (err) {
       toast.error(
@@ -235,7 +191,7 @@ function SendToClientContent({
               saved.subject === (channel === "EMAIL" ? subject : "") &&
               saved.channel === channel &&
               saved.to ===
-                (restored?.to ?? (channel === "EMAIL" ? email : phone))
+                (restored?.to ?? channels[saved.channel].to)
             ) {
               setBody("");
               setSubject("");
@@ -246,61 +202,22 @@ function SendToClientContent({
         {restored && queue.recovery && (
           <p className="text-sm break-all">Saved recipient: {restored.to}</p>
         )}
-        {!contactsFetched ? (
+        {!channels.loaded ? (
           <div className="space-y-3">
             <Skeleton className="h-9 w-full rounded-md" />
             <Skeleton className="h-24 w-full rounded-md" />
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Channel</Label>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={channel === "SMS" ? "default" : "outline"}
-                  disabled={!smsAllowed || busy}
-                  onClick={() => {
-                    setChannel("SMS");
-                    setRestored(undefined);
-                  }}
-                  className="flex-1 gap-1.5"
-                >
-                  <MessageSquare className="h-3.5 w-3.5" /> Text
-                  {phone ? ` ${phone}` : ""}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={channel === "EMAIL" ? "default" : "outline"}
-                  disabled={!emailAllowed || busy}
-                  onClick={() => {
-                    setChannel("EMAIL");
-                    setRestored(undefined);
-                  }}
-                  className="flex-1 gap-1.5"
-                >
-                  <Mail className="h-3.5 w-3.5" /> Email
-                </Button>
-              </div>
-              {smsDisabledReason && (
-                <p className="text-xs text-muted-foreground">
-                  SMS unavailable: {smsDisabledReason}.
-                </p>
-              )}
-              {emailDisabledReason && (
-                <p className="text-xs text-muted-foreground">
-                  Email unavailable: {emailDisabledReason.toLowerCase()}.
-                </p>
-              )}
-              {nothingAllowed && (
-                <p className="text-xs text-destructive">
-                  This client can't be messaged yet — add a phone number with
-                  SMS consent or an email address on their profile.
-                </p>
-              )}
-            </div>
+            <ChannelPicker
+              channels={channels}
+              value={channel}
+              disabled={busy}
+              onChange={(next) => {
+                setChannel(next);
+                setRestored(undefined);
+              }}
+            />
 
             {channel === "EMAIL" && (
               <div className="space-y-1.5">
@@ -331,12 +248,14 @@ function SendToClientContent({
               />
             </div>
 
+            {blanks && <p role="status" className="text-sm font-medium text-destructive">{blanks}</p>}
             <Button
               className="w-full"
               onClick={handleSend}
               disabled={
                 !channel ||
                 !body.trim() ||
+                !!blanks ||
                 busy ||
                 recoveryBlocksSend ||
                 (channel === "EMAIL" && !subject.trim())

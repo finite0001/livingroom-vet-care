@@ -1,4 +1,5 @@
-import { getPracticeLaunchSummary, practice } from "./practice.ts";
+import { anyStageOpen, careTypes, getPracticeLaunchSummary, practice, titleCase } from "./practice.ts";
+import { services } from "./services.ts";
 
 export interface JsonLdObject {
   [key: string]: unknown;
@@ -21,9 +22,8 @@ export interface PublicRouteMetadata {
   priority: number;
 }
 
-export const publicSiteOrigin = practice.domain
-  ? `https://${practice.domain}`
-  : "https://thelivingroom.vet";
+// renderDiscoveryFiles stops the build when the domain is missing.
+export const publicSiteOrigin = `https://${practice.domain}`;
 
 export const defaultOgImagePath = "/og-living-room-vet.jpg";
 export const defaultOgImageUrl = `${publicSiteOrigin}${defaultOgImagePath}`;
@@ -31,7 +31,7 @@ export const defaultOgImageUrl = `${publicSiteOrigin}${defaultOgImagePath}`;
 export const publicRoutes = [
   {
     path: "/",
-    title: "Housecall & Clinic Veterinary Care Coming to Boulder",
+    title: `${titleCase(careTypes)} Veterinary Care ${anyStageOpen ? "in" : "Coming to"} ${practice.address.city}`,
     description:
       `Comfort-focused veterinary care for ${practice.address.city} pets and families. ${getPracticeLaunchSummary()}. Contact the practice for availability.`,
     changeFrequency: "weekly",
@@ -41,7 +41,7 @@ export const publicRoutes = [
     path: "/experience",
     title: "The Experience",
     description:
-      "Learn how The Living Room Vet is planning a calmer, relationship-centered veterinary care experience for Boulder pets and families.",
+      `Learn how ${practice.name} is planning a calmer, relationship-centered veterinary care experience for Boulder pets and families.`,
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -49,71 +49,22 @@ export const publicRoutes = [
     path: "/services",
     title: "Planned Veterinary Services",
     description:
-      "Explore planned wellness, senior, illness, diagnostics, surgery, laser therapy, and vaccination services for the future housecall and clinic practice.",
+      `Explore planned services for the future ${careTypes} practice: ${services.map((service) => service.name).join(", ")}.`,
     changeFrequency: "monthly",
     priority: 0.9,
   },
-  {
-    path: "/services/wellness",
-    title: "Wellness Care",
-    description:
-      "Planned preventive veterinary care for Boulder pets, including exams, vaccines, nutrition guidance, and health screening once appointments open.",
-    changeFrequency: "monthly",
+  ...services.map((service) => ({
+    path: service.path,
+    title: service.name,
+    description: service.searchDescription,
+    changeFrequency: "monthly" as const,
     priority: 0.7,
-  },
-  {
-    path: "/services/senior-care",
-    title: "Senior Pet Care",
-    description:
-      "Planned senior pet care focused on comfort, mobility, quality of life, and ongoing health monitoring for aging pets.",
-    changeFrequency: "monthly",
-    priority: 0.7,
-  },
-  {
-    path: "/services/illness-care",
-    title: "Illness Care",
-    description:
-      "Planned illness visits for Boulder pets, with service availability and urgent-care boundaries to be confirmed before scheduling opens.",
-    changeFrequency: "monthly",
-    priority: 0.7,
-  },
-  {
-    path: "/services/diagnostics",
-    title: "Diagnostics",
-    description:
-      "Planned veterinary diagnostic services for the future practice, with equipment, availability, and visit suitability to be confirmed before launch.",
-    changeFrequency: "monthly",
-    priority: 0.7,
-  },
-  {
-    path: "/services/surgery",
-    title: "Surgery",
-    description:
-      "Planned surgical care information for The Living Room Vet, pending owner-approved service scope, equipment, and scheduling details.",
-    changeFrequency: "monthly",
-    priority: 0.6,
-  },
-  {
-    path: "/services/laser-therapy",
-    title: "Laser Therapy",
-    description:
-      "Planned therapeutic laser care information for pets, pending confirmed treatment availability and owner-approved pricing.",
-    changeFrequency: "monthly",
-    priority: 0.6,
-  },
-  {
-    path: "/services/vaccinations",
-    title: "Vaccinations",
-    description:
-      "Planned vaccination care information for Boulder pets, with exact service menu, certificates, and availability to be confirmed before launch.",
-    changeFrequency: "monthly",
-    priority: 0.7,
-  },
+  })),
   {
     path: "/about",
     title: "About Us",
     description:
-      "Meet the practice vision for The Living Room Vet, a comfort-focused veterinary practice preparing to serve Boulder pets and families.",
+      `Meet the practice vision for ${practice.name}, a comfort-focused veterinary practice preparing to serve Boulder pets and families.`,
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -121,14 +72,14 @@ export const publicRoutes = [
     path: "/contact",
     title: "Contact",
     description:
-      "Share interest in future housecall or clinic veterinary care from The Living Room Vet. Form submissions request follow-up and are not confirmed appointments.",
+      `Share interest in ${careTypes} veterinary care from ${practice.name}. Form submissions request follow-up and are not confirmed appointments.`,
     changeFrequency: "monthly",
     priority: 0.8,
   },
   {
     path: "/payment-options",
     title: "Payment Options",
-    description: "Information about estimates, planned payment options, and paying over time with Affirm at The Living Room Vet.",
+    description: `Information about estimates, planned payment options, and paying over time with Affirm at ${practice.name}.`,
     changeFrequency: "monthly",
     priority: 0.6,
   },
@@ -136,7 +87,7 @@ export const publicRoutes = [
     path: "/privacy",
     title: "Privacy Policy",
     description:
-      "Read how The Living Room Vet handles information submitted through the public website while the practice prepares to open.",
+      `Read how ${practice.name} handles information submitted through the public website while the practice prepares to open.`,
     changeFrequency: "yearly",
     priority: 0.3,
   },
@@ -144,11 +95,24 @@ export const publicRoutes = [
     path: "/terms",
     title: "Terms",
     description:
-      "Read the public website terms for The Living Room Vet, including limits around launch timing, emergency monitoring, and appointment requests.",
+      `Read the public website terms for ${practice.name}, including limits around launch timing, emergency monitoring, and appointment requests.`,
     changeFrequency: "yearly",
     priority: 0.3,
   },
 ] as const satisfies readonly PublicRouteMetadata[];
+
+/** Main menu, in order. The footer shows the same pages plus Payment Options. */
+export const mainMenu = [
+  { label: "Home", href: "/" },
+  { label: "The Experience", href: "/experience" },
+  { label: "Services", href: "/services" },
+  { label: "About Us", href: "/about" },
+  { label: "Contact", href: "/contact" },
+] as const satisfies readonly { label: string; href: PublicRoutePath }[];
+export const footerMenu = [
+  ...mainMenu.filter((link) => link.href !== "/"),
+  { label: "Payment Options", href: "/payment-options" },
+] as const satisfies readonly { label: string; href: PublicRoutePath }[];
 
 export type PublicRoutePath = (typeof publicRoutes)[number]["path"];
 

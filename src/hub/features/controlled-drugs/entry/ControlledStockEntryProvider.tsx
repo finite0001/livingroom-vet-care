@@ -8,12 +8,15 @@ import { ControlledStockWriteError, installControlledStockWriteHandler } from ".
 import { browserEntryLock, createEntryService, type EntryService } from "./service.ts";
 import type { EntryContext, EntryProbe, EntryReply } from "./schema.ts";
 import { EntryPlanForm } from "./EntryPlanForm";
-import { EntryReview } from "./EntryReview";
+import { EntryReview, type EntryNames } from "./EntryReview";
+import { reviewEventLabels } from "../labels.ts";
+import { RecordDetails } from "../RecordDetails";
 import type { RecorderWitnessStatus } from "../witness/schema.ts";
 interface ControlledStockEntryProviderProps { readonly children:ReactNode;readonly connection?:ReviewRpcConfig;readonly fetcher?:typeof fetch }
 interface PlanPrompt { readonly kind:"plan";readonly id:number;readonly identity:Readonly<ReviewIdentity>;readonly probe:EntryProbe;readonly done:(context:EntryContext|null)=>void }
 interface InspectPrompt { readonly kind:"inspect";readonly id:number;readonly identity:Readonly<ReviewIdentity>;readonly reply:EntryReply;readonly checkWitness?:()=>Promise<RecorderWitnessStatus>;readonly done:(choice:"execute"|"close"|"leave")=>void }
 type Prompt=PlanPrompt|InspectPrompt;
+interface PlannedNames { readonly operationId:string;readonly names:EntryNames }
 interface Presentation { readonly identity:Readonly<ReviewIdentity>;readonly text:string;readonly reply?:EntryReply }
 /** One application-level host survives route changes. Only the pointer's IDs
  * persist; the original action, planning draft and frozen preparation stay in
@@ -22,6 +25,7 @@ export function ControlledStockEntryProvider({children,connection,fetcher}:Contr
  const sessions=useReviewStaffSessions(),identity=useSyncExternalStore(sessions.subscribe,sessions.getSnapshot,()=>null);
  const [prompt,setPrompt]=useState<Prompt|null>(null),[presentation,setPresentation]=useState<Presentation|null>(null),[busy,setBusy]=useState(false),[,refresh]=useState(0);
  const [witness,setWitness]=useState<{readonly identity:Readonly<ReviewIdentity>;readonly status:RecorderWitnessStatus}|null>(null),[witnessBusy,setWitnessBusy]=useState(false),[witnessError,setWitnessError]=useState<string|null>(null);
+ const [planned,setPlanned]=useState<PlannedNames|null>(null);const namesFor=(reply:EntryReply)=>planned?.operationId===reply.data.pointer.operation_id?planned.names:undefined;
  const waiting=useRef<Prompt|null>(null),serial=useRef(0),alive=useRef(false),running=useRef(false);
  const dismiss=useCallback(()=>{
   const current=waiting.current;waiting.current=null;if(alive.current)setPrompt(null);
@@ -34,6 +38,7 @@ export function ControlledStockEntryProvider({children,connection,fetcher}:Contr
     plan(probe,expected){return new Promise((resolve,reject)=>{
      if(!alive.current||waiting.current||!sessions.isCurrent(expected)){reject(new ControlledStockWriteError("CONTROLLED_ENTRY_UNAVAILABLE",true));return;}
      const next:PlanPrompt={kind:"plan",id:++serial.current,identity:expected,probe,done:resolve};waiting.current=next;setPrompt(next);
+     setPlanned({operationId:probe.intent.operation_id,names:new Map([...(probe.options?.locations??[]).map(l=>[l.id,l.label] as const),...(probe.options?.custodians??[]).map(c=>[c.id,c.name] as const)])});
     });},
     inspect(reply,expected,checkWitness){return new Promise((resolve,reject)=>{
      if(!alive.current||waiting.current||!sessions.isCurrent(expected)){reject(new ControlledStockWriteError("CONTROLLED_ENTRY_PENDING",false));return;}
@@ -84,23 +89,23 @@ export function ControlledStockEntryProvider({children,connection,fetcher}:Contr
   if(!identity||!service||running.current||!sessions.isCurrent(identity))return;
   const expected=identity;running.current=true;setBusy(true);setPresentation(null);
   try{const reply=mode==="execute"?await service.executePending(expected):mode==="complete"?await service.completePending(expected):await service.recover(mode,expected);
-   if(alive.current&&sessions.isCurrent(expected))setPresentation({identity:expected,reply,text:reply.state==="saved"?(mode==="complete"?"The original saved result is admitted. Its recovery IDs are cleared.":"The original controlled-stock entry is recorded. Review the original action and verify its complete result before completing recovery; its IDs remain."):reply.state==="abandoned"?"The original attempt is closed without a save.":"The original attempt is retained. Review it below before choosing an action."});
-  }catch{if(alive.current&&sessions.isCurrent(expected))setPresentation(mode==="complete"&&shown?.reply?.state==="saved"?{identity:expected,reply:shown.reply,text:"The original entry is recorded, but its complete result could not be admitted. Recovery IDs remain."}:{identity:expected,text:"The original entry could not be confirmed. Its recovery IDs remain. Do not prepare a replacement."});}
+   if(alive.current&&sessions.isCurrent(expected))setPresentation({identity:expected,reply,text:reply.state==="saved"?(mode==="complete"?"The saved result is checked and complete. Nothing is left to finish.":"This controlled-stock entry is recorded. Review it below, then verify the complete result to finish."):reply.state==="abandoned"?"The original attempt is closed without a save.":"The original attempt is retained. Review it below before choosing an action."});
+  }catch{if(alive.current&&sessions.isCurrent(expected))setPresentation(mode==="complete"&&shown?.reply?.state==="saved"?{identity:expected,reply:shown.reply,text:"This entry is recorded, but its complete result could not be checked. Its record IDs are kept."}:{identity:expected,text:"The original entry could not be confirmed. Its recovery IDs remain. Do not prepare a replacement."});}
   finally{running.current=false;if(alive.current){setBusy(false);refresh(n=>n+1);}}
  }
  return <>{children}
   {identity&&(pending||corrupt||shown||busy)&&<aside className="fixed bottom-16 left-3 right-3 z-40 max-h-[40dvh] overflow-auto rounded-xl border bg-background p-4 shadow-lg md:bottom-4 md:left-auto md:w-[30rem]" aria-label="Controlled-drug entry recovery" aria-live="polite">
    <h2 className="font-display text-lg">Controlled-drug entry</h2>
-   {corrupt&&<p role="alert" className="text-sm text-destructive">The owned-operation record cannot be read. Preserve this browser’s data and ask an administrator for recovery help.</p>}
+   {corrupt&&<p role="alert" className="text-sm text-destructive">The saved record of your unfinished entry cannot be read. Preserve this browser’s data and ask an administrator for recovery help.</p>}
    {busy&&!visible&&<p role="status" className="text-sm">Checking the original action. Do not submit it again.</p>}
    {shown&&<p role="status" className="break-words text-sm">{shown.text}</p>}
-   {pending&&<><p className="break-all text-xs text-muted-foreground">Owned operation {pending.operation_id}</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void recover("read")}>Check original entry</Button><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void recover("close")}>Close original attempt</Button></div></>}
-   {shown?.reply&&pending&&<EntryReview key={`${shown.reply.data.pointer.operation_id}:${shown.reply.state}`} reply={shown.reply} busy={busy||witnessBusy} witnessStatus={currentWitness?.data.parent_action_id===shown.reply.data.pointer.operation_id?currentWitness:null} witnessError={witnessError} onCheckWitness={()=>void checkWitness()} onCompleteSaved={shown.reply.state==="saved"?()=>void recover("complete"):undefined} onChoose={choice=>{if(choice!=="leave")void recover(choice==="execute"?"execute":"close");else setPresentation(null);}}/>}
+   {pending&&<><p className="text-sm">Unfinished entry: {reviewEventLabels[pending.event_kind]}</p><RecordDetails items={[{label:"Operation ID",value:pending.operation_id},{label:"Medication ID",value:pending.product_id}]}/><div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void recover("read")}>Check original entry</Button><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void recover("close")}>Close original attempt</Button></div></>}
+   {shown?.reply&&pending&&<EntryReview key={`${shown.reply.data.pointer.operation_id}:${shown.reply.state}`} reply={shown.reply} names={namesFor(shown.reply)} busy={busy||witnessBusy} witnessStatus={currentWitness?.data.parent_action_id===shown.reply.data.pointer.operation_id?currentWitness:null} witnessError={witnessError} onCheckWitness={()=>void checkWitness()} onCompleteSaved={shown.reply.state==="saved"?()=>void recover("complete"):undefined} onChoose={choice=>{if(choice!=="leave")void recover(choice==="execute"?"execute":"close");else setPresentation(null);}}/>}
    {!pending&&shown&&<Button type="button" variant="ghost" className="mt-2 min-h-11" disabled={busy} onClick={()=>setPresentation(null)}>Dismiss message</Button>}
   </aside>}
-  <Dialog open={visible!==null} onOpenChange={open=>{if(!open)dismiss();}}><DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>{visible?.kind==="plan"?"Plan the controlled-stock entry":"Review the prepared entry"}</DialogTitle><DialogDescription>{visible?.kind==="plan"?"Use the actual source containers and physical facts. Your original action remains unchanged.":"Recording is a separate, deliberate action after reviewing the saved preparation."}</DialogDescription></DialogHeader>
+  <Dialog open={visible!==null} onOpenChange={open=>{if(!open)dismiss();}}><DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>{visible?.kind==="plan"?"Plan the controlled-stock entry":"Review the prepared entry"}</DialogTitle><DialogDescription>{visible?.kind==="plan"?"Choose the containers you actually used. The action you entered does not change.":"Nothing is recorded until you review this and choose to record it."}</DialogDescription></DialogHeader>
    {visible?.kind==="plan"&&<EntryPlanForm key={visible.id} probe={visible.probe} onPrepare={resolvePlan} onCancel={()=>resolvePlan(null)}/>}
-   {visible?.kind==="inspect"&&<EntryReview key={visible.id} reply={visible.reply} busy={witnessBusy} witnessStatus={currentWitness?.data.parent_action_id===visible.reply.data.pointer.operation_id?currentWitness:null} witnessError={witnessError} onCheckWitness={()=>void checkWitness()} onChoose={resolveInspect}/>}
+   {visible?.kind==="inspect"&&<EntryReview key={visible.id} reply={visible.reply} names={namesFor(visible.reply)} busy={witnessBusy} witnessStatus={currentWitness?.data.parent_action_id===visible.reply.data.pointer.operation_id?currentWitness:null} witnessError={witnessError} onCheckWitness={()=>void checkWitness()} onChoose={resolveInspect}/>}
   </DialogContent></Dialog>
  </>;
 }

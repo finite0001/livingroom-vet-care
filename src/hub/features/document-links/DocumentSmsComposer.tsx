@@ -1,5 +1,7 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { currentClinicDetails } from "@/shared/clinic-details-store";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,7 +55,7 @@ function Composer({
   const [draft, setDraft] = useState(false),
     [uncertain, setUncertain] = useState(false),
     [template, setTemplate] = useState(
-      "Your documents from The Living Room Veterinary Care: {{document_link}}",
+      () => `Your documents from ${currentClinicDetails().name}: {{document_link}}`,
     ),
     [expiry, setExpiry] = useState("");
   const [historyId, setHistoryId] = useState("");
@@ -109,12 +111,12 @@ function Composer({
       };
     if (p.receipt || p.grant.state === "revoked") {
       pending.current = null;
-      sessionStorage.removeItem(storageKey);
+      hubTabStorage.removeItem(storageKey);
     }
   };
   const recover = async (requestId?: string) => {
     if (!pending.current) {
-      const raw = sessionStorage.getItem(storageKey);
+      const raw = hubTabStorage.getItem(storageKey);
       if (raw)
         pending.current = validateIntent(
           JSON.parse(raw),
@@ -161,7 +163,7 @@ function Composer({
     setBusy(true);
     void (async () => {
       try {
-        const raw = sessionStorage.getItem(storageKey);
+        const raw = hubTabStorage.getItem(storageKey);
         if (raw)
           pending.current = validateIntent(
             JSON.parse(raw),
@@ -271,7 +273,7 @@ function Composer({
           clientId,
         );
       }
-      sessionStorage.setItem(storageKey, JSON.stringify(pending.current));
+      hubTabStorage.setItem(storageKey, JSON.stringify(pending.current));
       setUncertain(true);
       const result = await supabase.functions.invoke("prepare-document-link", {
         body: pending.current,
@@ -290,7 +292,7 @@ function Composer({
         }
         if (!found && rejected) {
           pending.current = null;
-          sessionStorage.removeItem(storageKey);
+          hubTabStorage.removeItem(storageKey);
           setUncertain(false);
           setDraft(true);
         }
@@ -362,7 +364,7 @@ function Composer({
     });
   const clear = () => {
     pending.current = null;
-    sessionStorage.removeItem(storageKey);
+    hubTabStorage.removeItem(storageKey);
     setSaved(null);
     setUncertain(false);
     setDraft(false);

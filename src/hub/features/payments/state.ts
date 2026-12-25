@@ -12,6 +12,8 @@ export interface PaymentAttempt {
   created_at: string;
   state: string;
   source_hash: string;
+  /** The latest person who asked to cancel this page. Stripe still decides whether it closed or was paid. */
+  cancel_requested_by?: string | null;
 }
 export interface CapturedPayment {
   id: string;
@@ -31,6 +33,30 @@ export interface RefundRequest {
   created_at: string;
   state: string;
 }
+/** A way to pay, as the payment_methods table defines it. Never list methods in the app. */
+export interface PaymentMethod {
+  code: string;
+  label: string;
+  reference_label: string | null;
+  note_required: boolean;
+}
+export interface InPersonEntry {
+  id: string;
+  kind: "payment" | "refund";
+  invoice_id: string;
+  payment_id: string | null;
+  actor_id: string;
+  recorded_by: string | null;
+  method: string;
+  method_label: string;
+  amount_cents: string;
+  occurred_on: string;
+  reference: string | null;
+  note: string | null;
+  created_at: string;
+  refundable_cents: string | null;
+  undone: { id: string; reason: string; created_at: string; undone_by: string | null } | null;
+}
 export interface PaymentState {
   invoice_id: string;
   client_id: string;
@@ -46,6 +72,9 @@ export interface PaymentState {
   };
   attempts: PaymentAttempt[];
   payments: CapturedPayment[];
+  in_person: InPersonEntry[];
+  payment_methods: PaymentMethod[];
+  online_method_label: string;
   refund_requests: RefundRequest[];
   reconciliation_observations: Array<{
     resolved?: boolean;
@@ -97,7 +126,10 @@ export function parsePaymentState(
   invoice: string,
   client: string,
 ): PaymentState {
-  const state = value as PaymentState;
+  // A database without in-person payments simply offers none.
+  const state = value && typeof value === "object"
+    ? { in_person: [], payment_methods: [], online_method_label: "Card", ...value } as PaymentState
+    : null;
   if (
     !state ||
     state.invoice_id !== invoice ||
@@ -119,6 +151,8 @@ export function parsePaymentState(
   if (
     !Array.isArray(state.attempts) ||
     !Array.isArray(state.payments) ||
+    !Array.isArray(state.in_person) ||
+    !Array.isArray(state.payment_methods) ||
     !Array.isArray(state.refund_requests) ||
     !Array.isArray(state.reconciliation_observations)
   )
@@ -126,6 +160,7 @@ export function parsePaymentState(
   for (const row of [
     ...state.attempts,
     ...state.payments,
+    ...state.in_person,
     ...state.refund_requests,
   ]) {
     if (
@@ -137,6 +172,12 @@ export function parsePaymentState(
       throw new Error("Payment history does not match this invoice.");
     cents(row.amount_cents);
   }
+  if (
+    state.in_person.some((row) => !["payment", "refund"].includes(row.kind) || !row.method_label ||
+      (row.kind === "payment" && !/^\d+$/.test(row.refundable_cents ?? ""))) ||
+    state.payment_methods.some((row) => !row.code || !row.label || typeof row.note_required !== "boolean")
+  )
+    throw new Error("Recorded payments could not be verified.");
   if (
     state.attempts.some(
       (row) =>

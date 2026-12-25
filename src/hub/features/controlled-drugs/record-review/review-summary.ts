@@ -1,9 +1,11 @@
 import { ExactJsonNumber } from "./exact-json.ts";
+import { channelLabels, recordedEventLabels, witnessBasisLabels } from "../labels.ts";
 import type { PreparedReviewPacket } from "./prepared-packet.ts";
 
 export interface ReviewStockLine {
   id: string;
   container: string;
+  lot: string;
   channel: string;
   quantity: string;
   unit: string;
@@ -35,19 +37,6 @@ const missing = "Historical information missing";
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) &&
   !(value instanceof ExactJsonNumber) ? value as Record<string, unknown> : {};
 const text = (value: unknown, absent = missing) => typeof value === "string" && value.length ? value : absent;
-const eventLabels: Record<string, string> = {
-  receive_inventory: "Inventory received", adjust_inventory: "Inventory adjustment", record_patient_treatment: "Patient treatment",
-  record_anesthesia_drug_administration: "Anesthesia drug administration", record_native_dispense: "Dispense prepared", record_native_pickup: "Dispense picked up",
-  "record_native_dispense_return:intake": "Retained medication intake", "record_native_dispense_return:dispose": "Retained medication disposal",
-  "record_native_dispense_return:restock": "Retained medication restock", "record_native_dispense_return_v2:intake": "Retained medication intake",
-  "record_native_dispense_return_v2:dispose": "Retained medication disposal", "record_native_dispense_return_v2:restock": "Retained medication restock",
-  "record_native_dispense_return_v2:retract_intake": "Intake correction", "record_native_dispense_return_v2:retract_disposal": "Disposal correction",
-  "record_native_dispense_return_v2:retract_restock": "Restock correction", "record_native_return_discrepancy:report": "Discrepancy reported",
-  "record_native_return_discrepancy:note": "Discrepancy note", "record_native_return_discrepancy:resolve_corrected": "Discrepancy resolved with corrections",
-  "record_native_return_discrepancy:resolve_confirmed_original": "Discrepancy resolved by confirming original",
-  "append_native_dispense_correction:clinical_annotation": "Clinical annotation", "append_native_dispense_correction:operational_annotation": "Operational annotation",
-  "append_native_dispense_correction:pickup_amendment": "Pickup amendment",
-};
 const deadlines: Record<string, string> = { configured: "Historical policy deadline", not_configured: "No deadline configured",
   not_assigned: "Deadline assigned to another native event", historical_policy_unavailable: "Historical policy unavailable", calendar_unavailable: "Historical calendar unavailable" };
 const reasons: Record<string, string> = { kind_not_configured: "This event kind has no configured deadline.", other_native_kind_selected: "The original dispense family selected another event kind.",
@@ -65,8 +54,10 @@ export function summarizePreparedReview(packet: PreparedReviewPacket): ReviewRea
   const containers = new Map(packet.containers.map(value => [value.id, value]));
   const stockLines = packet.event_lines.filter(line => line.event_id === packet.target.event_id).map((line, index) => {
     const cell = cells.get(line.cell_id), container = cell && containers.get(cell.container_id);
+    const lot = record(packet.source_rows.find(source => source.relation === "public.inventory_lots" && source.key.id === cell?.lot_id)?.row).lot_number;
     return { id: text(line.id, String(index)), container: text(container?.label, "Historical container label missing"),
-      channel: ({ available: "Available stock", prepared: "Prepared custody", return_held: "Return held custody" })[text(cell?.channel)] ?? "Historical stock category missing",
+      lot: typeof lot === "string" ? `Lot ${lot}` : typeof cell?.lot_id === "string" ? `Lot number not in this record, ID ${cell.lot_id}` : "Lot not in this record",
+      channel: (channelLabels as Record<string, string>)[text(cell?.channel)] ?? "Historical stock category missing",
       quantity: line.quantity_delta instanceof ExactJsonNumber ? String(line.quantity_delta) : "Historical quantity missing",
       unit: text(container?.stock_unit, "Historical stock unit missing") };
   });
@@ -85,10 +76,9 @@ export function summarizePreparedReview(packet: PreparedReviewPacket): ReviewRea
   relationship("Original dispense", annotation.dispense_id); relationship("Amends prior record", annotated.amends_event_id);
   relationship("Original pickup", record(annotated.pickup_amendment).original_pickup_id);
   return {
-    eventKind: eventLabels[packet.adapter.event_kind] ?? missing, product: text(catalog.name, "Historical product name missing"),
+    eventKind: recordedEventLabels[packet.adapter.event_kind] ?? missing, product: text(catalog.name, "Historical product name missing"),
     originalPerformer: text(event.actor_name, "Historical performer name missing"),
-    observation: event.basis === "physical_record" ? "Recorded physical event" : event.basis === "correction_assertion" ? "Correction assertion" :
-      event.basis === "discrepancy_assertion" ? "Discrepancy assertion" : event.basis === "annotation" ? "Annotation" : missing,
+    observation: (witnessBasisLabels as Record<string, string>)[text(event.basis)] ?? missing,
     observedAt: typeof event.observed_at === "string" ? event.observed_at : null,
     recordedAt: text(event.recorded_at), originalNote: text(event.note, "Historical note missing"), stockLines, relationships,
     clinicalDose: typeof treatment.dose === "string" ? treatment.dose : null, clinicalRoute: typeof treatment.route === "string" ? treatment.route : null,

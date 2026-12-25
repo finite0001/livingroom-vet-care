@@ -1,14 +1,18 @@
-import { CalendarCog, CalendarCheck, ClipboardList, FileText, Mic, MoreHorizontal, PackageCheck } from "lucide-react";
-import { useRef } from "react";
+import { CalendarCog, CalendarCheck, CalendarX, UserX, ClipboardList, FileText, Mic, MoreHorizontal, PackageCheck } from "lucide-react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Tables } from "@/integrations/supabase/types";
+import { patientHref } from "../patient-360/model";
+import { CloseVisitDialog } from "./CloseVisitDialog";
+import { didNotHappen, visitActions } from "./visit-status";
 import { appointmentDictationHref, appointmentEncounterHref } from "../clinical/appointment-dictation/model";
 
 interface VisitActionsMenuProps {
@@ -27,12 +31,14 @@ const iconClass = "h-4 w-4 text-muted-foreground";
 /** Everything staff can do with a visit besides its one next step. */
 export function VisitActionsMenu({ row, petName, onEdit, onUse, onClientConfirmation, clientConfirmed }: VisitActionsMenuProps) {
   const pendingDialog = useRef<(() => void) | null>(null);
-  const attended = row.status !== "CANCELLED" && row.status !== "NO_SHOW";
+  const [closing, setClosing] = useState<"CANCELLED" | "NO_SHOW" | null>(null);
+  const attended = !didNotHappen(row);
   const showUse = onUse && row.visit_type !== "teleconsult";
   const booked = row.status === "SCHEDULED";
   if (!row.pet_id && !onEdit && !showUse && !booked) return null;
 
   return (
+    <>
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="min-h-11" aria-label={`More for ${petName}`}>
@@ -74,7 +80,7 @@ export function VisitActionsMenu({ row, petName, onEdit, onUse, onClientConfirma
         )}
         {row.pet_id && (
           <DropdownMenuItem asChild className={itemClass}>
-            <Link to={`/hub/patient/${row.pet_id}?tab=medical&section=treatments&usage_appointment=${row.id}`}>
+            <Link to={`${patientHref(row.pet_id, "medical", "treatments")}&usage_appointment=${row.id}`}>
               <ClipboardList className={iconClass} aria-hidden="true" /> Visit treatments
             </Link>
           </DropdownMenuItem>
@@ -89,7 +95,20 @@ export function VisitActionsMenu({ row, petName, onEdit, onUse, onClientConfirma
             <CalendarCog className={iconClass} aria-hidden="true" /> Edit
           </DropdownMenuItem>
         )}
+        {booked && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className={itemClass} onSelect={() => { pendingDialog.current = () => setClosing("CANCELLED"); }}>
+              <CalendarX className={iconClass} aria-hidden="true" /> {visitActions.CANCELLED.label}…
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} onSelect={() => { pendingDialog.current = () => setClosing("NO_SHOW"); }}>
+              <UserX className={iconClass} aria-hidden="true" /> {visitActions.NO_SHOW.label}…
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
+    {closing && <CloseVisitDialog visit={row} petName={petName} status={closing} close={() => setClosing(null)} />}
+    </>
   );
 }

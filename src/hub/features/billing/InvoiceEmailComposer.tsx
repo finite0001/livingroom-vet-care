@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -11,6 +12,8 @@ import {
   invoiceEmailDb as db,
   parseInvoiceEmailPreview,
 } from "./invoice-email-api";
+import { currentClinicDetails } from "@/shared/clinic-details-store";
+import { onlyActiveConversation } from "../payments/only-choice";
 import {
   invoiceEmailArgs,
   parseInvoiceEmail,
@@ -25,8 +28,10 @@ interface InvoiceEmailComposerProps {
   onDirtyChange: (dirty: boolean) => void;
   onPaymentHandoff?: (requestId: string | null) => void;
 }
-const defaultBody =
-  "Attached is your invoice from The Living Room Veterinary Care. Please contact the practice with any questions.";
+// Functions, so each new draft uses the clinic name saved at that moment.
+const defaultSubject = () => `Your invoice from ${currentClinicDetails().name}`;
+const defaultBody = () =>
+  `Attached is your invoice from ${currentClinicDetails().name}. Please contact the practice with any questions.`;
 const messageOf = (e: unknown) =>
   e && typeof e === "object" && "message" in e
     ? String(e.message)
@@ -53,11 +58,9 @@ function InvoiceEmailSession({
   const storageKey = `invoice-email-intent:${actorId}:${invoiceId}:${clientId}`;
   const handoffKey = `${storageKey}:payment-handoff`;
   const [handedOff, setHandedOff] = useState(false);
-  const [subject, setSubject] = useState(
-    "Your invoice from The Living Room Veterinary Care",
-  );
+  const [subject, setSubject] = useState(defaultSubject);
   const [body, setBody] = useState(defaultBody);
-  const [conversation, setConversation] = useState("");
+  const [pickedConversation, setConversation] = useState("");
   const [prepared, setPrepared] = useState<InvoiceEmailPreparation | null>(
     null,
   );
@@ -85,7 +88,7 @@ function InvoiceEmailSession({
     try {
       handoff =
         value.request.state === "ready" &&
-        sessionStorage.getItem(handoffKey) === value.request.id;
+        hubTabStorage.getItem(handoffKey) === value.request.id;
     } catch {
       /* Storage failure must not hide a server receipt. */
     }
@@ -100,7 +103,7 @@ function InvoiceEmailSession({
     // Captured requests are server-durable; never recreate local text after an auth transition.
     if (value.receipt || value.request.state === "abandoned") {
       try {
-        sessionStorage.removeItem(storageKey);
+        hubTabStorage.removeItem(storageKey);
       } catch {
         /* Storage may have been disabled. */
       }
@@ -111,7 +114,7 @@ function InvoiceEmailSession({
     retry: false,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const raw = sessionStorage.getItem(storageKey);
+      const raw = hubTabStorage.getItem(storageKey);
       if (!pending.current && raw) {
         const args = JSON.parse(raw) as InvoiceEmailArgs;
         if (
@@ -193,6 +196,8 @@ function InvoiceEmailSession({
       return data;
     },
   });
+  const currentConversation = onlyActiveConversation(conversations.data);
+  const conversation = pickedConversation || currentConversation;
   const dirty =
     busy ||
     uncertain ||
@@ -266,7 +271,7 @@ function InvoiceEmailSession({
       // Retain the exact intent before the network request, including across a tab reload.
       if (!active.current) return;
       try {
-        sessionStorage.setItem(storageKey, JSON.stringify(pending.current));
+        hubTabStorage.setItem(storageKey, JSON.stringify(pending.current));
       } catch {
         if (isNewIntent) {
           pending.current = null;
@@ -291,7 +296,7 @@ function InvoiceEmailSession({
         }
         if (!found && definitive) {
           pending.current = null;
-          sessionStorage.removeItem(storageKey);
+          hubTabStorage.removeItem(storageKey);
           setUncertain(false);
           setComposing(true);
           throw new Error(
@@ -345,11 +350,11 @@ function InvoiceEmailSession({
     setPrepared(null);
     setHandedOff(false);
     onPaymentHandoff?.(null);
-    sessionStorage.removeItem(handoffKey);
+    hubTabStorage.removeItem(handoffKey);
     setUncertain(false);
     setComposing(false);
     setAttest(false);
-    sessionStorage.removeItem(storageKey);
+    hubTabStorage.removeItem(storageKey);
   };
   const abandon = () =>
     run(async () => {
@@ -397,9 +402,8 @@ function InvoiceEmailSession({
         </p>
       )}
       <p className="text-sm text-muted-foreground">
-        Prepare and review an exact HTML invoice attachment before queueing.
-        Queueing does not mean delivered. This email contains an invoice
-        attachment; payment requests are reviewed separately.
+        Check the invoice and message, then send. This email attaches the
+        invoice; a payment link is sent separately below.
       </p>
       {recovery.isFetching && !hydrated.current && (
         <p role="status">Checking for a saved invoice email…</p>
@@ -430,6 +434,7 @@ function InvoiceEmailSession({
       )}
       <Button
         variant="outline"
+        className="h-auto whitespace-normal"
         disabled={
           busy || handedOff || disabled || (composing && !pending.current)
         }
@@ -451,11 +456,11 @@ function InvoiceEmailSession({
       {frozen?.receipt ? (
         <>
           <p role="status">
-            Saved queue receipt: {frozen.receipt.outbox_id} ·{" "}
-            {frozen.receipt.state}.{" "}
             {frozen.receipt.delivered
-              ? "Provider reports delivered."
-              : "Delivery is not confirmed."}
+              ? "Delivered."
+              : ["pending", "claimed", "queued"].includes(frozen.receipt.state)
+                ? "Waiting to send. Delivery is not confirmed."
+                : `Status: ${frozen.receipt.state}. Delivery is not confirmed.`}
           </p>
           {frozen.report_html && (
             <iframe
@@ -509,16 +514,14 @@ function InvoiceEmailSession({
                   )}
                 {conversations.data?.slice(0, 100).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.status} ·{" "}
-                    {new Date(c.created_at).toLocaleDateString("en-US", {
-                      timeZone: "America/Denver",
-                    })}{" "}
-                    · {c.id.slice(0, 8)}
+                    {c.id === currentConversation
+                      ? "Current conversation"
+                      : `${c.status} · ${new Date(c.created_at).toLocaleDateString("en-US", { timeZone: "America/Denver" })} · ${c.id.slice(0, 8)}`}
                   </option>
                 ))}
               </select>
             </div>
-            <Button
+            {!currentConversation && <Button
               variant="outline"
               onClick={() =>
                 void run(async () => {
@@ -538,7 +541,7 @@ function InvoiceEmailSession({
               }
             >
               Create or use active invoice conversation
-            </Button>
+            </Button>}
             <div>
               <Label htmlFor={`invoice-email-subject-${invoiceId}`}>
                 Invoice email subject
@@ -643,7 +646,7 @@ function InvoiceEmailSession({
                     variant="outline"
                     disabled={busy || disabled}
                     onClick={() => {
-                      sessionStorage.removeItem(handoffKey);
+                      hubTabStorage.removeItem(handoffKey);
                       setHandedOff(false);
                       onPaymentHandoff(null);
                       setAttest(false);
@@ -670,7 +673,7 @@ function InvoiceEmailSession({
                       }
                       onClick={() => {
                         try {
-                          sessionStorage.setItem(handoffKey, frozen.request.id);
+                          hubTabStorage.setItem(handoffKey, frozen.request.id);
                         } catch {
                           setError(
                             "Payment handoff could not be saved. Keep this invoice email open and retry.",
@@ -702,8 +705,8 @@ function InvoiceEmailSession({
                 onClick={() => void queue()}
               >
                 {uncertain
-                  ? "Recover or retry same invoice email queue"
-                  : "Queue reviewed invoice email"}
+                  ? "Check or retry sending this email"
+                  : "Send invoice email"}
               </Button>
             </>
           )}
@@ -721,7 +724,7 @@ function InvoiceEmailSession({
               variant="outline"
               disabled={busy || handedOff || disabled}
               onClick={() => {
-                setSubject("Your invoice from The Living Room Veterinary Care");
+                setSubject(defaultSubject);
                 setBody(defaultBody);
                 setConversation("");
                 clear();

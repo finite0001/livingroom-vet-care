@@ -2,7 +2,7 @@ import {paymentAccessConfig, paymentGrantFromContext, materializePaymentCheckout
 import type {PaymentScopedCheckoutIntent} from "./payment-access-capability.ts";
 import {createStripeRefundHandler} from "./stripe-refund.ts";
 import type {RefundContext} from "./stripe-refund.ts";
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createStripeProvider} from "./stripe-provider.ts";
 import {createStripeCheckoutHandler} from "./stripe-checkout.ts";
 import type {CheckoutContext} from "./stripe-checkout.ts";
@@ -54,6 +54,7 @@ export function stripeCheckoutRuntime() {
       return data.user.id;
     },
     context: (requestId, actorId) => rpcClient().rpc<CheckoutContext>("checkout_payment_context", {p_request_id: requestId, p_actor_id: actorId}),
+    cancelContext: (requestId, actorId) => rpcClient().rpc<CheckoutContext>("cancel_checkout_context", {p_request_id: requestId, p_actor_id: actorId}),
     provider: {
       createCheckout: intent => createVersionedCheckout(intent),
       retrieveCheckout: id => provider().retrieveCheckout(id),

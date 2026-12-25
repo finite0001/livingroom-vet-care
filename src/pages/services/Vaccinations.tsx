@@ -1,25 +1,19 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { usePublicRouteMetadata } from "@/hooks/use-page-title";
-import { Syringe, Heart, Dog, Stethoscope } from "lucide-react";
-import vaccinationsImage from "@/assets/service-vaccinations.jpg";
+import { carePlans } from "@/config/care-plans";
 
 const Vaccinations = () => {
-  usePublicRouteMetadata("/services/vaccinations");
-
   return (
     <ServiceDetailLayout
-      title="Vaccinations"
+      path="/services/vaccinations"
       subtitle="Tailored Protection"
       description="Vaccines are one of the most effective ways to protect your pet from serious, preventable diseases. We create personalized vaccination plans based on your pet's age, breed, health status, and lifestyle—because no two pets are alike."
-      heroImage={vaccinationsImage}
-      heroImageAlt="Veterinarian gently vaccinating a calm puppy"
-      icon={Syringe}
+      heroImageAlt="Concept image of a puppy having a vaccine"
       benefits={[
         "Protection against life-threatening diseases",
         "Personalized schedules based on lifestyle risk",
         "Minimized unnecessary vaccinations",
-        "Titer testing available to check immunity",
-        "gentle handling injection techniques for comfort",
+        carePlans.titer,
+        "Gentle handling injection techniques for comfort",
         "Bundled with wellness exams for convenience",
         "Puppy and kitten series guidance",
         "Certificate options to be confirmed before launch",
@@ -38,7 +32,7 @@ const Vaccinations = () => {
         {
           title: "Gentle Administration",
           description:
-            "Using gentle handling techniques—treats, gentle handling, and distraction—we make the experience as stress-free as possible. Most pets barely notice!",
+            "We use gentle handling techniques—treats, gentle handling, and distraction. Most pets barely notice!",
         },
         {
           title: "Post-Vaccine Monitoring",
@@ -55,7 +49,7 @@ const Vaccinations = () => {
         {
           question: "What are core vs. lifestyle vaccines?",
           answer:
-            "Core vaccines are recommended for all pets regardless of lifestyle (e.g., rabies, distemper, parvovirus for dogs; rabies, FVRCP for cats). Lifestyle vaccines are given based on exposure risk—such as Bordetella for dogs that visit groomers or kennels, or Leptospirosis for dogs that hike near water.",
+            "Core vaccines are recommended for all pets regardless of lifestyle (e.g., rabies, distemper, parvovirus for dogs; rabies, FVRCP for cats). Lifestyle vaccines are given based on exposure risk—such as Bordetella for dogs that visit groomers or kennels.",
         },
         {
           question: "Can my pet be over-vaccinated?",
@@ -75,17 +69,17 @@ const Vaccinations = () => {
         {
           question: "My pet needs vaccines for boarding—can you help?",
           answer:
-            "Boarding, daycare, travel vaccines, and certificate options will be confirmed as part of the owner-approved launch service menu.",
+            "We'll share details and prices before we open.",
         },
       ]}
       relatedServices={[
-        { title: "Wellness Care", href: "/services/wellness", icon: Heart },
-        { title: "Senior Care", href: "/services/senior-care", icon: Dog },
-        { title: "Diagnostics", href: "/services/diagnostics", icon: Stethoscope },
+        "/services/wellness",
+        "/services/senior-care",
+        "/services/diagnostics",
       ]}
     >
       {/* Vaccine Schedules */}
-      <section className="py-20 bg-sage/10">
+      <section className="py-12 md:py-20 bg-sage/10">
         <div className="container">
           <div className="max-w-5xl mx-auto">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4 text-center">
@@ -126,7 +120,6 @@ const Vaccinations = () => {
                         "DHPP (every 3 years)",
                         "Rabies (per state law)",
                         "Lifestyle vaccines annually",
-                        "Titer testing as alternative",
                       ],
                     },
                   ].map((group) => (
@@ -179,7 +172,6 @@ const Vaccinations = () => {
                         "FVRCP (every 3 years)",
                         "Rabies (per state law)",
                         "FeLV (outdoor cats annually)",
-                        "Titer testing as alternative",
                       ],
                     },
                   ].map((group) => (
@@ -208,7 +200,7 @@ const Vaccinations = () => {
       </section>
 
       {/* Lifestyle Recommendations */}
-      <section className="py-20 bg-background">
+      <section className="py-12 md:py-20 bg-background">
         <div className="container">
           <div className="max-w-4xl mx-auto">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4 text-center">
@@ -232,7 +224,7 @@ const Vaccinations = () => {
                 {
                   lifestyle: "Boarding & Travel",
                   icon: "✈️",
-                  vaccines: ["Bordetella", "Canine Influenza", "Documentation requirements TBD"],
+                  vaccines: ["Bordetella", "Canine Influenza"],
                 },
                 {
                   lifestyle: "Indoor-Only Cat",

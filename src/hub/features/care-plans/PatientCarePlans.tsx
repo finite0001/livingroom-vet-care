@@ -1,3 +1,5 @@
+import { pageName } from "@/hub/components/layout/nav-items";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -103,8 +105,8 @@ function PatientSession({ actorId, canReview, petId, inactive, disabled = false,
   async function saved(receipt: unknown) {
     if (!receipt) return;
     setForm(null);setCompletion(null);setChoosing(false);setNotice("Care plan saved. Its next due date and reminder eligibility have been refreshed.");
-    await Promise.all([...["patient-care-plans", "recurring-care-due", "care-plan-history", "care-completion-sources", "care-reminder-jobs", "patient-360", "household-360", "daily-communications"]
-      .map(key => cache.invalidateQueries({ queryKey: [key] }))]);
+    await Promise.all([...["patient-care-plans", "recurring-care-due", "care-plan-history", "care-completion-sources", "care-reminder-jobs", "daily-communications"]
+      .map(key => cache.invalidateQueries({ queryKey: [key] })), patientRecordChanged(cache, petId)]);
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -167,7 +169,7 @@ function PatientSession({ actorId, canReview, petId, inactive, disabled = false,
     {choosing && <Card><CardHeader><CardTitle className="text-base">Choose a reviewed practice default</CardTitle></CardHeader><CardContent className="space-y-3">
       {defaults.isPending && <p role="status">Loading defaults…</p>}
       {defaults.isError && <div role="alert"><p>Could not load defaults.</p><Button variant="outline" onClick={() => void defaults.refetch()}>Retry defaults</Button></div>}
-      {!defaults.isPending && !defaults.isError && !templates.some(row => row.active) && <p>No active defaults loaded. A veterinarian can configure defaults under Care reminders.</p>}
+      {!defaults.isPending && !defaults.isError && !templates.some(row => row.active) && <p>No active defaults loaded. A veterinarian can configure defaults under {pageName("/hub/tools/care-reminders")}.</p>}
       <div className="flex flex-wrap gap-2">{templates.filter(row => row.active).map(row => <Button key={row.id} variant="outline" onClick={() => add(row)}>{row.name} · every {row.interval_amount} {row.interval_unit}</Button>)}</div>
       {defaults.hasNextPage && <Button variant="outline" onClick={() => void defaults.fetchNextPage()} disabled={defaults.isFetchingNextPage}>Load more practice defaults</Button>}
       {defaults.isFetchNextPageError && <p role="alert">Could not load more defaults. Loaded defaults are retained.</p>}

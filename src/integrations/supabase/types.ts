@@ -507,6 +507,42 @@ export type Database = {
           },
         ]
       }
+      billing_invoice_item_removals: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id: string
+          invoice_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          invoice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_invoice_item_removals_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "billing_invoice_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_invoice_item_removals_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "billing_invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_invoice_items: {
         Row: {
           amount_cents: number | null
@@ -1321,6 +1357,33 @@ export type Database = {
           preferred_channel?: Database["public"]["Enums"]["channel_type"] | null
           primary_email?: string | null
           primary_phone?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
+      clinic_details_versions: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          definition: Json
+          id: string
+          reason: string
+          version: number
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          definition: Json
+          id: string
+          reason: string
+          version: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          definition?: Json
+          id?: string
+          reason?: string
           version?: number
         }
         Relationships: []
@@ -6867,6 +6930,35 @@ export type Database = {
           },
         ]
       }
+      invoice_checkout_cancel_requests: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          request_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          request_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_checkout_cancel_requests_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_checkout_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_email_outbox_links: {
         Row: {
           outbox_id: string
@@ -7008,6 +7100,125 @@ export type Database = {
           },
           {
             foreignKeyName: "invoice_email_requests_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "billing_invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_in_person_entries: {
+        Row: {
+          actor_id: string
+          amount_cents: number
+          client_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+          kind: string
+          method: string
+          note: string | null
+          occurred_on: string
+          payment_id: string | null
+          reference: string | null
+          source_hash: string
+        }
+        Insert: {
+          actor_id: string
+          amount_cents: number
+          client_id: string
+          created_at?: string
+          id: string
+          invoice_id: string
+          kind: string
+          method: string
+          note?: string | null
+          occurred_on: string
+          payment_id?: string | null
+          reference?: string | null
+          source_hash: string
+        }
+        Update: {
+          actor_id?: string
+          amount_cents?: number
+          client_id?: string
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          kind?: string
+          method?: string
+          note?: string | null
+          occurred_on?: string
+          payment_id?: string | null
+          reference?: string | null
+          source_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_in_person_entries_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_in_person_entries_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "billing_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_in_person_entries_method_fkey"
+            columns: ["method"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "invoice_in_person_entries_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_in_person_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_in_person_reversals: {
+        Row: {
+          actor_id: string
+          created_at: string
+          entry_id: string
+          id: string
+          invoice_id: string
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          entry_id: string
+          id: string
+          invoice_id: string
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          entry_id?: string
+          id?: string
+          invoice_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_in_person_reversals_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: true
+            referencedRelation: "invoice_in_person_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_in_person_reversals_invoice_id_fkey"
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "billing_invoices"
@@ -12197,6 +12408,36 @@ export type Database = {
           },
         ]
       }
+      payment_methods: {
+        Row: {
+          active: boolean
+          code: string
+          in_person: boolean
+          label: string
+          note_required: boolean
+          position: number
+          reference_label: string | null
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          in_person: boolean
+          label: string
+          note_required?: boolean
+          position: number
+          reference_label?: string | null
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          in_person?: boolean
+          label?: string
+          note_required?: boolean
+          position?: number
+          reference_label?: string | null
+        }
+        Relationships: []
+      }
       payment_provider_profiles: {
         Row: {
           account_id: string
@@ -12520,6 +12761,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      price_permission_versions: {
+        Row: {
+          actor_id: string
+          created_at: string
+          granted: boolean
+          id: string
+          reason: string
+          staff_id: string
+          version: number
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          granted: boolean
+          id: string
+          reason: string
+          staff_id: string
+          version: number
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          granted?: boolean
+          id?: string
+          reason?: string
+          staff_id?: string
+          version?: number
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -14748,6 +15019,13 @@ export type Database = {
         Args: { _is_active: boolean; _target_user: string }
         Returns: undefined
       }
+      admin_set_staff_roles: {
+        Args: {
+          _roles: Database["public"]["Enums"]["user_role"][]
+          _target_user: string
+        }
+        Returns: undefined
+      }
       admin_update_staff_role: {
         Args: {
           _new_role: Database["public"]["Enums"]["user_role"]
@@ -15169,6 +15447,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      cancel_checkout_context: {
+        Args: { p_actor_id: string; p_request_id: string }
+        Returns: Json
       }
       cancel_ezyvet_attachment_approval: {
         Args: {
@@ -15664,6 +15946,7 @@ export type Database = {
         Returns: Json
       }
       claim_stripe_event: { Args: Record<PropertyKey, never>; Returns: Json }
+      clinic_details_at: { Args: { p_at: string }; Returns: Json }
       clinical_require_staff: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -15918,6 +16201,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      contains_card_number: { Args: { p_text: string }; Returns: boolean }
       conversation_attachment_storage_read: {
         Args: { p_path: string }
         Returns: boolean
@@ -16085,6 +16369,28 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "reminder_automation_policies"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      discard_invoice_draft: {
+        Args: { p_expected_version: number; p_id: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          created_by: string
+          currency: string
+          id: string
+          issued_at: string | null
+          status: string
+          total_cents: number | null
+          version: number
+          void_reason: string | null
+          voided_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_invoices"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -17040,6 +17346,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      in_person_lock_invoice_internal: {
+        Args: { p_client_id: string; p_invoice_id: string }
+        Returns: undefined
+      }
+      in_person_methods_internal: { Args: never; Returns: Json }
+      in_person_refundable_internal: {
+        Args: { p_payment_id: string }
+        Returns: number
+      }
       inbound_capture_receipt: {
         Args: {
           p_row: Database["public"]["Tables"]["inbound_attachment_captures"]["Row"]
@@ -17097,6 +17412,34 @@ export type Database = {
       invoice_email_context: { Args: { p_request_id: string }; Returns: Json }
       invoice_email_preview_internal: {
         Args: { p_client_id: string; p_invoice_id: string }
+        Returns: Json
+      }
+      invoice_in_person_active_internal: {
+        Args: { p_invoice_id: string }
+        Returns: {
+          actor_id: string
+          amount_cents: number
+          client_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+          kind: string
+          method: string
+          note: string | null
+          occurred_on: string
+          payment_id: string | null
+          reference: string | null
+          source_hash: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "invoice_in_person_entries"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      invoice_in_person_history_internal: {
+        Args: { p_invoice_id: string }
         Returns: Json
       }
       is_active_staff: { Args: { _user_id: string }; Returns: boolean }
@@ -18596,6 +18939,7 @@ export type Database = {
         Args: { p_invoice_id: string }
         Returns: boolean
       }
+      payment_method_label: { Args: { p_code: string }; Returns: string }
       payment_reconciliation_hash_internal: {
         Args: { p_invoice_id: string }
         Returns: string
@@ -19236,6 +19580,7 @@ export type Database = {
         Returns: Json
       }
       provider_refund_context: { Args: { p_request_id: string }; Returns: Json }
+      public_clinic_details: { Args: never; Returns: Json }
       publish_native_estimate: {
         Args: { p_id: string; p_request: Json }
         Returns: Json
@@ -19275,6 +19620,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      read_clinic_details: { Args: { p_actor_id: string }; Returns: Json }
       read_conversation_email_attachment: {
         Args: {
           p_payload_hash: string
@@ -19301,6 +19647,10 @@ export type Database = {
       }
       read_document_link_history: {
         Args: { p_family: string; p_source_id: string }
+        Returns: Json
+      }
+      read_end_of_day: {
+        Args: { p_actor_id: string }
         Returns: Json
       }
       read_external_record_history: {
@@ -19365,6 +19715,10 @@ export type Database = {
         Returns: Json
       }
       read_household_360: { Args: { p_client_id: string }; Returns: Json }
+      read_inquiry_sms_consent: {
+        Args: { p_actor_id: string; p_inquiry_id: string }
+        Returns: Json
+      }
       read_invoice_document: {
         Args: { p_client_id: string; p_invoice_id: string }
         Returns: Json
@@ -19561,6 +19915,7 @@ export type Database = {
         Args: { p_case_id: string }
         Returns: Json
       }
+      read_price_permissions: { Args: { p_actor_id: string }; Returns: Json }
       read_record_release: { Args: { p_id: string }; Returns: Json }
       read_release_email_attachment: {
         Args: { p_index: number; p_request_id: string }
@@ -19568,6 +19923,18 @@ export type Database = {
       }
       read_release_email_payload: {
         Args: { p_lease_token: string; p_outbox_id: string }
+        Returns: Json
+      }
+      read_reminder_delivery_status: {
+        Args: { p_actor_id: string }
+        Returns: Json
+      }
+      read_staff_departure: {
+        Args: { p_actor_id: string; p_staff_id: string }
+        Returns: Json
+      }
+      read_staff_role_mismatches: {
+        Args: { p_actor_id: string }
         Returns: Json
       }
       read_stripe_event_queue: { Args: { p_limit?: number }; Returns: Json }
@@ -19581,6 +19948,10 @@ export type Database = {
         Returns: Json
       }
       read_vaccine_certificate: { Args: { p_id: string }; Returns: Json }
+      read_visits_without_reminder: {
+        Args: { p_actor_id: string }
+        Returns: Json
+      }
       read_website_inquiry: { Args: { p_id: string }; Returns: Json }
       read_weight_import_provenance: {
         Args: { p_pet_id: string; p_weight_ids: string[] }
@@ -19784,6 +20155,32 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_in_person_entry_internal: {
+        Args: {
+          p_entry: Database["public"]["Tables"]["invoice_in_person_entries"]["Row"]
+        }
+        Returns: {
+          actor_id: string
+          amount_cents: number
+          client_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+          kind: string
+          method: string
+          note: string | null
+          occurred_on: string
+          payment_id: string | null
+          reference: string | null
+          source_hash: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invoice_in_person_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       record_inbound_sms: {
         Args: {
           p_body: string
@@ -19799,6 +20196,100 @@ export type Database = {
           conversation_id: string
           message_id: string
         }[]
+      }
+      record_inquiry_sms_consent: {
+        Args: {
+          p_actor_id: string
+          p_client_id: string
+          p_inquiry_id: string
+        }
+        Returns: {
+          client_id: string
+          consent_details: string | null
+          consent_method: Database["public"]["Enums"]["consent_method"] | null
+          created_at: string
+          id: string
+          opted_in: boolean
+          opted_in_at: string | null
+          opted_out_at: string | null
+          phone_number: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sms_consent"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_invoice_in_person_refund: {
+        Args: {
+          p_amount_cents: number
+          p_client_id: string
+          p_invoice_id: string
+          p_method: string
+          p_payment_id: string
+          p_reason: string
+          p_reference: string
+          p_refunded_on: string
+          p_request_id: string
+          p_source_hash: string
+        }
+        Returns: {
+          actor_id: string
+          amount_cents: number
+          client_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+          kind: string
+          method: string
+          note: string | null
+          occurred_on: string
+          payment_id: string | null
+          reference: string | null
+          source_hash: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invoice_in_person_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_invoice_payment: {
+        Args: {
+          p_amount_cents: number
+          p_client_id: string
+          p_invoice_id: string
+          p_method: string
+          p_note: string
+          p_received_on: string
+          p_reference: string
+          p_request_id: string
+          p_source_hash: string
+        }
+        Returns: {
+          actor_id: string
+          amount_cents: number
+          client_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+          kind: string
+          method: string
+          note: string | null
+          occurred_on: string
+          payment_id: string | null
+          reference: string | null
+          source_hash: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invoice_in_person_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       record_lesion_observation: {
         Args: {
@@ -20497,6 +20988,25 @@ export type Database = {
           template_version: number
         }[]
       }
+      remove_invoice_line: {
+        Args: {
+          p_expected_version: number
+          p_invoice_id: string
+          p_item_id: string
+        }
+        Returns: {
+          actor_id: string
+          created_at: string
+          id: string
+          invoice_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_invoice_item_removals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       replace_native_prescription: {
         Args: { p_id: string; p_request: Json }
         Returns: Json
@@ -21078,6 +21588,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_clinic_details: {
+        Args: {
+          p_actor_id: string
+          p_definition: Json
+          p_expected_version: number
+          p_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       save_clinical_encounter: {
         Args: {
           p_assessment: string
@@ -21504,6 +22024,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_price_permission: {
+        Args: {
+          p_actor_id: string
+          p_expected_version: number
+          p_granted: boolean
+          p_id: string
+          p_reason: string
+          p_staff_id: string
+        }
+        Returns: Json
       }
       save_qol_scale_reference: {
         Args: {
@@ -22556,6 +23087,23 @@ export type Database = {
       transition_native_refill: {
         Args: { p_id: string; p_request: Json }
         Returns: Json
+      }
+      undo_invoice_in_person_entry: {
+        Args: { p_entry_id: string; p_reason: string; p_request_id: string }
+        Returns: {
+          actor_id: string
+          created_at: string
+          entry_id: string
+          id: string
+          invoice_id: string
+          reason: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invoice_in_person_reversals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_conversation_metadata: {
         Args: {

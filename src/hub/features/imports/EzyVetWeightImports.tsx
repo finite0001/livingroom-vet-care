@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -51,7 +52,7 @@ interface Mapping {
 }
 function pointer(key: string) {
   try {
-    return sessionStorage.getItem(key);
+    return hubTabStorage.getItem(key);
   } catch {
     return null;
   }
@@ -164,7 +165,7 @@ function PatientWeights({ mapping, actor }: PatientProps) {
     setError("");
     try {
       const id = runId ?? crypto.randomUUID();
-      sessionStorage.setItem(key, id);
+      hubTabStorage.setItem(key, id);
       setRunId(id);
       const { data, error } = await supabase.functions.invoke("ezyvet-import", {
         body: {
@@ -215,7 +216,7 @@ function PatientWeights({ mapping, actor }: PatientProps) {
           variant="outline"
           disabled={busy}
           onClick={() => {
-            sessionStorage.removeItem(key);
+            hubTabStorage.removeItem(key);
             setRunId(null);
             setNotice(
               "A new source scan can now be started. Approved chart weights remain unchanged.",
@@ -388,7 +389,7 @@ function WeightReview({
       p_reason: intent.reason,
     });
     if (error) throw error;
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     setRequestId(null);
     await onRefresh();
   };
@@ -408,7 +409,7 @@ function WeightReview({
         reason: reason.trim(),
       });
       const id = requestId ?? crypto.randomUUID();
-      sessionStorage.setItem(key, id);
+      hubTabStorage.setItem(key, id);
       setRequestId(id);
       const { error } = await supabase.rpc("prepare_ezyvet_weight_request", {
         p_request_id: id,
@@ -425,7 +426,7 @@ function WeightReview({
         { p_request_id: requestId!, p_snapshot_id: c.id, p_discard: discard },
       );
       if (error) throw error;
-      sessionStorage.removeItem(key);
+      hubTabStorage.removeItem(key);
       setRequestId(null);
       if ((data as { approved?: boolean }).approved) {
         await onRefresh();
@@ -571,7 +572,7 @@ function WeightReview({
                   void run(async () => {
                     const reviewKey = `lrv-ezyvet-weight-change:${actor}:${c.id}`;
                     const id = pointer(reviewKey) ?? crypto.randomUUID();
-                    sessionStorage.setItem(reviewKey, id);
+                    hubTabStorage.setItem(reviewKey, id);
                     const { error } = await supabase.rpc(
                       "review_ezyvet_weight_change",
                       {
@@ -583,7 +584,7 @@ function WeightReview({
                       },
                     );
                     if (error) throw error;
-                    sessionStorage.removeItem(reviewKey);
+                    hubTabStorage.removeItem(reviewKey);
                     await reviews.refetch();
                     setNotice(
                       "Source discrepancy reviewed. Local weight retained.",

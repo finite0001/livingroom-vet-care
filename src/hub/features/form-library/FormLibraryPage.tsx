@@ -6,8 +6,8 @@ import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { canManageSetup } from "@/hub/lib/roles";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { cn } from "@/lib/utils";
 import { useUnsavedChanges } from "../clinical/use-unsaved-changes";
@@ -19,10 +19,9 @@ import { linkedProcedures, sectionKinds, sectionLabels } from "./helpers";
 import type { FormLibrary } from "./model";
 
 export function FormLibraryPage() {
-  usePageTitle("Forms & waivers");
   const { session, hasRole } = useAuth();
   const actor = session?.user.id;
-  const reviewer = hasRole("ADMIN") || hasRole("DVM");
+  const reviewer = canManageSetup(hasRole);
   return actor ? <Library key={actor + String(reviewer)} actor={actor} reviewer={reviewer} /> : null;
 }
 
@@ -54,7 +53,7 @@ function Library({ actor, reviewer }: LibraryProps) {
     <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       {guard}
       <header className="space-y-2">
-        <PageTitle>Forms &amp; waivers</PageTitle>
+        <PageTitle path="/hub/tools/form-library" />
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           {canDisplay && library.can_manage
             ? "Manage shared consent, waivers and liability wording. Use By procedure to choose the sections clients see."

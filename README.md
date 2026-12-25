@@ -2,7 +2,7 @@
 
 **Beta status:** [Current remediation and acceptance work](docs/beta-remediation-2026-11-06.md). [Initial audit and evidence](docs/beta-readiness-2026-11-06.md).
 
-Boulder veterinary practice website and staff workspace. Home base: 2619 Spruce Street. Owned domain: **thelivingroom.vet**. Launch stages remain planned in `src/config/practice.ts`; the owner confirmed a late-2027 housecall target on November 6. The clinic target remains early 2027. If the practice cannot be reached, contact the nearest local 24-hour emergency veterinary service.
+Boulder veterinary practice website and staff workspace. Home base: 2619 Spruce Street. Owned domain: **thelivingroom.vet**. Opening order, planned dates, contact details, hours and tagline live only in `src/config/practice.ts`; service names and descriptions live only in `src/config/services.ts`; statements about planned care live only in `src/config/care-plans.ts`. In a pet emergency, go to a 24-hour emergency veterinary hospital; do not wait for a reply.
 
 The application uses React 18, TypeScript, Vite, Tailwind, shadcn/ui, React Router 7 and Supabase. Lovable remains connected through GitHub. Start with the [beta documentation and feature map](docs/beta-readiness-documentation-2026-11-06.md) for current implementation boundaries, verification sources and outstanding acceptance work.
 

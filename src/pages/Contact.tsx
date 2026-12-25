@@ -1,21 +1,19 @@
-import {
-  practice,
-  practiceAddress,
-  practiceMapsUrl,
-  practiceLaunchSummary,
-} from "@/config/practice";
-import { useEffect, useState } from "react";
+import { targetWindowInSentence } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
+import { useEffect, useRef, useState } from "react";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { TurnstileChallenge } from "@/features/contact/TurnstileChallenge";
 import {
   contactRequest,
+  contactPhoneError,
   contactVerification,
   clearContactPointer,
   saveContactPointer,
   newContactPointer,
   readContactPointer,
+  submitDefinitelyNotSaved,
 } from "@/features/contact/contact-request";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,10 +29,9 @@ import {
   SMS_CONSENT_TERMS_PATH,
   smsConsentPhoneError,
 } from "@/features/contact/sms-consent";
-import { useToast } from "@/hooks/use-toast";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Link } from "react-router-dom";
-import { MapPin, Clock, Send, Car, ArrowRight, Phone, Mail } from "lucide-react";
+import { ArrowRight, MapPin, Clock, Send, Car, CheckCircle, Phone, Mail } from "lucide-react";
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -76,6 +73,20 @@ interface ContactFormData {
   sms_consent: boolean;
 }
 
+// In the order they appear, so an error moves to the first one on the page.
+const fieldOrder = ["name", "email", "subject", "phone", "message"] as const;
+
+interface Notice {
+  text: string;
+  /** Finish the sentence with ", or call (number)." */
+  offerCall?: boolean;
+}
+
+const uncertainNotice: Notice = {
+  text: "We couldn't confirm your message arrived. Tap Check again",
+  offerCall: true,
+};
+
 const emptyForm: ContactFormData = {
   name: "",
   email: "",
@@ -86,8 +97,10 @@ const emptyForm: ContactFormData = {
 };
 
 const Contact = () => {
+  const {
+    anyStageOpen, clinicStage, practice, practiceAddress, practiceMapsUrl, practiceLaunchStatement, practicePhoneHref, visitButtonLabel, visitTypes,
+  } = usePracticeFacts();
   usePublicRouteMetadata("/contact");
-  const { toast } = useToast();
   const [formData, setFormData] = useState<ContactFormData>(emptyForm);
   const [errors, setErrors] = useState<
     Partial<Record<keyof ContactFormData, string>>
@@ -102,7 +115,14 @@ const Contact = () => {
     () => !!readContactPointer(),
   );
   const [locked, setLocked] = useState(false);
-  const [receiptNotice, setReceiptNotice] = useState("");
+  // About an earlier message, found when the page opens: shown above the form.
+  const [earlierNotice, setEarlierNotice] = useState("");
+  // The result of the visitor's last tap: shown beside the buttons they used.
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [sent, setSent] = useState(false);
+  const thanksRef = useRef<HTMLHeadingElement>(null);
+  const focusForm = useRef(false);
+  const problemField = useRef<string | null>(null);
   const endpoint = import.meta.env.VITE_CONTACT_INTAKE_URL ?? "";
   const verification = contactVerification(
     endpoint,
@@ -118,8 +138,27 @@ const Contact = () => {
     setHasPending(false);
     setLocked(false);
     setFormData(emptyForm);
-    setReceiptNotice("Request received. This is not a confirmed appointment.");
+    setErrors({});
+    setNotice(null);
+    setEarlierNotice("");
+    setSent(true);
   };
+  // After the messages are on the page: they move everything below them, which would
+  // stop a scroll that had already started and leave the field off the screen.
+  useEffect(() => {
+    const field = problemField.current && document.getElementById(problemField.current);
+    problemField.current = null;
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [errors]);
+  useEffect(() => {
+    if (sent) thanksRef.current?.focus();
+    else if (focusForm.current) {
+      focusForm.current = false;
+      document.getElementById("name")?.focus();
+    }
+  }, [sent]);
   useEffect(() => {
     const saved = readContactPointer();
     if (!saved) return;
@@ -131,18 +170,18 @@ const Contact = () => {
           setHasPending(false);
           clearContactPointer();
           setPointer(newContactPointer());
-          setReceiptNotice(
-            "Your earlier request was received. This is not a confirmed appointment.",
+          setEarlierNotice(
+            "We have your earlier message. This is not a confirmed appointment.",
           );
         } else
-          setReceiptNotice(
-            "Your earlier request is not confirmed. Re-enter its original details to retry with the same request reference.",
+          setEarlierNotice(
+            "We don't have your earlier message yet. To send it again, enter the same details.",
           );
       })
       .catch(() => {
         if (alive)
-          setReceiptNotice(
-            "Your earlier request is not confirmed. Check its receipt before retrying.",
+          setEarlierNotice(
+            "We couldn't confirm your earlier message arrived. Tap Check again before sending it again.",
           );
       })
       .finally(() => {
@@ -154,16 +193,19 @@ const Contact = () => {
   }, [endpoint]);
   const checkReceipt = async () => {
     setChecking(true);
+    setEarlierNotice("");
     try {
       if (await contactRequest(endpoint, pointer)) acknowledge();
       else
-        setReceiptNotice(
-          "Receipt is not confirmed. Retry the same request; do not submit a duplicate.",
-        );
+        setNotice({
+          text: "We don't have your message yet. Send the same message again; it will only be saved once",
+          offerCall: true,
+        });
     } catch {
-      setReceiptNotice(
-        "Receipt could not be checked. Your request reference is retained.",
-      );
+      setNotice({
+        text: "We couldn't check right now. Try again in a moment",
+        offerCall: true,
+      });
     } finally {
       setChecking(false);
     }
@@ -190,31 +232,36 @@ const Contact = () => {
     setIsSubmitting(true);
 
     const result = contactSchema.safeParse(formData);
-    const consentPhoneError = smsConsentPhoneError(formData);
-    if (!result.success || consentPhoneError) {
+    const phoneError = smsConsentPhoneError(formData) ?? contactPhoneError(formData.phone);
+    if (!result.success || phoneError) {
       const fieldErrors: Partial<Record<keyof ContactFormData, string>> = {};
       if (!result.success)
         result.error.issues.forEach((issue) => {
           const field = issue.path[0] as keyof ContactFormData;
           if (!fieldErrors[field]) fieldErrors[field] = issue.message;
         });
-      if (consentPhoneError && !fieldErrors.phone)
-        fieldErrors.phone = consentPhoneError;
+      if (phoneError && !fieldErrors.phone) fieldErrors.phone = phoneError;
       setErrors(fieldErrors);
       setIsSubmitting(false);
+      const firstError = fieldOrder.find((name) => fieldErrors[name]);
+      problemField.current = firstError ?? null;
       return;
     }
 
     if (!saveContactPointer(pointer)) {
-      setReceiptNotice(
-        hasPending
-          ? "Your browser could not save the request reference. No retry was sent. Your earlier request remains unconfirmed; check its receipt."
-          : "Your browser could not save the request reference. Nothing was sent. Allow site storage or try another browser; your details are still here.",
-      );
+      setNotice({
+        text: hasPending
+          ? "Your browser blocked this page from saving, so we did not send it again. We still can't confirm your earlier message. Tap Check again"
+          : "Your browser blocked this page from saving. Nothing was sent, and your details are still here. Allow site storage, try another browser",
+        offerCall: true,
+      });
       setIsSubmitting(false);
       return;
     }
 
+    const earlierAttemptUncertain = hasPending;
+    setNotice(null);
+    setEarlierNotice("");
     try {
       setHasPending(true);
       setLocked(true);
@@ -235,26 +282,20 @@ const Contact = () => {
       )
         throw new Error("Receipt not confirmed");
       acknowledge();
-
-      toast({
-        title: "Request received",
-        description:
-          "Your request has been saved for our team. This is not a confirmed appointment.",
-      });
-      setFormData(emptyForm);
-      setErrors({});
-    } catch {
+    } catch (error) {
       setToken("");
       setChallengeVersion((v) => v + 1);
-      setReceiptNotice(
-        "Receipt is not confirmed. Check the receipt or retry this same request.",
-      );
-      toast({
-        title: "Receipt is not confirmed",
-        description:
-          "Your request may have been received. Check its receipt, or retry the same request without changing its details.",
-        variant: "destructive",
-      });
+      if (submitDefinitelyNotSaved(error) && !earlierAttemptUncertain) {
+        // Nothing was saved, so the details can be edited. The next send keeps
+        // this request reference, so the server can still never save it twice.
+        clearContactPointer();
+        setHasPending(false);
+        setLocked(false);
+        setNotice({
+          text: "Your message was not sent. Please try again in a few minutes",
+          offerCall: true,
+        });
+      } else setNotice(uncertainNotice);
     } finally {
       setIsSubmitting(false);
     }
@@ -268,44 +309,72 @@ const Contact = () => {
         <section className="pt-32 pb-16 bg-cream">
           <div className="container">
             <div className="max-w-3xl">
-              <p className="text-primary font-medium mb-3 animate-fade-up">
+              <p className="text-primary font-medium mb-3 animate-fade-up motion-reduce:animate-none">
                 Get in Touch
               </p>
               <h1
-                className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 animate-fade-up"
+                className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 animate-fade-up motion-reduce:animate-none"
                 style={{ animationDelay: "0.1s" }}
               >
                 We'd Love to{" "}
                 <span className="text-gradient-warm">Hear From You</span>
               </h1>
               <p
-                className="text-lg text-muted-foreground leading-relaxed animate-fade-up"
+                className="text-lg text-muted-foreground leading-relaxed animate-fade-up motion-reduce:animate-none"
                 style={{ animationDelay: "0.2s" }}
               >
-                {practiceLaunchSummary}. Tell us whether you are interested in a
-                housecall or a visit to our future clinic. Opening targets are
-                subject to change.
+                {practiceLaunchStatement} Tell us whether you are interested in{" "}
+                {visitTypes}.
               </p>
             </div>
           </div>
         </section>
 
         {/* Contact Form + Info */}
-        <section id="contact-form" className="py-20 bg-background scroll-mt-24">
+        <section id="contact-form" className="py-12 md:py-20 bg-background scroll-mt-24">
           <div className="container">
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
               {/* Form */}
               <ScrollReveal variant="fadeLeft" className="lg:col-span-3">
                 <Card variant="warm" className="h-full">
                   <CardContent className="p-8 sm:p-10">
+                    {sent ? (
+                      <div className="flex flex-col items-start gap-4">
+                        <CheckCircle className="h-10 w-10 text-sage-dark" aria-hidden="true" />
+                        <h2
+                          ref={thanksRef}
+                          tabIndex={-1}
+                          className="scroll-mt-28 font-heading text-2xl font-bold text-foreground focus:outline-none"
+                        >
+                          Thank you. We have your message.
+                        </h2>
+                        <p className="text-muted-foreground">
+                          We'll reply by email or phone. This is not a confirmed appointment.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            focusForm.current = true;
+                            setSent(false);
+                          }}
+                        >
+                          Send another message
+                        </Button>
+                      </div>
+                    ) : (
+                    <>
                     <h2 className="font-heading text-2xl font-bold text-foreground mb-6">
-                      Request a Visit or Ask a Question
+                      {visitButtonLabel}
                     </h2>
+                    <p className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm font-medium text-foreground">
+                      This form is not monitored for emergencies. {practice.emergencyInstructions}
+                    </p>
                     <p className="text-sm text-muted-foreground mb-6">
                       Submitting this form requests follow-up; it is not a confirmed appointment. Please avoid including medical records or sensitive payment information.
                     </p>
                     <form onSubmit={handleSubmit} className="space-y-5">
-                      {receiptNotice && <p role="status">{receiptNotice}</p>}
+                      {earlierNotice && <p role="status">{earlierNotice}</p>}
                       {!endpoint && (
                         <p role="alert">
                           The online request form is not available yet.
@@ -386,7 +455,7 @@ const Contact = () => {
                               name="subject"
                               value={formData.subject}
                               onChange={handleChange}
-                              placeholder="Housecall, future clinic visit, or question"
+                              placeholder="What is this about?"
                               aria-invalid={!!errors.subject}
                               aria-describedby={
                                 errors.subject ? "subject-error" : undefined
@@ -507,14 +576,30 @@ const Contact = () => {
                           onToken={setToken}
                         />
                       )}
+                      {notice && (
+                        <p role="status" className="rounded-xl border border-border bg-background p-4 text-foreground">
+                          {notice.text}
+                          {notice.offerCall && practice.phone && practicePhoneHref && (
+                            <>
+                              , or call{" "}
+                              <a href={practicePhoneHref} className="whitespace-nowrap font-medium text-primary underline underline-offset-4">
+                                {practice.phone}
+                              </a>
+                            </>
+                          )}
+                          .
+                        </p>
+                      )}
+                      <div className="flex flex-col gap-3 sm:flex-row">
                       {hasPending && (
                         <Button
                           type="button"
                           variant="outline"
+                          size="lg"
                           disabled={isSubmitting || checking}
                           onClick={() => void checkReceipt()}
                         >
-                          Check request receipt
+                          Check again
                         </Button>
                       )}
                       <Button
@@ -531,7 +616,10 @@ const Contact = () => {
                         {isSubmitting ? "Sending…" : "Send Message"}
                         <Send className="h-4 w-4 ml-2" />
                       </Button>
+                      </div>
                     </form>
+                    </>
+                    )}
                   </CardContent>
                 </Card>
               </ScrollReveal>
@@ -541,20 +629,47 @@ const Contact = () => {
                 variant="fadeRight"
                 className="lg:col-span-2 space-y-6"
               >
-                {/* Phone & Email */}
+                {/* Phone, Email & Address */}
                 <Card variant="elevated">
                   <CardContent className="p-6 space-y-5">
                     <h3 className="font-heading text-lg font-semibold text-foreground">
-                      Contact & Launch
+                      Contact
                     </h3>
-
+                    {practice.phone && practicePhoneHref && (
+                      <a
+                        href={practicePhoneHref}
+                        className="flex items-center gap-3 font-medium text-foreground hover:text-primary"
+                      >
+                        <span className="w-10 h-10 rounded-xl bg-sage/30 flex items-center justify-center shrink-0">
+                          <Phone className="h-5 w-5 text-sage-dark" />
+                        </span>
+                        {practice.phone}
+                      </a>
+                    )}
+                    {practice.email && (
+                      <a
+                        href={`mailto:${practice.email}`}
+                        className="flex items-center gap-3 font-medium text-foreground hover:text-primary break-all"
+                      >
+                        <span className="w-10 h-10 rounded-xl bg-sage/30 flex items-center justify-center shrink-0">
+                          <Mail className="h-5 w-5 text-sage-dark" />
+                        </span>
+                        {practice.email}
+                      </a>
+                    )}
+                    {!practice.phone && !practice.email && (
+                      <p className="text-sm text-muted-foreground">
+                        Phone and email details will be published once confirmed.
+                        Please use the request form to reach the practice.
+                      </p>
+                    )}
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-xl bg-sage/30 flex items-center justify-center shrink-0">
                         <MapPin className="h-5 w-5 text-sage-dark" />
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">
-                          Future clinic home base
+                          {clinicStage?.status === "open" ? "Our clinic" : "Future clinic home base"}
                         </p>
                         <p className="font-medium text-foreground">
                           {practiceAddress}
@@ -572,9 +687,7 @@ const Contact = () => {
                         <Clock className="h-5 w-5 text-sage-dark" />
                       </div>
                       <h3 className="font-heading text-lg font-semibold text-foreground">
-                        {practice.launchStages.some(
-                          (stage) => stage.status === "open",
-                        )
+                        {anyStageOpen
                           ? "Hours of Operation"
                           : "Planned Hours"}
                       </h3>
@@ -583,86 +696,27 @@ const Contact = () => {
                       {practice.hours ??
                         "Opening hours will be announced before launch."}
                     </p>
-                    {practice.phone || practice.email ? (
-                      <div className="mt-4 space-y-2 text-sm">
-                        {practice.phone && (
-                          <a
-                            href={`tel:+1${practice.phone.replace(/\D/g, "")}`}
-                            className="flex items-center gap-2 font-medium text-foreground hover:text-primary"
-                          >
-                            <Phone className="h-4 w-4 text-sage-dark" />
-                            {practice.phone}
-                          </a>
-                        )}
-                        {practice.email && (
-                          <a
-                            href={`mailto:${practice.email}`}
-                            className="flex items-center gap-2 font-medium text-foreground hover:text-primary break-all"
-                          >
-                            <Mail className="h-4 w-4 text-sage-dark" />
-                            {practice.email}
-                          </a>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground mt-4">
-                        Phone and email details will be published once confirmed.
-                        Please use the request form to reach the practice.
-                      </p>
-                    )}
-                    <p className="text-sm text-muted-foreground mt-4">
-                      This form is not monitored for emergencies. {practice.emergencyInstructions}
-                    </p>
                   </CardContent>
                 </Card>
 
-                {/* Quick Links */}
-                <Card variant="elevated">
-                  <CardContent className="p-6">
-                    <h3 className="font-heading text-lg font-semibold text-foreground mb-3">
-                      Quick Links
-                    </h3>
-                    <div className="space-y-2">
-                      {[
-                        {
-                          label: "Request a Visit",
-                          href: practice.contactPath,
-                        },
-                        { label: "Our Services", href: "/services" },
-                        { label: "The Experience", href: "/experience" },
-                      ].map((link) => (
-                        <Link
-                          key={link.label}
-                          to={link.href}
-                          className="flex items-center gap-2 text-sm text-primary font-medium hover:underline"
-                        >
-                          <ArrowRight className="h-3.5 w-3.5" />
-                          {link.label}
-                        </Link>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
               </ScrollReveal>
             </div>
           </div>
         </section>
 
         {/* Map & Directions */}
-        <section className="py-20 bg-cream">
+        <section className="py-12 md:py-20 bg-cream">
           <div className="container">
             <ScrollReveal variant="fadeUp">
               <div className="text-center max-w-2xl mx-auto mb-12">
                 <p className="text-primary font-medium mb-3">Find Us</p>
                 <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground mb-4">
-                  Our Future Clinic Home Base
+                  {clinicStage?.status === "open" ? "Our Clinic" : "Our Future Clinic Home Base"}
                 </h2>
                 <p className="text-muted-foreground text-lg">
-                  {practiceAddress}. Clinic opening targeted for{" "}
-                  {practice.launchStages
-                    .find((stage) => stage.serviceMode === "clinic")
-                    ?.targetWindow.toLowerCase()}
-                  ; visits are not yet available.
+                  {practiceAddress}.
+                  {clinicStage?.status === "planned" &&
+                    ` Clinic opening planned for ${targetWindowInSentence(clinicStage.targetWindow)}; visits are not yet available.`}
                 </p>
               </div>
             </ScrollReveal>
@@ -672,7 +726,7 @@ const Contact = () => {
               <ScrollReveal variant="fadeLeft" className="lg:col-span-2">
                 <div className="rounded-2xl overflow-hidden shadow-elevated aspect-[16/9]">
                   <iframe
-                    title="The Living Room Vet location on Google Maps"
+                    title={`${practice.name} location on Google Maps`}
                     src={`https://maps.google.com/maps?q=${encodeURIComponent(practiceAddress)}&output=embed`}
                     width="100%"
                     height="100%"
@@ -711,7 +765,7 @@ const Contact = () => {
                       className="mt-6 inline-block"
                     >
                       <Button variant="outline" size="default">
-                        View Future Clinic Location
+                        {clinicStage?.status === "open" ? "View on Map" : "View Future Clinic Location"}
                         <ArrowRight className="h-4 w-4 ml-1" />
                       </Button>
                     </a>

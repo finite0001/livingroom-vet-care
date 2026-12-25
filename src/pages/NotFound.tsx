@@ -1,5 +1,6 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePageMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -7,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Home, ArrowLeft } from "lucide-react";
 
 const NotFound = () => {
+  const { practice } = usePracticeFacts();
   const location = useLocation();
   usePageMetadata({
     title: "Page Not Found",
-    description: "The requested page could not be found on The Living Room Vet website.",
+    description: `The requested page could not be found on ${practice.name} website.`,
     noIndex: true,
   });
 

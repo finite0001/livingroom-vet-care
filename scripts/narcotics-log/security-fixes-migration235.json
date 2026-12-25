@@ -1,0 +1,32 @@
+{
+  "kind": "security-fixes-cli235-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 234,
+  "migration_count": 235,
+  "migration": "20261224166000_security_fixes.sql",
+  "framing": {
+    "bytes": 3858,
+    "sha256": "f1e14bbf1b2fc36e39015198d462d33c7a2abbd32d72d6bd9216a2c5fa012aa5",
+    "statement_count": 14,
+    "compact_array_sha256": "b1c014a58d53ff952dbadea6fa909a36478cd6066f9a1ed47add304beb90dbad",
+    "postgres_array_sha256": "4d26c96cbca4219b3a0d6703c5c2d5c6e90d5653526806e859ebacbd857577fe",
+    "postgres_array_bytes": 3929,
+    "statement_sha256s": [
+      "b0414bd3a9105a21558e0df577efca53673138d3a7ffbcf6b628b16a4ed82ae4",
+      "c56fd4a8f983ca43a2e4a079c13a4f78d8dfd80436211b321fc55b24c3daf599",
+      "b315861c78420d68aa859df01a077dd1ca004ce012b9a89e0432cb95ec1c8887",
+      "e23e029774b09b60628daa1f9a9dfe32e7e16954e0b3826b2535c68b1a8fc52d",
+      "d728a0d92d536fe683e7016ab6f47854276bfc9565f7cdf05f573bdb2789ba55",
+      "5ed795452276bc5c73d5ca123f870823dcb229ec81c89f4e4e4dec523c6c3759",
+      "f1682ef29dcc9edf09fc736d514a93ebdb3528ef85baa7e70fba51afd8258c12",
+      "8cdfe60996a85df5077e876348151c3abe28b8b0af0506325b864aa778bbdccb",
+      "39d506588ef279eaaa8c06e0803df6cf9bddee739f4e06cd5e51b2d532dc7bfa",
+      "cbec768c9684ccad0363037eec31c170f112f04638e68b88148e08ab81b75303",
+      "bae95b9e5360b4476edc8bef57d178ce196b6c1cf5e3b3c885179983d38c7e2c",
+      "cf5d25330bfc9050b0780525d75e266d751a5927d9d1c6833b7bbcf61307c1f2",
+      "6cddfa873d26c3974e4e08d351c95d633dd857314316bedbb17e5a100919a3eb",
+      "4f522c1702215828136395c06de4bb2310b60b605f7a0034e637346505f86ddd"
+    ]
+  },
+  "database_operations": 0
+}

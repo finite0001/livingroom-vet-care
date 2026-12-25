@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { PriceLockedNote } from "@/hub/features/clinic-settings/PriceLockedNote";
+import { usePriceLocked } from "@/hub/features/clinic-settings/use-price-permission";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Procedure } from "../procedures/api";
@@ -28,6 +30,7 @@ function BillingReview({ actor, item, current, onSaved, onBusy }: BillingReviewP
   const [note, setNote] = useState("");
   const [review, setReview] = useState<string | null>(null);
   const cache = useQueryClient();
+  const priceLocked = usePriceLocked();
   const save = useMutation({
     retry: false,
     mutationFn: async (id: string) => {
@@ -73,7 +76,8 @@ function BillingReview({ actor, item, current, onSaved, onBusy }: BillingReviewP
           <p className="break-words text-muted-foreground">{current.review_note}</p>
         </div>
       )}
-      <fieldset disabled={save.isPending || Boolean(review)} className="grid min-w-0 gap-3">
+      {priceLocked && <PriceLockedNote />}
+      <fieldset disabled={priceLocked || save.isPending || Boolean(review)} className="grid min-w-0 gap-3">
         <label className="text-sm">
           Billing decision
           <select className="block min-h-11 w-full rounded-md border border-input bg-background px-2"
@@ -112,7 +116,7 @@ function BillingReview({ actor, item, current, onSaved, onBusy }: BillingReviewP
           </div>
         </div>
       ) : (
-        <Button className="min-h-11" disabled={!ready} onClick={() => setReview(crypto.randomUUID())}>Review billing decision</Button>
+        <Button className="min-h-11" disabled={priceLocked || !ready} onClick={() => setReview(crypto.randomUUID())}>Review billing decision</Button>
       )}
     </div>
   );

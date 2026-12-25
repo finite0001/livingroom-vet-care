@@ -1,4 +1,5 @@
 import { practiceAddress } from '../../../config/practice.ts';
+import { outcomeUnknown, plainError } from '../../lib/plain-error.ts';
 import { encounterVisitMode } from '../scheduling/visit-mode.ts';
 
 export interface EncounterDraft {
@@ -38,6 +39,14 @@ export function encounterDraft(row: Omit<EncounterDraft, 'location' | 'visit_typ
 
 export function errorText(error: unknown): string {
   const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : 'The request could not be completed.';
-  if (/fetch|network|timeout|timed out/i.test(message)) return 'The connection was interrupted. Your text is preserved, but the save may have completed. Inspect the latest saved history before retrying to avoid duplicate records.';
-  return /version|conflict|changed by|stale/i.test(message) ? 'Another person changed this record. Your draft is preserved. Reload the latest record to discard your changes, then review before editing.' : message;
+  if (/version|conflict|changed by|stale/i.test(message)) return 'Another person changed this record. Your draft is preserved. Reload the latest record to discard your changes, then review before editing.';
+  if (outcomeUnknown(error)) return 'The connection was interrupted. Your text is preserved, but the save may have completed. Inspect the latest saved history before retrying to avoid duplicate records.';
+  return plainError(error, { action: 'save this record', check: 'the saved history' });
+}
+
+/** The database refuses to sign a note without an assessment and a plan. Say so before anyone tries. */
+export function missingToSign(note: { assessment: string; plan: string }): string | null {
+  const missing = [!note.assessment.trim() && 'Assessment', !note.plan.trim() && 'Plan'].filter(Boolean);
+  if (!missing.length) return null;
+  return `This note can't be signed yet. Fill in ${missing.join(' and ')}, choose Save draft, then sign.`;
 }

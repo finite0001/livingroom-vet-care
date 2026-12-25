@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { capturePasswordSetupLink, parsePasswordSetupLink, takePasswordSetupLink } from '../../src/hub/lib/password-setup-link.ts';
+import { cameFromAuthLink, capturePasswordSetupLink, parsePasswordSetupLink, takePasswordSetupLink } from '../../src/hub/lib/password-setup-link.ts';
 const fragment = '#access_token=header.payload.signature&refresh_token=synthetic_refresh&type=recovery';
 const location = { pathname: '/hub/reset-password', search: '', hash: fragment };
 
@@ -23,6 +23,7 @@ test('credentials and provider errors are removed before rendering; the capabili
   assert.equal(takePasswordSetupLink(), null);
   capturePasswordSetupLink({ location: { ...location, pathname: '/hub/login' }, history: { replaceState: (_data, _title, url) => { replaced = url; } } });
   assert.equal(replaced, '/hub/login'); assert.equal(takePasswordSetupLink(), null);
+  assert.equal(cameFromAuthLink(), true);
 });
 test('ordinary anchors and query parameters are preserved', () => {
   let writes = 0;

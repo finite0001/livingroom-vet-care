@@ -1,4 +1,4 @@
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import {createClient} from "npm:@supabase/supabase-js@2.110.3";
 import {createPaymentAccessHandler} from "./payment-access-http.ts";
 import type {PaymentActivation} from "./payment-access-http.ts";
 import {paymentAccessConfig} from "./payment-access-capability.ts";

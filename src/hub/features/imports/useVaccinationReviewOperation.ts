@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   readVaccinationReviewIntent,
@@ -42,7 +43,7 @@ export function useVaccinationReviewOperation(actor: string, pet: string) {
   }
   function finish() {
     try {
-      sessionStorage.removeItem(key);
+      hubTabStorage.removeItem(key);
     } catch {
       setError("Saved reference could not be cleared. It remains recoverable.");
       return false;

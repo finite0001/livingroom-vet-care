@@ -9,6 +9,7 @@ interface CallbackBrowser {
   history: { replaceState(data: unknown, unused: string, url: string): void };
 }
 let pending: PasswordSetupLink | null = null;
+let openedFromAuthLink = false;
 
 export function parsePasswordSetupLink(location: CallbackBrowser['location']): PasswordSetupLink | null {
   if (location.pathname !== '/hub/reset-password') return null;
@@ -31,9 +32,15 @@ export function capturePasswordSetupLink(browser: CallbackBrowser): void {
   const authKeys = ['access_token', 'refresh_token', 'token_hash', 'token_type', 'expires_in', 'expires_at', 'type', 'error', 'error_code', 'error_description'];
   const hasAuth = ['access_token', 'refresh_token', 'token_hash', 'error', 'error_description'].some(key => query.has(key) || fragment.has(key));
   if (!hasAuth) return;
+  openedFromAuthLink = true;
   for (const key of authKeys) query.delete(key);
   const search = query.size ? `?${query}` : '';
   browser.history.replaceState(null, '', browser.location.pathname + search);
+}
+
+/** True when an emailed sign-in or password link opened this page. */
+export function cameFromAuthLink(): boolean {
+  return openedFromAuthLink;
 }
 
 export function takePasswordSetupLink(): PasswordSetupLink | null {

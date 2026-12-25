@@ -1,5 +1,6 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { refreshPatientReleases } from "../record-releases/refresh";
+import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -182,7 +183,7 @@ function LabResults({
     }
   };
   const clearPending = () => {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     setPending(null);
   };
@@ -196,7 +197,7 @@ function LabResults({
     if (v && p && !receiptMatchesIntent(v.receipt, p))
       throw new Error("Original request differs");
     if (alive.current && v) {
-      if (v.report) void refreshPatientReleases(releaseCache, order.pet_id);
+      if (v.report) void patientRecordChanged(releaseCache, order.pet_id);
       setSelected(v);
       clearReview();
       if (v.capture) {
@@ -246,7 +247,7 @@ function LabResults({
     if (row) {
       validateResult(row, p);
       if (p.kind !== "source")
-        void refreshPatientReleases(releaseCache, order.pet_id);
+        void patientRecordChanged(releaseCache, order.pet_id);
       clearPending();
       setDraft(false);
       setNotice("The original action is saved in history.");
@@ -292,7 +293,7 @@ function LabResults({
     else {
       validateResult(value, p);
       if (p.kind !== "source")
-        void refreshPatientReleases(releaseCache, order.pet_id);
+        void patientRecordChanged(releaseCache, order.pet_id);
       if (p.kind === "link") setSelected(null);
       clearPending();
       setDraft(false);
@@ -319,7 +320,7 @@ function LabResults({
         order.id,
       );
       setAbsent(false);
-      sessionStorage.setItem(key, JSON.stringify(p));
+      hubTabStorage.setItem(key, JSON.stringify(p));
       pendingRef.current = p;
       setPending(p);
       clearReview();
@@ -342,14 +343,14 @@ function LabResults({
     const auth = supabase.auth.onAuthStateChange((_event, s) => {
       if (s?.user.id !== actor) {
         alive.current = false;
-        sessionStorage.removeItem(key);
+        hubTabStorage.removeItem(key);
         objectUrls.current.forEach(URL.revokeObjectURL);
       }
     });
     if (!initialized.current) {
       initialized.current = true;
       void run(async () => {
-        const raw = sessionStorage.getItem(key);
+        const raw = hubTabStorage.getItem(key);
         if (raw) {
           const p = pendingLabAction(JSON.parse(raw), order.pet_id, order.id);
           pendingRef.current = p;
@@ -829,7 +830,7 @@ function LabResults({
                             order.pet_id,
                             order.id,
                           );
-                          sessionStorage.setItem(key, JSON.stringify(p));
+                          hubTabStorage.setItem(key, JSON.stringify(p));
                           pendingRef.current = p;
                           setPending(p);
                           clearReview();

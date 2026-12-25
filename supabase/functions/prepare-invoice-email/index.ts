@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createPrepareInvoiceEmailHandler } from "../_shared/prepare-invoice-email.ts";
 import { resolveEmailReplyTo } from "../_shared/delivery-policy.ts";
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -18,11 +18,6 @@ Deno.serve(
           auth: { persistSession: false, autoRefreshToken: false },
         }),
       };
-    },
-    practice: {
-      name: "The Living Room Vet",
-      address: "2619 Spruce Street, Boulder, CO",
-      domain: "thelivingroom.vet",
     },
     sender: {
       from: Deno.env.get("RESEND_FROM") || "",

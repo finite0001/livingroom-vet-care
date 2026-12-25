@@ -13,6 +13,7 @@ import { deliveryWindows } from "./api";
 import { minutesTime, timeMinutes } from "./calendar";
 import { policySchema, policyValuesSchema, windowSchema, type DeliveryPolicyValues } from "./model";
 import { useCareAction } from "./use-care-action";
+import { ReminderStatusNote } from "@/hub/features/clinic-settings/ReminderStatusNote";
 
 interface RecurringCareDeliverySettingsProps { onDirtyChange: (dirty: boolean) => void }
 interface PolicyForm { id: string; original: z.infer<typeof policySchema> | null; channel: "EMAIL" | "SMS"; templateId: string; subject: string; enabled: boolean; start: string; end: string; review: string }
@@ -86,6 +87,7 @@ function PolicySession({ actorId, onDirtyChange }: PolicySessionProps) {
       const window = query.data?.windows.find(window => window.policy_id === row?.id) ?? null;
       return <div key={channel} className="space-y-2 rounded-md border p-3"><h3 className="font-semibold">Recurring care · {channel === "EMAIL" ? "Email" : "Text"}</h3>
         <p className="text-sm">{query.isPending ? "Loading policy…" : query.isError ? "Policy status unavailable" : row ? `${row.enabled ? "Enabled" : "Off"} · revision ${row.version}` : "Off · not configured"}</p>
+        {row && <ReminderStatusNote policyId={row.id} />}
         {window && <p className="text-sm">Send hours: {minutesTime(window.start_minute)}–{minutesTime(window.end_minute)} (Denver)</p>}
         <Button variant="outline" disabled={action.busy || action.unconfirmed || reloading || query.isPending || query.isError} onClick={() => open(channel, row, window)}>Review recurring care {channel.toLowerCase()} delivery</Button></div>;
     })}</div>

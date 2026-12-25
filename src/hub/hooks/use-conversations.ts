@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { refreshMessages } from "@/hub/hooks/refresh-messages";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
@@ -64,12 +65,7 @@ function requireActor(actor: string | undefined) {
 }
 function useRefreshInbox() {
   const client = useQueryClient();
-  return () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: ["conversations"] }),
-      client.invalidateQueries({ queryKey: ["conversation"] }),
-      client.invalidateQueries({ queryKey: ["unread-count"] }),
-    ]);
+  return () => refreshMessages(client);
 }
 function mutationError(error: unknown) {
   const code =

@@ -20,10 +20,3 @@ export function useOutboxStatus(messageIds: string[]) {
     },
   });
 }
-export function outboxStateLabel(state: string): string {
-  const labels: Record<string, string> = {
-    pending: "Queued", claimed: "Preparing delivery", accepted: "Accepted by provider · delivery unconfirmed",
-    delivered: "Delivered", failed: "Failed", uncertain: "Delivery outcome uncertain · review required",
-  };
-  return labels[state] ?? "Delivery status unavailable";
-}

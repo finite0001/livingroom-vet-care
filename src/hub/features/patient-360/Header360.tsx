@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle, ArrowLeft, Award, CalendarPlus, FileSignature, Mail, MessageSquare, PawPrint,
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { patientAge } from "@/hub/features/patients/patient-details";
 import { smsBlockedText, smsChipText, smsResumedText } from "@/hub/features/communications/sms-consent-status";
 import {
-  centsNumber, formatCents, householdHref, patientHref, scheduleHref, type Read360,
+  centsNumber, formatCents, householdHref, isAllergyAlert, newVisitNoteHref, patientHref, scheduleHref, type Read360,
 } from "./model";
 
 interface Header360Props {
@@ -22,7 +22,18 @@ interface Header360Props {
 
 const CHANNEL_LABEL: Record<string, string> = { SMS: "Text", EMAIL: "Email", VOICE: "Phone", VOICEMAIL: "Phone" };
 
-/** Sticky identity, contact, red-flag and balance header shared by patient and household 360. */
+/**
+ * On a phone every allergy always shows. Other red alerts fill up to this many
+ * places; the rest are one tap away, with the count on the button.
+ */
+const PHONE_ALERTS = 2;
+const LONG_ALERT = 40;
+
+/**
+ * Identity, contact, red-flag and balance header shared by patient and
+ * household 360. On a phone only the name and the red alerts stay pinned; the
+ * contact details scroll away. On a desktop the whole header stays.
+ */
 export function Header360({ read, manage, photo }: Header360Props) {
   const { household, patient, sms_consent: consent, balance } = read;
   const outstanding = centsNumber(balance.outstanding_cents);
@@ -30,11 +41,20 @@ export function Header360({ read, manage, photo }: Header360Props) {
     ? patient.allergies ? [{ pet: null as string | null, text: patient.allergies }] : []
     : read.pets.filter((p) => p.allergies && !p.archived_at && !p.deceased_at).map((p) => ({ pet: p.name, text: p.allergies! }));
   const inactive = patient && (patient.deceased_at || patient.archived_at);
+  const alerts = [
+    ...allergies.map((a) => ({ key: `${a.pet}:${a.text}`, allergy: true, text: `Allergy${a.pet ? ` (${a.pet})` : ""}: ${a.text}` })),
+    ...read.high_priority_problems.map((problem) => ({
+      key: problem.id, allergy: isAllergyAlert(problem.title), text: `${!patient && problem.pet_name ? `${problem.pet_name}: ` : ""}${problem.title}`,
+    })),
+  ].sort((a, b) => Number(b.allergy) - Number(a.allergy));
+  const phoneAlerts = Math.max(PHONE_ALERTS, alerts.filter((alert) => alert.allergy).length);
+  const [allAlerts, setAllAlerts] = useState(false);
+  const canExpand = alerts.length > phoneAlerts || alerts.some((alert) => alert.text.length > LONG_ALERT);
   const phone = household.primary_phone;
   const preferred = household.preferred_channel ? CHANNEL_LABEL[household.preferred_channel] ?? household.preferred_channel : "Text";
   return (
-    <section className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85" aria-label={patient ? "Patient summary" : "Household summary"}>
-      <div className="mx-auto max-w-6xl space-y-2 px-4 py-3 md:px-6">
+    <section className="z-20 border-b bg-card max-md:contents md:sticky md:top-0" aria-label={patient ? "Patient summary" : "Household summary"}>
+      <div className="mx-auto w-full max-w-6xl space-y-2 bg-card px-4 py-3 max-md:sticky max-md:top-0 max-md:z-20 max-md:border-b md:px-6 md:pb-2">
         <div className="flex items-start gap-3">
           <Link
             to={patient ? householdHref(household.id) : "/hub/clients"}
@@ -69,19 +89,37 @@ export function Header360({ read, manage, photo }: Header360Props) {
           {manage && <div className="shrink-0">{manage}</div>}
         </div>
 
-        <ul className="flex flex-wrap items-center gap-1.5" aria-label="Alerts and status">
-          {inactive && <li className="status-chip tone-neutral">{patient?.deceased_at ? `Deceased ${patient.deceased_at}` : "Archived"}</li>}
-          {allergies.map((a) => (
-            <li key={`${a.pet}:${a.text}`} className="status-chip tone-destructive max-w-full" title={a.text}>
-              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-              <span className="truncate">Allergy{a.pet ? ` (${a.pet})` : ""}: {a.text}</span>
-            </li>
-          ))}
-          {read.high_priority_problems.map((problem) => (
-            <li key={problem.id} className="status-chip tone-destructive max-w-full">
-              <span className="truncate">{!patient && problem.pet_name ? `${problem.pet_name}: ` : ""}{problem.title}</span>
-            </li>
-          ))}
+        {(inactive || alerts.length > 0) && (
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label="Alerts">
+            {inactive && <li className="status-chip tone-neutral">{patient?.deceased_at ? `Deceased ${patient.deceased_at}` : "Archived"}</li>}
+            {alerts.map((alert, index) => (
+              <li
+                key={alert.key}
+                className={cn("status-chip tone-destructive max-w-full", !allAlerts && index >= phoneAlerts && "max-md:hidden")}
+                title={alert.text}
+              >
+                {alert.allergy && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                <span className={cn("truncate", allAlerts && "max-md:whitespace-normal max-md:break-words max-md:leading-snug")}>{alert.text}</span>
+              </li>
+            ))}
+            {canExpand && (
+              <li className="md:hidden">
+                <button
+                  type="button"
+                  aria-expanded={allAlerts}
+                  onClick={() => setAllAlerts((open) => !open)}
+                  className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-destructive underline"
+                >
+                  {allAlerts ? "Show less" : alerts.length > phoneAlerts ? `Show all ${alerts.length} alerts` : "Show full alert"}
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+
+      <div className="mx-auto w-full max-w-6xl space-y-2 bg-card px-4 pb-3 max-md:border-b max-md:pt-3 md:px-6">
+        <ul className="flex flex-wrap items-center gap-1.5" aria-label="Status">
           <li
             className={cn("status-chip max-w-full", consent.can_message ? "tone-success" : "tone-warning")}
             title={(consent.can_message ? smsResumedText(consent) : smsBlockedText(consent)) ?? undefined}
@@ -135,7 +173,7 @@ export function QuickActions360({ read }: { read: Read360 }) {
     ...(patient === null || active ? [{ label: "Book visit", to: scheduleHref({ book: true, clientId: household.id, petId: patient?.id ?? null }), icon: CalendarPlus }] : []),
     ...(patient
       ? [
-          ...(active ? [{ label: "New visit note", to: patientHref(patient.id, "medical", "soap"), icon: Stethoscope }] : []),
+          ...(active ? [{ label: "New visit note", to: newVisitNoteHref(patient.id), icon: Stethoscope }] : []),
           { label: "Record vaccine / treatment", to: patientHref(patient.id, "medical", "treatments"), icon: Syringe },
           { label: "Issue certificate", to: patientHref(patient.id, "documents", "certificates"), icon: Award },
           { label: "Release records", to: patientHref(patient.id, "documents", "releases"), icon: Send },

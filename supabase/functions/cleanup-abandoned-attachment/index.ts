@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.3";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { createAbandonedCleanupHandler } from "../_shared/cleanup-abandoned-handler.ts";
 import { discoverAbandonedUploads, runAbandonedUploadCleanup } from "../_shared/abandoned-cleanup-adapter.ts";
 const client = (credential: string) =>

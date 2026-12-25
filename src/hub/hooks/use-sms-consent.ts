@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { refreshConsent } from "@/hub/features/communications/refresh-consent";
 import type { SmsConsentStatus } from "@/hub/features/communications/sms-consent-status";
 export interface SmsConsent extends SmsConsentStatus {
   id: string | null;
@@ -45,6 +46,6 @@ export function useUpdateConsent() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["sms-consent"] }); },
+    onSuccess: () => { void refreshConsent(queryClient); },
   });
 }

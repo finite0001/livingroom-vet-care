@@ -7,7 +7,9 @@
  * module decides what staff should do next and where each fact is resolved.
  */
 
+import { refillChannelLabel } from "../refills/labels.ts";
 import { smsBlockedText, type SmsConsentStatus } from "../communications/sms-consent-status.ts";
+import { visitStatuses } from "../scheduling/visit-status.ts";
 
 export type Scope = "patient" | "household";
 
@@ -123,12 +125,40 @@ export interface Read360 {
 // ---------------------------------------------------------------------------
 // Links
 
-export function patientHref(petId: string, tab: PatientTab = "overview", section?: string): string {
+/** Medical tab sections: the id is the link target, the label is the "Jump to" name. */
+export const MEDICAL_SECTIONS = [
+  { id: "soap", label: "Visit notes" },
+  { id: "problems", label: "Problems and allergies" },
+  { id: "prescriptions", label: "Prescriptions" },
+  { id: "treatments", label: "Vaccines and treatments" },
+  { id: "labs", label: "Labs" },
+  { id: "imaging", label: "Imaging" },
+  { id: "dental", label: "Dental" },
+  { id: "anesthesia", label: "Anesthesia" },
+  { id: "care-plans", label: "Care plans" },
+  { id: "care-charts", label: "Care charts" },
+  { id: "imported", label: "Imported history" },
+] as const;
+
+/** Page anchors that `?section=` and `?record=` links scroll to. */
+export const sectionAnchor = (id: string) => `p360-${id}`;
+export const recordAnchor = (id: string) => sectionAnchor(`record-${id}`);
+/** Clears the sticky patient header when an anchor scrolls into view. */
+export const ANCHOR_OFFSET = "scroll-mt-60 md:scroll-mt-44";
+
+/** `record` opens that saved row inside the section (visit notes and lab orders). */
+export function patientHref(petId: string, tab: PatientTab = "overview", section?: string, record?: string): string {
   const params = new URLSearchParams();
   if (tab !== "overview") params.set("tab", tab);
   if (section) params.set("section", section);
+  if (record) params.set("record", record);
   const query = params.toString();
   return `/hub/patient/${petId}${query ? `?${query}` : ""}`;
+}
+
+/** Opens a blank visit note, or offers today's saved draft first. */
+export function newVisitNoteHref(petId: string): string {
+  return `${patientHref(petId, "medical", "soap")}&new=1`;
 }
 
 export function householdHref(clientId: string, tab: HouseholdTab = "overview", section?: string): string {
@@ -138,6 +168,9 @@ export function householdHref(clientId: string, tab: HouseholdTab = "overview", 
   const query = params.toString();
   return `/hub/client/${clientId}${query ? `?${query}` : ""}`;
 }
+
+/** Opens the client page with its contact details ready to edit. */
+export const editClientHref = (clientId: string) => `${householdHref(clientId)}?edit=1`;
 
 export function scheduleHref(options: { date?: string | null; book?: boolean; clientId?: string; petId?: string | null } = {}): string {
   const params = new URLSearchParams();
@@ -163,6 +196,11 @@ const CHART_SECTION: Record<string, string> = {
 
 // ---------------------------------------------------------------------------
 // Formatting helpers (locale-stable for tests)
+
+/** What "Add allergy" puts at the start of the red alert it creates. */
+export const ALLERGY_PREFIX = "Allergy: ";
+/** Any red alert that mentions an allergy, including ones worded by hand, e.g. "Penicillin allergy". */
+export const isAllergyAlert = (title: string) => /allerg/i.test(title);
 
 export function centsNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined || value === "") return 0;
@@ -491,11 +529,7 @@ export interface TimelineView {
 }
 
 const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
-  SCHEDULED: { label: "Booked", tone: "info" },
-  CONFIRMED: { label: "Checked in", tone: "terracotta" },
-  COMPLETED: { label: "Completed", tone: "success" },
-  CANCELLED: { label: "Cancelled", tone: "destructive" },
-  NO_SHOW: { label: "No show", tone: "warning" },
+  ...visitStatuses,
   draft: { label: "Draft", tone: "warning" },
   signed: { label: "Signed", tone: "success" },
   administered: { label: "Given", tone: "success" },
@@ -512,6 +546,7 @@ const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   issued: { label: "Issued", tone: "success" },
   superseded: { label: "Superseded", tone: "neutral" },
   replaced: { label: "Replaced", tone: "neutral" },
+  active: { label: "Active", tone: "success" },
   open: { label: "Open", tone: "warning" },
   closed: { label: "Closed", tone: "success" },
   denied: { label: "Denied", tone: "destructive" },
@@ -524,6 +559,7 @@ const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   withdrawn: { label: "Withdrawn", tone: "neutral" },
   expired: { label: "Expired", tone: "neutral" },
   settled: { label: "Settled", tone: "success" },
+  undone: { label: "Undone", tone: "neutral" },
   applied: { label: "Applied", tone: "success" },
   scheduled: { label: "Scheduled", tone: "info" },
   pending: { label: "Queued", tone: "info" },
@@ -540,11 +576,17 @@ const STATUS_TONES: Record<string, { label: string; tone: Tone }> = {
   prepared: { label: "Prepared", tone: "success" },
 };
 
+/** The shared wording for a record status, for screens outside the timeline. */
+export function recordStatusLabel(status: string): string {
+  return STATUS_TONES[status]?.label ?? status.replace(/_/g, " ");
+}
+
 function statusFor(kind: TimelineKind, status: string | null): TimelineView["status"] {
   if (!status) return null;
   if (kind === "message" || kind === "call" || kind === "voicemail") return null;
   if (kind === "reminder" && status === "accepted") return STATUS_TONES.accepted_delivery;
-  return STATUS_TONES[status] ?? { label: status.replace(/_/g, " "), tone: "neutral" };
+  const known = STATUS_TONES[status];
+  return known ? { label: known.label, tone: known.tone } : { label: status.replace(/_/g, " "), tone: "neutral" };
 }
 
 const MESSAGE_LABEL: Record<string, { inbound: string; outbound: string }> = {
@@ -566,8 +608,8 @@ const CHART_LABEL: Record<string, string> = { dental: "Dental chart", anesthesia
 export function timelineEntryView(entry: TimelineEntry, context: { clientId: string }): TimelineView {
   const ref = entry.ref ?? {};
   const str = (key: string) => (typeof ref[key] === "string" ? (ref[key] as string) : null);
-  const pet = (tab: PatientTab, section?: string) =>
-    entry.pet_id ? patientHref(entry.pet_id, tab, section) : householdHref(context.clientId, "patients");
+  const pet = (tab: PatientTab, section?: string, record?: string) =>
+    entry.pet_id ? patientHref(entry.pet_id, tab, section, record) : householdHref(context.clientId, "patients");
   const billing = (section: string) => householdHref(context.clientId, "billing", section);
   const base = { key: entry.sort_key, kind: entry.kind, petName: entry.pet_name, at: entry.at, status: statusFor(entry.kind, entry.status), amount: entry.amount_cents !== null ? formatCents(entry.amount_cents) : null };
   const title = entry.title?.trim() || null;
@@ -575,7 +617,7 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
     case "appointment":
       return { ...base, icon: "calendar", label: "Appointment", title: title ?? "Appointment", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: scheduleHref({ date: str("date") ?? denverDate(entry.at) }) };
     case "encounter":
-      return { ...base, icon: "stethoscope", label: "Visit note", title: "Visit note (SOAP)", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: pet("medical", "soap") };
+      return { ...base, icon: "stethoscope", label: "Visit note", title: "Visit note (SOAP)", detail: entry.detail === "housecall" ? "House call" : entry.detail === "clinic" ? "Clinic" : entry.detail === "teleconsult" ? "Teleconsult" : entry.detail, href: pet("medical", "soap", entry.id) };
     case "chart": {
       const chart = str("chart") ?? "";
       return { ...base, icon: "chart", label: CHART_LABEL[chart] ?? "Chart", title: title ?? CHART_LABEL[chart] ?? "Chart", detail: entry.detail, href: pet("medical", CHART_SECTION[chart] ?? "care-charts") };
@@ -586,7 +628,7 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
       return { ...base, icon: "syringe", label: vaccine ? "Vaccine" : "Treatment", title: title ?? (vaccine ? "Vaccine" : "Treatment"), detail: [entry.detail, due ? `Next due ${formatDay(due)}` : null].filter(Boolean).join(" · ") || null, href: pet("medical", "treatments") };
     }
     case "lab":
-      return { ...base, icon: "flask", label: "Lab", title: title ?? "Lab", detail: entry.detail, href: pet("medical", "labs") };
+      return { ...base, icon: "flask", label: "Lab", title: title ?? "Lab", detail: entry.detail, href: pet("medical", "labs", str("lab") === "result" ? undefined : entry.id) };
     case "document":
       if (str("document") === "household") {
         const conversation = str("conversation_id");
@@ -598,12 +640,12 @@ export function timelineEntryView(entry: TimelineEntry, context: { clientId: str
     case "prescription":
       return { ...base, icon: "pill", label: "Prescription", title: title ?? "Prescription", detail: entry.detail, href: pet("medical", "prescriptions") };
     case "refill":
-      return { ...base, icon: "pill", label: "Refill request", title: title ?? "Refill request", detail: entry.detail ? `Via ${entry.detail.replace(/_/g, " ")}` : null, href: str("refill") === "legacy" ? "/hub/tools/refills" : pet("medical", "prescriptions") };
+      return { ...base, icon: "pill", label: "Refill request", title: title ?? "Refill request", detail: entry.detail ? `Via ${refillChannelLabel(entry.detail).toLowerCase()}` : null, href: str("refill") === "legacy" ? "/hub/tools/refills" : pet("medical", "prescriptions") };
     case "estimate":
       return { ...base, icon: "receipt", label: "Estimate", title: "Estimate", detail: entry.detail, href: billing("estimates") };
     case "invoice": {
       const outstanding = centsNumber(str("outstanding_cents"));
-      return { ...base, icon: "receipt", label: "Invoice", title: "Invoice", detail: entry.status === "issued" ? (outstanding > 0 ? `${formatCents(outstanding)} due` : "Paid in full") : null, href: billing("invoices") };
+      return { ...base, icon: "receipt", label: "Invoice", title: "Invoice", detail: entry.status === "issued" ? (outstanding > 0 ? `${formatCents(outstanding)} due` : "Paid in full") : entry.detail, href: billing("invoices") };
     }
     case "payment":
     case "refund":

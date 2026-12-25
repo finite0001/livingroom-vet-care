@@ -1,4 +1,5 @@
 /** Genuine reviewer workflow against owned Auth/PostgREST; no provider traffic. */
+import { pageName } from "../../src/hub/components/layout/nav-items.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -288,9 +289,9 @@ export async function reconciliationBrowserProof(
     await page.getByRole("navigation", {
       name: "Operations workflows",
       exact: true,
-    }).getByRole("link", { name: "Operational templates", exact: true })
+    }).getByRole("link", { name: pageName("/hub/tools/task-templates"), exact: true })
       .click();
-    await page.getByRole("heading", { name: "Operational templates", exact: true }).waitFor();
+    await page.getByRole("heading", { name: pageName("/hub/tools/task-templates"), exact: true }).waitFor();
     await page.getByRole("heading", {
       name: "Operational reconciliation",
       exact: true,
@@ -329,9 +330,9 @@ export async function reconciliationBrowserProof(
       "Synthetic dirty draft for close and back guards",
     );
     await page.getByRole("button", {
-      name: "Close operational review",
+      name: "Close",
       exact: true,
-    }).click();
+    }).last().click();
     await page.evaluate(
       (value) =>
         localStorage.setItem("sb-127-auth-token", JSON.stringify(value)),
@@ -339,7 +340,7 @@ export async function reconciliationBrowserProof(
     );
     await page.reload();
     await page.getByRole("heading", {
-      name: "Operational templates",
+      name: pageName("/hub/tools/task-templates"),
       exact: true,
     }).waitFor();
     check(

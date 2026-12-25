@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshMoney } from "../billing/refresh-money";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { formatCents } from "./state";
@@ -25,6 +27,8 @@ interface Props {
   clientId: string;
   disabled?: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  /** Unfinished work, an error, or a case waiting for review. */
+  onAttentionChange?: (needed: boolean) => void;
 }
 const time = (value: string) =>
   new Date(value).toLocaleString("en-US", { timeZone: "America/Denver" }) +
@@ -59,8 +63,10 @@ function ReconciliationSession({
   clientId,
   disabled,
   onDirtyChange,
+  onAttentionChange,
   actor,
 }: Props & { actor: string }) {
+  const cache = useQueryClient();
   const [workspace, setWorkspace] = useState<ReconciliationWorkspace>({
       targets: [],
       cases: [],
@@ -86,6 +92,11 @@ function ReconciliationSession({
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
+  const attention = uncertain || hasPending || Boolean(preview) || checked || Boolean(error) || workspace.targets.some((target) => target.reviewable);
+  useEffect(() => {
+    onAttentionChange?.(attention);
+    return () => onAttentionChange?.(false);
+  }, [attention, onAttentionChange]);
   const load = async () => {
     const next = await readReconciliationWorkspace(invoiceId, clientId, actor);
     if (active.current) setWorkspace(next);
@@ -269,10 +280,11 @@ function ReconciliationSession({
         if (active.current) setUncertain(true);
         throw new Error("Resolution unconfirmed");
       }
+      void refreshMoney(cache, { invoiceId, clientId });
       await load();
       if (active.current)
         setNotice(
-          "Resolution recorded against the reviewed blockers. Refresh the invoice payment ledger to see confirmed financial evidence.",
+          "Resolution recorded against the reviewed blockers. The payments above are refreshed.",
         );
     });
   const blocked = busy || Boolean(disabled);

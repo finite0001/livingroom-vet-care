@@ -1,7 +1,7 @@
 import { holdCountActorLock, releaseCountActorLock } from "./helpers/controlled-count-lock";
 import { expect, test, type Page } from "@playwright/test";
 const fixture = "/tests/controlled-drugs/count-policy-fixture.html";
-async function load(page: Page) { await page.getByRole("button", { name: "Read current settings", exact: true }).click(); }
+async function load(page: Page) { await page.getByRole("button", { name: "Load current settings", exact: true }).click(); }
 async function fill(page: Page) {
   for (const label of ["Record independent physical counts", "Finalize and cancel counts", "Read count records", "Investigate and correct discrepancies"])
     await page.getByLabel(label, { exact: true }).selectOption("true");

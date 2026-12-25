@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../../lib/hub-storage.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export function TemplateEditor({
     [notice, setNotice] = useState("");
   const [pending, setPending] = useState<ConfigurationAction | null>(() => {
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       if (!raw) return null;
       const value = JSON.parse(raw) as ConfigurationAction;
       if (
@@ -113,7 +114,7 @@ export function TemplateEditor({
     setNotice("");
     try {
       configurationRequestSchemas[action.operation].parse(action.request);
-      sessionStorage.setItem(key, JSON.stringify(action));
+      hubTabStorage.setItem(key, JSON.stringify(action));
       setPending(action);
       let receipt = await configurationAction(action, "recover");
       if (!receipt && mode !== "recover")
@@ -124,7 +125,7 @@ export function TemplateEditor({
         );
         return;
       }
-      sessionStorage.removeItem(key);
+      hubTabStorage.removeItem(key);
       setPending(null);
       setDefinition(null);
       setSelected(null);
