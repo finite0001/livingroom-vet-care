@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { z } from "zod";
 import { equalHistoryPayload } from "./history-state.ts";
 import {
@@ -249,7 +250,7 @@ export function prescriptionReviewKey(actor: string, pet: string) {
 export function readPrescriptionReviewIntent(
   key: string,
 ): PrescriptionReviewIntent | null {
-  const raw = sessionStorage.getItem(key);
+  const raw = hubTabStorage.getItem(key);
   if (!raw) return null;
   const value = prescriptionReviewIntentSchema.parse(JSON.parse(raw));
   if (prescriptionReviewKey(value.actor, value.pet) !== key)
@@ -259,7 +260,7 @@ export function readPrescriptionReviewIntent(
 export function savePrescriptionReviewIntent(value: PrescriptionReviewIntent) {
   const valid = prescriptionReviewIntentSchema.parse(value);
   try {
-    sessionStorage.setItem(
+    hubTabStorage.setItem(
       prescriptionReviewKey(valid.actor, valid.pet),
       JSON.stringify(valid),
     );

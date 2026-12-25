@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
@@ -25,7 +26,7 @@ export function PatientImaging(props: Props) {
 function ImagingWorkspace({ actor, petId, patientName, species, inactive, disabled, onDirtyChange }: ActorProps) {
   const cache = useQueryClient(), key = `lrv:imaging-action:${actor}:${petId}`;
   const [restored] = useState(() => {
-    try { const text = sessionStorage.getItem(key); return { pending: text ? parsePending(text, actor, petId) : null, problem: false }; }
+    try { const text = hubTabStorage.getItem(key); return { pending: text ? parsePending(text, actor, petId) : null, problem: false }; }
     catch { return { pending: null, problem: true }; }
   });
   const [pending, setPending] = useState<PendingImaging | null>(restored.pending);
@@ -45,7 +46,7 @@ function ImagingWorkspace({ actor, petId, patientName, species, inactive, disabl
   const sources = useQuery({ queryKey: ["imaging-sources", actor, petId], queryFn: () => api.readSources(actor, petId), enabled: Boolean(editor && editor.kind !== "void") && !pending && !storageProblem, refetchOnWindowFocus: false, refetchOnReconnect: false, staleTime: 0 });
   const history = useQuery({ queryKey: ["imaging-history", actor, petId, selected, historyBefore], queryFn: () => api.listHistory(actor, petId, selected!, historyBefore), enabled: Boolean(historyOpen && selected) && !dirty, refetchOnWindowFocus: !dirty });
   function persist(value: PendingImaging | null) {
-    try { if (value) sessionStorage.setItem(key, JSON.stringify(value)); else sessionStorage.removeItem(key); }
+    try { if (value) hubTabStorage.setItem(key, JSON.stringify(value)); else hubTabStorage.removeItem(key); }
     catch { throw new Error("Browser storage is unavailable. Keep this page open and check the original request before continuing."); }
     setPending(value);
   }
@@ -129,7 +130,7 @@ function ImagingWorkspace({ actor, petId, patientName, species, inactive, disabl
       {error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {storageProblem && <div className="space-y-2" role="alert"><p>An existing imaging request could not be read from this browser. Restore browser storage access before preparing another save.</p><Button className={buttonClass} variant="outline" onClick={() => {
-        try { const text = sessionStorage.getItem(key); setPending(text ? parsePending(text, actor, petId) : null); setStorageProblem(false); setError(""); }
+        try { const text = hubTabStorage.getItem(key); setPending(text ? parsePending(text, actor, petId) : null); setStorageProblem(false); setError(""); }
         catch { setError("The original imaging request still cannot be read. Keep this page open and restore browser storage access."); }
       }}>Recheck browser storage</Button></div>}
       {pending && <div className="space-y-3 rounded-lg border border-warning p-4" aria-label="Unconfirmed imaging request">

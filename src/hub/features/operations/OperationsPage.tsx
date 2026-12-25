@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { NativeSelect } from "@/components/ui/native-select";
 import { pageName } from "@/hub/components/layout/nav-items";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
@@ -300,7 +301,7 @@ interface OperationsSessionProps {
 function OperationsSession({ actor }: OperationsSessionProps) {
   const [filter, setFilter] = useState("attention");
   const [unconfirmedPaymentRetry] = useState(
-    () => sessionStorage.getItem(stripeRetryStorageKey(actor)) !== null,
+    () => hubTabStorage.getItem(stripeRetryStorageKey(actor)) !== null,
   );
   // An unfinished payment retry must never sit out of sight.
   const [technical, setTechnical] = useState(unconfirmedPaymentRetry);

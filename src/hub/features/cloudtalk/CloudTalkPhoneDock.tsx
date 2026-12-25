@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ExternalLink, Minus } from "lucide-react";
@@ -11,13 +12,13 @@ import { isConversationPath, phoneUrl, publishPhone, withdrawPhone } from "./pho
 const activeKey = "cloudtalk-phone-active";
 
 function readActive(): boolean {
-  try { return window.localStorage.getItem(activeKey) === "1"; } catch { return false; }
+  try { return hubDeviceStorage.getItem(activeKey) === "1"; } catch { return false; }
 }
 
 function writeActive(active: boolean) {
   try {
-    if (active) window.localStorage.setItem(activeKey, "1");
-    else window.localStorage.removeItem(activeKey);
+    if (active) hubDeviceStorage.setItem(activeKey, "1");
+    else hubDeviceStorage.removeItem(activeKey);
   } catch { /* Storage can be blocked; the phone still works for this page load. */ }
 }
 

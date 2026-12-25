@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useEffect, useRef, useState } from "react";
 import type {
   createEstimateDraftApi,
@@ -42,7 +43,7 @@ export function useEstimateDraftOperation({
 }: Options) {
   const key = `native-estimate-draft:v1:${actor}:${clientId}`;
   function stored(): EstimateOperation | null {
-    const raw = sessionStorage.getItem(key);
+    const raw = hubTabStorage.getItem(key);
     if (raw === null) return null;
     const v = JSON.parse(raw);
     if (
@@ -101,7 +102,7 @@ export function useEstimateDraftOperation({
     const prior = stored();
     if (prior && !equal(prior, op))
       throw new Error("A different estimate save still needs recovery.");
-    sessionStorage.setItem(
+    hubTabStorage.setItem(
       key,
       JSON.stringify({ version: 1, actor, clientId, operation: op }),
     );
@@ -114,8 +115,8 @@ export function useEstimateDraftOperation({
     const prior = stored();
     if (prior && !equal(prior, op))
       throw new Error("The saved request changed. Reconcile its history.");
-    sessionStorage.removeItem(key);
-    if (sessionStorage.getItem(key) !== null)
+    hubTabStorage.removeItem(key);
+    if (hubTabStorage.getItem(key) !== null)
       throw new Error("Could not clear the saved request.");
     update(null);
     setRetryable(false);

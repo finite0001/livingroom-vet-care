@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
@@ -172,7 +173,7 @@ function ExternalRecords({
     }
   };
   const clearPending = () => {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     setPending(null);
     setAbsent(false);
@@ -290,7 +291,7 @@ function ExternalRecords({
     void run(async () => {
       if (disabled || pendingRef.current) throw new Error("Other draft active");
       const valid = pendingAction(p, petId);
-      sessionStorage.setItem(key, JSON.stringify(valid));
+      hubTabStorage.setItem(key, JSON.stringify(valid));
       pendingRef.current = valid;
       setPending(valid);
       clearReview();
@@ -313,14 +314,14 @@ function ExternalRecords({
     const auth = supabase.auth.onAuthStateChange((_event, s) => {
       if (s?.user.id !== actor) {
         alive.current = false;
-        sessionStorage.removeItem(key);
+        hubTabStorage.removeItem(key);
         leave();
       }
     });
     if (!initialized.current) {
       initialized.current = true;
       void run(async () => {
-        const raw = sessionStorage.getItem(key);
+        const raw = hubTabStorage.getItem(key);
         if (raw) {
           const p = pendingAction(JSON.parse(raw), petId);
           pendingRef.current = p;

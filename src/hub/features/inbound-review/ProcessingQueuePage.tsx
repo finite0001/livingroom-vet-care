@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
@@ -110,7 +111,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
     }
   };
   const clearPending = () => {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     setPending(null);
     setAbsent(false);
@@ -146,14 +147,14 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
     const auth = supabase.auth.onAuthStateChange((_event, s) => {
       if (s?.user.id !== actor) {
         alive.current = false;
-        sessionStorage.removeItem(key);
+        hubTabStorage.removeItem(key);
       }
     });
     if (!initialized.current) {
       initialized.current = true;
       void run(async () => {
         if (admin) {
-          const raw = sessionStorage.getItem(key);
+          const raw = hubTabStorage.getItem(key);
           if (raw) {
             const p = intentSchema.parse(JSON.parse(raw)) as RetryIntent;
             pendingRef.current = p;
@@ -189,7 +190,7 @@ function ProcessingQueue({ actor, admin }: { actor: string; admin: boolean }) {
         p_reason: reason,
         p_attest: true,
       }) as RetryIntent;
-      sessionStorage.setItem(key, JSON.stringify(p));
+      hubTabStorage.setItem(key, JSON.stringify(p));
       pendingRef.current = p;
       setPending(p);
       setChecked(false);

@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import {
   createContext,
   useCallback,
@@ -25,7 +26,7 @@ const GuidedModeContext = createContext<GuidedModeContextValue | null>(null);
 
 function readStoredPreference(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "on";
+    return hubDeviceStorage.getItem(STORAGE_KEY) === "on";
   } catch {
     return false;
   }
@@ -42,7 +43,7 @@ export function GuidedModeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle("guided", guided);
     try {
-      localStorage.setItem(STORAGE_KEY, guided ? "on" : "off");
+      hubDeviceStorage.setItem(STORAGE_KEY, guided ? "on" : "off");
     } catch {
       // Private browsing or storage-denied: the in-memory value still works.
     }

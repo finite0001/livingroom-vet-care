@@ -1,3 +1,4 @@
+import { hubDeviceStorage } from "../../lib/hub-storage.ts";
 import { refreshScheduleFacts } from "./refresh-schedule-facts";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -285,7 +286,7 @@ function ReviewRecovery({
   useEffect(() => {
     const update = () => {
       try {
-        setItems(readReviewMetadata(localStorage, actor));
+        setItems(readReviewMetadata(hubDeviceStorage, actor));
         setStorageError("");
       } catch {
         setItems([]);
@@ -351,7 +352,7 @@ function RecoveryRow({
       if (current.data.session?.user.id !== meta.actor_id)
         throw { code: "42501" };
       if (receipt || action === "release") {
-        forgetReview(localStorage, meta);
+        forgetReview(hubDeviceStorage, meta);
         window.dispatchEvent(new Event(reviewChangeEvent));
         if (receipt) {
           const restored = receiptContext(receipt);

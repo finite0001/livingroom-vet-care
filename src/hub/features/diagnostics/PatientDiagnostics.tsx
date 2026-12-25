@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { patientRecordChanged } from "../patient-360/patient-record-changed";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -117,7 +118,7 @@ function Workspace({
   useEffect(() => {
     alive.current = true;
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = hubTabStorage.getItem(key);
       if (raw) {
         const saved = pendingSchema.parse(JSON.parse(raw));
         if (saved.action.pet_id !== petId) throw new Error("Patient differs");
@@ -217,7 +218,7 @@ function Workspace({
     setAttest(false);
   }
   function clearPending() {
-    sessionStorage.removeItem(key);
+    hubTabStorage.removeItem(key);
     pendingRef.current = null;
     setPending(null);
   }
@@ -369,7 +370,7 @@ function Workspace({
           kind === "finalize" && current?.current ? reason : "",
       });
       const operation = { action_id: crypto.randomUUID(), action };
-      sessionStorage.setItem(key, JSON.stringify(operation));
+      hubTabStorage.setItem(key, JSON.stringify(operation));
       pendingRef.current = operation;
       setPending(operation);
       try {

@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { searchMappings, listPrescriptionCandidates } from "./prescription-api";
 import { contextOf } from "./prescription-item-api";
 import type { PrescriptionItemContext } from "./prescription-item-api";
@@ -169,7 +170,7 @@ function PrescriptionItemPatient({ actor, mapping, onLocked }: PatientProps) {
   useEffect(() => {
     let stored: string | null = null;
     try {
-      stored = sessionStorage.getItem(key);
+      stored = hubTabStorage.getItem(key);
     } catch {
       /* Recover through server discovery. */
     }
@@ -201,7 +202,7 @@ function PrescriptionItemPatient({ actor, mapping, onLocked }: PatientProps) {
   }, [key]);
   const persist = (value: string, intent = contextRef.current) => {
     if (!intent) throw new Error("Select a current scoped prescription first.");
-    sessionStorage.setItem(
+    hubTabStorage.setItem(
       key,
       JSON.stringify({ id: value, context: contextOf(intent) }),
     );
@@ -399,7 +400,7 @@ function PrescriptionItemPatient({ actor, mapping, onLocked }: PatientProps) {
             (run.status === "running" && run.scope === "prescription_scoped")
           }
           onClick={() => {
-            sessionStorage.removeItem(key);
+            hubTabStorage.removeItem(key);
             idRef.current = null;
             setId(null);
             setRun(null);

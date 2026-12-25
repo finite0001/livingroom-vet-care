@@ -1,3 +1,4 @@
+import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { z } from "zod";
 const uuid = z.string().guid();
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -251,7 +252,7 @@ export function vaccinationReviewKey(actor: string, pet: string) {
 export function readVaccinationReviewIntent(
   key: string,
 ): VaccinationReviewIntent | null {
-  const raw = sessionStorage.getItem(key);
+  const raw = hubTabStorage.getItem(key);
   if (!raw) return null;
   const value = vaccinationReviewIntentSchema.parse(JSON.parse(raw));
   if (vaccinationReviewKey(value.actor, value.pet) !== key)
@@ -261,7 +262,7 @@ export function readVaccinationReviewIntent(
 export function saveVaccinationReviewIntent(value: VaccinationReviewIntent) {
   const valid = vaccinationReviewIntentSchema.parse(value);
   try {
-    sessionStorage.setItem(
+    hubTabStorage.setItem(
       vaccinationReviewKey(valid.actor, valid.pet),
       JSON.stringify(valid),
     );
