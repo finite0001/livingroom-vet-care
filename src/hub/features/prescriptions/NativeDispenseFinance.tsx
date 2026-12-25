@@ -17,6 +17,8 @@ import {
 import { useDispenseFinanceOperation } from "./useDispenseFinanceOperation";
 interface Props {
   actor: string;
+  /** Only an administrator gives a credit or refund. The server decides. */
+  isAdmin: boolean;
   dispense: NativeDispense;
   medicationName: string;
   evidenceRevision: number;
@@ -38,6 +40,7 @@ export function NativeDispenseFinance(p: Props) {
 }
 function Workspace({
   actor,
+  isAdmin,
   dispense,
   medicationName,
   evidenceRevision,
@@ -293,7 +296,12 @@ function Workspace({
           </p>
         </>
       )}
-      {!frozen && (
+      {!isAdmin && (
+        <p className="text-sm text-muted-foreground">
+          Ask an administrator to give a credit or refund for this medication.
+        </p>
+      )}
+      {isAdmin && !frozen && (
         <fieldset disabled={!editable} className="space-y-3">
           <label className="block text-sm">
             Financial action
@@ -382,7 +390,7 @@ function Workspace({
           </Button>
         </fieldset>
       )}
-      {preview && !frozen && (
+      {isAdmin && preview && !frozen && (
         <div className="space-y-3 rounded-md border p-3">
           <p>
             Reviewed{" "}

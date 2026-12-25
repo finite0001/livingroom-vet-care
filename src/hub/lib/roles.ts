@@ -15,6 +15,9 @@ export const roleLabels: Record<StaffRole, string> = {
 /** Sees every administrator page and setting. */
 export const isAdministrator = (hasRole: (role: string) => boolean) => hasRole("ADMIN");
 
+/** Signs visit notes, as with prescriptions. An administrator needs the veterinarian role as well. */
+export const canSignNotes = (hasRole: (role: string) => boolean) => hasRole("DVM");
+
 /** Reviews clinic set-up: visit types, task checklists, forms and restocking rules. */
 export const canManageSetup = (hasRole: (role: string) => boolean) =>
   isAdministrator(hasRole) || hasRole("DVM");

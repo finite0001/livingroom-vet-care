@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { paymentFixture, reopenPayment } from "./payment-fixture";
-import { invoice } from "./invoice-email-fixture";
+import { actor, invoice } from "./invoice-email-fixture";
 for (const loss of ["none", "before", "after"] as const)
   test(`Checkout ${loss} preparation loss keeps exact intent and provider action explicit`, async ({
     page,
@@ -79,7 +79,7 @@ test("refund requires credited cash and reserves it before an explicit Stripe su
   page,
   baseURL,
 }) => {
-  const { state, panel } = await paymentFixture(page, baseURL);
+  const { state, panel } = await paymentFixture(page, baseURL, "ADMIN");
   state.data.balance = {
     obligation_cents: "10000",
     paid_cents: "12500",
@@ -202,3 +202,47 @@ test("reconciliation observations block new collection and refunds without hidin
     panel.getByText("Amount due").locator("xpath=following-sibling::dd[1]"),
   ).toHaveText("$125.00");
 });
+
+for (const { role, allowed } of [
+  { role: "STAFF", allowed: false },
+  { role: "TECH", allowed: false },
+  { role: "DVM", allowed: false },
+  { role: "ADMIN", allowed: true },
+  { role: "ADMIN+DVM", allowed: true },
+])
+  for (const width of [1280, 390])
+    test(`${role} ${allowed ? "can" : "asks an administrator to"} void, credit or refund at ${width}px`, async ({
+      page,
+      baseURL,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      const { state, panel } = await paymentFixture(page, baseURL, role);
+      const paid = {
+        id: "77777777-7777-4777-8777-777777777777",
+        invoice_id: invoice,
+        request_id: "88888888-8888-4888-8888-888888888888",
+        amount_cents: "12500",
+        created_at: "2026-09-12T18:00:00Z",
+        payment_id: "pi_synthetic",
+      };
+      state.data.payments = [paid];
+      // Set up by this person earlier, while they were still an administrator.
+      state.data.refund_requests = [{
+        id: "99999999-9999-4999-8999-999999999999", invoice_id: invoice, actor_id: actor,
+        payment_id: paid.id, amount_cents: "2500", reason: "Synthetic credit", created_at: "2026-09-12T19:00:00Z", state: "pending",
+      }];
+      await panel.getByRole("button", { name: "Refresh payments" }).click();
+      const refunds = panel.locator("summary", { hasText: "Refunds" });
+      if (!(await panel.getByRole("button", { name: /25.00 refund · pending/ }).isVisible())) await refunds.click();
+      const askRefund = panel.getByText("Ask an administrator to refund a card.", { exact: true });
+      const askInvoice = page.getByText("Ask an administrator to void this invoice or give a credit.", { exact: true });
+      await expect(askRefund).toHaveCount(allowed ? 0 : 1);
+      await expect(askInvoice).toHaveCount(allowed ? 0 : 1);
+      await expect(page.locator("summary", { hasText: "Correct or void" })).toHaveCount(allowed ? 1 : 0);
+      await expect(panel.getByLabel("Captured payment for refund")).toHaveCount(allowed ? 1 : 0);
+      if (!allowed) await page.screenshot({ path: testInfo.outputPath(`ask-an-administrator-${width}.png`), fullPage: true });
+      await panel.getByRole("button", { name: /25.00 refund · pending/ }).click();
+      if (allowed) return expect(panel.getByRole("button", { name: "Send this refund through Stripe" })).toBeVisible();
+      await expect(panel.getByText("Only an administrator can refund a card, so you cannot send this one.")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Send this refund through Stripe" })).toHaveCount(0);
+    });

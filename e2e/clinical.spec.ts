@@ -11,7 +11,7 @@ const patient = { id: petId, client_id: clientId, name: 'Synthetic Juniper', spe
 const problem = { id: 'problem-1', pet_id: petId, title: 'Historical vaccine reaction', notes: 'Synthetic test history', onset_date: '2025-01-01', status: 'resolved', importance: 'high', created_by: staffId, updated_by: staffId, created_at: '2026-09-12T15:00:00Z', updated_at: '2026-09-12T15:00:00Z', version: 1 };
 interface Encounter { id: string; pet_id: string; visit_at: string; visit_type: string; location: string; subjective: string; objective: string; assessment: string; plan: string; status: string; version: number; created_by: string; updated_by: string; signed_by: string | null; signed_at: string | null; created_at: string; updated_at: string }
 
-async function fixture(page: Page, inactive = false) {
+async function fixture(page: Page, inactive = false, roles = ['DVM'], profileRole = 'STAFF') {
   const expires = Math.floor(Date.now() / 1000) + 3600;
   const payload = Buffer.from(JSON.stringify({ sub: staffId, exp: expires, role: 'authenticated', aud: 'authenticated' })).toString('base64url');
   const session = { access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.synthetic`, refresh_token: 'synthetic', token_type: 'bearer', expires_in: 3600, expires_at: expires, user };
@@ -24,8 +24,8 @@ async function fixture(page: Page, inactive = false) {
     const path = url.pathname;
     if (path === '/auth/v1/token') return route.fulfill({ json: session });
     if (path === '/auth/v1/user') return route.fulfill({ json: user });
-    if (path === '/rest/v1/profiles') return route.fulfill({ json: [profile] });
-    if (path === '/rest/v1/user_roles') return route.fulfill({ json: [{ role: 'STAFF' }] });
+    if (path === '/rest/v1/profiles') return route.fulfill({ json: [{ ...profile, role: profileRole }] });
+    if (path === '/rest/v1/user_roles') return route.fulfill({ json: roles.map(role => ({ role })) });
     if (path === '/rest/v1/pets') return route.fulfill({ json: [{ ...patient, archived_at: inactive ? '2026-09-01T00:00:00Z' : null }] });
     if (path === '/rest/v1/clients') return route.fulfill({ json: { id: clientId, full_name: 'Synthetic Household', housecall_address: 'Synthetic address' } });
     if (path === '/rest/v1/patient_problems') return route.fulfill({ json: [problem] });
@@ -223,4 +223,35 @@ for (const width of [390, 1280]) test(`a section from an older version of the ap
   await expect(problem).not.toContainText('module');
   await expect(page.getByLabel('Subjective', { exact: true })).toHaveValue('Still here');
   await page.screenshot({ path: testInfo.outputPath(`app-updated-${width}.png`) });
+});
+
+for (const { who, roles, profileRole, signs } of [
+  { who: 'front desk', roles: ['STAFF'], profileRole: 'STAFF', signs: false },
+  { who: 'a technician', roles: ['TECH'], profileRole: 'TECH', signs: false },
+  { who: 'an administrator', roles: ['ADMIN'], profileRole: 'ADMIN', signs: false },
+  { who: 'someone whose profile alone says veterinarian', roles: ['STAFF'], profileRole: 'DVM', signs: false },
+  { who: 'an administrator who is a veterinarian', roles: ['ADMIN', 'DVM'], profileRole: 'ADMIN', signs: true },
+]) for (const width of [1280, 390]) test(`${who} saves a visit note and ${signs ? 'signs it' : 'sees that a veterinarian signs it'} at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 900 });
+  const state = await fixture(page, false, roles, profileRole);
+  await page.goto(`/hub/patient/${petId}?tab=medical`);
+  await page.getByRole('button', { name: 'New visit note', exact: true }).click();
+  await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
+  await page.getByLabel('Assessment', { exact: true }).fill('Synthetic assessment');
+  await page.getByLabel('Plan', { exact: true }).fill('Synthetic plan');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  const notice = page.getByText('A veterinarian needs to sign this note', { exact: true });
+  if (signs) {
+    await expect(notice).toHaveCount(0);
+    await page.getByRole('button', { name: 'Review and sign' }).click();
+    await page.getByRole('button', { name: 'Sign saved encounter' }).click();
+    await expect(page.getByText(/Signed by Synthetic Staff/)).toBeVisible();
+    return;
+  }
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review and sign' })).toHaveCount(0);
+  expect(state.row?.status).toBe('draft');
+  await notice.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath(`note-needs-veterinarian-${width}.png`) });
 });
