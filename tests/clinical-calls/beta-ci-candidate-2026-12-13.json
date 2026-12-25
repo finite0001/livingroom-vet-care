@@ -3,7 +3,7 @@
   "generatedFor": "2026-12-13 local prescription PDF dependency and unchanged clinical requests",
   "previousCandidate": "tests/clinical-calls/beta-ci-candidate-2026-11-06.json",
   "previousCandidateSha256": "e2964a2704b81e76f49c6046c3d53bc03fd428097e17fd85be5c70f4aa809988",
-  "bundle_sha256": "820b8304cff53d4d6d4fb6c01de94698d8d5b869dccc5111c483335d3c9de57d",
+  "bundle_sha256": "29ef3b3ab606c9c917b031672bf03d5bc42d19ce969d7937318290674ee96fbd",
   "source_sha256": {
     "tests/clinical-calls/evaluation-corpus.ts": "8807f953a4984662524eb72b88db9ee9670936ba9366aca3883fc93521f19ade",
     "tests/clinical-calls/evaluation-offline.ts": "0afcefb16009d0e4045b7c38d56dad2e1c9d889716a8b754b4b8211a85e50f53",
