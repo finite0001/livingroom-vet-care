@@ -8,6 +8,7 @@ export interface IntakeConfig {
   allowedHostnames: string[];
 }
 export interface IntakeBackend {
+  consumeSource(sourceHash: string): Promise<boolean>;
   consumeBudget(): Promise<boolean>;
   receipt(id: string, capabilityHash: string): Promise<{ received: boolean }>;
   accept(
@@ -60,6 +61,26 @@ export async function emailBucket(value: string, secret: string) {
   ]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+// One visitor's network, or null when it is not known. An IPv6 visitor holds a
+// whole /64, so the rest of the address is dropped.
+export function sourceAddress(value: string | null): string | null {
+  const address = value?.trim().toLowerCase().replace(/^::ffff:(?=\d+\.)/, "") ?? "";
+  if (address.length > 45) return null;
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(address))
+    return address.split(".").every((part) => Number(part) <= 255) ? address : null;
+  let parts: string[];
+  try {
+    if (!address.includes(":")) return null;
+    parts = new URL(`http://[${address}]`).hostname.slice(1, -1).split("::");
+  } catch {
+    return null;
+  }
+  const [head, tail] = parts.map((part) => part.split(":").filter(Boolean));
+  const groups = tail
+    ? [...head, ...Array(8 - head.length - tail.length).fill("0"), ...tail]
+    : head;
+  return `${groups.slice(0, 4).join(":")}::/64`;
 }
 export async function boundedText(
   request: Pick<Request, "headers" | "body">,
@@ -197,14 +218,6 @@ export function createContactHandler(
       "application/json"
     )
       return respond(415, { error: "JSON required" });
-    try {
-      if (!(await backend.consumeBudget()))
-        return respond(429, {
-          error: "Intake is temporarily busy. Retry later.",
-        });
-    } catch {
-      return respond(503, { error: "Intake is temporarily unavailable" });
-    }
     let input: Record<string, unknown>;
     let fields: ContactPayload | undefined;
     try {
@@ -238,6 +251,22 @@ export function createContactHandler(
     }
     const id = input.request_id as string,
       capabilityHash = await sha256(input.capability as string);
+    // Each limit is spent only by a request that got this far: one source runs
+    // out alone, and only a complete, verified submission spends the shared one.
+    const busy = () =>
+      respond(429, { error: "Intake is temporarily busy. Retry later." });
+    const source = sourceAddress(request.headers.get("cf-connecting-ip"));
+    try {
+      if (
+        source &&
+        !(await backend.consumeSource(
+          await emailBucket(`contact-source:${source}`, config.emailHashSecret),
+        ))
+      )
+        return busy();
+    } catch {
+      return respond(503, { error: "Intake is temporarily unavailable" });
+    }
     try {
       if (input.action === "receipt")
         return respond(200, await backend.receipt(id, capabilityHash));
@@ -280,6 +309,7 @@ export function createContactHandler(
         )
           return respond(403, { error: "Complete a new verification challenge" });
       }
+      if (!(await backend.consumeBudget())) return busy();
       const result = await backend.accept(
         id,
         capabilityHash,

@@ -1,6 +1,6 @@
 import { authorizeDelivery, DeliveryPolicyError, normalizePhone, requireEmailConfiguration } from "../_shared/delivery-policy.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 import { SmsProviderConfigurationError, selectSmsProvider } from "../_shared/cloudtalk-sms.ts";
 import { dispatchOutboundSms, type OutboundSmsDatabase } from "../_shared/outbound-delivery-sms.ts";
 
