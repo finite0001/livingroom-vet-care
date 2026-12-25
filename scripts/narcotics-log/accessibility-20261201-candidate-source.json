@@ -6874,8 +6874,8 @@
       "sha256": "0fb7e81705127d9b807cc6afbe0933c467fa52f8d581d00dbe361afb1d327d2b"
     },
     "tests/scheduling/planned-procedures-local.py": {
-      "bytes": 5447,
-      "sha256": "38a01e09c72ae24af523abbd2dfb680c45ef46b83f2cf0d432c05411af0da01a"
+      "bytes": 5668,
+      "sha256": "24f515e612d941021009f464798cbf929a34aef357022b2335e2aea3792a07e1"
     },
     "tests/scheduling/planned-procedures-local.sql": {
       "bytes": 4282,
