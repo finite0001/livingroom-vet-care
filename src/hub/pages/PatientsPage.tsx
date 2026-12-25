@@ -1,4 +1,8 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, PawPrint } from "lucide-react";
@@ -8,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { COMMON_SPECIES, SPECIES_CHOICES } from "@/hub/features/patients/patient-details";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 
@@ -27,7 +30,6 @@ interface PatientRow {
 const COLUMNS = "id, name, species, breed, sex, client_id, archived_at, deceased_at";
 
 export default function PatientsPage() {
-  usePageTitle("Patients");
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -68,12 +70,12 @@ export default function PatientsPage() {
   const rows = patients.data ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
-      <div>
-        <PageTitle>Patients</PageTitle>
-        <p className="text-sm text-muted-foreground mt-1">All patients across households.</p>
-        <Button asChild variant="outline" className="mt-3"><Link to="/hub/whogot">Whogot</Link></Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        path="/hub/patients"
+        description="All patients across households."
+        actions={<Button asChild variant="outline"><Link to="/hub/whogot">Whogot</Link></Button>}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
@@ -84,30 +86,30 @@ export default function PatientsPage() {
             placeholder="Search pet or owner"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-sm"
+            className="pl-9"
           />
         </div>
-        <select
+        <NativeSelect
           aria-label="Species filter"
           value={species}
           onChange={(e) => setSpecies(e.target.value)}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="w-auto"
         >
           <option value="">All species</option>
           {SPECIES_CHOICES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           aria-label="Patient status filter"
           value={status}
           onChange={(e) => setStatus(e.target.value as "all" | "active" | "inactive")}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="w-auto"
         >
           <option value="all">All patients</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
+        </NativeSelect>
       </div>
 
       {rows.length >= 250 && (
@@ -123,11 +125,7 @@ export default function PatientsPage() {
           ))}
         </div>
       ) : patients.isError ? (
-        <EmptyState
-          icon={PawPrint}
-          title="Failed to load patients"
-          description="Something went wrong. Please try again."
-        />
+        <LoadErrorState label={pageName("/hub/patients")} onRetry={() => void patients.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState icon={PawPrint} title="No patients found" description="No patients match your filters." />
       ) : (
@@ -160,6 +158,6 @@ export default function PatientsPage() {
           })}
         </ul>
       )}
-    </div>
+    </PageShell>
   );
 }

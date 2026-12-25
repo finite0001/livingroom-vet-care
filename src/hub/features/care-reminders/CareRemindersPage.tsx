@@ -1,4 +1,8 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { useEffect, useState } from "react";
 import { Link, useBlocker } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -17,11 +21,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { deliveryLabel, deliveryStatusUnavailable } from "@/hub/features/communications/delivery-status";
-import { careDb, selectClass } from "./model";
+import { careDb } from "./model";
 import { RecurringCareTemplates } from "@/hub/features/care-plans/RecurringCareTemplates";
 import { RecurringCareDashboard } from "@/hub/features/care-plans/RecurringCareDashboard";
 import { RecurringCareDeliverySettings } from "@/hub/features/care-plans/RecurringCareDeliverySettings";
 import { ReminderDeliverySettings } from "./ReminderDeliverySettings";
+import { StoppedReminders } from "@/hub/features/clinic-settings/StoppedReminders";
 import { CareReminderSettings } from "./CareReminderSettings";
 import { denverCalendarDay, addCareDays } from "./date-tools";
 import { patientHref } from "@/hub/features/patient-360/model";
@@ -256,20 +261,15 @@ export function CareRemindersPage() {
     <section className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {guard}
-        <header>
-          <PageTitle path="/hub/tools/care-reminders" />
-          <p className="text-sm text-muted-foreground">
-            Pets due for care, and the reminders going out.
-          </p>
-        </header>
+        <PageHeader path="/hub/tools/care-reminders" description="Pets due for care, and the reminders going out." />
+        <StoppedReminders />
         <RecurringCareDashboard />
         <section aria-labelledby="vaccines-labs-due" className="space-y-3">
         <h2 id="vaccines-labs-due" className="font-display text-xl">Vaccines and lab work due</h2>
         <div className="max-w-sm">
           <Label htmlFor="care-filter">Show</Label>
-          <select
+          <NativeSelect
             id="care-filter"
-            className={selectClass}
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value);
@@ -279,16 +279,11 @@ export function CareRemindersPage() {
             <option value="upcoming">Next 30 days</option>
             <option value="overdue">Overdue</option>
             <option value="all">All due dates</option>
-          </select>
+          </NativeSelect>
         </div>
-        {data.isLoading && <p role="status">Loading current due dates…</p>}
+        {data.isLoading && <LoadingState label="Loading current due dates…" />}
         {data.isError && (
-          <p role="alert">
-            Due dates could not load.{" "}
-            <Button onClick={() => void data.refetch()}>
-              Retry care due dates
-            </Button>
-          </p>
+          <LoadErrorState compact label="Due dates" onRetry={() => void data.refetch()} />
         )}
         <ul className="space-y-2">
           {data.data?.rows.map((row) => (
@@ -413,7 +408,7 @@ export function CareRemindersPage() {
             </div>;
           })}
           <Link className="text-primary underline" to="/hub/schedule">
-            Open schedule
+            Open {pageName("/hub/schedule")}
           </Link>
         </section>
         {canSetUp && (

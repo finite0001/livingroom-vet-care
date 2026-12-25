@@ -1,3 +1,5 @@
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { careDb, selectClass, messageError } from "./model";
+import { reminderSources as sources } from "./reminder-sources";
+import { ReminderStatusNote } from "@/hub/features/clinic-settings/ReminderStatusNote";
 interface Policy {
   id: string;
   source_kind: string;
@@ -35,13 +39,6 @@ interface ReminderDeliverySettingsProps {
   onDirtyChange: (dirty: boolean) => void;
 }
 const db = supabase;
-const sources = [
-  { value: "appointment", label: "Clinic appointments", mode: "clinic visit" },
-  { value: "housecall", label: "House calls", mode: "house call" },
-  { value: "teleconsult", label: "Teleconsults", mode: "teleconsult" },
-  { value: "vaccine", label: "Vaccines" },
-  { value: "lab", label: "Lab work" },
-];
 export function ReminderDeliverySettings({
   onDirtyChange,
 }: ReminderDeliverySettingsProps) {
@@ -235,19 +232,13 @@ export function ReminderDeliverySettings({
         teleconsults start off. Review each location and channel separately.
         Saving here sends no messages. Delivery requires a configured scheduler and provider.
       </p>
-      {policies.isLoading && <p role="status">Loading delivery policies…</p>}
+      {policies.isLoading && <LoadingState compact label="Loading delivery policies…" />}
       {(policies.isError || wording.isError) && (
-        <p role="alert">
-          Delivery settings could not load.{" "}
-          <Button
-            variant="outline"
-            onClick={() =>
-              void Promise.all([policies.refetch(), wording.refetch()])
-            }
-          >
-            Retry delivery settings
-          </Button>
-        </p>
+        <LoadErrorState
+          compact
+          label="Delivery settings"
+          onRetry={() => void Promise.all([policies.refetch(), wording.refetch()])}
+        />
       )}
       {error && (
         <p role="alert" className="text-destructive">
@@ -281,6 +272,7 @@ export function ReminderDeliverySettings({
                         ? `${row.enabled ? "Enabled policy" : "Off"} · revision ${row.version}`
                         : "Off · not configured"}
                 </p>
+                {row && <ReminderStatusNote policyId={row.id} />}
                 {row && (
                   <p className="text-sm text-muted-foreground">
                     {current?.name ?? "Wording unavailable"} · reviewed wording

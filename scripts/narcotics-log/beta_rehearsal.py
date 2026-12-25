@@ -543,6 +543,8 @@ WORKFORCE_EFFECTS = {
         "public.invoice_in_person_reversals": 0, "public.billing_invoice_item_removals": 0,
         "public.invoice_checkout_cancel_requests": 0,
     }),
+    233: dict(additions={"public.clinic_details_versions": 1, "public.price_permission_versions": 0},
+        appended={"public.audit_logs": 1}),
 }
 
 

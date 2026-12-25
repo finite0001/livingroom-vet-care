@@ -272,7 +272,7 @@ test("invalid filters stay editable and safe projection failures are explicit", 
   );
   await page.goto("/hub/deliveries");
   await expect(page.getByRole("alert")).toContainText(
-    "Could not load daily communications",
+    "Communications could not be loaded.",
   );
   await page.getByLabel("From (Denver date)").fill("2026-10-09");
   await page.getByLabel("Through (Denver date)").fill("2026-10-01");

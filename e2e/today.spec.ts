@@ -1,3 +1,4 @@
+import { pageName } from "../src/hub/components/layout/nav-items.ts";
 import { test, expect, type Page } from "@playwright/test";
 
 // Home, Schedule, tasks and tickets: nothing typed is lost, and every save says so.
@@ -161,7 +162,7 @@ test("leaving a ticket with unsaved changes asks first", async ({ page }) => {
   await fixture(page);
   await page.goto(`/hub/ticket/${ticketRow.id}`);
   await page.getByPlaceholder("Internal notes…").fill("Mine", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: `Back to ${pageName("/hub/tickets").toLowerCase()}` }).click();
   await expect(page.getByRole("alertdialog")).toContainText("You have unsaved changes to this ticket.");
   await page.getByRole("button", { name: "Keep editing" }).click();
   await expect(page.getByPlaceholder("Internal notes…")).toHaveValue("Mine");
@@ -213,7 +214,7 @@ for (const width of [390, 1280]) {
     await expect(dialog.getByLabel("Date and time (America/Denver)")).toHaveValue("2026-12-24T10:30");
     await expect(dialog.getByLabel("Status", { exact: true })).toHaveCount(0);
     await expect(dialog.getByLabel(/Room or equipment/)).toBeHidden();
-    await expect(dialog.getByRole("link", { name: "Appointment catalog" })).toHaveCount(0);
+    await expect(dialog.getByRole("link", { name: pageName("/hub/tools/appointment-catalog") })).toHaveCount(0);
     const save = dialog.getByRole("button", { name: "Save appointment" });
     await expect(save).toBeInViewport({ ratio: 0.99 });
     expect(await fits(page)).toBe(true);

@@ -1,5 +1,6 @@
 import { Logo } from "@/components/Logo";
-import { anyStageOpen, careTypes, clinicStage, practice, practiceAddress, practiceMapsUrl, practiceLaunchStatement, practicePhoneHref, sentenceCase } from "@/config/practice";
+import { sentenceCase } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { footerMenu } from "@/config/public-site";
 import { services } from "@/config/services";
 import { forwardRef } from "react";
@@ -7,6 +8,9 @@ import { Link } from "react-router-dom";
 import { MapPin, Phone, Mail } from "lucide-react";
 
 const Footer = forwardRef<HTMLElement>((_, ref) => {
+  const {
+    anyStageOpen, careTypes, clinicStage, practice, practiceAddress, practiceMapsUrl, practiceLaunchStatement, practicePhoneHref,
+  } = usePracticeFacts();
   return (
     <footer ref={ref} className="bg-charcoal text-cream-light">
       <div className="container py-16">

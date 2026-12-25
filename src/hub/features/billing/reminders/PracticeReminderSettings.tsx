@@ -5,6 +5,7 @@ import { ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { ReminderStatusNote } from "@/hub/features/clinic-settings/ReminderStatusNote";
 import { ReminderPolicyFields } from "./ReminderPolicyFields";
 import { defaultPolicy, policyFromDraft, practicePolicySchema } from "./model";
 import {
@@ -211,6 +212,7 @@ function PracticeSession({ actor, onDirtyChange }: PracticeSessionProps) {
                 : "Automatic scheduling is not commissioned. Saving this policy does not start emails."}
             </p>
           )}
+          {data.data?.policy && <ReminderStatusNote policyId={data.data.policy.id} />}
           {data.isError && (
             <p role="alert">
               Current policy unavailable. Your edits are retained.

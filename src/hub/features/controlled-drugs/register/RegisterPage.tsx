@@ -33,7 +33,7 @@ export function RegisterPageWorkspace({ sessions, identity, config, fetcher = gl
     }).catch(() => { if (alive.current && sessions.isCurrent(identity)) setMessage("Report access could not be confirmed. Check the application connection and your staff login."); });
     return () => { alive.current = false; };
   }, [connection, identity, sessions]);
-  return <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics reports and supporting files</PageTitle>
+  return <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6"><header className="space-y-2"><PageTitle>Narcotics reports and supporting files</PageTitle>
     <p className="text-sm text-muted-foreground">Create a saved register, download its verified CSV, print it, and retain original supporting files.</p>
     <Button asChild variant="outline" className="min-h-11"><Link to="/hub/inventory/narcotics">Back to narcotics log</Link></Button></header>
     {!connection && <p role="alert">The report connection is unavailable.</p>}{connection && message && <p role="status">{message}</p>}
@@ -41,7 +41,7 @@ export function RegisterPageWorkspace({ sessions, identity, config, fetcher = gl
       {selected && <section className="space-y-4"><h2 className="break-words font-display text-xl">{selected.product_name} · {selected.site_name}</h2>
         <RegisterWorkspace key={`${selected.product_id}:${selected.site_id}`} sessions={sessions} identity={identity} client={connection.client} operations={connection.operations} productId={selected.product_id} siteId={selected.site_id} />
       </section>}</>}
-  </main>;
+  </div>;
 }
 export function RegisterPage() {
   const config = useMemo(() => ({ projectRef: import.meta.env.VITE_SUPABASE_PROJECT_ID, url: import.meta.env.VITE_SUPABASE_URL, publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }), []);

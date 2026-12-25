@@ -43,10 +43,5 @@ export function documentLinkRuntime(): LinkDependencies {
         throw new Error("Original size differs");
       return new Uint8Array(await data.arrayBuffer());
     },
-    practice: {
-      name: "The Living Room Veterinary Care",
-      address: "2619 Spruce Street, Boulder, CO",
-      domain: "thelivingroom.vet",
-    },
   };
 }

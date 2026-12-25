@@ -1,7 +1,9 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { carePlans } from "@/config/care-plans";
+import { carePlans, getDatedCarePlans } from "@/config/care-plans";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 
 const SeniorCare = () => {
+  const { practice } = usePracticeFacts();
   return (
     <ServiceDetailLayout
       path="/services/senior-care"
@@ -55,7 +57,7 @@ const SeniorCare = () => {
         },
         {
           question: "Can you help with end-of-life decisions?",
-          answer: `We plan to talk with you about your pet's comfort and quality of life, without judgment. ${carePlans.endOfLife}`,
+          answer: `We plan to talk with you about your pet's comfort and quality of life, without judgment. ${getDatedCarePlans(practice).endOfLife}`,
         },
       ]}
       relatedServices={[

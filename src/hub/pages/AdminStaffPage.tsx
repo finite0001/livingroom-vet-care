@@ -1,8 +1,8 @@
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { PageShell } from "@/hub/components/shared/PageShell";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { SectionCard } from "@/hub/components/shared/SectionCard";
@@ -14,13 +14,15 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { PricePermissionList } from "@/hub/features/clinic-settings/PricePermissionList";
+import { StaffDepartureChecklist } from "@/hub/features/clinic-settings/StaffDepartureChecklist";
+import { StoppedReminders } from "@/hub/features/clinic-settings/StoppedReminders";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -66,13 +68,13 @@ function confirmationText({ row, role }: PendingChange, ownAccount: boolean) {
 }
 
 export default function AdminStaffPage() {
-  usePageTitle("Staff Management");
   const { hasRole, session, refreshProfile } = useAuth();
   const isAdmin = isAdministrator(hasRole);
   const qc = useQueryClient();
   const [invite, setInvite] = useState({ email: "", first_name: "", last_name: "" });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
+  const [turnedOffAt, setTurnedOffAt] = useState(0);
   // Shown on that person's row, so it is in view on a phone.
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const afterChange = (row: StaffRow) => {
@@ -122,6 +124,7 @@ export default function AdminStaffPage() {
     },
     onSuccess: (_d, row) => {
       toast.success(`${staffName(row)}'s access is ${row.is_active ? "off" : "on"}`);
+      if (row.is_active) setTurnedOffAt(Date.now());
       afterChange(row);
     },
     onError: (e: Error, row) => setRowError({ id: row.id, message: e.message || "Access was not changed. Try again." }),
@@ -155,21 +158,24 @@ export default function AdminStaffPage() {
 
   if (!isAdmin) {
     return (
-      <div className="p-4 md:p-6">
+      <PageShell>
+        <PageHeader path="/hub/admin/staff" />
         <Alert variant="destructive">
           <AlertTitle>Access denied</AlertTitle>
           <AlertDescription>You must be an admin to view this page.</AlertDescription>
         </Alert>
-      </div>
+      </PageShell>
     );
   }
 
   return (
     <PageShell>
       <PageHeader
-        title="Staff Management"
+        path="/hub/admin/staff"
         description="Invite people, choose what they can do, and turn access on or off."
       />
+
+      <StoppedReminders askAfter={turnedOffAt} />
 
       <SectionCard title="Invite a staff member">
         <p className="mb-4 text-sm text-muted-foreground">An email invitation lets staff set their own password. New accounts start as {roleLabels.STAFF}; choose another role below afterward.</p>
@@ -185,7 +191,7 @@ export default function AdminStaffPage() {
         </form>
       </SectionCard>
 
-      <SectionCard title="Staff accounts" contentClassName="p-0">
+      <SectionCard title="People with accounts" contentClassName="p-0">
         {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -215,7 +221,7 @@ export default function AdminStaffPage() {
                       </SelectContent>
                     </Select>
                     <div>
-                      <Badge variant={row.is_active ? "default" : "secondary"}>{row.is_active ? "Active" : "Off"}</Badge>
+                      <span className={cn("status-chip", row.is_active ? "tone-success" : "tone-neutral")}>{row.is_active ? "Active" : "Off"}</span>
                     </div>
                     <Button
                       className="min-h-11"
@@ -240,12 +246,15 @@ export default function AdminStaffPage() {
           )}
       </SectionCard>
 
+      {session && <PricePermissionList actor={session.user.id} />}
+
       <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>
         <AlertDialogContent className="w-[94vw] rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{confirmation?.title}</AlertDialogTitle>
             <AlertDialogDescription>{confirmation?.detail}</AlertDialogDescription>
           </AlertDialogHeader>
+          {pending?.role === null && session && <StaffDepartureChecklist actor={session.user.id} staffId={pending.row.id} />}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction

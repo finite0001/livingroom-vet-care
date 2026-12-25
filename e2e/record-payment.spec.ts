@@ -257,7 +257,7 @@ test("less used areas start closed and cannot hide unfinished work", async ({ pa
   await expect(reason).toBeHidden();
 });
 
-test("draft charges can be removed and an unwanted draft discarded", async ({ page, baseURL }) => {
+test("draft charges can be removed and an unwanted draft discarded", async ({ page, baseURL }, testInfo) => {
   await paymentFixture(page, baseURL);
   const item = "99999999-9999-4999-8999-999999999999";
   const calls: string[] = [];
@@ -291,6 +291,13 @@ test("draft charges can be removed and an unwanted draft discarded", async ({ pa
   await page.reload();
   await page.getByRole("button", { name: / · draft · / }).first().click();
   await expect(page.getByRole("button", { name: "Remove Synthetic vaccine" })).toHaveCount(0);
+  // On a phone the line and its Remove button are on screen together, with no sideways scroll.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.getByRole("button", { name: "Remove Extra examination" }).scrollIntoViewIfNeeded();
+  await expect(page.getByText("Extra examination")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Remove Extra examination" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath("draft-390.png") });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("button", { name: "Remove Extra examination" }).click();
   await expect(page.getByText("Extra examination removed.")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Extra examination" })).toHaveCount(0);

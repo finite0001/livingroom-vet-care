@@ -237,7 +237,7 @@ test("optional direct routes stay read-only and never mount their legacy data ho
         (r) =>
           !["GET", "HEAD"].includes(r.method) && r.path.startsWith("/rest/v1/"),
       )
-      .every((r) => r.path === "/rest/v1/rpc/inbox_unread_totals"),
+      .every((r) => ["/rest/v1/rpc/inbox_unread_totals", "/rest/v1/rpc/public_clinic_details"].includes(r.path)),
   ).toBe(true);
 });
 
@@ -248,8 +248,8 @@ test("CloudTalk direct routes show staff activity without mounting legacy callin
   test.skip(!cloudtalkEnabled, "CloudTalk phone remains gated until provider acceptance");
   const state = await fixture(page, baseURL);
   for (const [path, heading] of [
-    ["/hub/call", "CloudTalk phone"],
-    ["/hub/voicemails", "Voicemail"],
+    ["/hub/call", pageName("/hub/call")],
+    ["/hub/voicemails", pageName("/hub/voicemails")],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();

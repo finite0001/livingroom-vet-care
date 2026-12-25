@@ -10,6 +10,8 @@ const staffQueryKeys = [
   "profiles",
   "service-clinicians",
   "refill-assignee-search",
+  // Price permissions and reminder approvals depend on who is active.
+  "clinic-settings",
 ];
 
 /** Call after any confirmed clock, leave, pay or staff-account change. */

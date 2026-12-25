@@ -61,7 +61,7 @@ export default function UnavailableToolPage() {
               className="text-primary underline"
               to="/hub/tools/care-reminders"
             >
-              Open Care reminders
+              Open {pageName("/hub/tools/care-reminders")}
             </Link>
             {pathname === "/hub/admin/import" && (
               <Link className="text-primary underline" to="/hub/tools/ezyvet">

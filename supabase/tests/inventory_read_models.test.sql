@@ -8,10 +8,13 @@ insert into public.user_roles (user_id, role) values ('37000000-0000-4000-8000-0
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"37000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+-- Prices are set by an administrator; the rest of this test runs as ordinary staff.
+reset role;insert into public.user_roles(user_id,role) values('37000000-0000-4000-8000-000000000001','ADMIN');set local role authenticated;
 select lives_ok($$select public.create_inventory_product('37000000-0000-4000-8000-000000000002','Test vaccine','vaccine','Test maker','dose',1000)$$,'Create product with retry key');
 select lives_ok($$select public.create_inventory_product('37000000-0000-4000-8000-000000000002','Test vaccine','vaccine','Test maker','dose',1000)$$,'Exact create retry works');
 select is((select count(*) from public.search_inventory_products('test vaccine',101)),1::bigint,'Retry creates one product');
 select throws_ok($$select public.create_inventory_product('37000000-0000-4000-8000-000000000002','Test vaccine','vaccine','Test maker','dose',2000)$$,'23514',null,'Create retry cannot change price');
+reset role;delete from public.user_roles where user_id='37000000-0000-4000-8000-000000000001' and role='ADMIN';set local role authenticated;
 select lives_ok($$select public.receive_inventory('37000000-0000-4000-8000-000000000003','37000000-0000-4000-8000-000000000004','37000000-0000-4000-8000-000000000002','BIG',current_date+365,'Housecall kit',2000,'Initial')$$,'Seed stock');
 -- More movements than a client REST page; aggregate must include every movement.
 select public.adjust_inventory(gen_random_uuid(),'37000000-0000-4000-8000-000000000004',-1,'Synthetic movement') from generate_series(1,1100);

@@ -1,4 +1,7 @@
-import { PageTitle } from "@/hub/components/shared/PageTitle";
+import { NativeSelect } from "@/components/ui/native-select";
+import { pageName } from "@/hub/components/layout/nav-items";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
 import {
   type ReactNode,
   useCallback,
@@ -13,7 +16,6 @@ import { denverLocal } from "@/hub/features/scheduling/time";
 import { scheduleHref } from "@/hub/features/patient-360/model";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { activeNavItem } from "@/hub/components/layout/nav-items";
 import { StripeRetryPanel } from "@/hub/features/payments/StripeRetryPanel";
 import { stripeRetryStorageKey } from "@/hub/features/payments/StripeRetryState";
 import * as api from "./OperationsApi";
@@ -323,10 +325,8 @@ function OperationsSession({ actor }: OperationsSessionProps) {
     [filter],
   );
   return (
-    <div className="space-y-5 p-4 md:p-6">
-      <header>
-        <PageTitle>Operations</PageTitle>
-      </header>
+    <PageShell>
+      <PageHeader path="/hub/admin/operations" />
       <NeedsAttention
         actor={actor}
         unconfirmedPaymentRetry={unconfirmedPaymentRetry}
@@ -342,12 +342,12 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         aria-label="Operations workflows"
         className="flex flex-wrap gap-x-4 text-primary underline [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center"
       >
-        <Link to="/hub/inbox/review">Unknown senders</Link>
-        <Link to="/hub/inbox/processing">Message import problems</Link>
+        <Link to="/hub/inbox/review">{pageName("/hub/inbox/review")}</Link>
+        <Link to="/hub/inbox/processing">{pageName("/hub/inbox/processing")}</Link>
         <Link to="/hub/admin/outbox">Sending retries</Link>
         {menuPages.map((path) => (
           <Link key={path} to={path}>
-            {activeNavItem(path)?.label}
+            {pageName(path)}
           </Link>
         ))}
         <Link to="/hub/tools/ezyvet">ezyVet import</Link>
@@ -413,9 +413,8 @@ function OperationsSession({ actor }: OperationsSessionProps) {
       >
         <label className="grid gap-1 text-sm">
           Outgoing state
-          <select
+          <NativeSelect
             aria-label="Outgoing state"
-            className="rounded-md border bg-background p-2"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           >
@@ -431,7 +430,7 @@ function OperationsSession({ actor }: OperationsSessionProps) {
                 {v.split("_").join(" ")}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <p className="text-sm text-muted-foreground">
           Accepted is provider acceptance; recipient delivery requires its own
@@ -596,7 +595,7 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         </p>
       </QueueSection>
       </Disclosure>
-    </div>
+    </PageShell>
   );
 }
 export default function OperationsPage() {

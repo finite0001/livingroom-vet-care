@@ -1,4 +1,4 @@
-import { anyStageOpen, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { carePlans } from "@/config/care-plans";
 import { getService, type ServicePath } from "@/config/services";
 import { serviceVisuals } from "@/components/service-visuals";
@@ -44,6 +44,7 @@ const ServiceDetailLayout = ({
   relatedServices,
   children,
 }: ServiceDetailLayoutProps) => {
+  const { anyStageOpen, practice, practiceLaunchStatement, visitButtonLabel, visitTypes } = usePracticeFacts();
   usePublicRouteMetadata(path);
   const title = getService(path).name;
   const { icon: Icon, image: heroImage } = serviceVisuals[path];

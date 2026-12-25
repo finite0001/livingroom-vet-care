@@ -1,4 +1,5 @@
-import { careTypes, clinicStage, launchHeadline, practice, practiceLaunchStatement, titleCase, visitButtonLabel } from "@/config/practice";
+import { titleCase } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Heart, MapPin } from "lucide-react";
@@ -7,6 +8,7 @@ import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero-living-room.jpg";
 
 const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
+  const { careTypes, clinicStage, launchHeadline, practice, practiceLaunchStatement, visitButtonLabel } = usePracticeFacts();
   return (
     <section ref={ref} className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Background Image */}

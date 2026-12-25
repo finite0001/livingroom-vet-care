@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -76,7 +77,7 @@ export function DiagnosticPdfReleaseScope({
             </p>
           )}
           <p className="text-sm text-muted-foreground">
-            Use Records requests to review and confirm a numbered package. This
+            Use {pageName("/hub/tools/record-requests")} to review and confirm a numbered package. This
             scope preview does not authorize sending records.
           </p>
         </>

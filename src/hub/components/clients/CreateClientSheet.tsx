@@ -94,7 +94,7 @@ export function CreateClientSheet({ prefill, onCreated }: CreateClientSheetProps
   return <Sheet open={open} onOpenChange={next => { if (!pending.current) setOpen(next); }}>
     <SheetTrigger asChild>{prefill
       ? <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal"><Plus className="h-4 w-4 mr-1 shrink-0" /> {prefill.triggerLabel}</Button>
-      : <Button size="sm" className="h-8"><Plus className="h-4 w-4 mr-1" /> New</Button>}</SheetTrigger>
+      : <Button><Plus className="h-4 w-4 mr-1" /> New</Button>}</SheetTrigger>
     <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
       <SheetHeader><SheetTitle>New Client</SheetTitle><SheetDescription>Add household contact details and an optional first pet.</SheetDescription></SheetHeader>
       <form className="mt-4" onSubmit={event => { event.preventDefault(); void handleSubmit(); }}>

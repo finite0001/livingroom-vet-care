@@ -1,4 +1,4 @@
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { createEstimateDecisionPublicApi, type EstimateDecisionAccess, type EstimatePublicReview } from './estimate-decision-public-api';
@@ -12,6 +12,7 @@ const unchecked:Attestations={document:false,authority:false,choice:false};
 const unavailable='Estimate information or the outcome of your request could not be verified. Access may have expired or changed. Reopen the original link, or contact the practice with your request reference. Do not submit another decision until the original is resolved.';
 function money(value:string){const n=BigInt(value);return `$${(n/100n).toLocaleString('en-US')}.${String(n%100n).padStart(2,'0')}`;}
 export default function EstimateDecisionPage({access}:Props){
+  const { practice } = usePracticeFacts();
   const [review,setReview]=useState<EstimatePublicReview|null>(null),[view,setView]=useState<DocumentView|null>(null);
   const [pending,setPending]=useState<EstimateClientDecisionOperation|null>(null),[decision,setDecision]=useState<EstimatePublicReview['decision']>(null);
   const [busy,setBusy]=useState(false),[closed,setClosed]=useState(!access.available()),[blocked,setBlocked]=useState(false),[opened,setOpened]=useState(false);

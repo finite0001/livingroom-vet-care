@@ -1,8 +1,9 @@
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
-import { carePlans } from "@/config/care-plans";
-import { practice } from "@/config/practice";
+import { carePlans, getDatedCarePlans } from "@/config/care-plans";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 
 const IllnessCare = () => {
+  const { practice } = usePracticeFacts();
   return (
     <ServiceDetailLayout
       path="/services/illness-care"
@@ -37,7 +38,7 @@ const IllnessCare = () => {
       faq={[
         {
           question: "What if my pet has an emergency?",
-          answer: carePlans.emergency,
+          answer: getDatedCarePlans(practice).emergency,
         },
         {
           question: "How quickly can I get a sick visit?",

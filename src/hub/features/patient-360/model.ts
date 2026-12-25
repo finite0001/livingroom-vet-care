@@ -194,6 +194,11 @@ const CHART_SECTION: Record<string, string> = {
 // ---------------------------------------------------------------------------
 // Formatting helpers (locale-stable for tests)
 
+/** What "Add allergy" puts at the start of the red alert it creates. */
+export const ALLERGY_PREFIX = "Allergy: ";
+/** Any red alert that mentions an allergy, including ones worded by hand, e.g. "Penicillin allergy". */
+export const isAllergyAlert = (title: string) => /allerg/i.test(title);
+
 export function centsNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined || value === "") return 0;
   const n = typeof value === "number" ? value : Number(value);

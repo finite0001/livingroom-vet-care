@@ -13,6 +13,7 @@ import {
   createStaffDocumentLinkHandler,
   type LinkDatabase,
 } from "../../supabase/functions/_shared/document-link-http.ts";
+import { practiceDetails } from "../../supabase/functions/_shared/practice-details.ts";
 import { sha256Hex } from "../../supabase/functions/_shared/release-email-payload.ts";
 import { historyArtifact } from "../record-releases/history-fixture.ts";
 const id = "99200000-0000-4000-8000-000000000001";
@@ -25,11 +26,7 @@ const config = () =>
     }),
     publicEnabled: "true",
   });
-const practice = {
-  name: "The Living Room Veterinary Care",
-  address: "2619 Spruce Street, Boulder, CO",
-  domain: "thelivingroom.vet",
-};
+const practice = practiceDetails;
 function grant(): DocumentLinkGrant {
   return {
     id,
@@ -157,6 +154,7 @@ test("both source families render actual HTML and selected originals without cha
   const a = JSON.parse(invoice.payload_text).artifacts;
   assert.equal(a.length, 1);
   assert.match(atob(a[0].content), /Synthetic &lt;script&gt;Household/);
+  assert.match(atob(a[0].content), /<h1>The Living Room Vet<\/h1>/);
   assert.doesNotMatch(atob(a[0].content), /<script>/);
   let downloads = 0;
   const g = recordGrant();
@@ -192,7 +190,9 @@ test("public requests fail closed, reject token/index confusion, and return only
   const g = grant(),
     c = config(),
     cap = await materializeDocumentLink(g, c),
-    bytes = new TextEncoder().encode("<h1>Frozen</h1>"),
+    // Sent before the clinic name changed. Stored bytes are returned, never rendered again.
+    sent = "<h1>The Living Room Veterinary Care</h1>",
+    bytes = new TextEncoder().encode(sent),
     hash = await sha256Hex(bytes);
   let calls = 0;
   let corrupt = false;
@@ -222,7 +222,7 @@ test("public requests fail closed, reject token/index confusion, and return only
                 mime_type: "text/html",
                 file_size: bytes.length,
                 sha256: hash,
-                content: btoa(corrupt ? "wrong bytes" : "<h1>Frozen</h1>"),
+                content: btoa(corrupt ? "wrong bytes" : sent),
               },
       };
     },
@@ -250,7 +250,7 @@ test("public requests fail closed, reject token/index confusion, and return only
   assert.doesNotMatch(await meta.text(), /private_path|content/);
   const result = await handler(request(cap.token, 0));
   assert.equal(result.status, 200);
-  assert.equal(await result.text(), "<h1>Frozen</h1>");
+  assert.equal(await result.text(), sent);
   assert.equal(result.headers.get("cache-control"), "no-store, private");
   assert.match(result.headers.get("content-security-policy")!, /sandbox/);
   assert.match(result.headers.get("content-disposition")!, /^attachment/);
@@ -281,7 +281,13 @@ test("staff capture persists hashes and frozen artifacts only; lost retry/recove
       }
       if (name === "document_link_capture_context")
         return { data: { grant: g, captured: captures > 0 }, error: null };
+      if (name === "clinic_details_at") {
+        assert.equal(args.p_at, (g.source_bundle as { document: { issued_at: string } }).document.issued_at);
+        return { data: { name: "Synthetic Clinic", address: { street: "1 Synthetic Way", city: "Boulder", state: "CO" } }, error: null };
+      }
       if (name === "capture_document_link") {
+        const { artifacts } = JSON.parse(String(args.p_payload_text)) as { artifacts: { content: string }[] };
+        assert.match(atob(artifacts[0].content), /<h1>Synthetic Clinic<\/h1><p>1 Synthetic Way, Boulder, CO<\/p>/);
         captures++;
         const cap = await materializeDocumentLink(g, c);
         assert.equal(args.p_token_hash, cap.token_hash);
@@ -307,7 +313,6 @@ test("staff capture persists hashes and frozen artifacts only; lost retry/recove
     config: c,
     service: db,
     authenticate: async () => ({ actorId: id, db }),
-    practice,
     download: async () => new Uint8Array(),
   };
   const handler = createStaffDocumentLinkHandler(deps, "prepare");

@@ -137,12 +137,13 @@ test("mobile patient 360 shows header, red flags, next steps and a unified timel
   const header = page.getByRole("region", { name: "Patient summary" });
   await expect(header.getByRole("heading", { name: "Luna" })).toBeVisible({ timeout: 30_000 });
   await expect(header.getByRole("link", { name: "Ada Lovelace", exact: true })).toBeVisible();
-  const flags = header.getByRole("list", { name: "Alerts and status" });
+  const flags = header.getByRole("list", { name: "Alerts" });
+  const status = header.getByRole("list", { name: "Status" });
   await expect(flags).toContainText("Allergy: Penicillin");
   await expect(flags).toContainText("Seizure history");
-  await expect(flags).toContainText("SMS blocked");
-  await expect(flags).toContainText("Prefers Text");
-  await expect(flags.getByRole("link", { name: "Balance due $40.00" })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=invoices`);
+  await expect(status).toContainText("SMS blocked");
+  await expect(status).toContainText("Prefers Text");
+  await expect(status.getByRole("link", { name: "Balance due $40.00" })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=invoices`);
   await expect(header.getByRole("link", { name: /^Call Ada Lovelace/ })).toHaveAttribute("href", "tel:+17205550360");
   await expect(header.getByRole("link", { name: "ada@example.test" })).toHaveAttribute("href", "mailto:ada@example.test");
 
@@ -178,6 +179,46 @@ test("mobile patient 360 shows header, red flags, next steps and a unified timel
   expect(overflow).toBe(false);
 });
 
+test("on a phone many red alerts stay short, counted and one tap away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  const problems = ["Seizure history", "Bites when handled around the back legs", "Heart murmur", "Collapsed trachea", "Kidney disease"];
+  await page.route("**/rest/v1/rpc/read_patient_360", (route) => route.fulfill({ json: {
+    ...patientRead,
+    high_priority_problems: problems.map((title, i) => ({ id: `prob-${i}`, pet_id: luna, pet_name: "Luna", title })),
+  } }));
+  await page.goto(`/hub/patient/${luna}`);
+  const alerts = page.getByRole("list", { name: "Alerts" });
+  await expect(alerts.getByText("Allergy: Penicillin")).toBeVisible({ timeout: 30_000 });
+  await expect(alerts.getByText("Kidney disease")).toBeHidden();
+  expect((await alerts.locator("xpath=..").boundingBox())!.height).toBeLessThan(844 * 0.2);
+  await page.getByRole("region", { name: "Timeline" }).getByRole("listitem").last().scrollIntoViewIfNeeded();
+  await expect(alerts.getByText("Allergy: Penicillin")).toBeInViewport();
+  await expect(page.getByRole("list", { name: "Status" })).not.toBeInViewport();
+  await alerts.getByRole("button", { name: "Show all 6 alerts" }).click();
+  for (const problem of problems) await expect(alerts.getByText(problem)).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const problem of problems) await expect(alerts.getByText(problem)).toBeVisible();
+  await expect(alerts.getByRole("button")).toBeHidden();
+});
+
+test("on a phone an allergy is never behind the button, however it was recorded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  const problems = ["Seizure history", "Heart murmur", "Allergy: Cephalexin", "Severe chicken allergy"];
+  await page.route("**/rest/v1/rpc/read_patient_360", (route) => route.fulfill({ json: {
+    ...patientRead,
+    high_priority_problems: problems.map((title, i) => ({ id: `prob-${i}`, pet_id: luna, pet_name: "Luna", title })),
+  } }));
+  await page.goto(`/hub/patient/${luna}`);
+  const alerts = page.getByRole("list", { name: "Alerts" });
+  for (const allergy of ["Allergy: Penicillin", "Allergy: Cephalexin", "Severe chicken allergy"])
+    await expect(alerts.getByText(allergy)).toBeInViewport({ timeout: 30_000 });
+  await expect(alerts.getByText("Seizure history")).toBeHidden();
+  await alerts.getByRole("button", { name: "Show all 5 alerts" }).click();
+  for (const problem of problems) await expect(alerts.getByText(problem)).toBeVisible();
+});
+
 test("next steps deep-link into the owning tab and section", async ({ page }) => {
   await fixture(page);
   await page.goto(`/hub/patient/${luna}`);
@@ -200,8 +241,8 @@ test("household 360 aggregates pets and keeps legacy tab links working", async (
   const header = page.getByRole("region", { name: "Household summary" });
   await expect(header.getByRole("heading", { name: "Ada Lovelace" })).toBeVisible({ timeout: 30_000 });
   await expect(header).toContainText("2 active patients");
-  await expect(header.getByRole("list", { name: "Alerts and status" })).toContainText("Allergy (Luna): Penicillin");
-  await expect(header.getByRole("list", { name: "Alerts and status" })).toContainText("Luna: Seizure history");
+  await expect(header.getByRole("list", { name: "Alerts" })).toContainText("Allergy (Luna): Penicillin");
+  await expect(header.getByRole("list", { name: "Alerts" })).toContainText("Luna: Seizure history");
   const nextSteps = page.getByRole("list", { name: "Next steps" });
   await expect(nextSteps).toContainText("Luna: Visit note (SOAP) not signed");
   await expect(nextSteps.getByRole("link", { name: /Milo: Senior panel overdue/ })).toHaveAttribute("href", `/hub/patient/${milo}?tab=medical&section=labs`);
@@ -828,7 +869,7 @@ test("Add allergy saves a red alert that shows in the header at once", async ({ 
   await expect(page.getByRole("button", { name: "Save problem" })).toBeDisabled();
   await page.keyboard.type("Cephalexin");
   await page.getByRole("button", { name: "Save problem" }).click();
-  await expect(page.getByRole("list", { name: "Alerts and status" })).toContainText("Allergy: Cephalexin");
+  await expect(page.getByRole("list", { name: "Alerts" })).toContainText("Allergy: Cephalexin");
 });
 
 test("household cards fit a phone screen", async ({ page }) => {

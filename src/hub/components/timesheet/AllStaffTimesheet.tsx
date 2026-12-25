@@ -225,7 +225,7 @@ export function AllStaffTimesheet() {
             <CardTitle className="text-base">All staff entries</CardTitle>
             <div className="flex gap-2 self-start sm:self-auto">
               {hasFilters && (
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8">
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
                   <X className="h-3.5 w-3.5" /> Clear filters
                 </Button>
               )}
@@ -234,7 +234,6 @@ export function AllStaffTimesheet() {
                 size="sm"
                 onClick={exportCsv}
                 disabled={isLoading || isError || filtered.length === 0}
-                className="h-8"
               >
                 <Download className="h-3.5 w-3.5" /> Export CSV
               </Button>
@@ -354,10 +353,10 @@ export function AllStaffTimesheet() {
                           <TableCell className="text-muted-foreground">{e.note ?? "—"}</TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" aria-label="Edit entry" disabled={updateEntry.isPending || deleteEntry.isPending} onClick={() => openEdit(e)}>
+                              <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Edit entry" disabled={updateEntry.isPending || deleteEntry.isPending} onClick={() => openEdit(e)}>
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" aria-label="Delete entry" disabled={updateEntry.isPending || deleteEntry.isPending} onClick={() => setPendingDelete(e)}>
+                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label="Delete entry" disabled={updateEntry.isPending || deleteEntry.isPending} onClick={() => setPendingDelete(e)}>
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </div>

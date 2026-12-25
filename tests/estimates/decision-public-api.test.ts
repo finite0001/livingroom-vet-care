@@ -54,6 +54,12 @@ test('read verifies large exact UTF8 bytes, closed public projection and artifac
  assert.equal((await f.api.record(reviewedOp)).status,'recorded');
  await assert.rejects(f.api.record({...reviewedOp,request:{...reviewedOp.request,expected_publication_head:{event_id:id(9),version:2,record_hash:hash}}}));
  f.setOutput({...review,actor_id:id(2)});await assert.rejects(f.api.read());
+ // The review above carries the earlier clinic name; the current one and a later saved one follow.
+ const named=(name:string)=>({...review,review:{...review.review,practice:{...review.review.practice,name}}});
+ f.setOutput(named('The Living Room Vet'));assert.equal(await (await f.api.read()).document.text(),html);
+ f.setOutput(named('Synthetic Later Name'));assert.equal(await (await f.api.read()).document.text(),html);
+ f.setOutput(named(''));await assert.rejects(f.api.read());
+ f.setOutput({...review,review:{...review.review,practice:{...review.review.practice,domain:'example.test'}}});await assert.rejects(f.api.read());
  f.setOutput({...review,content_base64:Buffer.from('bad').toString('base64')});await assert.rejects(f.api.read());
  f.setOutput({...review,artifact:{...review.artifact,filename:`estimate-${id(8)}-draft-1-publication-${id(7)}.html`}});await assert.rejects(f.api.read());
 });

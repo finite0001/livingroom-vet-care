@@ -8,8 +8,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { practice, practiceAddress } from "@/config/practice";
-import { renderInvoiceDocument } from "./invoice-document";
+import { practiceDetailsAt } from "../../../../supabase/functions/_shared/practice-details.ts";
+import { invoiceDocumentSchema, renderInvoiceDocument } from "./invoice-document";
 
 interface InvoiceDocumentPreviewProps {
   invoiceId: string;
@@ -36,13 +36,9 @@ export function InvoiceDocumentPreview({
         p_client_id: clientId,
       });
       if (error) throw error;
-      setHtml(
-        renderInvoiceDocument(data, {
-          name: practice.name,
-          address: practiceAddress,
-          domain: practice.domain,
-        }),
-      );
+      // A reprint keeps the clinic's details from the day the invoice was issued.
+      const { issued_at } = invoiceDocumentSchema.parse(data);
+      setHtml(renderInvoiceDocument(data, await practiceDetailsAt(supabase, issued_at)));
     } catch {
       setError(
         "Invoice document could not be loaded. Retry to read the current invoice.",

@@ -1,4 +1,4 @@
-import { practice } from "@/config/practice";
+import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -50,6 +50,7 @@ const privacySections: readonly LegalSection[] = [
 ];
 
 const Privacy = () => {
+  const { practice } = usePracticeFacts();
   usePublicRouteMetadata("/privacy");
 
   return (
