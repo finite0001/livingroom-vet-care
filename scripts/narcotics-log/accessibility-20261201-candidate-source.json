@@ -22,12 +22,12 @@
       "sha256": "9b425c695bef09ea46b4a62f3a46420d671f78bcbb64d83fb2607cc64d8f95a5"
     },
     "package-lock.json": {
-      "bytes": 334236,
-      "sha256": "a38bacff5dce77fd83ab2150f86a67c82a831b10df54a86f5120f7556319b6d0"
+      "bytes": 334229,
+      "sha256": "b6df4f2d69d1103c9409c315f2e3133a2e9be1b9c87afc0ea86c94801174dafd"
     },
     "package.json": {
-      "bytes": 4876,
-      "sha256": "72af1b7f948c90d9d0f41bebcd7ebe17762a1a79f5eb6b7464bd4f37971442cd"
+      "bytes": 4877,
+      "sha256": "b673742d94b8b0b42a6a226165e2ed76f076c11ea67284ad3dd3c5d3226ac001"
     },
     "public/brand/living-room-vet-mark.svg": {
       "bytes": 12266,
@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 47190,
-      "sha256": "169cbe858998a70041c7cd21af2014f6f1b2fcc5e2b2040a6d5861a8f9f66d5b"
+      "bytes": 47323,
+      "sha256": "2a7dab5764a530c884b99c151ebdc86eeaec0694ccaa9413ae336984d211e931"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,

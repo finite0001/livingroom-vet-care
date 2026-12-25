@@ -545,6 +545,9 @@ WORKFORCE_EFFECTS = {
     }),
     233: dict(additions={"public.clinic_details_versions": 1, "public.price_permission_versions": 0},
         appended={"public.audit_logs": 1}),
+    # Functions, access rules and file limits only: no new tables or rows.
+    234: dict(additions={}),
+    235: dict(additions={}),
 }
 
 
