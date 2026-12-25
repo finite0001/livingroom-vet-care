@@ -122,6 +122,7 @@ const Contact = () => {
   const [sent, setSent] = useState(false);
   const thanksRef = useRef<HTMLHeadingElement>(null);
   const focusForm = useRef(false);
+  const problemField = useRef<string | null>(null);
   const endpoint = import.meta.env.VITE_CONTACT_INTAKE_URL ?? "";
   const verification = contactVerification(
     endpoint,
@@ -142,6 +143,15 @@ const Contact = () => {
     setEarlierNotice("");
     setSent(true);
   };
+  // After the messages are on the page: they move everything below them, which would
+  // stop a scroll that had already started and leave the field off the screen.
+  useEffect(() => {
+    const field = problemField.current && document.getElementById(problemField.current);
+    problemField.current = null;
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [errors]);
   useEffect(() => {
     if (sent) thanksRef.current?.focus();
     else if (focusForm.current) {
@@ -234,7 +244,7 @@ const Contact = () => {
       setErrors(fieldErrors);
       setIsSubmitting(false);
       const firstError = fieldOrder.find((name) => fieldErrors[name]);
-      if (firstError) document.getElementById(firstError)?.focus();
+      problemField.current = firstError ?? null;
       return;
     }
 

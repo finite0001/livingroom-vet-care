@@ -648,25 +648,25 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
           <caption className="sr-only">Invoice line items</caption>
           <thead>
             <tr>
-              <th className="p-2">Description</th>
+              <th className="px-1 py-2 md:px-2">Description</th>
               <th className="hidden p-2 md:table-cell">Quantity</th>
               <th className="hidden p-2 md:table-cell">Unit price</th>
-              <th className="p-2">Amount</th>
-              {record.status === "draft" && <th className="p-2"><span className="sr-only">Actions</span></th>}
+              <th className="px-1 py-2 md:px-2">Amount</th>
+              {record.status === "draft" && <th className="px-1 py-2 md:px-2"><span className="sr-only">Actions</span></th>}
             </tr>
           </thead>
           <tbody>
             {details.data.items.map((item) => (
               <tr key={item.id} className="border-t">
-                <td className="p-2">
+                <td className="px-1 py-2 md:px-2">
                   {item.description}
                   <span className="block text-xs text-muted-foreground md:hidden">{item.quantity} × {money(item.unit_price_cents)}</span>
                 </td>
                 <td className="hidden p-2 md:table-cell">{item.quantity}</td>
                 <td className="hidden p-2 md:table-cell">{money(item.unit_price_cents)}</td>
-                <td className="p-2">{money(item.amount_cents)}</td>
+                <td className="px-1 py-2 md:px-2">{money(item.amount_cents)}</td>
                 {record.status === "draft" && (
-                  <td className="p-2">
+                  <td className="px-1 py-2 md:px-2">
                     {canRemove(item) && (
                       <Button
                         size="sm"
@@ -690,13 +690,13 @@ function InvoiceEditor({ invoiceId, clientId, onPending, plannedPaymentPetId }: 
             ))}
             {suggestions.map(item => (
               <tr key={item.item_id} className="border-t">
-                <td className="p-2">
+                <td className="px-1 py-2 md:px-2">
                   {item.description} · Proposed service
                   <span className="block text-xs text-muted-foreground md:hidden">{item.quantity} × {billingAmount(item.unit_price_cents)}</span>
                 </td>
                 <td className="hidden p-2 md:table-cell">{item.quantity}</td>
                 <td className="hidden p-2 md:table-cell">{billingAmount(item.unit_price_cents)}</td>
-                <td className="p-2">{billingAmount(item.amount_cents)}</td>
+                <td className="px-1 py-2 md:px-2">{billingAmount(item.amount_cents)}</td>
               </tr>
             ))}
           </tbody>
