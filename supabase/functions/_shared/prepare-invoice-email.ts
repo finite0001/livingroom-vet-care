@@ -3,7 +3,7 @@ import {
   type InvoiceEmailIntent,
 } from "./invoice-email-payload.ts";
 import type { InvoiceEmailBundle } from "./invoice-email-payload.ts";
-import type { InvoicePractice } from "./invoice-document.ts";
+import { practiceDetailsAt } from "./practice-details.ts";
 export interface InvoiceEmailDatabase {
   rpc(
     name: string,
@@ -22,7 +22,6 @@ export interface InvoiceEmailPreparationDependencies {
     token: string,
   ) => Promise<{ actorId: string; db: InvoiceEmailDatabase } | null>;
   service: InvoiceEmailDatabase;
-  practice: InvoicePractice;
   sender: { from: string; replyTo: string };
 }
 async function rpc(
@@ -98,7 +97,7 @@ export function createPrepareInvoiceEmailHandler(
           context.request,
           context.bundle,
           deps.sender,
-          deps.practice,
+          await practiceDetailsAt(deps.service, context.bundle.document.issued_at),
         );
         await rpc(deps.service, "capture_invoice_email_payload", {
           p_request_id: args.p_request_id,

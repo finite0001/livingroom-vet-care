@@ -281,7 +281,13 @@ test("staff capture persists hashes and frozen artifacts only; lost retry/recove
       }
       if (name === "document_link_capture_context")
         return { data: { grant: g, captured: captures > 0 }, error: null };
+      if (name === "clinic_details_at") {
+        assert.equal(args.p_at, (g.source_bundle as { document: { issued_at: string } }).document.issued_at);
+        return { data: { name: "Synthetic Clinic", address: { street: "1 Synthetic Way", city: "Boulder", state: "CO" } }, error: null };
+      }
       if (name === "capture_document_link") {
+        const { artifacts } = JSON.parse(String(args.p_payload_text)) as { artifacts: { content: string }[] };
+        assert.match(atob(artifacts[0].content), /<h1>Synthetic Clinic<\/h1><p>1 Synthetic Way, Boulder, CO<\/p>/);
         captures++;
         const cap = await materializeDocumentLink(g, c);
         assert.equal(args.p_token_hash, cap.token_hash);
@@ -307,7 +313,6 @@ test("staff capture persists hashes and frozen artifacts only; lost retry/recove
     config: c,
     service: db,
     authenticate: async () => ({ actorId: id, db }),
-    practice,
     download: async () => new Uint8Array(),
   };
   const handler = createStaffDocumentLinkHandler(deps, "prepare");

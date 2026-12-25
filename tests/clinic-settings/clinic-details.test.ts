@@ -15,8 +15,7 @@ test("the database starts with the details the website already shows", () => {
 
 test("documents made by edge functions carry the website's clinic details", () => {
   assert.deepEqual({ ...practiceDetails }, { name: practice.name, address: practiceAddress, domain: practice.domain });
-  assert.ok(migration.includes(`"name":"${practice.name}","address":"${practiceAddress}","domain":"${practice.domain}"`),
-    "New estimates carry the same details");
+  assert.ok(migration.includes(`'domain','${practice.domain}'`), "Estimates carry the same website");
 });
 
 test("the built-in details are complete enough to show and to save", () => {

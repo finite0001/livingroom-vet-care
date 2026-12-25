@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-  estimatePublicationSnapshotSchema, renderEstimatePublication, estimatePublicationArtifact, estimateIssuedNames,
+  estimatePublicationSnapshotSchema, renderEstimatePublication, estimatePublicationArtifact,
   type EstimatePublicationSnapshot,
 } from "../../supabase/functions/_shared/estimate-publication-document.ts";
 import { estimateLineCents } from "../../src/hub/features/estimates/estimate-api.ts";
@@ -36,15 +36,19 @@ test("retained artifact is deterministic UTF-8 with exact digest and canonical i
 });
 
 test("an estimate keeps the clinic name it was issued under", async () => {
-  assert.deepEqual([...estimateIssuedNames], ["The Living Room Vet", "The Living Room Veterinary Care"]);
   const current = renderEstimatePublication(snapshot());
   assert.match(current, /<h1>The Living Room Vet<\/h1>/);
   const earlier = snapshot(); earlier.practice.name = "The Living Room Veterinary Care";
   assert.equal(estimatePublicationSnapshotSchema.safeParse(earlier).success, true);
   // Only the name differs, so a stored document still matches its stored digest.
   assert.equal(renderEstimatePublication(earlier), current.replaceAll("The Living Room Vet<", "The Living Room Veterinary Care<"));
-  const other = { ...snapshot(), practice: { ...snapshot().practice, name: "Another Clinic" } };
-  assert.equal(estimatePublicationSnapshotSchema.safeParse(other).success, false);
+  // A later name or address prints as saved. Which ones were ever saved is the database's
+  // check: supabase/tests/estimate_clinic_name.test.sql refuses any other clinic.
+  const moved = snapshot(); Object.assign(moved.practice, { name: "Synthetic <Clinic>", address: "1 Synthetic Way, Boulder, CO" });
+  assert.match(renderEstimatePublication(moved), /<h1>Synthetic &lt;Clinic&gt;<\/h1><p>1 Synthetic Way, Boulder, CO/);
+  for (const wrong of [{ name: "" }, { name: " Padded" }, { name: "x".repeat(121) }, { address: "" }, { address: 7 }, { domain: "example.test" }, { version: 2 }]) {
+    assert.equal(estimatePublicationSnapshotSchema.safeParse({ ...snapshot(), practice: { ...snapshot().practice, ...wrong } }).success, false, JSON.stringify(wrong));
+  }
 });
 
 test("untrusted display and pricing text remain escaped under restrictive CSP", () => {
