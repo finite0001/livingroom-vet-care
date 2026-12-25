@@ -1,6 +1,7 @@
 -- Follow-ups from the failure review: marking a message problem handled, writing a
 -- stopped care reminder again with current details, saving a new note only once, and
 -- telling the truth about scheduled jobs that were switched off or never watched.
+-- Also two owner decisions about visit reminders (parts 6 and 7).
 -- No consent, suppression, sending-hours, approval or signing rule changes here.
 
 -- 1. "Mark handled". A person's own record beside the message. The message itself is
@@ -212,7 +213,8 @@ begin
  if p_outbox_ids is null or cardinality(p_outbox_ids)>100 then raise exception 'Up to 100 messages at a time' using errcode='23514';end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'revision',o.revision,
    'handled',exists(select 1 from public.message_problem_reviews r where r.outbox_id=o.id and r.outbox_revision=o.revision),
-   'written_again',exists(select 1 from public.reminder_outbox_links l join public.care_reminder_jobs n on n.replaces_job_id=l.job_id where l.job_kind='care' and l.outbox_id=o.id)) order by o.id)
+   'written_again',exists(select 1 from public.reminder_outbox_links l join public.care_reminder_jobs n on n.replaces_job_id=l.job_id where l.job_kind='care' and l.outbox_id=o.id)
+    or exists(select 1 from public.reminder_outbox_links l join public.appointment_reminders n on n.replaces_reminder_id=l.job_id where l.job_kind='appointment' and l.outbox_id=o.id)) order by o.id)
   from public.communication_outbox o where o.id=any(p_outbox_ids)),'[]');
 end $$;
 
@@ -423,3 +425,382 @@ revoke all on function public.mark_message_handled(uuid,uuid,uuid,bigint,text),p
 grant execute on function public.mark_message_handled(uuid,uuid,uuid,bigint,text),public.read_handled_messages(uuid,timestamptz,uuid,integer),
  public.read_message_problem_facts(uuid,uuid[]),public.save_new_clinical_encounter(uuid,uuid,timestamptz,text,text,text,text,text,text),
  public.save_new_clinical_addendum(uuid,uuid,text),public.settle_clinical_save(uuid) to authenticated;
+
+-- 6 and 7. Owner decisions on visit reminders.
+-- 6. A visit's reminder no longer stops because the person who last saved the visit, or
+-- wrote the wording, has left. The approver must still be active.
+-- 7. After a client stops texts, a visit's reminder goes by email when email is allowed and
+-- approved email wording exists. If they start texts again, unsent reminders go by text.
+-- Each reminder still has one message at most: a changed channel is a new row that names the
+-- stopped one, and nothing that was ever handed to a provider is written again.
+alter table public.appointment_reminders
+ add column texts_stopped boolean not null default false,
+ add column replaces_reminder_id uuid unique references public.appointment_reminders(id),
+ add constraint appointment_reminders_texts_stopped_email check(not texts_stopped or channel='EMAIL');
+comment on column public.appointment_reminders.texts_stopped is 'By email only because the client stopped texts.';
+alter table public.appointment_reminders drop constraint appointment_reminders_revision_unique;
+alter table public.appointment_reminders add constraint appointment_reminders_revision_unique
+ unique nulls not distinct(appointment_id,appointment_version,remind_at,channel,replaces_reminder_id);
+
+-- True once the client said stop. Never having agreed to texts is a different case.
+create function public.client_texts_stopped_internal(p_client_id uuid) returns boolean
+language sql stable security definer set search_path=public as $$
+ select exists(select 1 from public.clients c cross join lateral(select public.communication_recipient('SMS',c.primary_phone) as phone)r
+ where c.id=p_client_id and r.phone is not null and (
+  exists(select 1 from public.communication_suppressions s where s.channel='SMS' and s.recipient=r.phone)
+  or exists(select 1 from public.communication_provider_events e where e.provider='twilio' and e.event_type='inbound' and e.state in('pending','claimed','review')
+   and e.metadata->>'opt_action'='STOP' and e.metadata->>'from'=r.phone)
+  or exists(select 1 from public.sms_consent s where s.client_id=c.id and public.communication_recipient('SMS',s.phone_number)=r.phone and not s.opted_in and s.opted_out_at is not null)))
+$$;
+
+create function public.visit_reminder_wording_ready_internal(p_visit_type text,p_channel text) returns boolean
+language sql stable security definer set search_path=public as $$
+ select exists(select 1 from public.reminder_automation_policies p join public.care_message_templates t on t.id=p.message_template_id
+  where p.source_kind=public.appointment_reminder_policy_source(p_visit_type) and p.channel=p_channel and p.enabled and public.is_active_staff(p.approved_by)
+   and t.active and t.version=p.message_template_version and upper(t.channel)=p.channel and public.appointment_reminder_wording_ok(p.source_kind,t.body,p.subject))
+$$;
+
+-- Null when this visit's reminder may go by email, else the first thing in the way.
+create function public.visit_email_blocker_internal(p_client_id uuid,p_visit_type text) returns text
+language sql stable security definer set search_path=public as $$
+ select case when r.email is null then 'no_email' when public.communication_is_suppressed('EMAIL',r.email,c.id) then 'not_allowed'
+  when not public.visit_reminder_wording_ready_internal(p_visit_type,'EMAIL') then 'no_wording' end
+ from public.clients c cross join lateral(select public.communication_recipient('EMAIL',c.primary_email) as email)r where c.id=p_client_id
+$$;
+
+-- The one rule for which channel a reminder uses now. A reminder that was sent, may have
+-- been sent, was handled by a person or was stopped for another reason keeps its channel.
+create function public.visit_reminder_channel_internal(p_reminder public.appointment_reminders) returns text
+language plpgsql stable security definer set search_path=public as $$
+declare a public.appointments;l public.reminder_outbox_links;o public.communication_outbox;stopped boolean;begin
+ if p_reminder.channel='EMAIL' and not p_reminder.texts_stopped then return 'EMAIL';end if;
+ select * into l from public.reminder_outbox_links where job_kind='appointment' and job_id=p_reminder.id;
+ if l.job_id is null and p_reminder.status<>'PENDING' or p_reminder.status not in('PENDING','SKIPPED') or p_reminder.error_message is not distinct from 'Patient inactive' then return p_reminder.channel;end if;
+ if l.state='queued' then
+  select * into o from public.communication_outbox where id=l.outbox_id;
+  if o.first_attempt_at is not null or o.attempt_started_at is not null or o.attempt_count<>0 or o.provider_message_id is not null
+   or (o.state in('pending','claimed') or o.state='failed' and o.last_error in('reminder_source_or_recipient_ineligible','recipient_or_actor_ineligible','recipient_suppressed','reminder_channel_changed')) is not true
+   or exists(select 1 from public.message_problem_reviews where outbox_id=o.id) then return p_reminder.channel;end if;
+ end if;
+ select * into a from public.appointments where id=p_reminder.appointment_id;
+ stopped:=public.client_texts_stopped_internal(a.client_id);
+ if p_reminder.channel='SMS' then
+  return case when stopped and public.visit_email_blocker_internal(a.client_id,a.visit_type) is null then 'EMAIL' else 'SMS' end;
+ end if;
+ return case when not stopped and public.visit_reminder_wording_ready_internal(a.visit_type,'SMS')
+  and exists(select 1 from public.clients c cross join lateral(select public.communication_recipient('SMS',c.primary_phone) as phone)r
+   where c.id=a.client_id and r.phone is not null and not public.communication_is_suppressed('SMS',r.phone,c.id)) then 'SMS' else 'EMAIL' end;
+end $$;
+
+-- A visit booked after a STOP already gets an email row. Remember why, so a START can undo it.
+create function public.appointment_reminder_texts_stopped() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+ new.texts_stopped:=new.channel='EMAIL' and (new.texts_stopped or exists(select 1 from public.appointments a join public.clients c on c.id=a.client_id
+  where a.id=new.appointment_id and coalesce(c.preferred_channel::text,'SMS')<>'EMAIL' and public.client_texts_stopped_internal(c.id)));
+ return new;
+end $$;
+create trigger appointment_reminder_texts_stopped before insert on public.appointment_reminders
+ for each row execute function public.appointment_reminder_texts_stopped();
+
+-- Runs before each queueing pass. Safe to repeat: one replacement per stopped row, and a
+-- message a worker holds or has tried is left alone.
+create function public.move_visit_reminders_internal() returns void language plpgsql security definer set search_path=public as $$
+declare _lrv_care_gate boolean:=public.care_eligibility_lock();r record;ar public.appointment_reminders;l public.reminder_outbox_links;o public.communication_outbox;target text;begin
+ for r in select x.id from public.appointment_reminders x join public.appointments a on a.id=x.appointment_id and a.version=x.appointment_version
+   join public.pets p on p.id=a.pet_id and p.client_id=a.client_id and p.archived_at is null and p.deceased_at is null
+  where a.status in('SCHEDULED','CONFIRMED') and a.scheduled_at>now() and x.status in('PENDING','SKIPPED')
+   and not exists(select 1 from public.appointment_reminders n where n.replaces_reminder_id=x.id)
+   and public.visit_reminder_channel_internal(x)<>x.channel order by x.id
+ loop
+  select * into l from public.reminder_outbox_links where job_kind='appointment' and job_id=r.id for update;
+  o:=null;
+  if l.state='queued' then
+   select * into o from public.communication_outbox where id=l.outbox_id and state in('pending','failed') for update skip locked;
+   if o.id is null then continue;end if;
+  end if;
+  select * into ar from public.appointment_reminders where id=r.id for update;
+  target:=public.visit_reminder_channel_internal(ar);
+  if target=ar.channel then continue;end if;
+  if l.job_id is null then
+   update public.appointment_reminders set channel=target,texts_stopped=target='EMAIL' where id=ar.id;
+   continue;
+  end if;
+  if o.state='pending' then
+   update public.communication_outbox set state='failed',last_error='reminder_channel_changed',updated_at=clock_timestamp() where id=o.id;
+  end if;
+  if l.state='queued' then
+   update public.reminder_outbox_links set invalidated_at=coalesce(invalidated_at,clock_timestamp()),reason=coalesce(reason,'reminder_channel_changed') where job_kind='appointment' and job_id=ar.id;
+  end if;
+  perform public.block_reminder_job('appointment',ar.id,'Reminder channel changed');
+  insert into public.appointment_reminders(appointment_id,appointment_version,remind_at,channel,texts_stopped,status,replaces_reminder_id)
+   values(ar.appointment_id,ar.appointment_version,ar.remind_at,target,target='EMAIL','PENDING',ar.id);
+ end loop;
+end $$;
+revoke all on function public.client_texts_stopped_internal(uuid),public.visit_reminder_wording_ready_internal(text,text),public.visit_email_blocker_internal(uuid,text),
+ public.visit_reminder_channel_internal(public.appointment_reminders),public.appointment_reminder_texts_stopped(),public.move_visit_reminders_internal() from public,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.queue_due_reminders(p_limit integer DEFAULT 25)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare _lrv_care_gate boolean:=public.care_eligibility_lock(); candidate record;job public.care_reminder_jobs;link public.reminder_outbox_links;queued integer=0;blocked integer=0;skipped integer=0;
+begin perform public.communication_require_service();if p_limit is null or p_limit not between 1 and 100 then raise exception 'Queue limit must be 1 to 100' using errcode='23514';end if;
+ perform public.move_visit_reminders_internal();
+ for candidate in
+ select * from public.reminder_scheduler_candidates_internal() order by job_kind,source_kind,source_id limit p_limit
+ loop
+  begin
+   if candidate.job_kind='care' then job=public.enqueue_care_reminder(coalesce(candidate.job_id,gen_random_uuid()),candidate.source_kind,candidate.source_id,candidate.source_version,candidate.template_id,candidate.template_version);candidate.job_id=job.id;end if;
+   link=public.queue_reminder_outbox(candidate.job_kind,candidate.job_id,candidate.policy_id);
+   if link.state='queued' then queued=queued+1;else blocked=blocked+1;end if;
+  exception when sqlstate 'PT409' or sqlstate '23514' or sqlstate '42501' then skipped=skipped+1;end;
+ end loop;return jsonb_build_object('queued',queued,'blocked',blocked,'skipped',skipped,'dispatched',false);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.reminder_delivery_context(p_job_kind text, p_job_id uuid, p_policy_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare _lrv_care_gate boolean:=public.care_eligibility_lock(); policy public.reminder_automation_policies;t public.care_message_templates;j public.care_reminder_jobs;ar public.appointment_reminders;a public.appointments;v public.patient_vaccine_due_plans;l public.patient_lab_orders;p public.pets;c public.clients;actor uuid;source jsonb;body text;care_name text;due date;part record;recipient text;cp public.patient_care_plans;w public.care_plan_delivery_windows;result jsonb;own_outbox uuid;
+begin
+ select * into policy from public.reminder_automation_policies where id=p_policy_id for share;
+ if policy.id is null or not policy.enabled or not public.is_active_staff(policy.approved_by) then return null;end if;
+ select * into t from public.care_message_templates where id=policy.message_template_id for share;
+ if t.id is null or not t.active or t.version<>policy.message_template_version or upper(t.channel)<>policy.channel or (p_job_kind is distinct from 'appointment' and not public.is_active_staff(t.updated_by)) then return null;end if;
+ if p_job_kind='care' then
+  select * into j from public.care_reminder_jobs where id=p_job_id for update;
+  if j.id is null or j.status<>'pending' or j.source_kind<>policy.source_kind or upper(j.channel)<>policy.channel or j.message_template_id<>t.id or j.message_template_version<>t.version or j.scheduled_on>(clock_timestamp() at time zone 'America/Denver')::date then return null;end if;
+  if j.source_kind='vaccine' then select * into v from public.patient_vaccine_due_plans where id=j.source_id for share;
+   if v.id is null or v.version<>j.source_version or v.status<>'current' or not v.reminders_enabled or v.pet_id<>j.pet_id or v.current_due_on<>j.due_on or exists(select 1 from public.patient_treatment_corrections where treatment_id=v.treatment_id) then return null;end if;
+   source=to_jsonb(v);actor=v.updated_by;
+  elsif j.source_kind='care_plan' then
+   select * into cp from public.patient_care_plans where id=j.source_id for share;
+   if cp.id is null or cp.version<>j.source_version or not cp.reminders_enabled or cp.pet_id<>j.pet_id or cp.due_on<>j.due_on or not public.care_plan_source_is_current(cp.id) then return null;end if;
+   select outbox_id into own_outbox from public.reminder_outbox_links where job_kind='care' and job_id=j.id;
+   if public.care_occurrence_has_handoff(cp.occurrence_id,own_outbox) then return null;end if;
+   source=to_jsonb(cp);actor=cp.updated_by;
+  else select * into l from public.patient_lab_orders where id=j.source_id for share;
+   if l.id is null or l.version<>j.source_version or l.status not in ('planned','ordered') or not l.reminders_enabled or l.pet_id<>j.pet_id or l.due_date is distinct from j.due_on then return null;end if;
+   source=to_jsonb(l);actor=l.updated_by;
+  end if;
+  if source is distinct from j.source_snapshot or actor is distinct from (j.source_snapshot->>'updated_by')::uuid then return null;end if;
+  select * into p from public.pets where id=j.pet_id for share;
+  if p.client_id is distinct from j.client_id then return null;end if;body=j.rendered_body;due=j.due_on;
+ elsif p_job_kind='appointment' then
+  select * into ar from public.appointment_reminders where id=p_job_id for update;
+  if ar.id is null or ar.status<>'PENDING' or ar.remind_at>clock_timestamp() or ar.channel<>policy.channel or policy.source_kind not in ('appointment','housecall','teleconsult') then return null;end if;
+  select * into a from public.appointments where id=ar.appointment_id for share;
+  if a.id is null or a.version<>ar.appointment_version or a.status not in ('SCHEDULED','CONFIRMED') or a.scheduled_at<=clock_timestamp() or a.pet_id is null then return null;end if;
+  -- Sent in the name of whoever approved the rules, not whoever last saved the visit. A queued message keeps its sender.
+  actor=coalesce((select approving_actor_id from public.reminder_outbox_links where job_kind='appointment' and job_id=ar.id),policy.approved_by);source=to_jsonb(a);select * into p from public.pets where id=a.pet_id for share;
+  if p.client_id is distinct from a.client_id then return null;end if;
+  if public.visit_reminder_channel_internal(ar) is distinct from ar.channel then return null;end if;
+  due=(a.scheduled_at at time zone 'America/Denver')::date;
+  if policy.source_kind is distinct from public.appointment_reminder_policy_source(a.visit_type)
+    or public.appointment_reminder_wording_ok(policy.source_kind,t.body,policy.subject) is not true
+    then return null; end if;
+  body := public.render_appointment_reminder(a, p.name, t.body);
+  if body is null then return null; end if;
+ else return null;end if;
+ if p.id is null or p.archived_at is not null or p.deceased_at is not null or actor is null or not public.is_active_staff(actor) then return null;end if;
+ select * into c from public.clients where id=p.client_id for share;
+ recipient=public.communication_recipient(policy.channel,case when policy.channel='EMAIL' then c.primary_email else c.primary_phone end);
+ if recipient is null or public.communication_is_suppressed(policy.channel,recipient,c.id) or length(body)<1 or (policy.channel='SMS' and length(body)>1600) then return null;end if;
+ if policy.source_kind='care_plan' then
+  select * into w from public.care_plan_delivery_windows where policy_id=policy.id for share;
+  if w.policy_id is null or public.appointment_reminder_channel(c.id) is distinct from policy.channel then return null;end if;
+ end if;
+ result:=jsonb_build_object('job_kind',p_job_kind,'job_id',p_job_id,'policy',to_jsonb(policy),'template',to_jsonb(t),'source',source,'actor_id',actor,'pet_id',p.id,'patient_name',p.name,'client_id',c.id,'recipient',recipient,'channel',policy.channel,'subject',policy.subject,'body',body,'due_on',due);
+ if policy.source_kind='care_plan' then result:=result||jsonb_build_object('send_window',to_jsonb(w));end if;
+ return result;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.preview_appointment_reminders(p_actor_id uuid, p_appointment_id uuid, p_pet_id uuid, p_appointment_version integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  a public.appointments;
+  pet public.pets;
+  client public.clients;
+  jobs jsonb;
+begin
+  perform public.clinical_dictation_actor(p_actor_id);
+  select * into a from public.appointments
+    where id = p_appointment_id and pet_id = p_pet_id and version = p_appointment_version;
+  if not found then raise exception 'Reopen the current appointment' using errcode = 'PT409'; end if;
+  select * into pet from public.pets where id = a.pet_id and client_id = a.client_id;
+  if not found then raise exception 'Review this household and patient' using errcode = 'PT409'; end if;
+  select * into strict client from public.clients where id = a.client_id;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', ar.id, 'remind_at', ar.remind_at, 'channel', now_by.channel, 'texts_stopped', now_by.channel='EMAIL' and ar.status<>'SKIPPED' and public.client_texts_stopped_internal(client.id), 'status', ar.status,
+    'delivery', case when review.blocked then 'blocked' else outbound.state end,
+    'subject', case when not review.blocked then coalesce(outbound.subject, policy.subject) end,
+    'body', case when not review.blocked then coalesce(outbound.body, rendered.body) end,
+    'eligibility', case
+      when review.blocked then 'blocked'
+      when ar.status = 'SKIPPED' or a.status not in ('SCHEDULED','CONFIRMED') or a.scheduled_at <= now() then 'inactive'
+      when pet.archived_at is not null or pet.deceased_at is not null then 'inactive'
+      when now_by.channel='SMS' and exists(select 1 from public.clients other where other.id <> client.id
+        and public.communication_recipient('SMS',other.primary_phone)=recipient.value) then 'shared_phone'
+      when recipient.value is null or public.communication_is_suppressed(now_by.channel,recipient.value,client.id) then 'suppressed'
+      when policy.id is null or not policy.enabled then 'policy_off'
+      when t.id is null or not public.is_active_staff(policy.approved_by)
+        or nullif(rendered.body,'') is null or (now_by.channel='SMS' and length(rendered.body)>1600) then 'wording'
+      else 'eligible' end
+    ) order by ar.remind_at), '[]') into jobs
+  from public.appointment_reminders ar
+  cross join lateral (select public.visit_reminder_channel_internal(ar) as channel) now_by
+  left join public.reminder_automation_policies policy on policy.channel=now_by.channel
+    and policy.source_kind=public.appointment_reminder_policy_source(a.visit_type)
+  left join public.care_message_templates t on t.id=policy.message_template_id
+    and t.version=policy.message_template_version and t.active and upper(t.channel)=now_by.channel
+    and public.appointment_reminder_wording_ok(policy.source_kind,t.body,policy.subject)
+  left join public.reminder_outbox_links link on link.job_kind='appointment' and link.job_id=ar.id
+  left join public.communication_outbox outbound on outbound.id=link.outbox_id
+  -- An old outbox item might predate the dedicated house-call policy.
+  -- Never present superseded wording as the pending message for this visit.
+  cross join lateral (select link.job_id is not null and (
+    link.invalidated_at is not null or link.state='blocked'
+    or (outbound.state in ('pending','claimed') and outbound.attempt_started_at is null
+      and (policy.id is distinct from link.policy_id or policy.version is distinct from link.policy_version
+        or policy.enabled is not true or t.id is null))
+  ) as blocked) review
+  cross join lateral (select public.render_appointment_reminder(a,pet.name,t.body) as body) rendered
+  cross join lateral (select public.communication_recipient(now_by.channel,
+    case when now_by.channel='EMAIL' then client.primary_email else client.primary_phone end) as value) recipient
+  where ar.appointment_id=a.id and ar.appointment_version=a.version
+    and not exists(select 1 from public.appointment_reminders n where n.replaces_reminder_id=ar.id);
+  return jsonb_build_object('appointment_id',a.id,'appointment_version',a.version,'pet_id',pet.id,
+    'offsets',a.reminder_offsets,'jobs', jobs);
+end $function$;
+
+-- The status and the departure list no longer name wording or saved visits as a reason visit reminders stop.
+CREATE OR REPLACE FUNCTION public.read_reminder_delivery_status(p_actor_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+ perform public.clinic_settings_actor(p_actor_id);
+ return (select coalesce(jsonb_agg(jsonb_build_object('policy_id',s.id,'source_kind',s.source_kind,'channel',s.channel,'status',s.status,
+   'approved_by',s.approved_by,'approved_by_name',(select coalesce(nullif(trim(full_name),''),'Staff') from profiles where id=s.approved_by))
+   order by s.source_kind,s.channel),'[]')
+  from (
+   select p.id,p.source_kind,p.channel,p.approved_by,case
+    when not p.enabled then 'off'
+    when not public.is_active_staff(p.approved_by) then 'stopped_approver_inactive'
+    when t.id is null or not t.active or t.version<>p.message_template_version or upper(t.channel)<>p.channel then 'stopped_wording_changed'
+    when p.source_kind not in('appointment','housecall','teleconsult') and not public.is_active_staff(t.updated_by) then 'stopped_wording_editor_inactive'
+    else 'on' end as status
+   from reminder_automation_policies p left join care_message_templates t on t.id=p.message_template_id
+   union all
+   select i.id,'invoice',null,i.actor_id,case
+    when (i.definition->>'enabled')::boolean is distinct from true then 'off'
+    when not public.is_active_staff(i.actor_id) or not public.has_role(i.actor_id,'ADMIN') then 'stopped_approver_inactive'
+    else 'on' end
+   from (select * from invoice_reminder_policies order by version desc limit 1) i
+  ) s);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.read_staff_departure(p_actor_id uuid, p_staff_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare person profiles;today date:=(clock_timestamp() at time zone 'America/Denver')::date;begin
+ perform public.clinic_settings_actor(p_actor_id,true);
+ select * into person from profiles where id=p_staff_id;
+ if not found then raise exception 'Choose a staff member' using errcode='23514';end if;
+ return jsonb_build_object(
+  'staff',jsonb_build_object('id',person.id,'name',coalesce(nullif(trim(person.full_name),''),'Staff'),'active',person.is_active),
+  'reminder_approvals',(select coalesce(jsonb_agg(jsonb_build_object('policy_id',s.id,'source_kind',s.source_kind,'channel',s.channel) order by s.source_kind,s.channel),'[]')
+   from (select id,source_kind,channel from reminder_automation_policies where enabled and approved_by=p_staff_id
+    union all select i.id,'invoice',null from (select * from invoice_reminder_policies order by version desc limit 1) i
+     where i.actor_id=p_staff_id and (i.definition->>'enabled')::boolean) s),
+  'reminder_wording',(select coalesce(jsonb_agg(jsonb_build_object('template_id',t.id,'name',t.name,'channel',upper(t.channel),
+     'in_use',exists(select 1 from reminder_automation_policies p where p.enabled and p.message_template_id=t.id
+       and p.source_kind not in('appointment','housecall','teleconsult'))) order by t.name,t.id),'[]')
+   from care_message_templates t where t.active and t.updated_by=p_staff_id),
+  'visits_assigned',(select jsonb_build_object('count',count(*),'next',(select coalesce(jsonb_agg(jsonb_build_object(
+      'id',n.id,'scheduled_at',n.scheduled_at,'visit_type',n.visit_type) order by n.scheduled_at,n.id),'[]')
+     from (select * from appointments where assigned_dvm_id=p_staff_id and status in('SCHEDULED','CONFIRMED') and scheduled_at>now()
+      order by scheduled_at,id limit 20) n))
+   from appointments where assigned_dvm_id=p_staff_id and status in('SCHEDULED','CONFIRMED') and scheduled_at>now()),
+  'visits_last_saved',(select count(*) from appointments where updated_by=p_staff_id and status in('SCHEDULED','CONFIRMED') and scheduled_at>now()),
+  'care_reminders',(select count(*) from care_reminder_jobs where status='pending' and source_snapshot->>'updated_by'=p_staff_id::text),
+  'invoice_reminders',(select count(*) from invoice_reminder_terms t join billing_invoices i on i.id=t.invoice_id
+   where t.actor_id=p_staff_id and t.enabled and i.status='issued'
+    and not exists(select 1 from invoice_reminder_terms n where n.invoice_id=t.invoice_id and n.version>t.version)),
+  'queued_messages',(select count(*) from communication_outbox where created_by=p_staff_id and state in('pending','claimed')),
+  'active_seals',(select count(*) from prescription_seal_events s join native_prescription_authorizations a on a.id=s.authorization_id
+   where s.actor_id=p_staff_id and s.action='issue'
+    and not exists(select 1 from prescription_seal_events n where n.authorization_id=s.authorization_id and n.event_version>s.event_version)
+    and not exists(select 1 from native_prescription_authorization_events e where e.authorization_id=s.authorization_id)
+    and coalesce((a.document#>>'{artifact,expires_on}')::date>=today,true)),
+  -- Client links open only while the person who sent them is active. A signed form
+  -- for a visit that is not finished stops counting too, so it is listed here.
+  'secure_links',jsonb_build_object(
+   'documents',(select count(*) from document_link_grants where actor_id=p_staff_id and state='reviewed' and expires_at>now()),
+   'payments',(select count(*) from payment_collection_grants g where g.actor_id=p_staff_id and g.expires_at>now()
+    and public.payment_collection_state_internal(g.id)='reviewed'),
+   'estimates',(select count(*) from native_estimate_decision_grants g where g.actor_id=p_staff_id and g.expires_at>now()
+    and exists(select 1 from native_estimate_decision_grant_events e join native_estimate_decision_operations o on o.id=e.id
+     where e.grant_id=g.id and o.mutation->>'kind'='activate')
+    and not exists(select 1 from native_estimate_decision_grant_events e join native_estimate_decision_operations o on o.id=e.id
+     where e.grant_id=g.id and o.mutation->>'kind'='revoke')),
+   'forms',(select count(*) from procedure_authorization_requests r where r.actor_id=p_staff_id and r.expires_at>now()
+    and not exists(select 1 from procedure_authorization_closures c where c.request_id=r.id)
+    and not exists(select 1 from procedure_authorization_closeouts c where c.approved_request_id=r.id)
+    and not exists(select 1 from procedure_authorization_decisions d where d.request_id=r.id and not d.approved))),
+  'price_permission',public.has_price_grant(p_staff_id));
+end $function$;
+
+-- Same list as before, read through the rule above, plus the visits whose reminder goes by
+-- email because the client stopped texts.
+create or replace function public.read_visits_without_reminder(p_actor_id uuid) returns jsonb
+language plpgsql stable security definer set search_path=public as $$
+begin
+ perform public.clinic_settings_actor(p_actor_id);
+ return (with reminders as (
+  select a.id,a.scheduled_at,a.client_id,a.pet_id,n.channel,ar.status,l.job_id is not null as tried,e.stopped,e.blocker,
+   r.recipient is null or public.communication_is_suppressed(n.channel,r.recipient,a.client_id) or (n.channel='EMAIL' and e.stopped and e.blocker is not null) as not_allowed,
+   ar.status='SENT' or coalesce(l.state='queued' and o.state in('accepted','delivered','uncertain'),false) as sent,
+   case when l.job_id is null then ar.status='PENDING' else n.channel<>ar.channel or l.state='queued' and o.state in('pending','claimed') end as waiting
+  from public.appointments a join public.clients c on c.id=a.client_id
+  join public.appointment_reminders ar on ar.appointment_id=a.id and ar.appointment_version=a.version
+   and not exists(select 1 from public.appointment_reminders later where later.replaces_reminder_id=ar.id)
+  left join public.reminder_outbox_links l on l.job_kind='appointment' and l.job_id=ar.id
+  left join public.communication_outbox o on o.id=l.outbox_id
+  cross join lateral (select public.visit_reminder_channel_internal(ar) as channel) n
+  cross join lateral (select n.channel='SMS' or ar.texts_stopped or n.channel<>ar.channel as usually_text) u
+  cross join lateral (select u.usually_text and public.client_texts_stopped_internal(c.id) as stopped,public.visit_email_blocker_internal(c.id,a.visit_type) as blocker) e
+  cross join lateral (select public.communication_recipient(n.channel,case when n.channel='EMAIL' then c.primary_email else c.primary_phone end) as recipient) r
+  where a.status in('SCHEDULED','CONFIRMED') and a.scheduled_at>now()
+ ), visits as (
+  select id,scheduled_at,client_id,pet_id,(array_agg(channel order by channel) filter(where not_allowed))[1] as channel,
+   bool_or(stopped) as stopped,max(blocker) filter(where stopped) as blocker
+  from reminders group by id,scheduled_at,client_id,pet_id
+  having bool_or(not_allowed and (waiting or tried)) and not bool_or(sent) and not bool_or(waiting and not not_allowed)
+ ), by_email as (
+  select id,scheduled_at,client_id,pet_id from reminders where stopped and channel='EMAIL' and waiting and not not_allowed
+  group by id,scheduled_at,client_id,pet_id
+ )
+ select jsonb_build_object('count',(select count(*) from visits),'visits',(select coalesce(jsonb_agg(jsonb_build_object(
+   'id',v.id,'scheduled_at',v.scheduled_at,'client_id',v.client_id,'client_name',c.full_name,'phone',c.primary_phone,'pet_name',p.name,'channel',v.channel,
+   'email_blocker',case when v.stopped then v.blocker end)
+   order by v.scheduled_at,v.id),'[]')
+  from (select * from visits order by scheduled_at,id limit 200) v join public.clients c on c.id=v.client_id left join public.pets p on p.id=v.pet_id),
+  'by_email',jsonb_build_object('count',(select count(*) from by_email),'visits',(select coalesce(jsonb_agg(jsonb_build_object(
+   'id',v.id,'scheduled_at',v.scheduled_at,'client_id',v.client_id,'client_name',c.full_name,'email',c.primary_email)
+   order by v.scheduled_at,v.id),'[]')
+  from (select * from by_email order by scheduled_at,id limit 200) v join public.clients c on c.id=v.client_id))));
+end $$;

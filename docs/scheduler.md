@@ -12,7 +12,7 @@ The database scheduler (migration `20260922120000_b1_scheduler.sql`, design in `
 | `reconcile-operational-tasks` | every 5 minutes, activated separately | bounded task reconciliation under the reviewed database policy/window and `OPERATIONAL_RECONCILIATION_ENABLED` |
 | `queue-invoice-reminders` | hourly, 09:00–16:59 America/Denver | eligible enrolled unpaid invoices under the practice policy and `INVOICE_REMINDERS_ENABLED`; queues only |
 | `scheduler-reconcile` | every minute | database only; records the HTTP outcome of each request |
-| `purge-expired-email-payloads` | daily, 09:17 UTC | database only (migration `20260930130000`); `scheduler_purge_expired_email_payloads()` clears frozen release/invoice email bytes 90 days after an abandoned request or a provider-accepted send. Never pending, failed or uncertain sends; hashes, manifests and audit rows are kept. Its outcome is in `cron.job_run_details`, not on the ops card. |
+| `purge-expired-email-payloads` | daily, 09:17 UTC | database only (migration `20260930130000`); `scheduler_purge_expired_email_payloads()` clears frozen release/invoice email bytes 90 days after an abandoned request or a provider-accepted send. Never pending, failed or uncertain sends; hashes, manifests and audit rows are kept. Its outcome is in `cron.job_run_details`; the Operations card reads it from there. |
 
 Each call posts `{}` with a 30 s `pg_net` timeout (`20260930130000`; it was 5 s). The queue workers (`dispatch-outbox`, `process-inbound`, `process-stripe-events`, `cleanup-abandoned-attachment`) each process a bounded batch per call: they claim until the queue is empty, 25 items, or a 20 s budget, and stop early at the first failed or uncertain item, so a provider or configuration fault still fails at most one item per call. Their response body is a count summary (`items`, per-state counts, `stopped`, `elapsed_ms`); reconcile records only the HTTP status.
 
@@ -75,7 +75,8 @@ The same data appears on the **Scheduled jobs** card in `/hub/admin/operations`.
 | --- | --- | --- |
 | `receipt_outcome = configuration_missing` | a secret is absent | expected before commissioning; after it, recheck the names |
 | `dispatched (awaiting reconcile)` | request sent, response not yet recorded | wait one minute |
-| `ok`, HTTP 2xx | worker accepted the call; a disabled worker also returns 200 | inspect the worker receipt and feature policy to establish actual execution |
+| `ok`, HTTP 2xx | worker accepted the call | inspect the worker receipt to establish actual execution |
+| `disabled`, HTTP 203 | the worker's own switch is off, so it did nothing | expected until that feature is commissioned. Rows from before `20261224167000` say `ok` with 203 |
 | `failed`, HTTP 401 | the key is not in `SUPABASE_SECRET_KEYS` | rotate the Vault key or the function secret |
 | `failed`, HTTP 404 | function not deployed at that slug, or wrong `project_url` | check the ref and deployment |
 | `cron_status` not `succeeded` | `pg_cron` could not run the SQL | read `cron_message` |
@@ -113,6 +114,8 @@ claim, revalidate, remove, and confirm absence before recording completion.
 
 November 6 staging commissioning and synthetic acceptance are recorded in
 [the backend remediation report](beta-backend-remediation-2026-11-06.md).
-Invoice reminders use their own immutable `invoice_reminder_runs` receipts and
-are not listed in `scheduler_job_results`; inspect both the cron execution and
-that feature's receipt when checking the complete schedule path.
+Invoice reminders keep their own immutable `invoice_reminder_runs` receipts. Since
+`20261224167000` each call is also recorded in `scheduler_job_runs` and
+`scheduler_job_results` like the other workers. `scheduler-reconcile`,
+`purge-expired-email-payloads` and `workforce-hourly` run inside the database, so the
+Operations card reads their last run from `cron.job_run_details`.

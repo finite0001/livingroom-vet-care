@@ -24,9 +24,16 @@ export const readEndOfDay = async (actor: string) =>
 const visitSchema = z.object({
   id: z.string(), scheduled_at: z.string(), client_id: z.string(), client_name: z.string(),
   phone: z.string().nullable(), pet_name: z.string().nullable(), channel: z.enum(["SMS", "EMAIL"]),
+  // Set when the client stopped texts: why the reminder can't go by email instead.
+  email_blocker: z.enum(["no_email", "not_allowed", "no_wording"]).nullish(),
 });
+const emailVisitSchema = z.object({ id: z.string(), scheduled_at: z.string(), client_id: z.string(), client_name: z.string(), email: z.string() });
 export type VisitWithoutReminder = z.infer<typeof visitSchema>;
-const visitsSchema = z.object({ count, visits: z.array(visitSchema) });
+const visitsSchema = z.object({
+  count, visits: z.array(visitSchema),
+  /** Going by email because the client stopped texts. Nothing to do. */
+  by_email: z.object({ count, visits: z.array(emailVisitSchema) }).default({ count: 0, visits: [] }),
+});
 export const readVisitsWithoutReminder = async (actor: string) =>
   visitsSchema.parse(await rpc(supabase.rpc("read_visits_without_reminder", { p_actor_id: actor })));
 
