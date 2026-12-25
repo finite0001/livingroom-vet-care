@@ -121,7 +121,9 @@ both states.
 
 ## Refreshing the migration receipts
 
-Run once, after the last change to any migration. Remove `.DS_Store` files first. If a
+Run once, after the last change to anything: the last command fingerprints all of `src`
+and the browser and database tests it lists, not only migrations. It takes about half a
+minute, and the checks about two more. Remove `.DS_Store` files first. If a
 migration changes after a receipt exists and it has not been released, delete that
 migration's receipt first.
 
