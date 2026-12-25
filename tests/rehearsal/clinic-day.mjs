@@ -12,7 +12,7 @@
 //
 // Every delivery gate stays off and the browser can reach nothing except this machine.
 // Ctrl-C stops and deletes only what this script started.
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -22,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright";
+import { createServer } from "vite";
 
 if (!process.argv.includes("--run-synthetic-local")) throw new Error("Pass --run-synthetic-local");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -46,7 +47,7 @@ async function stop(code = 0) {
   if (stopping) return;
   stopping = true;
   await browser?.close().catch(() => {});
-  vite?.kill();
+  await vite?.close().catch(() => {});
   if (started) run("supabase", ["stop", "--no-backup", "--workdir", work]);
   fs.rmSync(work, { recursive: true, force: true });
   process.exit(code);
@@ -107,11 +108,15 @@ inspector_port = 58383
   sql(`update public.profiles set is_active=true, role='ADMIN' where id='${people.admin.id}';
        insert into public.user_roles(user_id, role) values ('${people.admin.id}', 'ADMIN') on conflict do nothing;`);
 
-  vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "8310", "--strictPort"], {
-    cwd: ROOT, stdio: "ignore",
-    env: { ...process.env, VITE_SUPABASE_PROJECT_ID: "lrvbetarehearsallocl", VITE_SUPABASE_URL: FAKE, VITE_SUPABASE_PUBLISHABLE_KEY: st.PUBLISHABLE_KEY, VITE_CONTACT_INTAKE_URL: `${FAKE}/functions/v1/public-contact` },
+  // Its own package cache, filled from every screen first. Otherwise the dev server finds a new package
+  // halfway through the day and reloads the page under someone.
+  Object.assign(process.env, { VITE_SUPABASE_PROJECT_ID: "lrvbetarehearsallocl", VITE_SUPABASE_URL: FAKE, VITE_SUPABASE_PUBLISHABLE_KEY: st.PUBLISHABLE_KEY, VITE_CONTACT_INTAKE_URL: `${FAKE}/functions/v1/public-contact` });
+  vite = await createServer({
+    root: ROOT, logLevel: "silent", cacheDir: path.join(ROOT, "node_modules/.vite-rehearsal"), optimizeDeps: { entries: ["index.html", "src/**/*.{ts,tsx}"] },
+    server: { host: "127.0.0.1", port: 8310, strictPort: true },
   });
-  for (let i = 0; i < 60 && !(await fetch(APP).then((r) => r.ok, () => false)); i++) await sleep(500);
+  await vite.listen();
+  for (let i = 0; i < 120 && !(await fetch(APP).then((r) => r.ok, () => false)); i++) await sleep(500);
   // Playwright would otherwise answer Ctrl-C itself and exit before stop() can remove the backend.
   browser = await chromium.launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
 
