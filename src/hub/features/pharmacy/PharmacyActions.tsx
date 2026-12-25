@@ -139,7 +139,7 @@ export function PharmacyActions({ route, onSaved, onRefresh }: ActionProps) {
         {options.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {options.map((next, index) => (
-              <Button type="button" key={next} disabled={paperBusy} variant={index ? "outline" : "default"}
+              <Button type="button" key={next} disabled={paperBusy} variant={index || next === "declined" ? "outline" : "default"}
                 className="h-auto min-h-11 whitespace-normal" onClick={() => edit(next)}>
                 {next === "prepared" ? (latest?.stage === "prepared" ? "Change pharmacy" : "Choose pharmacy") : actionLabel(next)}
               </Button>

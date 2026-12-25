@@ -15,6 +15,10 @@ import {
   type FinanceIntent,
 } from "./dispense-finance-api";
 import { useDispenseFinanceOperation } from "./useDispenseFinanceOperation";
+import { BoulderTime } from "../controlled-drugs/BoulderTime";
+import { RecordDetails } from "../controlled-drugs/RecordDetails";
+import { recordStatusLabel } from "../patient-360/model";
+import { distinctLabels, quantityText, saveWords } from "./labels";
 interface Props {
   actor: string;
   /** Only an administrator gives a credit or refund. The server decides. */
@@ -27,13 +31,13 @@ interface Props {
   onClose: () => void;
 }
 const labels: Record<string, string> = {
-  invoice_not_issued: "The invoice must be issued.",
-  checkout_unresolved: "An existing checkout needs resolution.",
-  payment_reconciliation: "A payment needs reconciliation.",
+  invoice_not_issued: "Issue the invoice first.",
+  checkout_unresolved: "An online payment page for this invoice is still open. Finish or cancel it first.",
+  payment_reconciliation: "A payment on this invoice still needs to be matched.",
   credit_capacity_exceeded:
-    "The amount exceeds the available credit allowance.",
+    "That is more than can be credited for this dispense.",
   refund_capacity_exceeded:
-    "The amount exceeds the linked credit or refundable payment allowance.",
+    "That is more than the chosen credit or payment allows.",
 };
 export function NativeDispenseFinance(p: Props) {
   return <Workspace key={`${p.actor}:${p.dispense.id}`} {...p} />;
@@ -88,7 +92,7 @@ function Workspace({
       if (alive.current && n === generation.current) {
         if (next.snapshot.authorization_hash !== dispense.authorization_hash)
           throw new Error(
-            "Authorization evidence does not match this dispense.",
+            "This record does not match the prescription. Refresh and try again.",
           );
         setData(next);
         setStale(false);
@@ -99,7 +103,7 @@ function Workspace({
         setError(
           e instanceof Error
             ? e.message
-            : "Financial history could not be loaded.",
+            : "Credits and refunds could not load.",
         );
     } finally {
       if (alive.current && n === generation.current) setBusy(false);
@@ -194,7 +198,7 @@ function Workspace({
       setAttest(false);
     } catch (e) {
       if (alive.current)
-        setError(e instanceof Error ? e.message : "Financial review failed.");
+        setError(e instanceof Error ? e.message : "The review could not finish. Try again.");
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -216,20 +220,21 @@ function Workspace({
     | undefined;
   const frozen = op.locked || op.state.phase === "review";
   const editable = !disabled && !busy && !frozen;
+  const creditNames = distinctLabels(data?.snapshot.credits ?? [], (c) => `${formatFinanceCents(c.amount_cents)} · ${c.reason}`);
+  const paymentNames = distinctLabels(data?.snapshot.payments ?? [], (p) => `${formatFinanceCents(p.remaining_cents)} can still be refunded`);
   return (
     <section
       className="space-y-4 rounded-lg border p-4"
-      aria-label="Dispense financial review"
+      aria-label="Credits and refunds"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold">
-            Credit and refund review · {medicationName}
+            Credits and refunds · {medicationName}
           </h3>
+          <p className="text-sm">{quantityText(dispense.quantity, dispense.unit)}, dispensed <BoulderTime at={dispense.dispensed_at} /></p>
           <p className="text-sm text-muted-foreground">
-            Credits reduce the invoice amount owed. Refund reservations do not
-            confirm money has been returned. Physical stock and prescription
-            allowance remain separate.
+            A credit lowers what the client owes. Setting a refund aside does not mean the money has been paid back. Neither one changes stock or how much can be dispensed.
           </p>
         </div>
         <Button
@@ -238,12 +243,12 @@ function Workspace({
           onClick={() => {
             if (
               !draft ||
-              window.confirm("Discard this unsent financial draft?")
+              window.confirm("Discard what you entered? It has not been saved.")
             )
               onClose();
           }}
         >
-          Close financial review
+          Close credits and refunds
         </Button>
       </div>
       {error && (
@@ -259,19 +264,17 @@ function Workspace({
       {op.notice && <p role="status">{op.notice}</p>}
       {stale && (
         <p role="status">
-          Related evidence changed. Your draft is retained; review current
-          evidence before a new submission.
+          Something changed since you reviewed this. What you entered is kept. Review it again before saving.
         </p>
       )}
       {data && (
         <>
           <dl className="grid gap-2 text-sm md:grid-cols-3">
             <div>
-              <dt>Invoice status</dt>
-              <dd>{data.snapshot.invoice.status}</dd>
+              <dt>Invoice status</dt> <dd>{recordStatusLabel(data.snapshot.invoice.status)}</dd>
             </div>
             <div>
-              <dt>Available dispense credit</dt>
+              <dt>Can be credited now</dt>
               <dd>
                 {formatFinanceCents(
                   data.snapshot.capacity.credit_capacity_cents,
@@ -279,20 +282,16 @@ function Workspace({
               </dd>
             </div>
             <div>
-              <dt>Currently refundable</dt>
+              <dt>Can be refunded now</dt>
               <dd>
                 {data.snapshot.balance
                   ? formatFinanceCents(data.snapshot.balance.refundable_cents)
-                  : "Invoice is not issued"}
+                  : "Nothing until the invoice is issued"}
               </dd>
             </div>
           </dl>
           <p className="text-xs text-muted-foreground">
-            Reviewed source revisions: annotations{" "}
-            {data.snapshot.source_heads.correction.version}, returns{" "}
-            {data.snapshot.source_heads.returns.version}, discrepancies{" "}
-            {data.snapshot.source_heads.discrepancy.version}. Financial review
-            does not resolve a physical discrepancy.
+            A credit or refund does not settle a difference in counted medicine.
           </p>
         </>
       )}
@@ -304,8 +303,7 @@ function Workspace({
       {isAdmin && !frozen && (
         <fieldset disabled={!editable} className="space-y-3">
           <label className="block text-sm">
-            Financial action
-            <select
+            What do you want to do? <select
               className="mt-1 block w-full rounded-md border bg-background p-2"
               value={action}
               onChange={(e) => {
@@ -313,18 +311,17 @@ function Workspace({
                 setPreview(null);
               }}
             >
-              <option value="credit">Record invoice credit</option>
+              <option value="credit">Credit the invoice</option>
               <option value="refund">
-                Reserve refund against a recorded credit
+                Set aside a refund for a saved credit
               </option>
             </select>
           </label>
           {action === "refund" && (
             <div className="grid gap-3 md:grid-cols-2">
               <label>
-                Recorded dispense credit
-                <select
-                  aria-label="Recorded dispense credit"
+                Saved credit <select
+                  aria-label="Saved credit"
                   className="block w-full rounded-md border bg-background p-2"
                   value={credit}
                   onChange={(e) => {
@@ -337,16 +334,14 @@ function Workspace({
                     .filter((c) => c.dispense_id === dispense.id)
                     .map((c) => (
                       <option key={c.id} value={c.id}>
-                        {formatFinanceCents(c.amount_cents)} · {c.reason} ·{" "}
-                        {c.id}
+                        {creditNames.get(c.id)}
                       </option>
                     ))}
                 </select>
               </label>
               <label>
-                Captured payment
-                <select
-                  aria-label="Captured payment"
+                Payment to refund <select
+                  aria-label="Payment to refund"
                   className="block w-full rounded-md border bg-background p-2"
                   value={payment}
                   onChange={(e) => {
@@ -357,7 +352,7 @@ function Workspace({
                   <option value="">Choose payment</option>
                   {data?.snapshot.payments.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {formatFinanceCents(p.remaining_cents)} remaining · {p.id}
+                      {paymentNames.get(p.id)}
                     </option>
                   ))}
                 </select>
@@ -376,7 +371,7 @@ function Workspace({
             />
           </label>
           <label className="block">
-            Financial reason
+            Reason for the credit or refund
             <Textarea
               value={reason}
               onChange={(e) => {
@@ -386,7 +381,7 @@ function Workspace({
             />
           </label>
           <Button disabled={!data} onClick={() => void review()}>
-            Review financial evidence
+            Review before saving
           </Button>
         </fieldset>
       )}
@@ -396,9 +391,9 @@ function Workspace({
             Reviewed{" "}
             {preview.context.intent.action === "credit"
               ? "credit"
-              : "refund reservation"}
+              : "refund to set aside"}
             : {formatFinanceCents(preview.context.intent.amount_cents)}.
-            Eligible now:{" "}
+            The most allowed now:{" "}
             {formatFinanceCents(preview.context.eligible_amount_cents)}.
           </p>
           <p>{preview.context.intent.reason}</p>
@@ -423,37 +418,37 @@ function Workspace({
             disabled={!preview.allowed || !attest || stale || disabled || busy}
             onClick={confirm}
           >
-            Lock reviewed request
+            Lock these details
           </Button>
         </div>
       )}
       {pending?.intent && (
         <div className="space-y-2 rounded-md border p-3">
           <p>
-            Original request: {pending.intent.action} ·{" "}
+            Locked: {pending.intent.action === "credit" ? "credit" : "refund to set aside"} ·{" "}
             {formatFinanceCents(pending.intent.amount_cents)} ·{" "}
             {pending.intent.reason}
           </p>
-          <p className="break-all text-xs">Request {op.state.operation?.id}</p>
+          <RecordDetails items={[{ label: "Save reference", value: op.state.operation?.id }]} />
         </div>
       )}
       {op.state.phase === "review" && (
         <div className="flex gap-2">
           <Button disabled={disabled || stale} onClick={() => void op.commit()}>
-            Record reviewed financial operation
+            Save credit or refund
           </Button>
           <Button variant="outline" onClick={op.discard}>
-            Edit review
+            Go back and edit
           </Button>
         </div>
       )}
       {["uncertain", "retryable"].includes(op.state.phase) && (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void op.recoverOriginal()}>
-            Recover original financial request
+            {saveWords.checkSaved}
           </Button>
           <Button variant="outline" onClick={() => void op.closeOriginal()}>
-            Resolve or close original request
+            Finish or close this request
           </Button>
           {op.state.phase === "retryable" && (
             <Button
@@ -461,23 +456,21 @@ function Workspace({
               disabled={disabled}
               onClick={() => void op.commit()}
             >
-              Retry identical financial request
+              {saveWords.sendAgain}
             </Button>
           )}
         </div>
       )}
       {["uncertain", "retryable"].includes(op.state.phase) && (
         <p className="text-sm text-muted-foreground">
-          Resolve returns the recorded result if this request completed. Otherwise,
-          it permanently closes this request so you can review current evidence
-          and start again. It does not reverse a recorded credit or refund.
+          “Finish or close this request” shows the saved result if it went through. If it did not, it closes this request for good so you can review and start again. It never undoes a saved credit or refund.
         </p>
       )}
       {["committing", "recovering"].includes(op.state.phase) && (
-        <p role="status">Checking the original financial request…</p>
+        <p role="status">{op.state.phase === "committing" ? saveWords.saving : saveWords.checking}</p>
       )}
       <div className="space-y-2">
-        <h4 className="font-medium">Dispense financial history</h4>
+        <h4 className="font-medium">Credits and refunds so far</h4>
         <Button
           variant="outline"
           disabled={busy || op.dirty}
@@ -487,11 +480,11 @@ function Workspace({
             void load();
           }}
         >
-          Refresh financial history
+          Refresh credits and refunds
         </Button>
         {data?.results.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            No financial operations recorded for this dispense.
+            No credits or refunds for this dispense.
           </p>
         )}
         {data?.results.map((r) => {
@@ -503,29 +496,22 @@ function Workspace({
               <p>
                 {r.action === "credit"
                   ? "Invoice credit"
-                  : "Refund reservation"}{" "}
+                  : "Refund set aside"}{" "}
                 · {formatFinanceCents(r.amount_cents)}
               </p>
               <p>{r.reason}</p>
               <p>
-                {new Date(r.created_at).toLocaleString()} · recorded by{" "}
-                {r.actor_id}
+                <BoulderTime at={r.created_at} />
               </p>
               {refund && (
                 <p>
-                  Current refund outcome:{" "}
-                  {refund.settled
-                    ? "Settled in the payment ledger"
-                    : refund.state}
-                  .{" "}
+                  Refund status:{" "} {refund.settled ? "paid back" : recordStatusLabel(refund.state).toLowerCase()}.{" "}
                   {refund.settled
                     ? ""
-                    : "A reservation is not proof of payment to the client."}
+                    : "This does not prove the client has the money."}
                 </p>
               )}
-              <p className="break-all text-xs text-muted-foreground">
-                Operation {r.id}
-              </p>
+              <RecordDetails items={[{ label: "Record ID", value: r.id }, { label: "Staff ID", value: r.actor_id }]} />
             </article>
           );
         })}

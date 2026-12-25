@@ -28,6 +28,11 @@ import type {
   ReturnDiscrepancyPreview,
 } from "../../../../supabase/functions/_shared/native-return-reconciliation-contract";
 import { usePrescriptionOperation } from "./usePrescriptionOperation";
+import { BoulderTime } from "../controlled-drugs/BoulderTime";
+import { RecordDetails } from "../controlled-drugs/RecordDetails";
+import { formatDateTime, formatDay } from "../patient-360/model";
+import { discrepancyActions, discrepancyStates, packageConditions, packageCondition, quantityText, returnActions, returnCustodies, returnCustody, storageHistories, storageHistory } from "./labels";
+import { plainLabel } from "../controlled-drugs/labels";
 import { PrescriptionOperationControls } from "./PrescriptionOperationControls";
 interface Props {
   actor: string;
@@ -41,30 +46,21 @@ interface Props {
 }
 const blockerLabels: Record<string, string> = {
   policy_disabled:
-    "Practice return-to-stock policy is disabled or unconfigured.",
-  dvm_required: "An active DVM must review and record restocking.",
-  custody_not_retained: "Material was not retained in clinic custody.",
-  package_not_sealed: "Packaging was not recorded as sealed and intact.",
+    "Putting returned medicine back in stock is turned off in Clinic settings.",
+  dvm_required: "Only a veterinarian can put medicine back in stock.",
+  custody_not_retained: "This medicine left the clinic.",
+  package_not_sealed: "The package was not recorded as sealed and intact.",
   storage_not_controlled: "Controlled storage was not established.",
   original_pickup_exists:
-    "An original pickup exists, even if its acknowledgment was later disputed.",
-  product_inactive: "Current catalog product is inactive.",
-  unit_changed: "Current product unit differs from the signed dispense unit.",
-  lot_review_hold: "An unresolved discrepancy holds this lot for review.",
+    "A pickup was recorded for this medicine, even if that record was later corrected.",
+  product_inactive: "This product is no longer active in our stock list.",
+  unit_changed: "This product is now counted in a different unit than when it was dispensed.",
+  lot_review_hold: "This lot is on hold because a count problem is still open.",
   insufficient_available_stock:
-    "Available stock is insufficient for this correction. Report the discrepancy for review.",
-  lot_expired: "One or more selected lots are expired on the practice date.",
+    "There is not enough in stock to take this amount out. Report a count problem instead.",
+  lot_expired: "One or more of the chosen lots has expired.",
 };
-function returnActionLabel(action: ReturnIntent["action"]) {
-  return {
-    intake: "Physical intake",
-    dispose: "Completed disposal",
-    restock: "Return to available stock",
-    retract_intake: "Correction of intake claim",
-    retract_disposal: "Correction of disposal claim",
-    retract_restock: "Correction of available-stock return",
-  }[action];
-}
+const returnActionLabel = (action: ReturnIntent["action"]) => plainLabel(returnActions, action);
 export function NativeDispenseReturns(p: Props) {
   return (
     <ReturnsWorkspace
@@ -209,13 +205,13 @@ function ReturnsWorkspace({
         (more && current && !correctionEqual(current.head, p.head))
       )
         throw new Error(
-          "Return evidence changed. Refresh before continuing through history.",
+          "The returns changed while loading. Refresh before you load more.",
         );
       if (
         r.authorization_hash !== dispense.authorization_hash ||
         r.dispensed_at !== dispense.dispensed_at
       )
-        throw new Error("Original dispense differs from this return target.");
+        throw new Error("This does not match the original dispense. Refresh and try again.");
       setCurrent(r);
       setEvents((old) => (more ? [...old, ...p.events] : p.events));
       setCursor(p.next_before_version);
@@ -223,7 +219,7 @@ function ReturnsWorkspace({
     } catch (e) {
       if (alive.current)
         setError(
-          e instanceof Error ? e.message : "Return history could not be read.",
+          e instanceof Error ? e.message : "Returns could not load.",
         );
     } finally {
       if (alive.current && generation === readGeneration.current)
@@ -242,7 +238,7 @@ function ReturnsWorkspace({
     try {
       const r = await api.readIntake(id);
       if (!alive.current || generation !== readGeneration.current) return;
-      if (!r) throw new Error("This intake is unavailable.");
+      if (!r) throw new Error("That return is not available.");
       if (
         current &&
         (!correctionEqual(current.head, r.head) ||
@@ -252,7 +248,7 @@ function ReturnsWorkspace({
       setIntake(r.intake);
     } catch (e) {
       if (alive.current)
-        setError(e instanceof Error ? e.message : "Intake could not be read.");
+        setError(e instanceof Error ? e.message : "That return could not load.");
     } finally {
       if (alive.current && generation === readGeneration.current)
         setBusy(false);
@@ -339,7 +335,7 @@ function ReturnsWorkspace({
         setError(
           e instanceof Error
             ? e.message
-            : "Return review failed; entered values are retained.",
+            : "The review could not finish. What you entered is kept.",
         );
     } finally {
       if (alive.current) setBusy(false);
@@ -360,22 +356,18 @@ function ReturnsWorkspace({
   return (
     <section
       className="space-y-3 rounded border p-3"
-      aria-label="Physical return records"
+      aria-label="Returned medicine"
     >
-      <h4 className="font-medium">Physical return and disposition</h4>
+      <h4 className="font-medium">Returned medicine</h4>
       <p>
-        {medicationName} · original dispense {dispense.quantity} {dispense.unit}{" "}
-        · {dispense.dispensed_at}
+        {medicationName} · {quantityText(dispense.quantity, dispense.unit)} dispensed{" "} <BoulderTime at={dispense.dispensed_at} />
       </p>
       <p>
-        Receipt and disposal do not change available stock. A separately
-        reviewed restock can increase available stock only. No action here
-        changes charges, payments, refill status or prescription allowance.
+        Receiving medicine back, or disposing of it, does not change stock. Putting it back in stock is a separate step. Nothing here changes charges, payments, refill requests or how much can be dispensed.
       </p>
       {(observed !== evidenceRevision || policyStale) && current && (
         <p role="status">
-          Return or policy evidence needs fresh review. Your draft and any
-          original uncertain operation are retained.
+          Something changed since this was read. Refresh and review again. What you entered, and any save still being checked, are kept.
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -384,7 +376,7 @@ function ReturnsWorkspace({
         disabled={locked || dirty}
         onClick={() => void load()}
       >
-        Refresh return records
+        Refresh returns
       </Button>
       {current && (
         <ReturnDiscrepancies
@@ -401,32 +393,27 @@ function ReturnsWorkspace({
           }}
         />
       )}
-      <h5 className="font-medium">Current allocation balances</h5>
+      <h5 className="font-medium">Where this medicine is now</h5>
       <p>
-        These balances reflect recorded corrections. Original claims remain in
-        event history.
+        Corrections are included. The original entries stay in the history below.
       </p>
       {current?.allocations.map((a) => (
         <div className="rounded border p-2" key={a.allocation_id}>
           <p>
-            Lot {a.lot_number} · expiry {a.expires_on}
+            Lot {a.lot_number} · expires {formatDay(a.expires_on)}
           </p>
           <p>
-            Dispensed {a.dispensed_quantity}; recorded returned{" "}
-            {a.returned_quantity}; remaining to return{" "}
-            {a.remaining_returnable_quantity} {dispense.unit}
+            {quantityText(a.dispensed_quantity, dispense.unit)} dispensed · {quantityText(a.returned_quantity)} returned · {quantityText(a.remaining_returnable_quantity)} could still come back
           </p>
           <p>
-            Held {a.held_quantity}; disposed {a.disposed_quantity}; restocked{" "}
-            {a.restocked_quantity}
+            Held at the clinic: {quantityText(a.held_quantity)} · disposed of: {quantityText(a.disposed_quantity)} · back in stock: {quantityText(a.restocked_quantity)}
           </p>
         </div>
       ))}
       <fieldset disabled={locked || !current} className="space-y-3">
         <label className="block">
-          Return action
-          <select
-            aria-label="Return action"
+          What happened? <select
+            aria-label="What happened?"
             className="block w-full rounded border bg-background p-2"
             value={action}
             onChange={(e) => {
@@ -442,27 +429,26 @@ function ReturnsWorkspace({
             }}
           >
             <option value="intake">
-              Record physical intake into held custody
+              Medicine came back and is held at the clinic
             </option>
-            <option value="dispose">Record completed disposal</option>
-            <option value="restock">Review return to available stock</option>
+            <option value="dispose">Held medicine was disposed of</option>
+            <option value="restock">Put held medicine back in stock</option>
             <option value="retract_intake">
-              Correct an incorrect intake claim
+              Correct a return that was entered wrong
             </option>
             <option value="retract_disposal">
-              Correct a disposal that did not occur
+              Correct a disposal that did not happen
             </option>
             <option value="retract_restock">
-              Remove an incorrect restock from available stock
+              Take wrongly returned medicine out of stock
             </option>
           </select>
         </label>
         {isCorrection && (
           <>
             <label className="block">
-              Original event to correct
-              <select
-                aria-label="Original event to correct"
+              Entry to correct <select
+                aria-label="Entry to correct"
                 className="block w-full rounded border bg-background p-2"
                 value={sourceId}
                 onChange={(e) => {
@@ -479,7 +465,7 @@ function ReturnsWorkspace({
                   );
                 }}
               >
-                <option value="">Choose exact original event</option>
+                <option value="">Choose the entry</option>
                 {events
                   .filter(
                     (e) =>
@@ -492,20 +478,17 @@ function ReturnsWorkspace({
                   )
                   .map((e) => (
                     <option key={e.id} value={e.id}>
-                      Event {e.sequence} · {e.reason}
-                    </option>
+                      Entry {e.sequence} · {e.reason} </option>
                   ))}
               </select>
             </label>
             <p>
-              Earlier claims stay visible. Only the selected remaining
-              quantities can be corrected; no prescription allowance or money is
-              restored.
+              The earlier entry stays visible. You can only correct the amounts shown. This does not give back money or let more be dispensed.
             </p>
             <label className="block">
-              Link an open discrepancy (optional)
+              Link an open count problem (optional)
               <select
-                aria-label="Link an open discrepancy"
+                aria-label="Link an open count problem"
                 className="block w-full rounded border bg-background p-2"
                 value={discrepancyId}
                 onChange={(e) => {
@@ -513,7 +496,7 @@ function ReturnsWorkspace({
                   setModified(true);
                 }}
               >
-                <option value="">No case link</option>
+                <option value="">No link</option>
                 {current?.discrepancies.cases
                   .filter(
                     (c) =>
@@ -528,7 +511,7 @@ function ReturnsWorkspace({
             </label>
             {selectedSource && (
               <p>
-                Original event {selectedSource.sequence}: {selectedSource.note}
+                Entry {selectedSource.sequence}: {selectedSource.note}
               </p>
             )}
           </>
@@ -536,31 +519,28 @@ function ReturnsWorkspace({
         {action !== "intake" && !isCorrection && (
           <>
             <label className="block">
-              Original return intake
-              <select
-                aria-label="Original return intake"
+              Which return? <select
+                aria-label="Which return?"
                 className="block w-full rounded border bg-background p-2"
                 value={intakeId}
                 onChange={(e) => void chooseIntake(e.target.value)}
               >
-                <option value="">Choose exact intake</option>
+                <option value="">Choose the return</option>
                 {events
                   .filter((e) => e.action === "intake")
                   .map((e) => (
                     <option key={e.id} value={e.id}>
-                      Intake {e.sequence} · {e.created_at} · {e.reason}
+                      Entry {e.sequence} · {formatDateTime(e.created_at)} · {e.reason}
                     </option>
                   ))}
               </select>
             </label>
             <p>
-              Choose a recorded intake. Load earlier history below if needed;
-              quantities are read from its current held balance.
+              Choose a recorded return. If it is not listed, load earlier entries below. Amounts show what is still held.
             </p>
             {intake && (
               <p>
-                Original custody: {intake.custody}; packaging:{" "}
-                {intake.package_condition}; storage: {intake.storage_history}.
+                When it came back: {returnCustody(intake.custody)} · package: {packageCondition(intake.package_condition)} · storage: {storageHistory(intake.storage_history)}
               </p>
             )}
           </>
@@ -568,9 +548,8 @@ function ReturnsWorkspace({
         {action === "intake" && (
           <>
             <label className="block">
-              Custody before receipt
-              <select
-                aria-label="Custody before receipt"
+              Who had it before? <select
+                aria-label="Who had it before?"
                 className="block w-full rounded border bg-background p-2"
                 value={custody ?? "unknown"}
                 onChange={(e) => {
@@ -578,13 +557,7 @@ function ReturnsWorkspace({
                   setModified(true);
                 }}
               >
-                <option value="unknown">Unknown</option>
-                <option value="client_returned">
-                  Returned from client custody
-                </option>
-                <option value="clinic_retained">
-                  Continuously retained in clinic custody
-                </option>
+                {Object.entries(returnCustodies).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
             <label className="block">
@@ -600,11 +573,7 @@ function ReturnsWorkspace({
                   setModified(true);
                 }}
               >
-                {["unknown", "sealed_intact", "opened", "damaged"].map((v) => (
-                  <option key={v} value={v}>
-                    {v.replace(/_/g, " ")}
-                  </option>
-                ))}
+                {Object.entries(packageConditions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
             <label className="block">
@@ -618,9 +587,7 @@ function ReturnsWorkspace({
                   setModified(true);
                 }}
               >
-                {["unknown", "controlled", "compromised"].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
+                {Object.entries(storageHistories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
           </>
@@ -648,10 +615,9 @@ function ReturnsWorkspace({
                 )?.held_quantity ?? "0.000");
           return (
             <label className="block" key={a.allocation_id}>
-              Quantity for lot {a.lot_number} · {available} {dispense.unit}{" "}
-              available for this action
+              Amount from lot {a.lot_number} · up to {quantityText(available, dispense.unit)}
               <Input
-                aria-label={`Quantity for lot ${a.lot_number}`}
+                aria-label={`Amount from lot ${a.lot_number}`}
                 inputMode="decimal"
                 value={quantities[a.allocation_id] ?? ""}
                 disabled={returnMilli(available) === 0n}
@@ -667,7 +633,7 @@ function ReturnsWorkspace({
           );
         })}
         <label className="block">
-          Return or disposition reason
+          Reason for this return entry
           <Textarea
             value={reason}
             onChange={(e) => {
@@ -677,7 +643,7 @@ function ReturnsWorkspace({
           />
         </label>
         <label className="block">
-          Custody and disposition note
+          What happened to the medicine
           <Textarea
             value={note}
             onChange={(e) => {
@@ -687,18 +653,16 @@ function ReturnsWorkspace({
           />
         </label>
         <p>
-          Only known original allocations can be attributed here. Describe
-          actual receipt or completed disposition and custody facts; notes are
-          shareable in explicitly selected client medical records.
+          Only lots from this dispense can be used. Write what really happened and who had the medicine. This note can be included when records are shared with the client.
         </p>
-        <Button onClick={() => void review()}>Review return evidence</Button>
+        <Button onClick={() => void review()}>Review before saving</Button>
       </fieldset>
       {preview && (
         <section
           className="space-y-2 rounded border p-3"
-          aria-label="Reviewed return evidence"
+          aria-label="Check before saving"
         >
-          <h5>Reviewed {returnActionLabel(preview.context.intent.action)}</h5>
+          <h5>Check before saving: {returnActionLabel(preview.context.intent.action).toLowerCase()}</h5>
           {preview.context.intent.allocations.map((a) => (
             <p key={a.allocation_id}>
               {
@@ -706,31 +670,28 @@ function ReturnsWorkspace({
                   (b) => b.allocation_id === a.allocation_id,
                 )?.lot_number
               }
-              : {a.quantity} {dispense.unit}
+              : {quantityText(a.quantity, dispense.unit)}
             </p>
           ))}
           <p>{preview.context.intent.reason}</p>
           <p className="whitespace-pre-wrap">{preview.context.intent.note}</p>
           {preview.context.stock_review && (
             <p>
-              Current product {preview.context.stock_review.product.name}, unit{" "}
-              {preview.context.stock_review.product.unit}; practice date{" "}
-              {preview.context.stock_review.practice_date}; policy revision{" "}
-              {preview.context.policy?.version}.
+              {preview.context.stock_review.product.name}, counted by{" "} {preview.context.stock_review.product.unit}. Checked for{" "} {formatDay(preview.context.stock_review.practice_date)}.
             </p>
           )}
           {!preview.allowed && (
             <div role="alert">
-              <p>This action is blocked for the reviewed record:</p>
+              <p>This cannot be saved because:</p>
               <ul>
                 {preview.blockers.map((b) => (
                   <li key={b}>
                     {blockerLabels[b] ??
-                      "Additional server review required: " + b}
+                      "Another check failed: " + b}
                   </li>
                 ))}
               </ul>
-              <Link to="/hub/settings">Review practice policy settings</Link>
+              <Link to="/hub/settings">Open return-to-stock settings</Link>
             </div>
           )}
           {operation.state.phase === "review" && (
@@ -782,7 +743,7 @@ function ReturnsWorkspace({
           state={operation.state}
           error={operation.error}
           notice={operation.notice}
-          commitLabel="Save reviewed return record"
+          commitLabel="Save return entry"
           reviewConfirmed={
             ack &&
             (!isCorrection || physicalAck) &&
@@ -800,11 +761,11 @@ function ReturnsWorkspace({
           }}
         />
       </fieldset>
-      <h5 className="font-medium">Return event history</h5>
+      <h5 className="font-medium">Return history</h5>
       {events.map((e) => (
         <article className="rounded border p-2" key={e.id}>
           <p>
-            {returnActionLabel(e.action)} · {e.actor.name} · {e.created_at}
+            {returnActionLabel(e.action)} · {e.actor.name} · <BoulderTime at={e.created_at} />
           </p>
           <p>{e.reason}</p>
           <p className="whitespace-pre-wrap">{e.note}</p>
@@ -813,8 +774,7 @@ function ReturnsWorkspace({
               {current?.allocations.find(
                 (b) => b.allocation_id === a.allocation_id,
               )?.lot_number ?? a.lot_id}{" "}
-              · {a.quantity} {dispense.unit}
-              {a.movement_id ? " · available-stock movement recorded" : ""}
+              · {quantityText(a.quantity, dispense.unit)} {a.movement_id ? " · stock count changed" : ""}
             </p>
           ))}
         </article>
@@ -825,7 +785,7 @@ function ReturnsWorkspace({
           disabled={disabled || busy}
           onClick={() => void load(true)}
         >
-          Load earlier return events
+          Load earlier entries
         </Button>
       )}
       <Button
@@ -833,7 +793,7 @@ function ReturnsWorkspace({
         disabled={disabled || busy || operation.locked || discrepancyDirty}
         onClick={onClose}
       >
-        Close return panel{dirty ? " and discard draft" : ""}
+        Close returns{dirty ? " and discard changes" : ""}
       </Button>
     </section>
   );
@@ -993,7 +953,7 @@ function ReturnDiscrepancies({
         setError(
           e instanceof Error
             ? e.message
-            : "Discrepancy review failed; your draft is retained.",
+            : "The review could not finish. What you entered is kept.",
         );
     } finally {
       if (alive.current) setBusy(false);
@@ -1002,25 +962,22 @@ function ReturnDiscrepancies({
   return (
     <section
       className="space-y-3 rounded border p-3"
-      aria-label="Return discrepancies"
+      aria-label="Count problems"
     >
-      <h5 className="font-medium">Physical quantity discrepancies</h5>
+      <h5 className="font-medium">Count problems</h5>
       <p>
-        Record uncertain or conflicting physical facts for review. An open case
-        holds its lots for review. A note does not correct quantities or remove
-        the hold.
+        Report it here when the medicine on hand does not match the record. An open report puts its lots on hold. A note does not change any amount or lift the hold.
       </p>
       <p role="status">
-        {current.discrepancies.open_case_count} open cases ·{" "}
-        {current.discrepancies.held_lot_ids.length} lots held for review
+        {current.discrepancies.open_case_count} open {current.discrepancies.open_case_count === 1 ? "report" : "reports"} ·{" "} {current.discrepancies.held_lot_ids.length} {current.discrepancies.held_lot_ids.length === 1 ? "lot" : "lots"} on hold
       </p>
       {current.discrepancies.cases.map((c) => (
         <article className="rounded border p-2" key={c.id}>
           <p>
-            Report {c.report.sequence} · {c.status.replace(/_/g, " ")}
+            Report {c.report.sequence} · {plainLabel(discrepancyStates, c.status)}
           </p>
           <p>
-            {c.report.actor.name} · {c.report.created_at}
+            {c.report.actor.name} · <BoulderTime at={c.report.created_at} />
           </p>
           <p className="whitespace-pre-wrap">{c.report.observation}</p>
           {c.allocations.map((a) => (
@@ -1033,7 +990,7 @@ function ReturnDiscrepancies({
           ))}
           {c.decisions.map((d) => (
             <p key={d.id}>
-              {d.action.replace(/_/g, " ")} · {d.actor.name}: {d.observation}
+              {plainLabel(discrepancyActions, d.action)} · {d.actor.name}: {d.observation}
             </p>
           ))}
         </article>
@@ -1041,9 +998,8 @@ function ReturnDiscrepancies({
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={locked} className="space-y-3">
         <label className="block">
-          Discrepancy action
-          <select
-            aria-label="Discrepancy action"
+          What do you want to do? <select
+            aria-label="What do you want to do?"
             className="block w-full rounded border bg-background p-2"
             value={action}
             onChange={(e) => {
@@ -1056,21 +1012,20 @@ function ReturnDiscrepancies({
               setModified(true);
             }}
           >
-            <option value="report">Report a physical discrepancy</option>
-            <option value="note">Add a factual review note</option>
+            <option value="report">Report a count problem</option>
+            <option value="note">Add a note</option>
             <option value="resolve_corrected">
-              Resolve with recorded quantity corrections
+              Settle it with corrections already saved
             </option>
             <option value="resolve_confirmed_original">
-              DVM confirms original facts are accurate
+              Veterinarian confirms the original record is right
             </option>
           </select>
         </label>
         {action === "report" ? (
           <label className="block">
-            Disputed original event
-            <select
-              aria-label="Disputed original event"
+            Which entry looks wrong? <select
+              aria-label="Which entry looks wrong?"
               className="block w-full rounded border bg-background p-2"
               value={sourceId}
               onChange={(e) => {
@@ -1079,21 +1034,20 @@ function ReturnDiscrepancies({
                 setModified(true);
               }}
             >
-              <option value="">Choose the exact original claim</option>
+              <option value="">Choose the entry</option>
               {events
                 .filter((e) => !e.action.startsWith("retract_"))
                 .map((e) => (
                   <option key={e.id} value={e.id}>
-                    Event {e.sequence} · {e.action} · {e.reason}
+                    Entry {e.sequence} · {returnActionLabel(e.action)} · {e.reason}
                   </option>
                 ))}
             </select>
           </label>
         ) : (
           <label className="block">
-            Open discrepancy
-            <select
-              aria-label="Open discrepancy"
+            Open report <select
+              aria-label="Open report"
               className="block w-full rounded border bg-background p-2"
               value={caseId}
               onChange={(e) => {
@@ -1102,7 +1056,7 @@ function ReturnDiscrepancies({
                 setModified(true);
               }}
             >
-              <option value="">Choose an open case</option>
+              <option value="">Choose an open report</option>
               {current.discrepancies.cases
                 .filter((c) => c.status === "open")
                 .map((c) => (
@@ -1116,13 +1070,13 @@ function ReturnDiscrepancies({
         {action === "report" &&
           source?.allocations.map((a) => (
             <label key={a.allocation_id} className="block">
-              Disputed quantity for lot{" "}
+              Amount in question from lot{" "}
               {current.allocations.find(
                 (b) => b.allocation_id === a.allocation_id,
               )?.lot_number ?? a.lot_id}{" "}
-              · original claim {a.quantity}
+              · entered as {quantityText(a.quantity)}
               <Input
-                aria-label={`Disputed quantity ${a.allocation_id}`}
+                aria-label={`Amount in question from lot ${current.allocations.find((b) => b.allocation_id === a.allocation_id)?.lot_number ?? a.lot_id}`}
                 inputMode="decimal"
                 value={quantities[a.allocation_id] ?? ""}
                 onChange={(e) => {
@@ -1137,16 +1091,13 @@ function ReturnDiscrepancies({
           ))}
         {selectedCase && (
           <p>
-            Selected report quantities and source remain fixed for every review
-            decision.
+            The amounts and entry in this report cannot be changed.
           </p>
         )}
         {action === "resolve_corrected" && (
           <>
             <p>
-              Select the actual recorded corrections linked to this case. Their
-              quantities must exactly cover this report; free text cannot
-              substitute for completed corrections.
+              Choose the saved corrections linked to this report. Together they must match its amounts exactly. A written note is not enough.
             </p>
             {events
               .filter(
@@ -1179,7 +1130,7 @@ function ReturnDiscrepancies({
           records shared with the client.
         </p>
         <label className="block">
-          Physical review observation
+          What did you find?
           <Textarea
             value={observation}
             onChange={(e) => {
@@ -1189,42 +1140,38 @@ function ReturnDiscrepancies({
           />
         </label>
         <p>
-          This attributed observation is shareable in selected client medical
-          records. Quantity corrections, financial adjustments and prescription
-          allowance remain separate.
+          Your name is saved with this. It does not correct amounts, money or how much can be dispensed.
         </p>
         <Button onClick={() => void review()}>
-          Review discrepancy evidence
+          Review report
         </Button>
       </fieldset>
       {preview && (
         <section
-          aria-label="Reviewed discrepancy evidence"
+          aria-label="Check report before saving"
           className="space-y-2 rounded border p-3"
         >
-          <p>{preview.context.intent.action.replace(/_/g, " ")}</p>
+          <p>{plainLabel(discrepancyActions, preview.context.intent.action)}</p>
           <p>{preview.context.intent.observation}</p>
           {preview.context.intent.allocations.map((a) => (
             <p key={a.allocation_id}>
               {current.allocations.find(
                 (b) => b.allocation_id === a.allocation_id,
-              )?.lot_number ?? a.allocation_id}
-              : {a.quantity}
+              )?.lot_number ?? a.allocation_id} : {quantityText(a.quantity)}
             </p>
           ))}
           {!preview.allowed && (
             <div role="alert">
               {preview.blockers.map((b) => (
                 <p key={b}>
-                  {blockerLabels[b] ?? `Additional review required: ${b}`}
+                  {blockerLabels[b] ?? `Another check failed: ${b}`}
                 </p>
               ))}
             </div>
           )}
           {!fresh && (
             <p role="status">
-              Physical evidence changed; discard this review and review the
-              retained draft again.
+              Something changed since you reviewed this. Go back and review it again. What you entered is kept.
             </p>
           )}
           {operation.state.phase === "review" && (
@@ -1260,7 +1207,7 @@ function ReturnDiscrepancies({
           state={operation.state}
           error={operation.error}
           notice={operation.notice}
-          commitLabel="Save reviewed discrepancy decision"
+          commitLabel="Save report"
           reviewConfirmed={
             ack &&
             fresh &&
@@ -1289,7 +1236,7 @@ function ReturnDiscrepancies({
             setPreview(null);
           }}
         >
-          Discard discrepancy draft
+          Discard changes
         </Button>
       )}
     </section>

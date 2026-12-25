@@ -239,11 +239,11 @@ export async function provePracticeSettings(config: PracticeBrowserConfig) {
     // This is an unsaved UI draft only; no clinical policy is reviewed or saved.
     await page.setViewportSize({ width: 1280, height: 1000 });
     const returns = page.getByRole("region", {
-      name: "Native return policy",
+      name: "Return to stock rules",
       exact: true,
     });
     await returns
-      .getByLabel("Policy review reference", { exact: true })
+      .getByLabel("Where is this decision written down?", { exact: true })
       .fill("Synthetic unsaved return review");
     await page.getByRole("button", { name: "Clients", exact: true }).click();
     await page
@@ -251,7 +251,7 @@ export async function provePracticeSettings(config: PracticeBrowserConfig) {
       .click();
     assert.equal(
       await returns
-        .getByLabel("Policy review reference", { exact: true })
+        .getByLabel("Where is this decision written down?", { exact: true })
         .inputValue(),
       "Synthetic unsaved return review",
     );
@@ -284,13 +284,13 @@ export async function provePracticeSettings(config: PracticeBrowserConfig) {
             body: await debugPage.locator("body").innerText(),
             nativeRegionCount: await debugPage
               .getByRole("region", {
-                name: "Native return policy",
+                name: "Return to stock rules",
                 exact: true,
                 includeHidden: true,
               })
               .count(),
             nativeAncestors: await debugPage
-              .locator('section[aria-label="Native return policy"]')
+              .locator('section[aria-label="Return to stock rules"]')
               .evaluate((el) => {
                 const result = [];
                 for (

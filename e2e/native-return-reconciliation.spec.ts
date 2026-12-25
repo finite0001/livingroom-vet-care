@@ -352,12 +352,12 @@ async function workspace(page: Page) {
     { actor, fill },
   );
   const panel = page.getByRole("region", {
-    name: "Physical return records",
+    name: "Returned medicine",
     exact: true,
   });
-  await expect(panel.getByText("Current allocation balances")).toBeVisible();
+  await expect(panel.getByText("Where this medicine is now")).toBeVisible();
   await expect(
-    panel.getByRole("button", { name: "Review return evidence", exact: true }),
+    panel.getByRole("button", { name: "Review before saving", exact: true }),
   ).toBeEnabled();
   return {
     panel,
@@ -374,25 +374,25 @@ test("physical correction uses exact source, explicit facts and recover-first lo
 }) => {
   const f = await workspace(page);
   await f.panel
-    .getByLabel("Return action", { exact: true })
+    .getByLabel("What happened?", { exact: true })
     .selectOption("retract_disposal");
   await f.panel
-    .getByLabel("Original event to correct", { exact: true })
+    .getByLabel("Entry to correct", { exact: true })
     .selectOption(id(602));
   await f.panel
-    .getByLabel(`Quantity for lot ${f.lot}`, { exact: true })
+    .getByLabel(`Amount from lot ${f.lot}`, { exact: true })
     .fill("0.25");
   await f.panel
-    .getByLabel("Return or disposition reason", { exact: true })
+    .getByLabel("Reason for this return entry", { exact: true })
     .fill("Disposal did not occur");
   await f.panel
-    .getByLabel("Custody and disposition note", { exact: true })
+    .getByLabel("What happened to the medicine", { exact: true })
     .fill("Selected quantity remains physically held");
   await f.panel
-    .getByRole("button", { name: "Review return evidence", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
   const save = f.panel.getByRole("button", {
-    name: "Save reviewed return record",
+    name: "Save return entry",
     exact: true,
   });
   await expect(save).toBeDisabled();
@@ -408,9 +408,9 @@ test("physical correction uses exact source, explicit facts and recover-first lo
   f.controls.lose = true;
   await save.click();
   await expect(
-    f.panel.getByRole("button", { name: /Recover original/ }),
+    f.panel.getByRole("button", { name: "Check whether it saved" }),
   ).toBeVisible();
-  await f.panel.getByRole("button", { name: /Recover original/ }).click();
+  await f.panel.getByRole("button", { name: "Check whether it saved" }).click();
   await expect(
     f.panel
       .getByRole("article")
@@ -427,50 +427,50 @@ test("open discrepancy holds are visible until explicit DVM factual confirmation
 }) => {
   const f = await workspace(page),
     p = f.panel.getByRole("region", {
-      name: "Return discrepancies",
+      name: "Count problems",
       exact: true,
     });
   await p
-    .getByLabel("Disputed original event", { exact: true })
+    .getByLabel("Which entry looks wrong?", { exact: true })
     .selectOption(id(602));
   await p
-    .getByLabel(`Disputed quantity ${f.allocation}`, { exact: true })
+    .getByLabel(`Amount in question from lot ${f.lot}`, { exact: true })
     .fill("0.25");
   await p
-    .getByLabel("Physical review observation", { exact: true })
+    .getByLabel("What did you find?", { exact: true })
     .fill("Disposal record requires physical review");
   await p
-    .getByRole("button", { name: "Review discrepancy evidence", exact: true })
+    .getByRole("button", { name: "Review report", exact: true })
     .click();
   await p
     .getByRole("checkbox", { name: /I reviewed the exact source/ })
     .check();
   await p
     .getByRole("button", {
-      name: "Save reviewed discrepancy decision",
+      name: "Save report",
       exact: true,
     })
     .click();
   await expect(
-    p.getByRole("status").filter({ hasText: /open cases ·/ }),
-  ).toContainText("1 open cases · 1 lots held");
+    p.getByRole("status").filter({ hasText: /open reports? ·/ }),
+  ).toContainText("1 open report · 1 lot on hold");
   await p
-    .getByLabel("Discrepancy action", { exact: true })
+    .getByLabel("What do you want to do?", { exact: true })
     .selectOption("resolve_confirmed_original");
   await p
-    .getByLabel("Open discrepancy", { exact: true })
+    .getByLabel("Open report", { exact: true })
     .selectOption(f.cases[0].id);
   await p
-    .getByLabel("Physical review observation", { exact: true })
+    .getByLabel("What did you find?", { exact: true })
     .fill("Physical investigation confirms original disposal");
   await p
-    .getByRole("button", { name: "Review discrepancy evidence", exact: true })
+    .getByRole("button", { name: "Review report", exact: true })
     .click();
   await p
     .getByRole("checkbox", { name: /I reviewed the exact source/ })
     .check();
   const save = p.getByRole("button", {
-    name: "Save reviewed discrepancy decision",
+    name: "Save report",
     exact: true,
   });
   await expect(save).toBeDisabled();
@@ -479,8 +479,8 @@ test("open discrepancy holds are visible until explicit DVM factual confirmation
     .check();
   await save.click();
   await expect(
-    p.getByRole("status").filter({ hasText: /open cases ·/ }),
-  ).toContainText("0 open cases · 0 lots held");
+    p.getByRole("status").filter({ hasText: /open reports? ·/ }),
+  ).toContainText("0 open reports · 0 lots on hold");
   expect(f.events).toHaveLength(2);
   expect(f.cases[0].status).toBe("resolved_confirmed_original");
 });

@@ -548,6 +548,9 @@ WORKFORCE_EFFECTS = {
     # Functions, access rules and file limits only: no new tables or rows.
     234: dict(additions={}),
     235: dict(additions={}),
+    236: dict(additions={"public.message_problem_reviews": 0, "public.clinical_save_requests": 0}),
+    237: dict(additions={"public.record_release_signer_versions": 0, "public.record_release_signoffs": 0}),
+    238: dict(additions={}),
 }
 
 

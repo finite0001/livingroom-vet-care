@@ -13,6 +13,8 @@ import { PharmacyQueue } from "./PharmacyQueue";
 import { PharmacyActions } from "./PharmacyActions";
 import { DestinationSummary } from "./PharmacyDestination";
 import { readRoute } from "./api";
+import { RecordDetails } from "../controlled-drugs/RecordDetails";
+import { prescriptionStatus, signedAllowance } from "../prescriptions/labels";
 import {
   destinationCurrent, followUpRequired, parseTarget, pharmacyBase, pharmacyPath, stageLabel, type PharmacyRoute, type Stage, type Target,
 } from "./model";
@@ -87,12 +89,12 @@ function Order({ actor, target }: { actor: string; target: Target }) {
           <p className="text-base font-semibold">{a.medication.name} · {a.medication.strength}</p>
           <p>{a.medication.form} · {a.medication.route}</p>
           <p className="whitespace-pre-wrap py-1">{a.medication.directions}</p>
-          <p>{a.quantity_per_fill} {a.unit} per fill · {a.refills_authorized} additional refills</p>
+          <p>{signedAllowance(a.quantity_per_fill, a.unit, a.refills_authorized)}</p>
         </div>
         <div className="space-y-1 text-sm">
           <p>{formatDay(a.starts_on)} through {formatDay(a.expires_on)}</p>
           <p>Signed by {a.signature_name} · {formatDateTime(a.signed_at)}</p>
-          <p className="text-xs text-muted-foreground">Order {r.authorization_id}</p>
+          <RecordDetails items={[{ label: "Prescription ID", value: r.authorization_id }]} />
         </div>
         <Button variant="outline" asChild>
           <Link to={patientHref(r.pet_id, "medical", "prescriptions")}><PawPrint aria-hidden="true" /> Patient prescriptions</Link>
@@ -100,7 +102,7 @@ function Order({ actor, target }: { actor: string; target: Target }) {
       </section>
       <section aria-label="Pharmacy handoff" className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm md:p-5">
         <h2 className="font-display text-xl">
-          {r.state !== "active" ? "Order " + r.state : needsChoice ? "Choose an available pharmacy" : stageLabel(latest?.stage ?? null, latest?.destination.provider)}
+          {r.state !== "active" ? "Order: " + prescriptionStatus(r.state).toLowerCase() : needsChoice ? "Choose an available pharmacy" : stageLabel(latest?.stage ?? null, latest?.destination.provider)}
         </h2>
         {saved && <p role="status" className="text-sm font-medium">Practice record updated.</p>}
         {latest && <DestinationSummary destination={latest.destination} />}
@@ -118,8 +120,9 @@ function Order({ actor, target }: { actor: string; target: Target }) {
               <li key={event.id} className="grid min-w-0 gap-2 p-4 md:grid-cols-2">
                 <div className="space-y-1">
                   <p className="font-medium">{stageLabel(event.stage, event.destination.provider)}</p>
-                  <p className="text-xs text-muted-foreground">{event.actor_name ?? event.actor_id} · {formatDateTime(event.created_at)}</p>
+                  <p className="text-xs text-muted-foreground">{event.actor_name ?? "Name not recorded"} · {formatDateTime(event.created_at)}</p>
                   {event.note && <p className="whitespace-pre-wrap">{event.note}</p>}
+                  {!event.actor_name && <RecordDetails items={[{ label: "Staff ID", value: event.actor_id }]} />}
                   {event.stage === "submitted" && r.events[index + 1]?.stage === "prepared" && <p>Prior submission recorded. Veterinarian verified a noncontrolled medication.</p>}
                   {event.stage === "in_progress" && <p>Veterinarian verified a noncontrolled medication.</p>}
                 </div>

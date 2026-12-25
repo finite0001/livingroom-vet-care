@@ -79,7 +79,7 @@ test("staff can verify a specific CVS but cannot submit, even after a lost save 
   await button(page, "Keep editing").click();
   await fits(page);
   await review(page, "Save pharmacy");
-  await button(page, "Recover original operation").click();
+  await button(page, "Check whether it saved").click();
   await expect(page.getByText("Practice record updated.")).toBeVisible();
   await expect(button(page, "Start handoff")).toHaveCount(0);
   await expect(button(page, "Record earlier submission")).toHaveCount(0);
@@ -161,7 +161,7 @@ test("search and follow-up use the server queue, failed reads and stale writes n
   await button(page, "Try again").click();
   state.stale = true;
   await chooseVetsource(page);
-  await expect(page.getByText(/server rejected this operation/)).toBeVisible();
+  await expect(page.getByText(/This save was refused/)).toBeVisible();
   await expect(page.getByText("Practice record updated.")).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });
@@ -395,7 +395,7 @@ test("cancelled orders and changed access stop a paper download even after the o
   await button(page, "Download PDF to sign").click();
   await expect(page.getByText(/Could not verify the current order/)).toBeVisible();
   await button(page, "Refresh order").click();
-  await expect(page.getByRole("heading", { name: "Order cancelled" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Order: cancelled" })).toBeVisible();
   expect(state.issuedAgainst).toEqual([]);
   expect(downloads).toEqual([]);
   expect(state.writes).toEqual([]);
@@ -609,7 +609,7 @@ test("a changed paper ID blocks handoff and requires a new matching acknowledgem
   await button(page, "Review details").click();
   state.seal!.id = crypto.randomUUID();
   await button(page, "Record owner handoff").click();
-  await expect(page.getByText(/server rejected this operation/)).toBeVisible();
+  await expect(page.getByText(/This save was refused/)).toBeVisible();
   const revised = page.getByRole("checkbox", { name: new RegExp(state.seal!.id.slice(0, 8).toUpperCase()) });
   await expect(revised).toBeVisible();
   await expect(revised).not.toBeChecked();

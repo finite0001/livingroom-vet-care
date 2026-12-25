@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PawPrint, Search, User } from "lucide-react";
@@ -158,7 +159,7 @@ export function GlobalSearch() {
                   <span className="flex-1 truncate">{client.full_name}</span>
                   {(client.primary_email || client.primary_phone) && (
                     <span className="text-xs text-muted-foreground truncate max-w-[40%]">
-                      {client.primary_email ?? client.primary_phone}
+                      {client.primary_email ?? displayPhone(client.primary_phone)}
                     </span>
                   )}
                 </CommandItem>

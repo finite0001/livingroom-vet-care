@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { pageName } from "@/hub/components/layout/nav-items";
@@ -107,7 +108,7 @@ export default function CloudTalkActivityPage({ voicemailOnly = false }: CloudTa
           {calls.data?.length === 0 && <p className="text-sm text-muted-foreground">No calls recorded yet.</p>}
           {calls.data?.map((call) => <div key={call.call_uuid} className="flex items-start gap-3 border-t border-border pt-3 text-sm first:border-0 first:pt-0">
             <Phone className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <div className="min-w-0 flex-1"><p className="font-medium">{call.external_number ?? "Withheld number"}</p><p className="text-muted-foreground">{call.direction ?? "Call"} · {new Date(call.ended_at ?? call.last_event_at).toLocaleString()}{call.talking_seconds === 0 && !call.is_voicemail ? " · Not answered" : call.duration_seconds === null ? "" : ` · ${call.duration_seconds}s`}{call.is_voicemail ? " · Voicemail" : ""}{call.recording_ready ? " · Recording available" : ""}</p>{call.ai_summary && <div className="mt-2"><p className="whitespace-pre-wrap">AI summary: {call.ai_summary}</p><p className="text-xs text-muted-foreground">AI-generated. Verify against the call before using in a clinical decision.</p></div>}<ThreadLink link={links.data?.get(`call:${call.call_uuid}`)} /><CallMediaControls call={call} /></div>
+            <div className="min-w-0 flex-1"><p className="font-medium">{displayPhone(call.external_number) ?? "Withheld number"}</p><p className="text-muted-foreground">{call.direction ?? "Call"} · {new Date(call.ended_at ?? call.last_event_at).toLocaleString()}{call.talking_seconds === 0 && !call.is_voicemail ? " · Not answered" : call.duration_seconds === null ? "" : ` · ${call.duration_seconds}s`}{call.is_voicemail ? " · Voicemail" : ""}{call.recording_ready ? " · Recording available" : ""}</p>{call.ai_summary && <div className="mt-2"><p className="whitespace-pre-wrap">AI summary: {call.ai_summary}</p><p className="text-xs text-muted-foreground">AI-generated. Verify against the call before using in a clinical decision.</p></div>}<ThreadLink link={links.data?.get(`call:${call.call_uuid}`)} /><CallMediaControls call={call} /></div>
           </div>)}
         </CardContent>
       </Card>
@@ -117,7 +118,7 @@ export default function CloudTalkActivityPage({ voicemailOnly = false }: CloudTa
           {messages.isError && <LoadErrorState compact label="Message activity" onRetry={() => void messages.refetch()} />}
           {messages.isPending && <LoadingState compact label="Loading messages…" />}
           {messages.data?.length === 0 && <p className="text-sm text-muted-foreground">No messages recorded yet.</p>}
-          {messages.data?.map((message) => <div key={message.message_id} className="border-t border-border pt-3 text-sm first:border-0 first:pt-0"><p className="font-medium">{message.direction === "inbound" ? "From" : "To"} {message.external_number} · {message.channel.toUpperCase()}</p><p className="whitespace-pre-wrap break-words">{message.body || "Attachment or empty message"}</p><p className="text-xs text-muted-foreground">{new Date(message.occurred_at).toLocaleString()}</p><ThreadLink link={links.data?.get(`message:${message.message_id}`)} /></div>)}
+          {messages.data?.map((message) => <div key={message.message_id} className="border-t border-border pt-3 text-sm first:border-0 first:pt-0"><p className="font-medium">{message.direction === "inbound" ? "From" : "To"} {displayPhone(message.external_number)} · {message.channel.toUpperCase()}</p><p className="whitespace-pre-wrap break-words">{message.body || "Attachment or empty message"}</p><p className="text-xs text-muted-foreground">{new Date(message.occurred_at).toLocaleString()}</p><ThreadLink link={links.data?.get(`message:${message.message_id}`)} /></div>)}
         </CardContent>
       </Card>}
     </PageShell>

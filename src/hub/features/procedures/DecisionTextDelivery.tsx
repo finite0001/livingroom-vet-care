@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,12 +101,12 @@ function TextReview(props: Props & { actorId: string }) {
   const recovered = Boolean(last && last.id === intent.current?.id);
   const canQueue = mayQueueText(review);
   return <div className="space-y-3 pt-2">
-    <p className="break-words"><strong>{review.recipient_label}</strong> · {review.phone ?? "No primary phone"}</p>
+    <p className="break-words"><strong>{review.recipient_label}</strong> · {displayPhone(review.phone) ?? "No primary phone"}</p>
     <blockquote className="rounded-md border-l-4 border-primary bg-muted p-3">
       {review.body_template.replace("{{" + family + "_link}}", "[private link]")}
     </blockquote>
     {family === "authorization" && <p>Give the verification code separately by phone or in person. Keep it out of messages.</p>}
-    {last && <p role="status">{deliveryLabel(last.state)} · {last.recipient} · {deliveryTime(last.updated_at)} MT</p>}
+    {last && <p role="status">{deliveryLabel(last.state)} · {displayPhone(last.recipient)} · {deliveryTime(last.updated_at)} MT</p>}
     {last?.state === "uncertain" && <p role="alert">Check the provider receipt in Messages before retrying. This text may have reached the recipient.</p>}
     {last?.state === "failed" && last.attempted && <p>Review the existing failed attempt in Messages before retrying.</p>}
     {review.block_reason && <p role="alert">

@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { Mail, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -19,7 +20,7 @@ export function ChannelPicker({ channels, value, disabled, onChange }: ChannelPi
       <div className="flex gap-2">
         <Button type="button" size="sm" variant={value === "SMS" ? "default" : "outline"} aria-pressed={value === "SMS"}
           disabled={!sms.allowed || disabled} onClick={() => onChange("SMS")} className="flex-1 gap-1.5">
-          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> Text{sms.to ? ` ${sms.to}` : ""}
+          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> Text{sms.to ? ` ${displayPhone(sms.to)}` : ""}
         </Button>
         <Button type="button" size="sm" variant={value === "EMAIL" ? "default" : "outline"} aria-pressed={value === "EMAIL"}
           disabled={!email.allowed || disabled} onClick={() => onChange("EMAIL")} className="flex-1 gap-1.5">

@@ -1,3 +1,4 @@
+import { draftInvoiceNames } from "@/hub/features/prescriptions/labels";
 import { useControlledWriterIdentity } from "../controlled-drugs/entry/use-controlled-writer-identity";
 import { ControlledStockWriteError, invokeControlledStockWriter } from "../controlled-drugs/entry/gateway";
 import { useEffect, useRef, useState } from "react";
@@ -328,7 +329,7 @@ export function AnesthesiaDrugAdministrations({
                 <option value="">Choose draft invoice</option>
                 {invoices.data?.slice(0, 100).map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.id} · {practiceTimestamp(i.created_at)}
+                    {draftInvoiceNames(invoices.data ?? []).get(i.id)}
                   </option>
                 ))}
               </select>
