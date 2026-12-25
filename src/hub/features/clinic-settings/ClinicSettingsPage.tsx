@@ -10,6 +10,7 @@ import { builtInClinicDetails, type ClinicDetails } from "@/shared/clinic-detail
 import type { ClinicDetailsRecord } from "@/shared/clinic-settings-schemas";
 import { clinicSettingsKey, notInstalled, readClinicDetails } from "@/shared/clinic-settings-api";
 import { ClinicDetailsForm } from "./ClinicDetailsForm";
+import { RecordsReleaseSignoff } from "./RecordsReleaseSignoff";
 import { changedDetails, detailRows } from "./clinic-details-model";
 
 const changedAt = (value: string) => new Date(value).toLocaleDateString("en-US", {
@@ -34,6 +35,7 @@ export default function ClinicSettingsPage() {
         description="The clinic's name, contact details and opening dates. Change them here once and every place below follows."
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="min-w-0 space-y-4">
         {waiting ? (
           <SectionCard title="Clinic details" description="These can be changed here after the next database update.">
             <DetailList details={builtInClinicDetails} />
@@ -49,6 +51,8 @@ export default function ClinicSettingsPage() {
         ) : (
           <LoadingState label="Loading clinic details…" />
         )}
+        {!record.isPending && <RecordsReleaseSignoff actor={actor} />}
+        </div>
         <div className="space-y-4">
           <WhereThisAppears />
           {record.data && <History record={record.data} />}

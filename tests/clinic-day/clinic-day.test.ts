@@ -7,7 +7,7 @@ import { refreshConsent } from "../../src/hub/features/communications/refresh-co
 import { missingToSign } from "../../src/hub/features/clinical/editor-state.ts";
 import { missingClientAddress } from "../../src/hub/features/prescriptions/sign-problem.ts";
 import { patientRecordChanged } from "../../src/hub/features/patient-360/patient-record-changed.ts";
-import { requestActionError } from "../../src/hub/features/records-requests/request-action-error.ts";
+import { requestActionError, signoffMissing } from "../../src/hub/features/records-requests/request-action-error.ts";
 import { printedQuantity, printedTime } from "../../supabase/functions/_shared/native-prescription-renderer.ts";
 import { renderNativePrescriptionV4 } from "../../supabase/functions/_shared/native-return-reconciliation.ts";
 import { reconciliationFixture } from "../prescriptions/reconciliation-fixture.ts";
@@ -78,7 +78,10 @@ test("the shared refreshes reach refills, allowance, Home and who can be texted"
 
 test("a records release names the missing practice sign-off, not the person's account", () => {
   for (const message of ["Clinical acceptance of the release form and workflow is required before confirmation", "Clinical release acceptance is not active"])
+    {
     assert.match(requestActionError({ code: "42501", message }), /practice has not signed off/);
+    assert.equal(requestActionError({ code: "42501", message }), signoffMissing, "The screen adds the link for this exact message");
+  }
   assert.match(requestActionError({ code: "42501", message: "Active staff access required" }), /Your current account/);
   assert.match(requestActionError({ code: "23514", message: "No eligible sources in the requested subset; no partial package was created" }), /nothing to send/);
 });

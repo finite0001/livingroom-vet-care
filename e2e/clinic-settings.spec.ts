@@ -35,6 +35,7 @@ async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice 
     template: { id: uuid(50), name: "Vaccine email", channel: "email", days_before: 7, body: "{{patient_name}}: {{care_name}} is due {{due_date}}.", active: true, version: 3, updated_by: coworker, review_note: "Reviewed" },
     policies: ["vaccine", "appointment"].map((source_kind, i) => ({ id: uuid(60 + i), source_kind, channel: "EMAIL", message_template_id: uuid(50), message_template_version: 3, subject: `${source_kind} subject`, enabled: true, version: 2, approved_by: coworker, approved_at: at })),
     blairActive: !stopped,
+    signoffs: [] as Body[], loseSignoff: false,
   };
   const app = new URL(test.info().project.use.baseURL as string).origin;
   await page.route("**/*", (route) => new URL(route.request().url()).origin === app ? route.continue() : route.abort());
@@ -52,7 +53,7 @@ async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice 
     if (name === "care_message_templates") return route.fulfill({ json: [state.template] });
     if (route.request().method() === "HEAD") return route.fulfill({ status: 200, body: "" });
     const body = (route.request().method() === "POST" ? route.request().postDataJSON() : {}) as Body;
-    const settingsCalls = ["public_clinic_details", "read_clinic_details", "save_clinic_details", "read_price_permissions", "save_price_permission", "read_staff_departure", "read_reminder_delivery_status"];
+    const settingsCalls = ["public_clinic_details", "read_clinic_details", "save_clinic_details", "read_price_permissions", "save_price_permission", "read_staff_departure", "read_reminder_delivery_status", "read_record_release_signoff"];
     if (!installed && settingsCalls.includes(name)) return route.fulfill({ status: 404, json: { code: "PGRST202", message: "Could not find the function" } });
     const current = state.history[0];
     if (name === "public_clinic_details") return route.fulfill({ json: { version: current.version, ...current.definition } });
@@ -62,6 +63,21 @@ async function fixture(page: Page, { role = "ADMIN", installed = true, canPrice 
       staff: role !== "ADMIN" ? null : people.map((p) => ({ id: p.id, name: p.full_name, active: p.is_active, admin: p.id === actor,
         ...(p.id === coworker ? state.price : { granted: false, version: 0, reason: null }), changed_at: state.price.version ? at : null, changed_by: state.price.version ? "Synthetic Avery" : null })),
     } });
+    if (name === "read_record_release_signoff") {
+      const last = state.signoffs[0], signed = state.signoffs.find((item) => item.action === "signed");
+      return route.fulfill({ json: {
+        form_version: 14, state: last ? last.action : "never", signed_by: signed?.actor_name ?? null, signed_at: signed ? at : null,
+        signed_form_version: signed ? 14 : null, note: signed?.note ?? null, version: state.signoffs.length,
+        can_sign: role === "DVM", can_withdraw: role === "DVM" || role === "ADMIN", signers: ["Synthetic Blair"], history: state.signoffs,
+      } });
+    }
+    if (name === "save_record_release_signoff") {
+      state.calls.push({ name, body });
+      if (state.signoffs[0]?.id !== body.p_id) state.signoffs = [{ id: body.p_id, version: state.signoffs.length + 1, action: body.p_action,
+        form_version: body.p_form_version, note: body.p_note, actor_id: actor, actor_name: "Synthetic Avery", created_at: at }, ...state.signoffs];
+      if (state.loseSignoff) { state.loseSignoff = false; return route.abort("failed"); }
+      return route.fulfill({ json: state.signoffs[0] });
+    }
     if (name === "read_reminder_delivery_status") return route.fulfill({ json: state.policies.map((p) => ({
       policy_id: p.id, source_kind: p.source_kind, channel: p.channel, approved_by: p.approved_by,
       approved_by_name: p.approved_by === actor ? "Synthetic Avery" : "Synthetic Blair",
@@ -197,7 +213,42 @@ for (const width of [390, 1280]) {
     await page.goto("/hub/clinic-settings");
     await expect(page.getByText("Only administrators can change these.")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("textbox", { name: "Clinic name" })).toHaveCount(0);
+    await expect(page.getByText("Ask a veterinarian to sign it here: Synthetic Blair.")).toBeVisible();
+    await expect(page.locator("#records-release").getByRole("button", { name: /sign/i })).toHaveCount(0);
     await shot(page, `clinic-settings-read-only-${width}`);
+    await fits(page);
+  });
+
+  test(`a veterinarian signs off records release and withdraws it at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const state = await fixture(page, { role: "DVM" });
+    await page.goto("/hub/clinic-settings#records-release");
+    const section = page.locator("#records-release");
+    await expect(section.getByText("Not signed off yet")).toBeInViewport({ timeout: 30_000 });
+    await expect(section.getByText("Clinical acceptance of the release form and workflow, version 14")).toBeVisible();
+    await shot(page, `records-signoff-never-${width}`);
+    await section.getByRole("button", { name: "Review and sign off" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "Sign off" })).toBeDisabled();
+    await dialog.getByLabel("What did you review, and where is that kept?").fill("Synthetic sample packages, review binder");
+    await page.screenshot({ path: test.info().outputPath(`records-signoff-dialog-${width}.png`), animations: "disabled" });
+    // A lost reply is tried again with the same id.
+    state.loseSignoff = true;
+    await dialog.getByRole("button", { name: "Sign off" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("it will not be saved twice");
+    await dialog.getByRole("button", { name: "Sign off" }).click();
+    await expect(section.getByText("Signed off", { exact: true })).toBeVisible();
+    await expect(section.getByText(/Signed by Synthetic Avery .* form version 14/)).toBeVisible();
+    expect(state.calls.map((call) => call.body.p_id)).toEqual([state.calls[0].body.p_id, state.calls[0].body.p_id]);
+    expect(state.calls[0].body).toMatchObject({ p_actor_id: actor, p_expected_version: 0, p_action: "signed", p_form_version: 14 });
+    await section.getByRole("button", { name: "Withdraw sign-off" }).click();
+    await dialog.getByLabel("Reason").fill("Synthetic concern");
+    await dialog.getByRole("button", { name: "Withdraw sign-off" }).click();
+    await expect(section.getByText("Withdrawn", { exact: true })).toBeVisible();
+    expect(state.calls[2].body).toMatchObject({ p_expected_version: 1, p_action: "withdrawn", p_note: "Synthetic concern" });
+    await section.getByText("Sign-off history").click();
+    await expect(section.getByRole("listitem")).toHaveCount(2);
+    await shot(page, `records-signoff-withdrawn-${width}`);
     await fits(page);
   });
 
@@ -270,6 +321,7 @@ test("before the settings migration every screen works as it did", async ({ page
   await page.goto("/hub/clinic-settings");
   await expect(page.getByText("These can be changed here after the next database update.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(builtInClinicDetails.name, { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("This can be signed here after the next database update.")).toBeVisible();
   await page.goto("/hub/admin/staff");
   await page.getByRole("button", { name: "Turn off access for Synthetic Blair" }).click({ timeout: 30_000 });
   const confirm = page.getByRole("alertdialog");

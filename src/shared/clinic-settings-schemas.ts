@@ -13,6 +13,33 @@ export interface ClinicDetailsVersion {
 }
 export interface ClinicDetailsRecord { current: ClinicDetailsVersion; history: ClinicDetailsVersion[] }
 
+export type RecordsSignoffAction = "signed" | "withdrawn";
+export interface RecordsSignoffEntry {
+  id: string;
+  version: number;
+  action: RecordsSignoffAction;
+  form_version: number;
+  note: string;
+  actor_id: string;
+  actor_name: string;
+  created_at: string;
+}
+export interface RecordsSignoff {
+  /** The newest package form, which is what a new sign-off covers. */
+  form_version: number;
+  state: "never" | "signed" | "withdrawn" | "older_form" | "later";
+  signed_by: string | null;
+  signed_at: string | null;
+  signed_form_version: number | null;
+  note: string | null;
+  /** Zero before the first sign-off. Send it back as the expected version. */
+  version: number;
+  can_sign: boolean;
+  can_withdraw: boolean;
+  signers: string[];
+  history: RecordsSignoffEntry[];
+}
+
 export interface PriceStaff {
   id: string;
   name: string;
@@ -103,3 +130,13 @@ export const staffDepartureSchema = z.strictObject({
 }) as z.ZodType<StaffDeparture>;
 
 export const staffRoleMismatchesSchema = z.array(z.object({ id: z.string(), saved_roles: z.array(z.enum(["ADMIN", "DVM", "TECH", "STAFF"])) }));
+
+export const recordsSignoffEntrySchema = z.strictObject({
+  id, version: z.number().int().positive(), action: z.enum(["signed", "withdrawn"]), form_version: z.number().int().positive(),
+  note: z.string(), actor_id: id, actor_name: z.string(), created_at: z.string(),
+}) as z.ZodType<RecordsSignoffEntry>;
+export const recordsSignoffSchema = z.strictObject({
+  form_version: z.number().int().positive(), state: z.enum(["never", "signed", "withdrawn", "older_form", "later"]),
+  signed_by: z.string().nullable(), signed_at: z.string().nullable(), signed_form_version: z.number().int().nullable(), note: z.string().nullable(),
+  version: count, can_sign: z.boolean(), can_withdraw: z.boolean(), signers: z.array(z.string()), history: z.array(recordsSignoffEntrySchema),
+}) as z.ZodType<RecordsSignoff>;

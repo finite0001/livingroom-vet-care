@@ -1,5 +1,6 @@
 import { useProcedureVisit } from "../procedures/use-procedure-visit";
 import { DocumentSmsComposer } from "../document-links/DocumentSmsComposer";
+import { RecordsSignoffLink } from "../clinic-settings/RecordsSignoffLink";
 import { ReleaseEmailComposer } from "./ReleaseEmailComposer";
 import { mergeReleaseSelection, releaseFamilyLimit } from "./selection";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -700,10 +701,11 @@ function ReleaseWorkspace({ petId, clientId, visitEncounter, visitAppointment, o
               {!candidates.data.policy_v13_accepted && (
                 <p className="rounded-md bg-muted p-3 text-sm">
                   Preview is available. Confirmation requires recorded clinical
-                  acceptance of the applicable release form by the practice
-                  operator (version 13, including return corrections and unresolved discrepancies, physical returns and disposition, dispensing annotations and pickup amendments, signed practice prescriptions, recorded dispensing, reviewed API originals, outside prescriptions, vaccinations, imported clinical narratives,
+                  acceptance of the applicable release form by a
+                  veterinarian (version 13, including return corrections and unresolved discrepancies, physical returns and disposition, dispensing annotations and pickup amendments, signed practice prescriptions, recorded dispensing, reviewed API originals, outside prescriptions, vaccinations, imported clinical narratives,
                   locally reviewed source findings, verified laboratory and
-                  imported-record provenance).
+                  imported-record provenance).{" "}
+                  <RecordsSignoffLink />
                 </p>
               )}
               <fieldset

@@ -5,8 +5,9 @@ import type { ClinicDetails } from "./clinic-details";
 import { reloadClinicDetails } from "./clinic-details-store";
 import {
   clinicDetailsRecordSchema, clinicDetailsVersionSchema, pricePermissionsSchema, pricePermissionVersionSchema,
-  reminderDeliveryStatusSchema, staffDepartureSchema,
+  recordsSignoffEntrySchema, recordsSignoffSchema, reminderDeliveryStatusSchema, staffDepartureSchema,
   staffRoleMismatchesSchema,
+  type RecordsSignoffAction,
 } from "./clinic-settings-schemas";
 
 /** Every screen that shows a clinic setting keeps its query under this key. */
@@ -59,6 +60,22 @@ export const savePricePermission = async (actor: string, save: PricePermissionSa
   pricePermissionVersionSchema.parse(await rpc(supabase.rpc("save_price_permission", {
     p_actor_id: actor, p_id: save.id, p_staff_id: save.staffId, p_expected_version: save.expectedVersion,
     p_granted: save.granted, p_reason: save.reason,
+  })));
+
+export const readRecordsSignoff = async (actor: string) =>
+  recordsSignoffSchema.parse(await rpc(supabase.rpc("read_record_release_signoff", { p_actor_id: actor })));
+
+export interface RecordsSignoffSave {
+  id: string;
+  expectedVersion: number;
+  action: RecordsSignoffAction;
+  formVersion: number;
+  note: string;
+}
+export const saveRecordsSignoff = async (actor: string, save: RecordsSignoffSave) =>
+  recordsSignoffEntrySchema.parse(await rpc(supabase.rpc("save_record_release_signoff", {
+    p_actor_id: actor, p_id: save.id, p_expected_version: save.expectedVersion,
+    p_action: save.action, p_form_version: save.formVersion, p_note: save.note,
   })));
 
 export const readReminderDeliveryStatus = async (actor: string) =>
