@@ -1,3 +1,4 @@
+import { pageName } from "@/hub/components/layout/nav-items";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { LoadingState } from "@/hub/components/shared/LoadingState";
@@ -213,7 +214,7 @@ function RequestQueue({ actorId, scope, onDirty }: QueueProps) {
       {requests.isError && (
         <LoadErrorState
           compact
-          label="Records requests"
+          label={pageName("/hub/tools/record-requests")}
           onRetry={() => void requests.refetch()}
         />
       )}
