@@ -1,7 +1,7 @@
-import { useId, useMemo, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { countObservationChoices } from "../count/count-entry.ts";
+import { BoulderTimeField } from "../BoulderTimeField";
 export interface SelectChoice { readonly value: string; readonly label: string }
 interface SelectFieldProps { readonly label: string; readonly value: string; readonly onChange: (value: string) => void; readonly choices: readonly SelectChoice[]; readonly required?: boolean; readonly hint?: string }
 export function SelectField({ label, value, onChange, choices, required = true, hint }: SelectFieldProps) {
@@ -19,7 +19,5 @@ export function CheckField({ children, checked, onChange, required }: CheckField
 export interface LocalInstantDraft { readonly local: string; readonly offset: string }
 interface LocalInstantFieldProps { readonly label: string; readonly value: LocalInstantDraft; readonly onChange: (value: LocalInstantDraft) => void }
 export function LocalInstantField({ label, value, onChange }: LocalInstantFieldProps) {
-  const id = useId(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const choices = useMemo(() => { try { return value.local ? countObservationChoices(value.local) : []; } catch { return []; } }, [value.local]);
-  return <div className="grid min-w-0 gap-1"><Label htmlFor={id}>{label}</Label><Input id={id} type="datetime-local" step="1" required value={value.local} onChange={event => onChange({ local: event.target.value, offset: "" })} /><p className="text-xs text-muted-foreground">Local time: {zone}</p>{choices.length > 1 && <SelectField label="Which occurrence?" value={value.offset} onChange={offset => onChange({ ...value, offset })} choices={choices.map((choice, index) => ({ value: choice.offset, label: `UTC${choice.offset} · ${index === 0 ? "first" : "later"} occurrence` }))} />}</div>;
+  return <BoulderTimeField label={label} local={value.local} offset={value.offset} onChange={onChange} />;
 }

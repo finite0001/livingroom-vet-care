@@ -1,6 +1,7 @@
 import type { AdmittedReviewDetail } from "./read-detail";
 import { displayReviewEvidence } from "./display-evidence";
 import { reviewStatusCopy } from "./status-copy";
+import { BoulderTime } from "../BoulderTime";
 
 interface RecordReviewDetailProps { detail: AdmittedReviewDetail }
 const sections = {
@@ -28,7 +29,7 @@ export function RecordReviewDetail({ detail }: RecordReviewDetailProps) {
         <h3 className="font-medium">Recorded decision</h3>
         <dl className="grid min-w-0 gap-3 text-sm md:grid-cols-2">
           <div><dt className="text-muted-foreground">Reviewer</dt><dd className="break-words">{response.data.terminal_review.actor_name}</dd></div>
-          <div><dt className="text-muted-foreground">Recorded at</dt><dd className="break-words"><time dateTime={response.data.terminal_review.recorded_at}>{response.data.terminal_review.recorded_at}</time></dd></div>
+          <div><dt className="text-muted-foreground">Recorded at</dt><dd className="break-words"><BoulderTime at={response.data.terminal_review.recorded_at} /></dd></div>
           <div className="min-w-0 md:col-span-2"><dt className="text-muted-foreground">Exact review reason</dt><dd className="whitespace-pre-wrap break-words">{response.data.terminal_review.reason}</dd></div>
         </dl>
         <p className="text-sm text-muted-foreground">{response.data.terminal_review.meaning_text}</p>

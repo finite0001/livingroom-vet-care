@@ -75,7 +75,7 @@ test("a changed boundary can close stale without inventing either missing observ
   await expect(page.getByLabel("I reviewed both recorded observations.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Close stale count and repeat" })).toBeEnabled();
   await page.getByRole("button", { name: "Close stale count and repeat" }).click();
-  await expect(page.getByText("Count needs to be repeated", { exact: true })).toBeVisible();
+  await expect(page.getByText("Out of date, needs to be repeated", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Synthetic mutation calls")).toHaveText("1");
   await expect(page.getByText("Observation still needed", { exact: true })).toHaveCount(2);
 });

@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  denverChosenInstant,
+  denverDayStart,
+  denverOccurrences,
+  formatDenverDateTime,
   denverInstant,
   denverLocal,
   shiftDay,
@@ -48,4 +52,27 @@ test("a new booking starts at the next half hour today, otherwise at 9:00 AM", (
 });
 test("a saved time reads as a short practice-local label", () => {
   assert.equal(shortLocalLabel("2026-12-29T09:00"), "Tue Dec 29, 9:00 AM");
+});
+test("a repeated fall hour gives both real instants and is never chosen silently", () => {
+  assert.deepEqual(denverOccurrences("2026-11-01T01:30:15"), [
+    { instant: "2026-11-01T07:30:15.000Z", offset: "-06:00" },
+    { instant: "2026-11-01T08:30:15.000Z", offset: "-07:00" },
+  ]);
+  assert.throws(() => denverChosenInstant("2026-11-01T01:30"), /happened twice/);
+  assert.throws(() => denverChosenInstant("2026-11-01T01:30", "-05:00"), /happened twice/);
+  assert.equal(denverChosenInstant("2026-11-01T01:30", "-06:00"), "2026-11-01T07:30:00.000Z");
+  assert.equal(denverChosenInstant("2026-11-01T01:30", "-07:00"), "2026-11-01T08:30:00.000Z");
+});
+test("the skipped spring hour has no instant, and the times beside it are unchanged", () => {
+  assert.deepEqual(denverOccurrences("2027-03-14T02:30"), []);
+  assert.throws(() => denverChosenInstant("2027-03-14T02:30"), /does not exist/);
+  assert.throws(() => denverChosenInstant("2027-03-14T02:30", "-06:00"), /does not exist/);
+  assert.equal(denverChosenInstant("2027-03-14T01:59:59"), "2027-03-14T08:59:59.000Z");
+  assert.equal(denverChosenInstant("2027-03-14T03:00"), "2027-03-14T09:00:00.000Z");
+});
+test("a shown time names its zone, so the two repeated times differ on screen", () => {
+  assert.equal(formatDenverDateTime("2026-11-01T07:30:15.000000Z"), "Nov 1, 2026, 1:30:15 AM MDT");
+  assert.equal(formatDenverDateTime("2026-11-01T08:30:15.000000Z"), "Nov 1, 2026, 1:30:15 AM MST");
+  assert.equal(denverDayStart("2026-11-01"), "2026-11-01T06:00:00.000Z");
+  assert.equal(denverDayStart("2026-11-02"), "2026-11-02T07:00:00.000Z");
 });

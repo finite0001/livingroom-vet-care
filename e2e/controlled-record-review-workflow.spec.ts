@@ -45,7 +45,7 @@ test("synthetic staff workflow requires later keyboard confirmation, preserves e
   await expect(page.getByText("Synthetic original performer", { exact: true })).toBeVisible();
   await expect(page.getByText("Synthetic medication", { exact: true })).toBeVisible();
   await expect(page.getByText("1.125", { exact: true })).toBeVisible();
-  await expect(page.getByText("2026-10-22T09:00:00.000000Z", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Oct 22, 2026, 3:00:00 AM MDT", { exact: true }).first()).toBeVisible();
   await page.getByText("Original event", { exact: true }).click();
   await expect(page.locator("pre").filter({ hasText: "0.123456789012345678901234567890" })).toBeVisible();
   await page.getByText("Original record identity", { exact: true }).click();
