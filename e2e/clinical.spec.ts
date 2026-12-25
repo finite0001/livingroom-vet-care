@@ -172,6 +172,8 @@ test('a new note and an addendum are never saved twice when the reply is lost', 
   await page.getByRole('button', { name: 'New visit note', exact: true }).click();
   await page.getByLabel('Visit date and time').fill('2026-09-12T09:30');
   await page.getByLabel('Subjective', { exact: true }).fill('Saved once');
+  await page.getByLabel('Assessment', { exact: true }).fill('Synthetic assessment');
+  await page.getByLabel('Plan', { exact: true }).fill('Synthetic plan');
   const save = page.getByRole('button', { name: 'Save draft', exact: true });
   state.loseReply = true;
   await save.click();
