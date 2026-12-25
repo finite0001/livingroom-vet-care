@@ -9,6 +9,7 @@ import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, 
 import ScrollToTop from "./components/ScrollToTop";
 import { MarketingErrorBoundary } from "./components/MarketingErrorBoundary";
 import NotFound from "./pages/NotFound";
+import { ClinicDetailsLoader } from "@/shared/clinic-details-store";
 
 // Marketing pages are lazy so the marketing site stays out of the hub's main
 // bundle (matters on housecall mobile data). Each is its own code-split chunk.
@@ -72,6 +73,7 @@ const PatientPage = lazy(() => import("@/hub/features/patients/PatientPage"));
 const ClientProfilePage = lazy(() => import("@/hub/pages/ClientProfilePage"));
 const AdminStaffPage = lazy(() => import("@/hub/pages/AdminStaffPage"));
 const AdminDashboardPage = lazy(() => import("@/hub/pages/AdminDashboardPage"));
+const ClinicSettingsPage = lazy(() => import("@/hub/features/clinic-settings/ClinicSettingsPage"));
 const SettingsPage = lazy(() => import("@/hub/pages/SettingsPage"));
 const PeoplePage = lazy(() => import("@/hub/features/workforce/PeoplePage"));
 const WorkforcePage = lazy(() => import("@/hub/features/workforce/WorkforcePage"));
@@ -97,7 +99,7 @@ function HubLoader() {
 const queryClient = new QueryClient();
 
 function RootShell() {
-  return <><HubTheme /><ScrollToTop /><Suspense fallback={<HubLoader />}><Outlet /></Suspense>{cloudtalkEnabled && <CloudTalkPhoneDock />}</>;
+  return <><HubTheme /><ClinicDetailsLoader /><ScrollToTop /><Suspense fallback={<HubLoader />}><Outlet /></Suspense>{cloudtalkEnabled && <CloudTalkPhoneDock />}</>;
 }
 
 // Data-router navigation supports the clinical editor's unsaved-change blocker,
@@ -168,6 +170,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="/hub/call" element={cloudtalkEnabled ? <CloudTalkActivityPage /> : <UnavailableToolPage />} />
                   <Route path="/hub/voicemails" element={cloudtalkEnabled ? <CloudTalkActivityPage voicemailOnly /> : <UnavailableToolPage />} />
                   <Route path="/hub/settings" element={<SettingsPage />} />
+                  <Route path="/hub/clinic-settings" element={<ClinicSettingsPage />} />
                   <Route path="/hub/time" element={<TimeClockPage />} />
                   <Route path="/hub/team/time-off" element={<WorkforcePage />} />
                   <Route path="/hub/team/people" element={<PeoplePage />} />

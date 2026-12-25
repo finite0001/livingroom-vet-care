@@ -60,6 +60,7 @@ export default function SettingsPage() {
             Clinic-wide settings are managed by administrators.
           </p>
         )}
+        <p className="px-1 text-sm"><Link className="font-medium text-primary underline underline-offset-4" to="/hub/clinic-settings">Clinic name, contact details and opening dates</Link></p>
       </div>
     </div>
   );
@@ -88,7 +89,7 @@ function SignatureSection() {
           aria-label="Email signature"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder={"e.g.\nDr. Jane Smith, DVM\nLiving Room Vet Care"}
+          placeholder={"e.g.\nDr. Jane Smith, DVM\nThe Living Room Vet"}
           rows={4}
           className="text-sm"
           disabled={isLoading}

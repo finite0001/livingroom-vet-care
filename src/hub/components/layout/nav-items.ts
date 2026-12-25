@@ -1,6 +1,7 @@
 import {
   Activity,
   Banknote,
+  Building2,
   CalendarCheck2,
   BellRing,
   CalendarDays,
@@ -94,6 +95,7 @@ export const navItems: NavItem[] = [
   { path: "/hub/tools/care-reminders", label: "Care reminders", icon: BellRing, section: "tools", area: "care" },
   { path: "/hub/deliveries", label: "Sent & scheduled", icon: Send, section: "tools", area: "messages" },
   { path: "/hub/tools/templates", label: "Message templates", icon: FileText, section: "tools", area: "setup" },
+  { path: "/hub/clinic-settings", label: "Clinic settings", icon: Building2, section: "tools", area: "setup" },
   { path: "/hub/tools/refills", label: "Refills", icon: Pill, section: "tools", area: "medicine" },
   { path: "/hub/tools/pharmacies", label: "Pharmacy orders", icon: PillBottle, section: "tools", area: "medicine" },
   { path: "/hub/procedures", label: "Procedures", icon: Stethoscope, section: "tools", area: "care" },
