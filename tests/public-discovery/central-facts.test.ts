@@ -12,7 +12,7 @@ import {
   plannedHoursLabel,
   practice,
 } from "../../src/config/practice.ts";
-import { carePlans } from "../../src/config/care-plans.ts";
+import { carePlans, getDatedCarePlans } from "../../src/config/care-plans.ts";
 import { renderDiscoveryFiles } from "../../src/config/public-discovery.ts";
 import { services } from "../../src/config/services.ts";
 import { contactPhoneError, ContactResponseError, submitDefinitelyNotSaved } from "../../src/features/contact/contact-request.ts";
@@ -112,11 +112,12 @@ test("claims that could not be backed up stay off the public website", () => {
 });
 
 test("emergency advice comes before any promise of help", () => {
-  assert.ok(carePlans.emergency.startsWith(practice.emergencyInstructions));
+  const datedCarePlans = getDatedCarePlans(practice);
+  assert.ok(datedCarePlans.emergency.startsWith(practice.emergencyInstructions));
   assert.match(practice.emergencyInstructions, /24-hour emergency veterinary hospital.*Don't wait for a reply/);
-  assert.match(carePlans.emergency, /Once our clinic opens, and only during opening hours, we plan to stabilize/);
+  assert.match(datedCarePlans.emergency, /Once our clinic opens, and only during opening hours, we plan to stabilize/);
   assert.match(carePlans.titer, /does not replace a rabies vaccine/);
-  assert.match(carePlans.endOfLife, /isn't available yet/);
+  assert.match(datedCarePlans.endOfLife, /isn't available yet/);
 });
 
 test("only refusals made before saving unlock the contact form", () => {

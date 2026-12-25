@@ -8,7 +8,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionCard } from "@/hub/components/shared/SectionCard";
 import { useUnsavedChanges } from "@/hub/features/clinical/use-unsaved-changes";
-import { clinicDetailsSchema, type ClinicDetails } from "@/shared/clinic-details";
+import { builtInClinicDetails, clinicDetailsSchema, type ClinicDetails } from "@/shared/clinic-details";
 import type { ClinicDetailsVersion } from "@/shared/clinic-settings-schemas";
 import { errorCode, readClinicDetails, refreshClinicSettings, saveClinicDetails } from "@/shared/clinic-settings-api";
 import { changedDetails, formatPhone } from "./clinic-details-model";
@@ -85,7 +85,7 @@ export function ClinicDetailsForm({ actor, current }: ClinicDetailsFormProps) {
             </NativeSelect>
           )}
         </Field>
-        {value.status === "planned" && text(`opening.${mode}.target`, `${label} target date`, value.target, (target) => change({ target }), "For example: Early May 2027", { maxLength: 60 })}
+        {value.status === "planned" && text(`opening.${mode}.target`, `${label} target date`, value.target, (target) => change({ target }), `For example: ${builtInClinicDetails.opening.clinic.target}`, { maxLength: 60 })}
       </div>
     );
   };
