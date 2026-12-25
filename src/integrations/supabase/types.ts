@@ -22030,6 +22030,17 @@ export type Database = {
         }
         Returns: Json
       }
+      save_record_release_signer: {
+        Args: {
+          p_actor_id: string
+          p_expected_version: number
+          p_id: string
+          p_named: boolean
+          p_reason: string
+          p_staff_id: string
+        }
+        Returns: Json
+      }
       save_record_release_signoff: {
         Args: {
           p_action: string

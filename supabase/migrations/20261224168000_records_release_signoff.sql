@@ -1,7 +1,64 @@
 -- The sign-off that record_release_policy has always required, given from Clinic
 -- settings instead of by hand in the database. What a sign-off opens does not
 -- change: every existing check still reads record_release_policy. Nothing is signed
--- off here, and third-party disclosure keeps its own separate review.
+-- off here, nobody is named here, and third-party disclosure keeps its own review.
+
+-- 1. Who may sign: a veterinarian an administrator has named. Same record as the
+-- people approved to change prices, except that no role is allowed without a name.
+create table public.record_release_signer_versions(
+ id uuid primary key,
+ staff_id uuid not null references auth.users(id),
+ version integer not null check(version>0),
+ named boolean not null,
+ actor_id uuid not null references auth.users(id),
+ reason text not null check(length(trim(reason)) between 1 and 500),
+ created_at timestamptz not null default clock_timestamp(),
+ unique(staff_id,version)
+);
+alter table public.record_release_signer_versions enable row level security;
+revoke all on public.record_release_signer_versions from public,anon,authenticated,service_role;
+create trigger record_release_signer_immutable before update or delete on public.record_release_signer_versions
+ for each row execute function public.guard_inquiry_history();
+create trigger record_release_signer_no_truncate before truncate on public.record_release_signer_versions
+ for each statement execute function public.guard_inquiry_history();
+create trigger record_release_signer_audit after insert on public.record_release_signer_versions
+ for each row execute function public.appointment_catalog_audit();
+
+create function public.can_sign_record_release(p_staff uuid) returns boolean
+language sql stable security definer set search_path=public as $$
+ select coalesce(public.is_active_staff(p_staff) and public.has_role(p_staff,'DVM')
+  and (select named from record_release_signer_versions where staff_id=p_staff order by version desc limit 1),false)
+$$;
+
+create function public.save_record_release_signer(p_actor_id uuid,p_id uuid,p_staff_id uuid,p_expected_version integer,p_named boolean,p_reason text) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare actor uuid;saved record_release_signer_versions;latest record_release_signer_versions;begin
+ perform public.clinic_settings_actor(p_actor_id,true);
+ -- The same lock as signing, so a removal and a signature cannot cross.
+ perform pg_advisory_xact_lock(202612241680);
+ actor:=public.clinic_settings_actor(p_actor_id,true);
+ select * into saved from record_release_signer_versions where id=p_id;
+ if found then
+  if (saved.actor_id=actor and saved.staff_id=p_staff_id and saved.named=p_named and saved.reason=trim(p_reason) and saved.version=p_expected_version+1) is not true then
+   raise exception 'This save was already used for a different change' using errcode='23514';end if;
+ else
+  select * into latest from record_release_signer_versions where staff_id=p_staff_id order by version desc limit 1;
+  if p_expected_version is distinct from coalesce(latest.version,0) then
+   raise exception 'This list changed. Review it again.' using errcode='PT409';end if;
+  if p_id is null or p_staff_id is null or p_named is null or p_reason is null or length(trim(p_reason)) not between 1 and 500 then
+   raise exception 'Choose a person and say why' using errcode='23514';end if;
+  if p_named=coalesce(latest.named,false) then
+   raise exception 'That is already the setting' using errcode='23514';end if;
+  if p_named and not (public.is_active_staff(p_staff_id) and public.has_role(p_staff_id,'DVM')) then
+   raise exception 'Choose an active staff member with the veterinarian role' using errcode='23514';end if;
+  insert into record_release_signer_versions(id,staff_id,version,named,actor_id,reason)
+   values(p_id,p_staff_id,p_expected_version+1,p_named,actor,trim(p_reason)) returning * into saved;
+ end if;
+ return jsonb_build_object('id',saved.id,'staff_id',saved.staff_id,'version',saved.version,'named',saved.named,
+  'reason',saved.reason,'changed_at',saved.created_at);
+end $$;
+
+-- 2. The sign-off.
 create table public.record_release_signoffs(
  id uuid primary key,
  version integer not null unique check(version>0),
@@ -38,10 +95,23 @@ declare p record_release_policy;form integer:=public.record_release_form_version
    when p.accepted_schema_version<form then 'older_form' else 'signed' end,
   'signed_by',p.accepted_by,'signed_at',p.accepted_at,'signed_form_version',p.accepted_schema_version,'note',p.acceptance_reference,
   'version',(select coalesce(max(version),0) from record_release_signoffs),
-  'can_sign',public.has_role(p_actor_id,'DVM'),
+  'can_sign',public.can_sign_record_release(p_actor_id),
   'can_withdraw',public.has_role(p_actor_id,'DVM') or public.has_role(p_actor_id,'ADMIN'),
   'signers',(select coalesce(jsonb_agg(name order by name),'[]') from (
-    select coalesce(nullif(trim(full_name),''),'Staff') as name from profiles where is_active and public.has_role(id,'DVM')) s),
+    select coalesce(nullif(trim(full_name),''),'Staff') as name from profiles where public.can_sign_record_release(id)) s),
+  -- As before, no release check asks who signed, so a sign-off keeps counting after
+  -- its signer is no longer allowed. Null when it was not given through this screen.
+  'signer_current',(select public.can_sign_record_release(actor_id) from record_release_signoffs where action='signed' order by version desc limit 1),
+  -- Only an administrator sees and changes who is named.
+  'staff',case when public.has_role(p_actor_id,'ADMIN') then (
+   select coalesce(jsonb_agg(jsonb_build_object('id',f.id,'name',coalesce(nullif(trim(f.full_name),''),'Staff'),
+     'active',coalesce(f.is_active,false),'veterinarian',public.has_role(f.id,'DVM'),'named',coalesce(g.named,false),'version',coalesce(g.version,0),
+     'history',(select coalesce(jsonb_agg(jsonb_build_object('id',v.id,'named',v.named,'reason',v.reason,'changed_at',v.created_at,
+       'changed_by',(select coalesce(nullif(trim(full_name),''),'Staff') from profiles where id=v.actor_id)) order by v.version desc),'[]')
+      from record_release_signer_versions v where v.staff_id=f.id)) order by f.full_name,f.id),'[]')
+   from profiles f
+   left join lateral (select * from record_release_signer_versions v where v.staff_id=f.id order by v.version desc limit 1) g on true
+   where g.id is not null or (public.is_active_staff(f.id) and public.has_role(f.id,'DVM'))) end,
   'history',(select coalesce(jsonb_agg(to_jsonb(h) order by h.version desc),'[]')
     from (select * from record_release_signoffs order by version desc limit 20) h));
 end $$;
@@ -55,9 +125,11 @@ declare actor uuid;saved record_release_signoffs;p record_release_policy;latest 
  actor:=public.clinic_settings_actor(p_actor_id);
  if p_action is null or p_action not in('signed','withdrawn') then
   raise exception 'Choose sign off or withdraw' using errcode='23514';end if;
- -- Clinical acceptance is the veterinarian's own. An administrator may only stop releases.
- if not public.has_role(actor,'DVM') and (p_action='signed' or not public.has_role(actor,'ADMIN')) then
-  raise exception 'Only a veterinarian can sign this off' using errcode='42501';end if;
+ -- Clinical acceptance is a named veterinarian's own. An administrator may only stop releases.
+ if p_action='signed' and not public.can_sign_record_release(actor) then
+  raise exception 'Only a veterinarian an administrator has named can sign this off' using errcode='42501';end if;
+ if p_action='withdrawn' and not (public.has_role(actor,'DVM') or public.has_role(actor,'ADMIN')) then
+  raise exception 'Only a veterinarian or an administrator can withdraw this' using errcode='42501';end if;
  select * into saved from record_release_signoffs where id=p_id;
  if found then
   -- A repeated save after a lost reply returns what it already recorded.
@@ -91,7 +163,9 @@ declare actor uuid;saved record_release_signoffs;p record_release_policy;latest 
  return to_jsonb(saved);
 end $$;
 
-revoke all on function public.record_release_form_version(),public.read_record_release_signoff(uuid),
+revoke all on function public.can_sign_record_release(uuid),public.save_record_release_signer(uuid,uuid,uuid,integer,boolean,text),
+ public.record_release_form_version(),public.read_record_release_signoff(uuid),
  public.save_record_release_signoff(uuid,uuid,integer,text,integer,text) from public,anon,authenticated,service_role;
 grant execute on function public.read_record_release_signoff(uuid),
+ public.save_record_release_signer(uuid,uuid,uuid,integer,boolean,text),
  public.save_record_release_signoff(uuid,uuid,integer,text,integer,text) to authenticated;
