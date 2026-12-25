@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import * as api from "./OperationsApi";
-import { countItems, jobItems, type AttentionItem, type AttentionSection } from "./attention";
+import { backgroundItems, countItems, switchedOffNames, type AttentionItem, type AttentionSection } from "./attention";
 import { displayTime } from "./OperationsState";
 
 interface NeedsAttentionProps {
@@ -30,8 +30,9 @@ export function NeedsAttention({ actor, unconfirmedPaymentRetry, onOpen }: Needs
       ? [{ text: "A payment retry you started was not confirmed", action: "Finish it", target: { section: "payments" as const } }]
       : []),
     ...(counts.isSuccess ? countItems(counts.data) : []),
-    ...(jobs.isSuccess ? jobItems(jobs.data.items) : []),
+    ...(jobs.isSuccess ? backgroundItems(jobs.data.items) : []),
   ];
+  const off = jobs.isSuccess ? switchedOffNames(jobs.data.items) : [];
   const unchecked = [
     ...(counts.isError ? ["Messages, payments and reminders"] : []),
     ...(jobs.isError ? ["Background jobs"] : []),
@@ -64,6 +65,7 @@ export function NeedsAttention({ actor, unconfirmedPaymentRetry, onOpen }: Needs
         </p>
       ))}
       {!items.length && counts.isSuccess && jobs.isSuccess && <p>Nothing recorded needs attention.</p>}
+      {off.length > 0 && <p className="text-sm text-muted-foreground">Switched off, so not running: {off.join(", ")}.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="outline"

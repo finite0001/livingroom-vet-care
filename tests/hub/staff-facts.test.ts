@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixTimeHref, isLikelyForgotten } from "../../src/hub/features/time-clock/my-time.ts";
-import { countItems, jobItems, type Overview, type SchedulerJob } from "../../src/hub/features/operations/attention.ts";
+import { backgroundItems, countItems, jobItems, messageItems, messageProblemFilter, switchedOffNames, systemItems, type Overview, type SchedulerJob } from "../../src/hub/features/operations/attention.ts";
 import { validRange } from "../../src/hub/features/workforce/model.ts";
 import { functionErrorMessage } from "../../src/hub/lib/function-error.ts";
 import { canManageSetup, isAdministrator, roleLabels, staffRoles } from "../../src/hub/lib/roles.ts";
@@ -52,6 +52,37 @@ test("late, failed and unset background jobs are listed; healthy ones are not", 
   });
   assert.deepEqual(jobItems([job({}), job({ outcome: "dispatched" })]), []);
   assert.equal(jobItems([job({ stale: true }), job({ outcome: "failed" }), job({ outcome: "configuration_missing" })]).length, 3);
+});
+
+test("old queues are problems even when nothing has failed", () => {
+  const late = "2026-11-30T20:00:00Z", recent = "2026-11-30T23:55:00Z";
+  const texts = (o: Overview) => countItems(o).map((item) => item.text).join(" | ");
+  assert.equal(texts({ ...quiet, outbox: { ...quiet.outbox, oldest_pending_at: recent } }), "");
+  assert.match(texts({ ...quiet, outbox: { ...quiet.outbox, oldest_pending_at: late } }), /Messages are not going out\. The oldest has waited since/);
+  assert.match(texts({ ...quiet, stripe: { ...quiet.stripe, queued: 2, oldest_unfinished_at: late } }), /Card payment updates are not being read/);
+  assert.match(texts({ ...quiet, reminders: { ...quiet.reminders, oldest_candidate_at: "2026-11-28T00:00:00Z" } }), /Reminders are due but not queued/);
+  assert.equal(texts({ ...quiet, reminders: { ...quiet.reminders, oldest_candidate_at: late } }), "");
+});
+test("Home and Operations use one definition of a message problem", () => {
+  const now = Date.parse(quiet.observed_at);
+  const filter = messageProblemFilter(now);
+  // Fifteen minutes is the shared limit: the filter's cut-off is where messageItems starts to report.
+  const cutoff = filter.match(/created_at\.lte\.([^)]+)/)![1];
+  const at = (ms: number) => messageItems({ ...quiet, outbox: { ...quiet.outbox, oldest_pending_at: new Date(Date.parse(cutoff) + ms).toISOString() } }).length;
+  assert.deepEqual([at(-1), at(1)], [1, 0]);
+  for (const state of ["failed", "uncertain", "claimed", "pending"]) assert.ok(filter.includes(state));
+  const loud = { ...quiet, outbox: { ...quiet.outbox, failed: 1 }, stripe: { ...quiet.stripe, quarantined: 1 } };
+  assert.equal(messageItems(loud).length + systemItems(loud, []).length, countItems(loud).length + backgroundItems([]).length);
+});
+test("a job that never ran is listed, and a switched-off one is never reported as running", () => {
+  assert.equal(backgroundItems([]).length, 6);
+  assert.ok(backgroundItems([]).every((item) => /has never run$/.test(item.text)));
+  const run = (job: SchedulerJob["job"], status_code: number): SchedulerJob => ({ job, requested_at: "2026-12-01T00:00:00Z", outcome: "ok", status_code, error_message: null, stale: false });
+  const names = ["dispatch-outbox", "process-inbound", "process-stripe-events", "queue-reminders", "cleanup-abandoned-attachment", "reconcile-operational-tasks"] as const;
+  assert.deepEqual(backgroundItems(names.map((name) => run(name, 200))), []);
+  const off = names.map((name) => run(name, name === "queue-reminders" ? 203 : 200));
+  assert.deepEqual([backgroundItems(off), switchedOffNames(off)], [[], ["Reminders"]]);
+  assert.deepEqual(backgroundItems(names.map((name) => run(name, 203))).map((item) => item.text), ["Sending messages is switched off"]);
 });
 
 test("a server function's own explanation is shown, never a raw status or unreadable body", async () => {

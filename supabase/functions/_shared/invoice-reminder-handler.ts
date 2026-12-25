@@ -1,3 +1,4 @@
+import { SWITCHED_OFF_STATUS } from "./switched-off.ts";
 import { z } from "zod";
 import {
   authenticateWorker,
@@ -73,7 +74,7 @@ export function createInvoiceReminderHandler(
     const key = authenticateWorker(request, env);
     if (!key) return json({ error: "Service authorization required" }, 401);
     if (env.INVOICE_REMINDERS_ENABLED !== "true")
-      return json({ disabled: true, queued: 0, dispatched: false });
+      return json({ disabled: true, queued: 0, dispatched: false }, SWITCHED_OFF_STATUS);
     if (!["staging", "production"].includes(env.APP_ENV ?? ""))
       return json({ error: "Explicit environment required" }, 503);
     let input;

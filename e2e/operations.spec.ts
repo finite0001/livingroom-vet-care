@@ -218,6 +218,31 @@ test("operations opens on plain problems and keeps the machinery closed", async 
   await attention.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.getByRole("region", { name: "Payment processing recovery" })).toBeFocused();
 });
+test("Home and Operations report the same stuck messages, late queues and jobs that never ran", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL);
+  state.evidence = true;
+  const filters: string[] = [];
+  await page.route(`${backend}/rest/v1/communication_outbox*`, (route) => {
+    filters.push(new URL(route.request().url()).searchParams.get("or") ?? "");
+    return route.fulfill({ status: 200, body: "", headers: { "access-control-expose-headers": "content-range", "content-range": "0-1/2" } });
+  });
+  await page.goto("/hub");
+  const messages = page.getByRole("region", { name: "Messages not delivered" });
+  await expect(messages).toContainText("2 messages may not have reached their clients", { timeout: 30_000 });
+  // On hold payment, two unhealthy jobs and three that never ran.
+  await expect(page.getByRole("region", { name: "Background work" })).toContainText("6 background checks need a look");
+  await expect(page.getByText("No failed or stuck messages.")).toHaveCount(0);
+  expect(filters[0]).toMatch(/failed,uncertain.*claimed.*pending/);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await messages.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`home-problems-${width}.png`) });
+  }
+  await page.goto("/hub/admin/operations");
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  await expect(attention).toContainText("“Payment updates” has never run");
+  await expect(attention).toContainText("“Daily task checks” has never run");
+});
 test("operations never says all clear when a check failed", async ({ page, baseURL }) => {
   await setup(page, baseURL);
   await page.route(`${backend}/rest/v1/rpc/operations_overview`, (route) =>

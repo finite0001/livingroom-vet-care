@@ -21,7 +21,7 @@ import { StripeRetryPanel } from "@/hub/features/payments/StripeRetryPanel";
 import { stripeRetryStorageKey } from "@/hub/features/payments/StripeRetryState";
 import * as api from "./OperationsApi";
 import { NeedsAttention } from "./NeedsAttention";
-import type { AttentionSection } from "./attention";
+import { isSwitchedOff, type AttentionSection } from "./attention";
 import { OperationalReconciliationPanel } from "../daily-tasks/OperationalReconciliationPanel";
 import { OperationalRecovery } from "../daily-tasks/OperationalRecovery";
 import {
@@ -556,7 +556,9 @@ function OperationsSession({ actor }: OperationsSessionProps) {
         render={(j) => (
           <>
             <p className={j.stale ? "text-destructive" : undefined}>
-              {j.outcome === "ok"
+              {isSwitchedOff(j)
+                ? "Switched off. The worker answered and did nothing"
+                : j.outcome === "ok"
                 ? "Worker accepted the call"
                 : j.outcome === "dispatched"
                 ? "Sent; no answer recorded yet"

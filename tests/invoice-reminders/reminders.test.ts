@@ -1,3 +1,4 @@
+import { SWITCHED_OFF_STATUS } from "../../supabase/functions/_shared/switched-off.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -122,7 +123,9 @@ test("disabled or unauthenticated worker makes no database client", async () => 
     },
   );
   assert.equal((await handler(request("{}", false))).status, 401);
-  assert.deepEqual(await (await handler(request())).json(), {
+  const off = await handler(request());
+  assert.equal(off.status, SWITCHED_OFF_STATUS);
+  assert.deepEqual(await off.json(), {
     disabled: true,
     queued: 0,
     dispatched: false,
