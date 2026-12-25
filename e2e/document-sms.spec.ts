@@ -170,7 +170,7 @@ for (const losePreparation of [false, true, "before"] as const)
         .click();
       expect(new Set(prepareIds).size).toBe(1);
     }
-    await expect(sms.getByText("Frozen recipient: +13035550123")).toBeVisible();
+    await expect(sms.getByText("Frozen recipient: (303) 555-0123")).toBeVisible();
     if (losePreparation) {
       await page.reload();
       await page
@@ -178,7 +178,7 @@ for (const losePreparation of [false, true, "before"] as const)
         .first()
         .click();
       await expect(
-        sms.getByText("Frozen recipient: +13035550123"),
+        sms.getByText("Frozen recipient: (303) 555-0123"),
       ).toBeVisible();
     }
     await expect(sms.getByRole("checkbox")).toBeDisabled();
