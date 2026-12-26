@@ -1,8 +1,7 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { DoorOpen, Sofa, ShieldCheck, Heart, Dog, Sparkles } from "lucide-react";
+import { DoorOpen, Sofa, ShieldCheck, Heart } from "lucide-react";
 import { carePlans } from "@/config/care-plans";
-import { getService } from "@/config/services";
 import ScrollReveal, { StaggerContainer, StaggerItem } from "@/components/ScrollReveal";
 
 const features = [
@@ -30,18 +29,6 @@ const features = [
     description: `We plan to focus on preventive care. ${carePlans.earlyCare}`,
     highlight: "Prevention over reaction",
   },
-  {
-    icon: Dog,
-    title: getService("/services/senior-care").name,
-    description: getService("/services/senior-care").description,
-    highlight: "Care for older pets",
-  },
-  {
-    icon: Sparkles,
-    title: getService("/services/laser-therapy").name,
-    description: getService("/services/laser-therapy").description,
-    highlight: "Planned service",
-  },
 ];
 
 const WhyDifferentSection = React.forwardRef<HTMLElement>((_, ref) => {
@@ -60,7 +47,7 @@ const WhyDifferentSection = React.forwardRef<HTMLElement>((_, ref) => {
         </ScrollReveal>
 
         {/* Features Grid */}
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <StaggerContainer className="mx-auto grid max-w-5xl grid-cols-1 gap-8 md:grid-cols-2">
           {features.map((feature) => (
             <StaggerItem key={feature.title}>
               <Card variant="feature" className="group h-full">
