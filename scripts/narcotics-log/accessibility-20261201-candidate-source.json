@@ -1301,6 +1301,14 @@
       "bytes": 169,
       "sha256": "85a6694d8a588946a687890fed16418ae54662062a65666c7b87bd5dc932b198"
     },
+    "src/config/crisis-support.ts": {
+      "bytes": 1897,
+      "sha256": "cdb78bd4a9b7981f6917cbb99b3d119c358d8dddbf6c3f9c515eab472f7ad844"
+    },
+    "src/config/data-partners.ts": {
+      "bytes": 2030,
+      "sha256": "c1ed5b1fd5d893c38873b3c56beb6a6c19d1f9f464c16a312ada7ada2f57c2e3"
+    },
     "src/config/practice.ts": {
       "bytes": 6934,
       "sha256": "1acbc01da76e89a125c7dc3e1a6cad054e256db86e714fdab4861725255fc34e"
@@ -1310,8 +1318,8 @@
       "sha256": "96de0fbefe0429d2920bce9b8cc9aded2ab5c87d3bf9c25ce48f34316d882117"
     },
     "src/config/public-site.ts": {
-      "bytes": 5665,
-      "sha256": "10467aa35845ef7e881d30f25b96130ad969e3f217dfe5f1aa1f2a915783262d"
+      "bytes": 5653,
+      "sha256": "e1bb2b238c2b493c5377eb2def6a21b6e47e155dd2d8fe720ef4f1d082cb45ab"
     },
     "src/config/services.ts": {
       "bytes": 3090,
@@ -1398,8 +1406,8 @@
       "sha256": "1b41ebe8bba5154cdc4bb5d762414203d95b015276124841f6b34f87839f700a"
     },
     "src/hub/components/conversations/MessageTimeline.tsx": {
-      "bytes": 11851,
-      "sha256": "ddfde653cc441da7370dc3f007ad51c03bafcc14533febc92abb8dcc780047fb"
+      "bytes": 12034,
+      "sha256": "9178b1c702e847893fcf8c65a2a08f0a72d3be908ffcc26b1a3f144437513419"
     },
     "src/hub/components/conversations/NewMessageSheet.tsx": {
       "bytes": 11368,
@@ -1488,6 +1496,10 @@
     "src/hub/components/shared/SectionCard.tsx": {
       "bytes": 1128,
       "sha256": "f4261ef43de3cf5bfe673f9214cbe9ec0780891290b31872a77373c2fec19397"
+    },
+    "src/hub/components/shared/SelfHarmAlert.tsx": {
+      "bytes": 798,
+      "sha256": "14c351e01e189e73c0cd1ee8915841173b6181282a5a9d12ed8a8494c8f4bbf3"
     },
     "src/hub/components/shared/SendToClientDialog.tsx": {
       "bytes": 9261,
@@ -3334,8 +3346,8 @@
       "sha256": "441a88ca95fcfb7af727689fbf7035cd419ec1e80760b1d77e45cd5a8fe10aa1"
     },
     "src/hub/features/inbound-review/InboxReviewPage.tsx": {
-      "bytes": 22270,
-      "sha256": "1c81e5fca3b48791fef279f46323c8bdd9b2a061f06eccf0fb996820e4eccb27"
+      "bytes": 22390,
+      "sha256": "bd7f489e76fe249d759cf8e776ac187bc1829d6ca44601aee7f71ac63ce1dd01"
     },
     "src/hub/features/inbound-review/ProcessingApi.ts": {
       "bytes": 1651,
@@ -3354,8 +3366,8 @@
       "sha256": "252fd20e2f6898bac88fb6006a0dc71eb9488b282870b95e1d6926298a1a5452"
     },
     "src/hub/features/inquiries/WebsiteInquiriesPage.tsx": {
-      "bytes": 23718,
-      "sha256": "835e8f63d7add770d59caee4b4c2c782481d5cc1c6dcff6b726ba2f899dbbacc"
+      "bytes": 23850,
+      "sha256": "8ec7f19123b5faeeb1e35c47740c212d1e71ca54c77fc75fd07edc231d334971"
     },
     "src/hub/features/inquiries/inquiry-client.ts": {
       "bytes": 958,
@@ -4254,8 +4266,8 @@
       "sha256": "9f406eb1dea8c0ceb835b08a1dfdbaefa5bb18316c6f22b5773712a8c80f3a9f"
     },
     "src/hub/hooks/use-client-files.ts": {
-      "bytes": 2655,
-      "sha256": "cd61046b302b0d7fbb9472ad24ec22694151a8127ae652ae154b7c618c558e7f"
+      "bytes": 2960,
+      "sha256": "05d8404b32aab79de0341ea63b4a36c90bac6d28c65ee4a3777fc758482d57d4"
     },
     "src/hub/hooks/use-client.ts": {
       "bytes": 844,
@@ -4510,8 +4522,8 @@
       "sha256": "3092d9a5f28fe6485cc98f4c83531b7c59fe8c401acfe6d1816734e380880eb0"
     },
     "src/pages/Contact.tsx": {
-      "bytes": 32228,
-      "sha256": "146a1645f0cac064534ab76e578858c74be16a39cbf6cc226cab7f10fd0d0cc7"
+      "bytes": 32922,
+      "sha256": "7d9e778e9097c9ea6608b5d831d608ca86ea2698da07dbac23f54beb86a47f30"
     },
     "src/pages/Experience.tsx": {
       "bytes": 931,
@@ -4530,16 +4542,16 @@
       "sha256": "c4fa7a6363c7ac1c692b4f9bdc8e9e78d62867b44363d7d59cf4c200ff92af0a"
     },
     "src/pages/Privacy.tsx": {
-      "bytes": 4882,
-      "sha256": "dca45cead636dfc9f58acdf24c6b95289762dc74941da4e04da6e5489aa940c2"
+      "bytes": 7842,
+      "sha256": "9db8a3faacc62c6508f5237c7eb5f34c21f71a49fac61c2557189fdd3d474006"
     },
     "src/pages/Services.tsx": {
       "bytes": 6106,
       "sha256": "94f39101a7509ba17f85af8ad699c9a36fd02b533e13da46ca2aced650dae3b4"
     },
     "src/pages/Terms.tsx": {
-      "bytes": 5129,
-      "sha256": "3e19b1fc81f74f5e1a5dbb48b0612742475875a2affa1233af0a8e6f2226c55a"
+      "bytes": 5613,
+      "sha256": "9b6b3e9a901d9053f2722b77e28dff2e4b8ec4a44b2837a8712e77d4856c84cb"
     },
     "src/pages/services/Diagnostics.tsx": {
       "bytes": 2075,
@@ -4554,8 +4566,8 @@
       "sha256": "9a0207a61722b98692a8efba9109d56eecd7e0a73f6dbf4e321b3bdda99550f1"
     },
     "src/pages/services/SeniorCare.tsx": {
-      "bytes": 4533,
-      "sha256": "534d4b1b5660896fb1d8342e95f0b1b210e918be6c059d4b17aa4d163f95feee"
+      "bytes": 4646,
+      "sha256": "279be595a88944341b32eeb9ee738f61687797687c97fab276434c75c563fda7"
     },
     "src/pages/services/Surgery.tsx": {
       "bytes": 3571,
@@ -4569,9 +4581,13 @@
       "bytes": 2248,
       "sha256": "e040fb7ee5cd6d509459a1fc9e9c5bb58702375f1be16a3f373ae5d60d6317d6"
     },
+    "src/shared/CrisisSupport.tsx": {
+      "bytes": 990,
+      "sha256": "e6f5d6911df62f34b1072ec3048c8dd9988f2b313966562b93c12369a320a9d9"
+    },
     "src/shared/EstimateDecisionPage.tsx": {
-      "bytes": 14355,
-      "sha256": "c4ef47f749365c053b2b786a47a067c111c48d20279e8dcdde8695dab5411e98"
+      "bytes": 14449,
+      "sha256": "9bae1fdb7427c61c2a890ca7a2381b038f7b57222f6973c1a0dc672b289a9022"
     },
     "src/shared/PaymentPage.tsx": {
       "bytes": 11634,
@@ -4585,6 +4601,10 @@
       "bytes": 8445,
       "sha256": "93852d0b9cae682abebbad5e64f586b2c00b9608270256992b957a66b3526c3e"
     },
+    "src/shared/PrivacyLink.tsx": {
+      "bytes": 281,
+      "sha256": "15d723439fac42a5d41d050fa4bb7e25e30b5519d6eeac2d5f439c051a36a115"
+    },
     "src/shared/ProcedureAuthorizationAccess.ts": {
       "bytes": 4645,
       "sha256": "db3ee25fe48cfc8030094152cb6e163776488377cbbe8a42e094ee60445eef2f"
@@ -4594,8 +4614,8 @@
       "sha256": "fb154e2bd97ce44a862de7e794a19f3dcc47adb6ce4e1f3b29da489e751eb3ca"
     },
     "src/shared/ProcedureAuthorizationPage.tsx": {
-      "bytes": 11890,
-      "sha256": "a72176bb85c07ef9795c684ee5efb87d0a518c9de1f71a9b0cec640c24b0754c"
+      "bytes": 12168,
+      "sha256": "d044eef3eb47a6057886217255da2f1d4841be9dd00a670591b9f06cc7957156"
     },
     "src/shared/SharedDocumentsPage.tsx": {
       "bytes": 7317,

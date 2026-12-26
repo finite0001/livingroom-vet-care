@@ -1,3 +1,4 @@
+import { CrisisSupport } from "@/shared/CrisisSupport";
 import ServiceDetailLayout from "@/components/layout/ServiceDetailLayout";
 import { carePlans, getDatedCarePlans } from "@/config/care-plans";
 import { usePracticeFacts } from "@/shared/use-practice-facts";
@@ -93,6 +94,7 @@ const SeniorCare = () => {
                 </div>
               ))}
             </div>
+            <CrisisSupport className="mt-8 text-left" />
           </div>
         </div>
       </section>

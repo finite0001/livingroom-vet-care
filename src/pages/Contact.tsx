@@ -1,5 +1,7 @@
 import { targetWindowInSentence } from "@/config/practice";
 import { usePracticeFacts } from "@/shared/use-practice-facts";
+import { mentionsSelfHarm } from "@/config/crisis-support";
+import { CrisisSupport } from "@/shared/CrisisSupport";
 import { useEffect, useRef, useState } from "react";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
@@ -120,6 +122,9 @@ const Contact = () => {
   // The result of the visitor's last tap: shown beside the buttons they used.
   const [notice, setNotice] = useState<Notice | null>(null);
   const [sent, setSent] = useState(false);
+  // Checked on this page only: the message is still sent as written, and nothing is recorded.
+  const showSupport = mentionsSelfHarm(`${formData.subject} ${formData.message}`);
+  const [supportAfterSending, setSupportAfterSending] = useState(false);
   const thanksRef = useRef<HTMLHeadingElement>(null);
   const focusForm = useRef(false);
   const problemField = useRef<string | null>(null);
@@ -137,6 +142,7 @@ const Contact = () => {
     setToken("");
     setHasPending(false);
     setLocked(false);
+    setSupportAfterSending(showSupport);
     setFormData(emptyForm);
     setErrors({});
     setNotice(null);
@@ -351,6 +357,7 @@ const Contact = () => {
                         <p className="text-muted-foreground">
                           We'll reply by email or phone. This is not a confirmed appointment.
                         </p>
+                        {supportAfterSending && <CrisisSupport tone="concern" />}
                         <Button
                           type="button"
                           variant="outline"
@@ -371,7 +378,8 @@ const Contact = () => {
                       This form is not monitored for emergencies. {practice.emergencyInstructions}
                     </p>
                     <p className="text-sm text-muted-foreground mb-6">
-                      Submitting this form requests follow-up; it is not a confirmed appointment. Please avoid including medical records or sensitive payment information.
+                      Submitting this form requests follow-up; it is not a confirmed appointment. Please avoid including medical records or sensitive payment information.{" "}
+                      <Link to="/privacy" className="text-primary underline underline-offset-2">How we use your details</Link>
                     </p>
                     <form onSubmit={handleSubmit} className="space-y-5">
                       {earlierNotice && <p role="status">{earlierNotice}</p>}
@@ -569,6 +577,7 @@ const Contact = () => {
                           )}
                         </div>
                       </fieldset>
+                      {showSupport && <CrisisSupport tone="concern" />}
                       {verification !== "none" && (
                         <TurnstileChallenge
                           key={`${pointer.request_id}:${challengeVersion}`}

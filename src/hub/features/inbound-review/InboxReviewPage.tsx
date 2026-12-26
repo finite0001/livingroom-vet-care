@@ -1,6 +1,7 @@
 import { displayPhone } from "@/lib/phone";
 import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { NativeSelect } from "@/components/ui/native-select";
+import { SelfHarmAlert } from "@/hub/components/shared/SelfHarmAlert";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
 import { useEffect, useRef, useState } from "react";
@@ -445,6 +446,7 @@ function InboundReview({ actor }: { actor: string }) {
           <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">
             {selected.body}
           </pre>
+          <SelfHarmAlert text={selected.body} />
           {assigned ? (
             <div className="space-y-2">
               <p>Saved incoming message assigned to a conversation.</p>

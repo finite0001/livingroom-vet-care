@@ -87,7 +87,7 @@ export const publicRoutes = [
     path: "/privacy",
     title: "Privacy Policy",
     description:
-      `Read how ${practice.name} handles information submitted through the public website while the practice prepares to open.`,
+      `Read what ${practice.name} collects, how it is used, which companies handle it, and how to ask for changes.`,
     changeFrequency: "yearly",
     priority: 0.3,
   },

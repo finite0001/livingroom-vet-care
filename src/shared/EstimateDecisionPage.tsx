@@ -1,3 +1,4 @@
+import { PrivacyLink } from './PrivacyLink';
 import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,7 @@ export default function EstimateDecisionPage({access}:Props){
         </form>}
         {opened&&!view&&!pending&&!error&&!busy&&!decision&&!notice&&<p>Open the estimate to review its current availability.</p>}
       </>}
+      <p className="text-sm"><PrivacyLink /></p>
     </div>
   </main>;
 }
