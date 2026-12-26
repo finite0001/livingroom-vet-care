@@ -111,12 +111,12 @@ select is(pg_temp.act('staff',format('insert into consent_submissions(template_i
 select is(pg_temp.act('staff',format('delete from consent_submissions where id=%L',(select id from fx where k='unsigned'))),'0','Staff cannot delete an unsigned consent');
 select is(pg_temp.act('admin',format('delete from consent_submissions where id=%L',(select id from fx where k='unsigned'))),'1','An administrator can delete an unsigned consent');
 
--- 4. Original files: only administrators delete, as on the record. Uploads are limited by size and type.
+-- 4. Original files: no signed-in person deletes one, as on the record. Uploads are limited by size and type.
 insert into storage.objects(bucket_id,name) select 'client-files','synthetic/'||k||'.pdf' from people;
 -- The storage service sets this while it removes a file; the access rules still decide.
 select set_config('storage.allow_delete_query','true',true);
-select is(pg_temp.act(k,format('delete from storage.objects where bucket_id=''client-files'' and name=%L','synthetic/'||k||'.pdf')),case when k='admin' then '1' else '0' end,case when k='admin' then 'admin can' else k||' cannot' end||' delete an original client file') from people order by k;
-select is((select count(*) from storage.objects where bucket_id='client-files' and name like 'synthetic/%'),5::bigint,'Refused deletes leave the originals in place');
+select is(pg_temp.act(k,format('delete from storage.objects where bucket_id=''client-files'' and name=%L','synthetic/'||k||'.pdf')),'0',k||' cannot delete an original client file') from people order by k;
+select is((select count(*) from storage.objects where bucket_id='client-files' and name like 'synthetic/%'),6::bigint,'Refused deletes leave the originals in place');
 select is((select array_agg(distinct file_size_limit) from storage.buckets where id='client-files'),array[20971520::bigint],'Client files are limited to 20 MB');
 select is((select array_agg(id order by id) from storage.buckets where id in('client-files','voicemails','message-attachments') and (file_size_limit is null or allowed_mime_types is null or public)),null,'All three buckets are private with size and type limits');
 select ok((select bool_and(allowed_mime_types @> array['application/pdf','image/jpeg','image/png']) from storage.buckets where id in('client-files','message-attachments')),'Accepted documents and pictures still fit');

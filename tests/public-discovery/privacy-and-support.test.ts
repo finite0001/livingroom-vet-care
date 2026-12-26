@@ -65,8 +65,18 @@ test("companies our server code sends client information to are on the list", ()
   }
 });
 
-test("deleting a client file stops when the stored file could not be removed", () => {
-  const hook = read("src/hub/hooks/use-client-files.ts");
-  const removal = hook.indexOf('.remove([filePath])'), check = hook.indexOf("if (storageError) throw storageError");
-  assert.ok(removal > 0 && check > removal && check < hook.indexOf('from("client_files").delete()'));
+test("the database marks messages with the same wording the browser checks", () => {
+  const sql = read("supabase/tests/record_care_and_alerts.test.sql");
+  for (const [name, expected] of [["flagged", true], ["ordinary", false]] as const) {
+    const block = sql.split(`-- ${name}:start`)[1].split(`-- ${name}:end`)[0].split("unnest(array[")[1];
+    const phrases = [...block.matchAll(/'((?:[^']|'')*)'/g)].map((match) => match[1].replaceAll("''", "'"));
+    assert.ok(phrases.length > 10);
+    for (const text of phrases) assert.equal(mentionsSelfHarm(text), expected, text);
+  }
+});
+
+test("client pictures and logos are never fetched from outside services", () => {
+  const code = readdirSync(new URL("../../src/hub/", import.meta.url), { recursive: true, encoding: "utf8" })
+    .filter((path) => /\.tsx?$/.test(path)).map((path) => read(`src/hub/${path}`)).join("\n");
+  assert.doesNotMatch(code, /gstatic|google\.com\/s2|duckduckgo|clearbit|gravatar/i);
 });

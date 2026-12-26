@@ -61,24 +61,6 @@ export function useUpdateFileCategory() {
   });
 }
 
-export function useDeleteClientFile() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ fileId, filePath }: { fileId: string; filePath: string }) => {
-      // The stored file goes first. If that fails, the record stays so the file can still be found.
-      const { error: storageError } = await supabase.storage.from("client-files").remove([filePath]);
-      if (storageError) throw storageError;
-      const { data, error } = await supabase.from("client_files").delete().eq("id", fileId).select("id");
-      if (error) throw error;
-      if (!data?.length) throw new Error("This file was not deleted. Only an administrator can delete it.");
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["client-files"] });
-      qc.invalidateQueries({ queryKey: ["message-files"] });
-    },
-  });
-}
-
 export async function getSignedUrl(filePath: string): Promise<string> {
   const { data, error } = await supabase.storage
     .from("client-files")

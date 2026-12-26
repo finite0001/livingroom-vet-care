@@ -11,7 +11,8 @@ export const crisisSupport = {
   textHref: "sms:988",
 } as const;
 
-// First-person wording only. People writing to a veterinarian also describe a pet that
+// First-person wording only. The database marks texts and emails with the same wording
+// (message_mentions_self_harm); a change here needs a migration there. People writing to a veterinarian also describe a pet that
 // is dying, being put to sleep, or hurting itself, and those must not match.
 const selfHarmWording = [
   /\bsuicid(?:e|al)\b/,
@@ -20,7 +21,7 @@ const selfHarmWording = [
   /\bharm(?:ing)? myself\b/,
   /\b(?:want|wanna|going|gonna|thinking (?:about|of)|thoughts of) (?:to )?hurt(?:ing)? myself\b/,
   /\b(?:end|ending|take|taking) my (?:own )?life\b(?! (?:jacket|vest))/,
-  /\bi (?:\w+ ){0,2}(?:want|wanna|wish) (?:to )?die\b(?! my)/,
+  /\bi (?:\w+ ){0,2}(?:want|wanna|wish) (?:to )?die\b(?! my hair)/,
   /\bi wish i (?:was|were) dead\b/,
   /\bi(?:'d| would|'m| am) (?:\w+ )?better off dead\b/,
   /\bbetter off without me\b/,

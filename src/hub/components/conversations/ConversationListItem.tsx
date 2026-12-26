@@ -46,7 +46,6 @@ export function ConversationListItem({
         aria-label={`Open ${c.client.full_name}${unread ? " (unread)" : ""}`}
       >
         <BrandAvatar
-          email={c.client.primary_email}
           name={c.client.full_name}
           className="h-9 w-9 shrink-0 text-sm font-semibold"
         />

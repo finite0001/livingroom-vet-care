@@ -342,7 +342,6 @@ function ConversationDetailContent() {
         {conversation ? (
           <>
             <BrandAvatar
-              email={conversation.client.primary_email}
               name={clientName}
               className="h-8 w-8 text-xs shrink-0"
             />

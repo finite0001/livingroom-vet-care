@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,7 @@ import {
   inboundCounterpart,
   inboundLabel,
   inboundPreview,
+  isUrgentReview,
   type AssignmentIntent,
   type Inbound,
   type Recovery,
@@ -372,6 +374,12 @@ function InboundReview({ actor }: { actor: string }) {
                 {inboundLabel(r)} · {inboundCounterpart(r)} · {date(r.received_at)} Denver
               </p>
               <p>{inboundPreview(r)}</p>
+              {isUrgentReview(r) && (
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {r.review_reason}. Call now.
+                </p>
+              )}
               <Button
                 variant="outline"
                 disabled={dirty}
@@ -446,7 +454,7 @@ function InboundReview({ actor }: { actor: string }) {
           <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">
             {selected.body}
           </pre>
-          <SelfHarmAlert text={selected.body} />
+          <SelfHarmAlert text={`${selected.subject}\n${selected.body}`} />
           {assigned ? (
             <div className="space-y-2">
               <p>Saved incoming message assigned to a conversation.</p>

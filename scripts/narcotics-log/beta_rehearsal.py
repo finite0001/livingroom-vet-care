@@ -555,6 +555,7 @@ WORKFORCE_EFFECTS = {
     236: dict(additions={"public.message_problem_reviews": 0, "public.clinical_save_requests": 0}),
     237: dict(additions={"public.record_release_signer_versions": 0, "public.record_release_signoffs": 0}),
     238: dict(additions={}),
+    239: dict(additions={}),
 }
 
 
