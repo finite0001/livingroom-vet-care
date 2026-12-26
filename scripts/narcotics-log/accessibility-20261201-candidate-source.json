@@ -4542,8 +4542,8 @@
       "sha256": "c4fa7a6363c7ac1c692b4f9bdc8e9e78d62867b44363d7d59cf4c200ff92af0a"
     },
     "src/pages/Privacy.tsx": {
-      "bytes": 8001,
-      "sha256": "42fa0d62299dc0d3baa23460c1c704b400dd2fca23f9dc9c93275a39cc565c93"
+      "bytes": 8285,
+      "sha256": "1836d0061ce9d9af3e397fccd9c8c96e8afef0020d9203c34db892c8bc47d924"
     },
     "src/pages/Services.tsx": {
       "bytes": 6106,
