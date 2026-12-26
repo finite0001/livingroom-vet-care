@@ -33,16 +33,18 @@ const ServicesSection = React.forwardRef<HTMLElement>((_, ref) => {
         {/* Services Grid */}
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {services.slice(0, 6).map((service, index) => {
-            const Icon = serviceVisuals[service.path].icon;
+            const { icon: Icon, image } = serviceVisuals[service.path];
             const featured = index < 3;
             return (
             <StaggerItem key={service.path}>
               <Link to={service.path}>
                 <Card
                   variant={featured ? "warm" : "elevated"}
-                  className="h-full group cursor-pointer"
+                  className="flex h-full flex-col overflow-hidden group cursor-pointer"
                 >
-                  <CardContent className="p-8 h-full flex flex-col">
+                  {/* The card names the service, so the picture is decoration. */}
+                  <img src={image} alt="" loading="lazy" decoding="async" className="aspect-[3/2] w-full object-cover" />
+                  <CardContent className="p-6 flex flex-1 flex-col">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110 ${
                       featured ? "bg-gradient-warm" : "bg-sage/30"
                     }`}>

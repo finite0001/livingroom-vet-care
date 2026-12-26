@@ -929,6 +929,42 @@
       "bytes": 69624,
       "sha256": "e78ae1269b535ce7183fbadf1eae02b717a2146436f9c41c14d6f087889cb799"
     },
+    "src/assets/fonts/bricolage-grotesque-LICENSE.txt": {
+      "bytes": 4403,
+      "sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba"
+    },
+    "src/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2": {
+      "bytes": 44576,
+      "sha256": "4150e176e67439b4ee8da1dc70b60401fa369fdee935f1916be7d7f2444bf298"
+    },
+    "src/assets/fonts/libre-baskerville-LICENSE.txt": {
+      "bytes": 4449,
+      "sha256": "55959eef5b0c3b2e3c1c7631b8ff0f9447d75de20f29cfa7db5bcfb026763343"
+    },
+    "src/assets/fonts/libre-baskerville-latin-400-italic.woff2": {
+      "bytes": 20708,
+      "sha256": "a48f8c37c371d4b7600a0c842faed1ad1da084f12b54e6f6e28aa6024a2964e4"
+    },
+    "src/assets/fonts/libre-baskerville-latin-400-normal.woff2": {
+      "bytes": 19196,
+      "sha256": "6862765cb52b361b4bed11d5f465835d9722f986b67e6e1c96bb851dab5ec6d3"
+    },
+    "src/assets/fonts/libre-baskerville-latin-700-normal.woff2": {
+      "bytes": 19776,
+      "sha256": "9619c8830b8aa8fe103d9e80beb9be5c9d3d660d8132db493fca90cf22eec07f"
+    },
+    "src/assets/fonts/nunito-sans-LICENSE.txt": {
+      "bytes": 4393,
+      "sha256": "efbb0c9e864cef973982d9a17567e6be5c3d1759695574586f3f18c7ecca064b"
+    },
+    "src/assets/fonts/nunito-sans-latin-wght-italic.woff2": {
+      "bytes": 33480,
+      "sha256": "11901a4251a44ba9cf85636b9c4b2b5f91eee8301f115f985964cf061b6e720e"
+    },
+    "src/assets/fonts/nunito-sans-latin-wght-normal.woff2": {
+      "bytes": 31604,
+      "sha256": "d0686de55888d5c3e3cfb050796bd6514610cbe42a20484652caf08405b2083b"
+    },
     "src/assets/hero-living-room.jpg": {
       "bytes": 155337,
       "sha256": "b5972bbd3178e598d2a5a2f354fed712e9addbf6fb364b741a7e539845a87bbd"
@@ -1018,12 +1054,12 @@
       "sha256": "f41fe371fd8f5f36178c695915c0aa93603768f360cbbf8e89793b7f89f593ba"
     },
     "src/components/sections/ServicesSection.tsx": {
-      "bytes": 3424,
-      "sha256": "01f86845fc6e7ccc3cc8798c63a2ccc161fbed057fad1c4dd8218c9896c124f5"
+      "bytes": 3672,
+      "sha256": "fc9e641f55a19b0dc6273c2b866e2f98fce81c585d5b97670e3d84c191813335"
     },
     "src/components/sections/WhyDifferentSection.tsx": {
-      "bytes": 3941,
-      "sha256": "77e7510c524d82d2792de7d822d81475de6ec5ff749fc8c3f27ef9612d5ace24"
+      "bytes": 3349,
+      "sha256": "23a2902cd715a4ee7a1841ea3c97dd31dc23ccb3a01165203e696ba65df7a42a"
     },
     "src/components/sections/experience/ExperienceHero.tsx": {
       "bytes": 4184,
@@ -4430,8 +4466,8 @@
       "sha256": "e655bd575bf00fc78a6a658a2b9aba331d090d24404bb1b95a36818b4ba4ae5b"
     },
     "src/marketing-fonts.css": {
-      "bytes": 206,
-      "sha256": "60ee4e2e33726e4a3011d5aff96bc8558b54a652a0354e79bc3f5dd61a52a008"
+      "bytes": 1437,
+      "sha256": "0429fa3842768ea397b1bacb33d40a346bc8842d602936a395e38443434184f8"
     },
     "src/pages/About.tsx": {
       "bytes": 10844,

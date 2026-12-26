@@ -64,6 +64,34 @@ test("every public page agrees on dates, wording and what visitors can do", asyn
   await expect(page.getByRole("link", { name: visitButtonLabel, exact: true }).first()).toBeVisible();
 });
 
+test("the brand fonts load from this site only", async ({ page }) => {
+  await publicPage(page);
+  const elsewhere: string[] = [];
+  const origin = new URL(test.info().project.use.baseURL!).origin;
+  page.on("request", (request) => {
+    if (request.resourceType() === "font" && new URL(request.url()).origin !== origin) elsewhere.push(request.url());
+  });
+  await page.goto("/");
+  await expect(page.locator("h1")).toBeVisible();
+  const loaded = () =>
+    page.evaluate(() => [...new Set([...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family.replace(/"/g, "")))].sort());
+  await expect.poll(loaded).toEqual(["Bricolage Grotesque", "Libre Baskerville", "Nunito Sans"]);
+  expect(elsewhere).toEqual([]);
+});
+
+test("the home page names each service once and shows its picture", async ({ page }) => {
+  await publicPage(page);
+  await page.goto("/");
+  const main = page.locator("#main-content");
+  for (const name of ["Wellness Care", "Senior Care", "Illness Care", "Diagnostics", "Surgery", "Laser Therapy"]) {
+    await expect(main.getByRole("heading", { name, exact: true })).toHaveCount(1);
+  }
+  const pictures = main.locator('a[href^="/services/"] img');
+  await expect(pictures).toHaveCount(6);
+  await main.getByRole("heading", { name: "Laser Therapy", exact: true }).scrollIntoViewIfNeeded();
+  await expect.poll(() => pictures.evaluateAll((images) => images.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+});
+
 test("Experience shows concept images without a tour that does not exist", async ({ page }) => {
   await publicPage(page);
   await page.goto("/experience");
