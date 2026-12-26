@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { PageHeader } from "@/hub/components/shared/PageHeader";
+import { PageShell } from "@/hub/components/shared/PageShell";
+import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { payrollCommand, readPayroll } from "./api";
 import type { PayrollAction } from "./model";
 import { Adjustments } from "./Adjustments";
@@ -11,7 +13,6 @@ import { PeriodSteps } from "./PeriodSteps";
 import { MyReimbursements, Reimbursements } from "./Reimbursements";
 
 export default function PayrollPage() {
-  usePageTitle("Payroll");
   const { session } = useAuth();
   const user = session?.user.id;
   const cache = useQueryClient();
@@ -37,7 +38,7 @@ export default function PayrollPage() {
       setError(e instanceof Error ? e.message : "Could not save.");
       return false;
     } finally {
-      await cache.invalidateQueries({ queryKey: ["workforce"] });
+      await refreshStaffFacts(cache);
       setPending(false);
     }
   }
@@ -45,15 +46,15 @@ export default function PayrollPage() {
     act(() => payrollCommand(action, data, id), done);
   const d = query.data;
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
-      <header>
-        <h1 className="font-display text-2xl">Payroll</h1>
-        <p className="text-sm text-muted-foreground">
-          {d && !d.can_pay
+    <PageShell>
+      <PageHeader
+        path="/hub/team/payroll"
+        description={
+          d && !d.can_pay
             ? "Your expense reimbursements."
-            : "Prepare approved hours and pay. Your payroll provider calculates taxes and pays the team."}
-        </p>
-      </header>
+            : "Prepare approved hours and pay. Your payroll provider calculates taxes and pays the team."
+        }
+      />
       {query.isPending ? (
         <p role="status">Loading payroll…</p>
       ) : query.isError ? (
@@ -86,6 +87,6 @@ export default function PayrollPage() {
           )}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

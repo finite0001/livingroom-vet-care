@@ -28,22 +28,18 @@ export function WorkedHoursReview({
   const { session } = useAuth();
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
   const query = useQuery({
     queryKey: ["workforce", "hours", session?.user.id, from, until],
     queryFn: () => readWorkedHours(from, until),
     enabled: Boolean(session?.user.id),
   });
+  /** Saves one form. Throws on refusal, so the form can show the reason beside its button. */
   async function save(action: string, data: unknown, id: string) {
     setPending(true);
-    setError("");
     try {
       await breakCommand(action, data, id);
       await refreshStaffFacts(client);
       return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save. Try again.");
-      return false;
     } finally {
       setPending(false);
     }
@@ -93,14 +89,6 @@ export function WorkedHoursReview({
           </article>
         ))}
       </section>
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive p-3 text-destructive"
-        >
-          {error}
-        </p>
-      )}
       <BreakReview
         breaks={query.data.breaks}
         entries={entries}

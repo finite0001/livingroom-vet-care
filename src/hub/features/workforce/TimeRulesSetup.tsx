@@ -17,25 +17,18 @@ export function TimeRulesSetup() {
   const { session } = useAuth();
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
   const query = useQuery({
     queryKey: ["workforce", "time-rules", session?.user.id],
     queryFn: readTimeRules,
     enabled: Boolean(session?.user.id),
   });
+  /** Saves one form. Throws on refusal, so the form can show the reason beside its button. */
   async function save(action: string, data: unknown, id: string) {
     setPending(true);
-    setError("");
-    setNotice("");
     try {
       await timeRulesCommand(action, data, id);
       await refreshStaffFacts(client);
-      setNotice("Saved.");
       return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save. Try again.");
-      return false;
     } finally {
       setPending(false);
     }
@@ -77,15 +70,6 @@ export function TimeRulesSetup() {
           and cannot be changed here.
         </p>
       </div>
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-destructive p-3 text-destructive"
-        >
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
       <div className="grid items-start gap-4 md:grid-cols-2">
         <div className="space-y-3 rounded-xl border bg-card p-4">
           <h3 className="font-display text-lg">Employment types</h3>

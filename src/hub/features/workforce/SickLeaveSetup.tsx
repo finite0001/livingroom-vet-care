@@ -93,11 +93,19 @@ export function SickLeaveSetup() {
       setPending(false);
     }
   }
-  const save = (action: string, data: unknown, requestId: string) =>
-    attempt(async () => {
+  /** Saves one form. Throws on refusal, so the form can show the reason beside its button. */
+  async function save(action: string, data: unknown, requestId: string) {
+    setPending(true);
+    setError("");
+    setNotice("");
+    try {
       await sickCommand(action, data, requestId);
-      return "Saved.";
-    });
+      await refreshStaffFacts(client);
+      return true;
+    } finally {
+      setPending(false);
+    }
+  }
   const d = query.data;
   const rule = d?.rules[0];
   const options = (people: SickPerson[]) =>

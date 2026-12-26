@@ -75,6 +75,7 @@ const AdminStaffPage = lazy(() => import("@/hub/pages/AdminStaffPage"));
 const AdminDashboardPage = lazy(() => import("@/hub/pages/AdminDashboardPage"));
 const ClinicSettingsPage = lazy(() => import("@/hub/features/clinic-settings/ClinicSettingsPage"));
 const SettingsPage = lazy(() => import("@/hub/pages/SettingsPage"));
+const PayrollPage = lazy(() => import("@/hub/features/payroll/PayrollPage"));
 const PeoplePage = lazy(() => import("@/hub/features/workforce/PeoplePage"));
 const WorkforcePage = lazy(() => import("@/hub/features/workforce/WorkforcePage"));
 const TimeClockPage = lazy(() => import("@/hub/pages/TimeClockPage"));
@@ -174,6 +175,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="/hub/time" element={<TimeClockPage />} />
                   <Route path="/hub/team/time-off" element={<WorkforcePage />} />
                   <Route path="/hub/team/people" element={<PeoplePage />} />
+                  <Route path="/hub/team/payroll" element={<PayrollPage />} />
                   <Route path="/hub/timesheet" element={<MyTimePage />} />
                   <Route path="/hub/tools/record-requests" element={<RecordsRequestsPage />} />
                   <Route path="/hub/tools/record-requests/:id" element={<RecordsRequestsPage />} />

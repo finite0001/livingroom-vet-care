@@ -85,7 +85,7 @@ export const navItems: NavItem[] = [
   { path: "/hub/patients", label: "Patients", icon: PawPrint, section: "workspace", area: "care", activePrefixes: ["/hub/patient/", "/hub/whogot"] },
   { path: "/hub/time", label: "My time", icon: Clock, section: "workspace", area: "team", activePrefixes: ["/hub/timesheet"] },
   { path: "/hub/team/time-off", label: "Time & leave", icon: CalendarCheck2, section: "workspace", area: "team" },
-  { path: "/hub/team/people", label: "Pay & benefits", icon: Banknote, section: "workspace", area: "team" },
+  { path: "/hub/team/people", label: "Pay & benefits", icon: Banknote, section: "workspace", area: "team", activePrefixes: ["/hub/team/payroll"] },
 
   // Tools
   { path: "/hub/tools/task-templates", label: "Task checklists", icon: ClipboardList, section: "tools", area: "setup", reviewersOnly: true },
@@ -114,6 +114,7 @@ const subPageNames: Record<string, string> = {
   "/hub/inbox/review": "Unknown senders",
   "/hub/inbox/processing": "Message import problems",
   "/hub/voicemails": "Voicemail",
+  "/hub/team/payroll": "Payroll",
 };
 
 /** Sidebar and "More" groups, in the order staff meet them during a day. */
