@@ -973,6 +973,10 @@
       "bytes": 24812,
       "sha256": "7cfd26546cd29cd8f12424d88c28967ece9d8b5bf2ae070378ac2b6846170dc5"
     },
+    "src/components/ImageAccordion.tsx": {
+      "bytes": 1991,
+      "sha256": "00126fc0002d353bd4806eeaa5f3ab4f8092bac76fda801ff80db9fac3e7b573"
+    },
     "src/components/Logo.tsx": {
       "bytes": 1441,
       "sha256": "b80acfcc97717e348aaa1043a8a46a511a047a273a71549f8e54ba6e51450ab5"
@@ -990,16 +994,16 @@
       "sha256": "861237b26e084cd1e619b51d293ac0deb71064be03fb46f8e8f5b56a95b6803c"
     },
     "src/components/ScrollToTop.tsx": {
-      "bytes": 918,
-      "sha256": "1c0bad503a4cb142617a0561aaad08ed9dbfb535a155cbe9e4ccb173cd0f2c21"
+      "bytes": 1034,
+      "sha256": "cc4620bc84d16111ea93117af5d5d21f8cd74bfe543447f36e8062ab4dc8d35f"
     },
     "src/components/layout/Footer.tsx": {
       "bytes": 5005,
       "sha256": "6f7f37297dea985596dc7bfa24ac7c42a74b577d247663bdc4856bd3c64c2931"
     },
     "src/components/layout/Header.tsx": {
-      "bytes": 3892,
-      "sha256": "ef18cfeabd7f28311706565cdb6d6e2ed101490dcdf89c720094d62c8e492997"
+      "bytes": 4343,
+      "sha256": "109258963106ee03bf17bb06731249bfdf1f779844d844fd6e25a6c3de74e4df"
     },
     "src/components/layout/ServiceDetailLayout.tsx": {
       "bytes": 10401,
@@ -1030,8 +1034,8 @@
       "sha256": "4d33c1b261ba3b3068528059ec177125da61b1a28b45fde852a89e20797172a1"
     },
     "src/components/sections/experience/VirtualTour.tsx": {
-      "bytes": 2538,
-      "sha256": "41b6888df273be1691ce4de0c5086813db33384a841eb42c1878cbbeb876963e"
+      "bytes": 1952,
+      "sha256": "306e096bb90a0765ccab02e8a44d579184b5b9cbe639ffcb0026dfeab033937a"
     },
     "src/components/sections/experience/WhyItMatters.tsx": {
       "bytes": 846,
@@ -4394,8 +4398,8 @@
       "sha256": "d02d05288d53ecd46821217a67c1c9831d84de1bac563287195d2964017ed7d9"
     },
     "src/index.css": {
-      "bytes": 12559,
-      "sha256": "cba4071e333e924b1095a14e8b3fa2325dd7e78acb9472ef0795f743daa811f1"
+      "bytes": 12628,
+      "sha256": "39a705d32442306aa6e7695d3c5da400998685fedb12769c5b8933d19a70661f"
     },
     "src/integrations/supabase/client.ts": {
       "bytes": 1322,

@@ -72,6 +72,79 @@ test("Experience shows concept images without a tour that does not exist", async
   await expect(page.locator("#main-content .cursor-pointer")).toHaveCount(0);
 });
 
+test("concept pictures open one at a time by tap, mouse and keyboard", async ({ page }) => {
+  await publicPage(page);
+  const panel = (name: string) => page.getByRole("button", { name, exact: true });
+  const onlyOpen = async (name: string) => {
+    await expect(panel(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('#main-content button[aria-pressed="true"]')).toHaveCount(1);
+  };
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/experience");
+    await onlyOpen("Dog Exam Room");
+    await expect(panel("Cat Suite")).toHaveAccessibleDescription(/cat-friendly exam room/);
+    await panel("Cat Suite").click();
+    await onlyOpen("Cat Suite");
+    await page.mouse.move(0, 0);
+    await panel("Cat Suite").press("Tab");
+    await onlyOpen("Exam on the Floor");
+    await panel("Dog Exam Room").hover();
+    await onlyOpen("Dog Exam Room");
+    // The open picture ends up clearly larger, and every label stays readable.
+    const area = async (name: string) => {
+      const box = (await panel(name).boundingBox())!;
+      return box.width * box.height;
+    };
+    await expect.poll(async () => (await area("Dog Exam Room")) / (await area("Cat Suite"))).toBeGreaterThan(2.5);
+    for (const name of ["Dog Exam Room", "Cat Suite", "Exam on the Floor"]) {
+      const label = panel(name).getByText(name);
+      expect(await label.evaluate((node) => node.scrollWidth <= node.clientWidth), `${name} at ${width}`).toBe(true);
+    }
+  }
+});
+
+test("the menu bar gets shorter after scrolling and full height again at the top", async ({ page }) => {
+  await publicPage(page);
+  await page.goto("/experience");
+  const height = () => page.locator("header").first().evaluate((node) => Math.round(node.getBoundingClientRect().height));
+  await expect.poll(height).toBe(81);
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+  await expect.poll(height).toBe(65);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(height).toBe(81);
+});
+
+test("a new page starts at the top without gliding there", async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: unknown[] = [];
+    Object.assign(window, { scrollCalls: calls });
+    const original = window.scrollTo.bind(window);
+    window.scrollTo = ((...args: [ScrollToOptions]) => {
+      calls.push(args[0]);
+      original(...args);
+    }) as typeof window.scrollTo;
+  });
+  await publicPage(page);
+  await page.goto("/experience");
+  await expect(page.locator("h1")).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Services", exact: true }).click();
+  await expect(page).toHaveURL(/\/services$/);
+  const last = () => page.evaluate(() => (window as unknown as { scrollCalls: unknown[] }).scrollCalls.at(-1));
+  await expect.poll(last).toEqual({ top: 0, left: 0, behavior: "instant" });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("reduced motion turns off smooth scrolling on public pages", async ({ page }) => {
+  await publicPage(page);
+  await page.goto("/");
+  const behavior = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+  expect(await behavior()).toBe("smooth");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await behavior()).toBe("auto");
+});
+
 test("service questions open and close, and each block has one contact button", async ({ page }) => {
   await publicPage(page);
   await page.goto("/services/laser-therapy");
