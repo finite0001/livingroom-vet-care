@@ -7,10 +7,13 @@ select no_plan();
 create temp table kept(t text primary key);
 insert into kept values('messages'),('message_attachments'),('call_logs'),('voicemail_messages'),('client_files'),('outbound_message_attempts'),('payment_links');
 select ok(not has_table_privilege(role,'public.'||t,'DELETE') and not has_table_privilege(role,'public.'||t,'TRUNCATE'),role||' cannot delete from '||t)
- from kept cross join unnest(array['anon','authenticated']) role order by t,role;
+ from kept cross join unnest(array['anon','authenticated','service_role']) role order by t,role;
+select ok(not has_table_privilege('service_role','public.'||t,'DELETE'),'Server workers cannot delete from '||t) from unnest(array['lab_results','pet_vaccinations','consent_submissions']) t;
+select ok(not has_function_privilege(role,'public.apply_retention_policies()','EXECUTE'),role||' cannot run the old age-based clean-up') from unnest(array['anon','authenticated','service_role']) role;
+select is((select array_agg(conrelid::regclass::text) from pg_constraint where contype='f' and confrelid='public.pets'::regclass and confdeltype not in('a','r')),null,'Removing a pet can never remove or detach its records');
 select is((select array_agg(tablename||': '||policyname) from pg_policies where schemaname='public' and tablename in(select t from kept) and cmd in('DELETE','ALL')),null,'No delete rule remains on those records');
 select is((select array_agg(policyname) from pg_policies where schemaname='storage' and tablename='objects' and cmd in('DELETE','ALL') and roles && array['authenticated','anon','public']::name[] and coalesce(qual,'') ~ '(client-files|message-attachments|voicemails)'),null,'No signed-in delete rule remains on their stored files');
-select ok(has_table_privilege('authenticated','public.'||t,'SELECT') and has_table_privilege('authenticated','public.'||t,'INSERT') and has_table_privilege('service_role','public.'||t,'DELETE'),t||' is otherwise unchanged') from unnest(array['messages','message_attachments','call_logs','voicemail_messages','client_files']) t;
+select ok(has_table_privilege('authenticated','public.'||t,'SELECT') and has_table_privilege('authenticated','public.'||t,'INSERT') and has_table_privilege('service_role','public.'||t,'INSERT'),t||' can still be read and added to') from unnest(array['messages','message_attachments','call_logs','voicemail_messages','client_files']) t;
 select ok(has_table_privilege('authenticated','public.'||t,'DELETE'),'Staff screens can still remove '||t) from unnest(array['client_notes','surveys','message_templates']) t;
 
 insert into auth.users(id,email,raw_user_meta_data) values('9d200000-0000-4000-8000-000000000001','alerts-admin@example.test','{}');

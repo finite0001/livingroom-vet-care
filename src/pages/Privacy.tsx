@@ -65,7 +65,8 @@ const privacySections: readonly LegalSection[] = [
     title: "Files, Records and Your Choices",
     body: [
       "Uploaded files are kept in private storage. They can be opened only by signed-in staff or through a private link we send.",
-      "You can ask to see, correct or delete your information by emailing {email} or calling {phone}. Veterinary medical records have legal retention rules, so we may have to keep them, and the files that belong to them, even if you ask us to delete them.",
+      "You can ask to see, correct or delete your information by emailing {email} or calling {phone}. You can also ask for a copy of your pet's medical records.",
+      "Colorado law requires us to keep a pet's medical records, and the files that belong to them, for at least three years after the pet's last medical exam. A new exam starts the three years again. We cannot delete them sooner, even if you ask. After that, our staff delete them unless the law, an open dispute or your pet's continuing care requires us to keep them longer.",
     ],
   },
   {

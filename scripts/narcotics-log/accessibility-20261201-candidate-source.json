@@ -530,8 +530,8 @@
       "sha256": "62c05fd2e3041a033f11733a6e13dd7f2b94f6fcecda365f7aed865171e32d07"
     },
     "scripts/narcotics-log/record-care-and-alerts-migration239.json": {
-      "bytes": 1526,
-      "sha256": "d84e084bf5a1e9bf7a3c0601107ccb81ff6511a9e44a2cb7226d4dd43b752068"
+      "bytes": 1674,
+      "sha256": "949717c633b316388d0e5ce707eaa749eddb277dd499ce89a3467c44747b842b"
     },
     "scripts/narcotics-log/recorded-payments-migration232.json": {
       "bytes": 3516,
@@ -4542,8 +4542,8 @@
       "sha256": "c4fa7a6363c7ac1c692b4f9bdc8e9e78d62867b44363d7d59cf4c200ff92af0a"
     },
     "src/pages/Privacy.tsx": {
-      "bytes": 8001,
-      "sha256": "42fa0d62299dc0d3baa23460c1c704b400dd2fca23f9dc9c93275a39cc565c93"
+      "bytes": 8285,
+      "sha256": "1836d0061ce9d9af3e397fccd9c8c96e8afef0020d9203c34db892c8bc47d924"
     },
     "src/pages/Services.tsx": {
       "bytes": 6106,
@@ -5702,8 +5702,8 @@
       "sha256": "b7533614743ca3389dd9007e56342543f25db89ffadf114a32b6582412023d24"
     },
     "supabase/migrations/20261226230000_record_care_and_alerts.sql": {
-      "bytes": 4530,
-      "sha256": "34cab7340b4a928b0113e139a9cd14a804c39a59b9ea9fa36c91e5bea97aab8d"
+      "bytes": 4948,
+      "sha256": "fb9559201b7b61e77ebdd3b3c9de8cc286805bfcad3d17ddf1380caae0f34ab9"
     },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,

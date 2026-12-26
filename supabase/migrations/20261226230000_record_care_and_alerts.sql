@@ -1,16 +1,22 @@
 -- Client records are kept, and messages that mention self-harm stand out to staff.
 
 -- 1. Messages, calls, files and payment links stay on the record. Staff correct
--- them with a new entry. Server functions keep the access they already had.
+-- them with a new entry. No screen or server function deletes these rows.
 do $$
 declare t text;
 begin
  foreach t in array array['messages','message_attachments','call_logs','voicemail_messages','client_files','outbound_message_attempts','payment_links'] loop
   execute format('drop policy %I on public.%I','Admins delete '||t,t);
-  execute format('revoke delete,truncate on public.%I from anon,authenticated',t);
+  execute format('revoke delete,truncate on public.%I from anon,authenticated,service_role',t);
  end loop;
 end $$;
 drop policy "Admins delete client-files" on storage.objects;
+
+-- Pet medical records are kept for at least three years after the last exam
+-- (C.R.S. 12-315-119(3)(b)(I)). Staff decide when to remove them, so the unused
+-- age-based clean-up can no longer be started.
+revoke delete,truncate on public.lab_results,public.pet_vaccinations,public.consent_submissions from anon,service_role;
+revoke execute on function public.apply_retention_policies() from service_role;
 
 -- 2. The same first-person wording as src/config/crisis-support.ts; a test compares them.
 -- A hint for staff only. It never blocks, changes or answers a message.
