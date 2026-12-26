@@ -1,7 +1,7 @@
 import { Logo } from "@/components/Logo";
 import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { mainMenu } from "@/config/public-site";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,15 @@ import { cn } from "@/lib/utils";
 const Header = React.forwardRef<HTMLElement>((_, ref) => {
   const { practice, visitButtonLabel } = usePracticeFacts();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -23,7 +31,12 @@ const Header = React.forwardRef<HTMLElement>((_, ref) => {
         Skip to main content
       </a>
       <header ref={ref} className="fixed top-0 left-0 right-0 z-50 bg-cream-light/95 backdrop-blur-md border-b border-border">
-        <div className="container flex items-center justify-between h-20">
+        <div
+          className={cn(
+            "container flex items-center justify-between transition-[height] duration-200 ease-out motion-reduce:transition-none",
+            scrolled ? "h-16" : "h-20"
+          )}
+        >
         {/* Logo */}
         <Logo />
 

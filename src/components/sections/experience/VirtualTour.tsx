@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { practice } from "@/config/practice";
 import { Link } from "react-router-dom";
-import ScrollReveal, { StaggerContainer, StaggerItem } from "@/components/ScrollReveal";
+import ImageAccordion from "@/components/ImageAccordion";
+import ScrollReveal from "@/components/ScrollReveal";
 import heroImage from "@/assets/hero-living-room.jpg";
 import catRoomImage from "@/assets/experience-cat-room.jpg";
 import vetFloorImage from "@/assets/experience-vet-floor.jpg";
@@ -9,7 +10,7 @@ import vetFloorImage from "@/assets/experience-vet-floor.jpg";
 const tourImages = [
   { src: heroImage, alt: "Concept of a living room exam space with comfortable sofa", label: "Dog Exam Room" },
   { src: catRoomImage, alt: "Concept of a cat-friendly exam room with window seat", label: "Cat Suite" },
-  { src: vetFloorImage, alt: "Concept image of a veterinarian sitting with a dog", label: "Exam on the Floor" },
+  { src: vetFloorImage, alt: "Concept image of a veterinarian sitting with a dog", label: "Exam on the Floor", focus: "25% 50%" },
 ];
 
 const VirtualTour = () => {
@@ -26,22 +27,9 @@ const VirtualTour = () => {
           </p>
         </ScrollReveal>
 
-        <StaggerContainer className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {tourImages.map((image, index) => (
-            <StaggerItem key={index} variant="scaleUp">
-              <div className="relative rounded-xl overflow-hidden shadow-card">
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="w-full aspect-[4/3] object-cover"
-                />
-                <div className="absolute bottom-0 left-0 right-0 px-4 py-2 bg-charcoal/80">
-                  <p className="text-cream-light font-medium text-sm">{image.label}</p>
-                </div>
-              </div>
-            </StaggerItem>
-          ))}
-        </StaggerContainer>
+        <ScrollReveal>
+          <ImageAccordion images={tourImages} />
+        </ScrollReveal>
 
         <ScrollReveal variant="fade" delay={0.2} className="text-center mt-12">
           <p className="text-muted-foreground mb-4">Want updates as the space gets closer to opening?</p>

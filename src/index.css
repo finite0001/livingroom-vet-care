@@ -475,10 +475,11 @@
   }
 }
 
-/* Staff who ask their device for less motion get none in the hub. Spinners keep
+/* Nobody who asks their device for less motion gets smooth scrolling, on the
+   public site or in the hub. Staff get no other motion in the hub. Spinners keep
    turning, because a still one looks like a frozen page. */
 @media (prefers-reduced-motion: reduce) {
-  html.hub-theme {
+  html {
     scroll-behavior: auto;
   }
 

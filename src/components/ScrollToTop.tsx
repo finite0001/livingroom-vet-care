@@ -25,7 +25,8 @@ const ScrollToTop = () => {
       seek();
       return () => cancelAnimationFrame(frame);
     }
-    window.scrollTo(0, 0);
+    // A new page opens at the top; smooth scrolling is for in-page links only.
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname, hash]);
 
   return null;
