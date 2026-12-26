@@ -19,7 +19,7 @@ export interface DataPartner {
 export const dataPartners: readonly DataPartner[] = [
   { name: "Supabase", purpose: "stores our database and uploaded files, and signs staff in", status: "in-use" },
   { name: "Vercel", purpose: "hosts this website, so it receives basic connection details such as your internet address", status: "in-use" },
-  { name: "CloudTalk", purpose: "carries our phone calls, voicemail, call recordings and text messages", status: "in-use" },
+  { name: "CloudTalk", purpose: "carries and records our phone calls and voicemails, and carries our text messages", status: "in-use" },
   { name: "Resend", purpose: "sends email from our practice software", status: "in-use" },
   { name: "AgentMail", purpose: "receives email replies and attachments for our practice software", status: "in-use" },
   { name: "Fastmail", purpose: "hosts our practice email address", status: "in-use" },

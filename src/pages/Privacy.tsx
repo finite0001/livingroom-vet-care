@@ -23,7 +23,7 @@ const privacySections: readonly LegalSection[] = [
     title: "Information We Collect",
     body: [
       "Contact form: your name, email address, optional phone number, subject and message, and whether you agreed to text messages. Please do not send payment details, full medical records, or urgent medical requests through the form.",
-      "Calls, voicemail, texts and emails: your phone number or email address, what you send us, and when. Calls may be recorded.",
+      "Calls, voicemail, texts and emails: your phone number or email address, what you send us, and when. Phone calls and voicemails are recorded through CloudTalk, our phone service.",
       "Clients and pets: your contact details and address, your pet's details and medical records, appointments, documents and photos, forms you sign, and estimates and invoices.",
       "Payments: the amount, date and payment method. Online card payments are not available yet. When they are, you will enter your card on our payment company's page, and we will not receive your full card number.",
       "This website: the basic technical details needed to load pages and stop spam, such as your internet address. We do not use advertising or visitor-tracking tools. The contact form keeps a short reference code in your browser until you close the tab. The map on our contact page comes from Google, which may set its own cookies.",
@@ -41,7 +41,7 @@ const privacySections: readonly LegalSection[] = [
     body: [
       "This website has no AI chatbot. We do not use AI to make medical decisions.",
       "Our staff software includes AI tools that can turn a veterinarian's dictation, notes or a recorded call into a draft note, and summarize a pet's record. They are not in use today.",
-      "CloudTalk, our phone company, also offers AI features, such as call transcripts and summaries. They are not in use today either.",
+      "CloudTalk also offers AI features, such as call transcripts and summaries. They are not in use today either.",
       "If we start using our drafting tools, the recordings, transcripts or record text needed would go to OpenAI, and a staff member would review each draft before it became part of a record. We will update this page before we turn on any AI tool.",
     ],
   },

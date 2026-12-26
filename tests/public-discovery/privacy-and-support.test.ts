@@ -47,7 +47,8 @@ test("the privacy policy lists every company from the one central list", () => {
   assert.match(privacy, /partnersWithStatus\(status\)/);
   for (const title of ["Information We Collect", "AI Tools", "Companies We Work With", "Text Messages", "Files, Records and Your Choices"])
     assert.ok(privacy.includes(`title: "${title}"`), title);
-  assert.match(privacy, /CloudTalk, our phone company, also offers AI features.*not in use today/);
+  assert.match(privacy, /CloudTalk also offers AI features.*not in use today/);
+  assert.match(privacy, /Phone calls and voicemails are recorded through CloudTalk/);
   assert.match(privacy, /We will update this page before we turn on any AI tool/);
   // C.R.S. 12-315-119(3)(b)(I): three years after the animal patient's last medical examination.
   assert.match(privacy, /at least three years after the pet's last medical exam/);
