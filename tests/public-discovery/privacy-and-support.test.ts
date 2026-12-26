@@ -47,6 +47,8 @@ test("the privacy policy lists every company from the one central list", () => {
   assert.match(privacy, /partnersWithStatus\(status\)/);
   for (const title of ["Information We Collect", "AI Tools", "Companies We Work With", "Text Messages", "Files, Records and Your Choices"])
     assert.ok(privacy.includes(`title: "${title}"`), title);
+  assert.match(privacy, /CloudTalk, our phone company, also offers AI features.*not in use today/);
+  assert.match(privacy, /We will update this page before we turn on any AI tool/);
 });
 
 test("companies our server code sends client information to are on the list", () => {

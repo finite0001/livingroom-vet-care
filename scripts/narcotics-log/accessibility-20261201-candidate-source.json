@@ -1306,8 +1306,8 @@
       "sha256": "cdb78bd4a9b7981f6917cbb99b3d119c358d8dddbf6c3f9c515eab472f7ad844"
     },
     "src/config/data-partners.ts": {
-      "bytes": 2030,
-      "sha256": "c1ed5b1fd5d893c38873b3c56beb6a6c19d1f9f464c16a312ada7ada2f57c2e3"
+      "bytes": 2198,
+      "sha256": "92c1d40d15311f1d69353f458bcf1aa6cee0f3454f5ad8f2f924c050fb1b9121"
     },
     "src/config/practice.ts": {
       "bytes": 6934,
@@ -4542,8 +4542,8 @@
       "sha256": "c4fa7a6363c7ac1c692b4f9bdc8e9e78d62867b44363d7d59cf4c200ff92af0a"
     },
     "src/pages/Privacy.tsx": {
-      "bytes": 7842,
-      "sha256": "9db8a3faacc62c6508f5237c7eb5f34c21f71a49fac61c2557189fdd3d474006"
+      "bytes": 8001,
+      "sha256": "42fa0d62299dc0d3baa23460c1c704b400dd2fca23f9dc9c93275a39cc565c93"
     },
     "src/pages/Services.tsx": {
       "bytes": 6106,

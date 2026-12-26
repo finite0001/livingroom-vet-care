@@ -5,6 +5,9 @@
  *
  * Supported in code but not in use, so not listed: Twilio (texts go through CloudTalk)
  * and Cloudflare Turnstile (the contact form runs without it).
+ *
+ * CloudTalk's own AI features are off. Before turning them on, or any AI tool here,
+ * change the "AI Tools" section of src/pages/Privacy.tsx and release it first.
  */
 export interface DataPartner {
   name: string;

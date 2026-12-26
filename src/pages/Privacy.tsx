@@ -41,7 +41,8 @@ const privacySections: readonly LegalSection[] = [
     body: [
       "This website has no AI chatbot. We do not use AI to make medical decisions.",
       "Our staff software includes AI tools that can turn a veterinarian's dictation, notes or a recorded call into a draft note, and summarize a pet's record. They are not in use today.",
-      "If we start using them, the recordings, transcripts or record text needed would go to OpenAI, and a staff member would review each draft before it became part of a record. We will update this page before we turn them on.",
+      "CloudTalk, our phone company, also offers AI features, such as call transcripts and summaries. They are not in use today either.",
+      "If we start using our drafting tools, the recordings, transcripts or record text needed would go to OpenAI, and a staff member would review each draft before it became part of a record. We will update this page before we turn on any AI tool.",
     ],
   },
   {
