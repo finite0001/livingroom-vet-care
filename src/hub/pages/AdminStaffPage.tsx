@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -286,7 +287,7 @@ export default function AdminStaffPage() {
                   <li key={row.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_13rem_5rem_9.5rem] md:items-center">
                     <div className="min-w-0">
                       <p className="break-words font-medium">{row.full_name || "—"}</p>
-                      <p className="text-sm text-muted-foreground">{row.phone || "No phone number"}</p>
+                      <p className="text-sm text-muted-foreground">{displayPhone(row.phone) || "No phone number"}</p>
                     </div>
                     <Select value={both ? administratorVeterinarian : row.role} disabled={busy || !rolesReady} onValueChange={(v) => pickRole(row, v as StaffRoleChoice, both)}>
                       <SelectTrigger className="h-auto min-h-11 w-full text-left [&>span]:line-clamp-none" aria-label={`Role for ${staffName(row)}`}>

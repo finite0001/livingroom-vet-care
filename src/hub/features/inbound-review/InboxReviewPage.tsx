@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
@@ -375,7 +376,7 @@ function InboundReview({ actor }: { actor: string }) {
                 disabled={dirty}
                 onClick={() => choose(r)}
               >
-                Review {r.sender}
+                Review {displayPhone(r.sender)}
               </Button>
             </li>
           ))}
@@ -419,11 +420,11 @@ function InboundReview({ actor }: { actor: string }) {
           <dl className="grid gap-2 md:grid-cols-2">
             <div>
               <dt>From</dt>
-              <dd>{selected.sender}</dd>
+              <dd>{displayPhone(selected.sender)}</dd>
             </div>
             <div>
               <dt>To</dt>
-              <dd>{selected.recipient}</dd>
+              <dd>{displayPhone(selected.recipient)}</dd>
             </div>
             <div>
               <dt>Subject</dt>
@@ -510,7 +511,7 @@ function InboundReview({ actor }: { actor: string }) {
                     >
                       {c.full_name} ·{" "}
                       {c.primary_email ||
-                        c.primary_phone ||
+                        displayPhone(c.primary_phone) ||
                         "Contact not recorded"}
                     </Button>
                   </li>

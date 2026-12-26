@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { pageName } from "@/hub/components/layout/nav-items";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
@@ -81,7 +82,7 @@ function ClientRow({ client, onClick }: ClientRowProps) {
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold truncate">{client.full_name}</p>
         <p className="text-xs text-muted-foreground truncate">
-          {client.primary_phone || client.primary_email || "No contact info"}
+          {displayPhone(client.primary_phone) || client.primary_email || "No contact info"}
         </p>
       </div>
       {client.pets.length > 0 && (

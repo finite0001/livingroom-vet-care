@@ -1,9 +1,10 @@
+import { displayPhone } from "@/lib/phone";
 import { NativeSelect } from "@/components/ui/native-select";
 import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
 import { LoadingState } from "@/hub/components/shared/LoadingState";
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
-import { useState } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { RefreshCw, Send } from "lucide-react";
@@ -14,7 +15,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
+import { handledMessagesPath, handledReasonLimit, messageProblemsPath, type MessageProblem } from "@/hub/features/message-problems/model";
+import { messageProblemsKey, useHandledMessages, useMarkHandled, useMessageProblems } from "@/hub/features/message-problems/use-message-problems";
+import { plainError } from "@/hub/lib/plain-error";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
 import { formVisitsPath } from "@/hub/features/form-library/links";
 import {
@@ -56,12 +59,14 @@ interface CommunicationCardProps {
   actor: string;
   admin: boolean;
   onChange: () => void;
+  children?: ReactNode;
 }
 function CommunicationCard({
   row,
   actor,
   admin,
   onChange,
+  children,
 }: CommunicationCardProps) {
   const [expanded, setExpanded] = useState(false);
   const history = useQuery({
@@ -126,7 +131,7 @@ function CommunicationCard({
             {row.patient_name && ` · ${row.patient_name}`}
           </p>
           <p className="break-all text-xs text-muted-foreground">
-            {row.recipient ?? "No current destination"}
+            {displayPhone(row.recipient) ?? "No current destination"}
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -234,6 +239,7 @@ function CommunicationCard({
             )}
           </section>
         )}
+        {children}
       </CardContent>
     </Card>
   );
@@ -244,6 +250,8 @@ export default function DeliveriesPage() {
   const [params] = useSearchParams();
   if (params.get("show") === "problems")
     return <MessagesToCheck key={actor} actor={actor} admin={hasRole("ADMIN")} />;
+  if (params.get("show") === "handled")
+    return <HandledMessages key={actor} actor={actor} admin={hasRole("ADMIN")} />;
   return (
     <DailyCommunicationsSession
       key={actor}
@@ -262,7 +270,10 @@ function MessagesToCheck({ actor, admin }: SessionProps) {
       <PageHeader
         path="/hub/deliveries"
         description="Messages a person needs to check."
-        actions={<Button asChild variant="outline"><Link to="/hub/deliveries">All messages</Link></Button>}
+        actions={<>
+          <Button asChild variant="outline"><Link to={handledMessagesPath}>Handled</Link></Button>
+          <Button asChild variant="outline"><Link to="/hub/deliveries">All messages</Link></Button>
+        </>}
       />
       {problems.isPending ? (
         <LoadingState label="Checking messages…" />
@@ -273,10 +284,12 @@ function MessagesToCheck({ actor, admin }: SessionProps) {
       ) : (
         <>
           <p role="status" className="text-sm text-muted-foreground">
-            {problems.data.length} to check. Each leaves this list once it is sent.
+            {problems.data.length} to check. Each leaves this list once it is sent or marked handled.
           </p>
-          {visible.map(({ id }) => (
-            <ProblemMessage key={id} id={id} actor={actor} admin={admin} onChange={() => void problems.refetch()} />
+          {visible.map((problem) => (
+            <ProblemMessage key={problem.id} id={problem.id} actor={actor} admin={admin} onChange={() => void problems.refetch()}>
+              <MarkHandled actor={actor} problem={problem} />
+            </ProblemMessage>
           ))}
           {problems.data.length > shown && (
             <Button variant="outline" onClick={() => setShown(shown + 20)}>Show more</Button>
@@ -286,20 +299,94 @@ function MessagesToCheck({ actor, admin }: SessionProps) {
     </PageShell>
   );
 }
+/** A person's note that they dealt with it. It never sends, cancels or changes the message. */
+function MarkHandled({ actor, problem }: { actor: string; problem: MessageProblem }) {
+  const [open, setOpen] = useState(false), [reason, setReason] = useState("");
+  const mark = useMarkHandled(actor);
+  // The same words reuse the same id, so pressing Save again after a lost reply records it once.
+  const sent = useRef({ requestId: "", reason: "" });
+  const field = `handled-${problem.id}`;
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    const words = reason.trim();
+    if (!words || mark.isPending) return;
+    if (sent.current.reason !== words) sent.current = { requestId: crypto.randomUUID(), reason: words };
+    mark.mutate({ ...sent.current, outboxId: problem.id, revision: problem.revision });
+  };
+  if (!open) return <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Mark handled</Button>;
+  return (
+    <form onSubmit={save} className="space-y-2 border-t pt-3">
+      <Label htmlFor={field}>What did you do?</Label>
+      <Input id={field} required maxLength={handledReasonLimit} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Called the client" />
+      <p className="text-sm text-muted-foreground">
+        This only clears it from the list. It does not send, cancel or change the message.
+      </p>
+      {mark.isError && (
+        <p role="alert" className="text-sm text-destructive">{plainError(mark.error, { action: "mark this handled", check: "the handled list" })}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={!reason.trim() || mark.isPending}>{mark.isPending ? "Saving…" : "Save"}</Button>
+        <Button type="button" variant="ghost" size="sm" disabled={mark.isPending} onClick={() => setOpen(false)}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+function HandledMessages({ actor, admin }: SessionProps) {
+  const list = useHandledMessages(actor);
+  const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <PageShell>
+      <PageHeader
+        path="/hub/deliveries"
+        description="Message problems someone marked handled, newest first."
+        actions={<>
+          <Button asChild variant="outline"><Link to={messageProblemsPath}>To check</Link></Button>
+          <Button asChild variant="outline"><Link to="/hub/deliveries">All messages</Link></Button>
+        </>}
+      />
+      {list.isPending ? (
+        <LoadingState label="Loading handled messages…" />
+      ) : list.isError && !rows.length ? (
+        <LoadErrorState compact label="Handled messages" onRetry={() => void list.refetch()} />
+      ) : !rows.length ? (
+        <EmptyState icon={Send} title="Nothing marked handled yet" description="When someone marks a message problem handled, it is kept here with their name and reason." />
+      ) : rows.map((row) => (
+        <ProblemMessage key={row.id} id={row.outbox_id} actor={actor} admin={admin} onChange={() => void list.refetch()}>
+          <div className="border-t pt-3 text-sm">
+            <p className="break-words">{row.reason}</p>
+            <p className="text-muted-foreground">Handled by {row.handled_by ?? "a staff member"} · {at(row.handled_at)} (Denver)</p>
+            {!row.unchanged && <p>This message has changed since then.</p>}
+          </div>
+        </ProblemMessage>
+      ))}
+      {list.isFetchNextPageError && <p role="alert">Could not load more. What you see is still here.</p>}
+      {list.hasNextPage && (
+        <Button variant="outline" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading…" : "Show more"}</Button>
+      )}
+    </PageShell>
+  );
+}
 interface ProblemMessageProps extends SessionProps {
   id: string;
   onChange: () => void;
+  children: ReactNode;
 }
-function ProblemMessage({ id, ...card }: ProblemMessageProps) {
+function ProblemMessage({ id, children, ...card }: ProblemMessageProps) {
   const message = useQuery({
-    queryKey: ["message-problems", card.actor, id],
+    queryKey: [...messageProblemsKey(card.actor), id],
     queryFn: () => readDailyCommunication({ source: "outbox", id }),
     retry: 1,
   });
   if (message.isPending) return <LoadingState compact label="Loading message…" />;
   if (message.isError || !message.data)
     return <LoadErrorState compact label="This message" onRetry={() => void message.refetch()} />;
-  return <CommunicationCard row={message.data.record} {...card} />;
+  const { record } = message.data;
+  return (
+    <CommunicationCard row={record} {...card}>
+      {record.status === "uncertain" && <p className="text-sm font-medium">The client may have received this message.</p>}
+      {children}
+    </CommunicationCard>
+  );
 }
 interface SessionProps {
   actor: string;

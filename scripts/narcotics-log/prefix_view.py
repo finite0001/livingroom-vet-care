@@ -66,6 +66,9 @@ WORKFORCE_STEPS = {
     233: "20261224160000_clinic_settings.sql",
     234: "20261224165000_clinic_day_fixes.sql",
     235: "20261224166000_security_fixes.sql",
+    236: "20261224167000_message_recovery.sql",
+    237: "20261224168000_records_release_signoff.sql",
+    238: "20261224169000_role_limits.sql",
 }
 SUCCESSOR_STEPS = {**PROCEDURE_STEPS, **WORKFORCE_STEPS}
 CURRENT_COUNT = max(SUCCESSOR_STEPS)

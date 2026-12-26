@@ -1,7 +1,10 @@
+import { displayPhone } from "@/lib/phone";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ClipboardCheck, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { checkHandoff, readOrderCopy } from "./api";
+import { formatDay } from "../patient-360/model";
+import { signedAllowance } from "../prescriptions/labels";
 import { PaperSealStatus } from "./PaperSealStatus";
 import { formatPhone, isPortal, providerLabel, resources, type Destination, type PharmacyRoute } from "./model";
 
@@ -150,12 +153,12 @@ export function PharmacyHandoff({ route, paperBusy, onPaperBusy }: HandoffProps)
             <p className="select-all font-medium">{a.medication.name} · {a.medication.strength} · {a.medication.form}</p>
             <p className="select-all whitespace-pre-wrap">{a.medication.directions}</p>
             <p>Route · {a.medication.route}</p>
-            <p>{a.quantity_per_fill} {a.unit} per fill · {a.refills_authorized} refills</p>
-            <p>{a.starts_on} through {a.expires_on}</p>
+            <p>{signedAllowance(a.quantity_per_fill, a.unit, a.refills_authorized)}</p>
+            <p>{formatDay(a.starts_on)} through {formatDay(a.expires_on)}</p>
             <div className="select-all">
               <p className="font-medium">{a.signature_name} · {a.prescriber.license_state} {a.prescriber.license_number}</p>
               <p>{a.prescriber.practice_name}</p><p className="whitespace-pre-wrap">{a.prescriber.practice_address}</p>
-              <p>{a.prescriber.practice_phone || "Verify the practice phone before submission."}</p>
+              <p>{displayPhone(a.prescriber.practice_phone) || "Verify the practice phone before submission."}</p>
             </div>
           </div>
           {dest.method === "portal" &&

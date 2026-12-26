@@ -1,3 +1,4 @@
+import { displayPhone } from "../../../lib/phone.ts";
 import { z } from "zod";
 import { sealStatusSchema, type SealStatus } from "../../../../supabase/functions/prescription-verification/contract.ts";
 import { nativePrescriptionArtifactSchema } from "../prescriptions/prescription-api.ts";
@@ -108,7 +109,7 @@ export function normalizePhone(value: string) {
   if (!/^\+?[\d.\s()-]+$/.test(value.trim())) return "";
   return value.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
 }
-export const formatPhone = (value: string) => value.replace(/^(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+export const formatPhone = (value: string) => displayPhone(value);
 
 export interface PharmacyFields {
   provider: Provider | "";

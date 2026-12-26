@@ -1,3 +1,5 @@
+import { RecordsSignoffLink } from "../clinic-settings/RecordsSignoffLink";
+import { signoffMissing } from "./request-action-error";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -188,6 +190,7 @@ export function RequestWorkspace({
         Refresh saved request — keep draft
       </Button>
       {action.error && <p role="alert">{action.error}</p>}
+      {action.error === signoffMissing && <RecordsSignoffLink />}
       {action.unconfirmed && (
         <div className="flex gap-2">
           <Button

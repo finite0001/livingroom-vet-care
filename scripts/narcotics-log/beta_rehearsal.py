@@ -552,6 +552,9 @@ WORKFORCE_EFFECTS = {
     234: dict(additions={}),
     # Size and type limits on three existing private file buckets.
     235: dict(additions={}, replaced={"storage.buckets": 3}),
+    236: dict(additions={"public.message_problem_reviews": 0, "public.clinical_save_requests": 0}),
+    237: dict(additions={"public.record_release_signer_versions": 0, "public.record_release_signoffs": 0}),
+    238: dict(additions={}),
 }
 
 

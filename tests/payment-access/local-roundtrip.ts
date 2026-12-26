@@ -66,7 +66,7 @@ try{
  const user=await api("/auth/v1/admin/users",{email,password,email_confirm:true});actor=user.id;ids.push(actor);
  // A1 (#164): handle_new_user no longer activates a new auth user, so a fixture
  // that needs an active synthetic staff member must activate it explicitly.
- sql(`insert into public.user_roles(user_id,role) values(${quote(user.id)},'STAFF') on conflict do nothing; update public.profiles set is_active=true where id=${quote(user.id)};`);
+ sql(`insert into public.user_roles(user_id,role) values(${quote(user.id)},'STAFF'),(${quote(user.id)},'ADMIN') on conflict do nothing; update public.profiles set is_active=true where id=${quote(user.id)};`);
  const auth=await api("/auth/v1/token?grant_type=password",{email,password},{apikey:local.ANON_KEY,"Content-Type":"application/json"});
  staffHeaders={apikey:local.ANON_KEY,Authorization:`Bearer ${auth.access_token}`,"Content-Type":"application/json"};
  const c=await rpc("save_client",{p_actor_id:actor,p_client_id:null,p_expected_version:null,p_first_name:"Synthetic",p_last_name:"Payment roundtrip",p_primary_phone:"+13035550197",p_primary_email:"synthetic-contact@example.test",p_preferred_channel:"EMAIL",p_mailing_address:null,p_housecall_address:null},true);client=c.id;ids.push(client);

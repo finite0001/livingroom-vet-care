@@ -46,6 +46,7 @@ select lives_ok($$select public.record_patient_treatment('35000000-0000-4000-800
 select throws_ok($$select public.record_patient_treatment(gen_random_uuid(),(select v from requests where k='live'))$$,'23514','A draft invoice is required','Cannot add treatment charge to issued invoice');
 select throws_ok($$update public.billing_invoice_items set unit_price_cents=0$$,'42501',null,'Direct charge rewriting denied');
 select throws_ok($$delete from public.inventory_movements$$,'42501',null,'Ledger deletion denied');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'ADMIN') on conflict do nothing;set local role authenticated;
 select lives_ok($$select public.credit_billing_invoice('35000000-0000-4000-8000-000000000008','35000000-0000-4000-8000-000000000003',3500,'Billing correction')$$,'Append accounting credit');
 select lives_ok($$select public.credit_billing_invoice('35000000-0000-4000-8000-000000000008','35000000-0000-4000-8000-000000000003',3500,'Billing correction')$$,'Credit retry idempotent');
 select throws_ok($$select public.credit_billing_invoice(gen_random_uuid(),'35000000-0000-4000-8000-000000000003',10000,'Too much')$$,'23514','Credit exceeds invoice balance','Overcredit rejected');

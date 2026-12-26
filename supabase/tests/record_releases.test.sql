@@ -16,6 +16,7 @@ insert into fx select 'pet',id from public.save_patient(null,(select id from fx 
 insert into fx select 'other',id from public.save_patient(null,(select id from fx where k='other_client'),null,'Other dog','Dog',null,null,'unknown',null,'unknown','unknown',null,null,null);
 insert into fx select 'encounter',id from public.save_clinical_encounter(null,(select id from fx where k='pet'),null,now(),'clinic','INTERNAL LOCATION','Owner observations','Findings','Assessment','Plan');
 insert into fx select 'draft',id from public.save_clinical_encounter(null,(select id from fx where k='pet'),null,now(),'clinic','','DRAFT SECRET','','','');
+reset role;insert into public.user_roles(user_id,role) values((current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,'DVM') on conflict do nothing;set local role authenticated;
 select public.sign_clinical_encounter((select id from fx where k='encounter'),1);
 select public.add_clinical_addendum((select id from fx where k='encounter'),'Signed addendum included');
 select public.prepare_patient_document('59000000-0000-4000-8000-000000000001',(select id from fx where k='pet'),null,'lab.pdf','application/pdf',100,'lab_result','PRIVATE SOURCE NOTE',null,'client_shareable');

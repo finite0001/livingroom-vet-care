@@ -14,6 +14,10 @@ import {
   type CorrectionRequest,
 } from "./fulfillment-corrections-api";
 import { usePrescriptionOperation } from "./usePrescriptionOperation";
+import { BoulderTime } from "../controlled-drugs/BoulderTime";
+import { RecordDetails } from "../controlled-drugs/RecordDetails";
+import { formatDateTime } from "../patient-360/model";
+import { correctionKind, quantityText, saveWords } from "./labels";
 interface Props {
   actor: string;
   evidenceRevision: number;
@@ -24,6 +28,7 @@ interface Props {
   onConfirmed: () => void;
   onClose: () => void;
 }
+const boulder = (at: string | null | undefined) => at ? formatDateTime(at) : "time not recorded";
 export function PrescriptionFulfillmentCorrections(props: Props) {
   return (
     <CorrectionWorkspace
@@ -147,7 +152,7 @@ function CorrectionWorkspace({
         (more && current && !correctionEqual(current.context.head, page.head))
       )
         throw new Error(
-          "Correction history changed while loading. Refresh its current evidence before continuing through history.",
+          "The notes changed while loading. Refresh before you load more.",
         );
       setCurrent(r);
       setObservedRevision(evidenceRevision);
@@ -159,7 +164,7 @@ function CorrectionWorkspace({
         setError(
           e instanceof Error
             ? e.message
-            : "Correction history could not be loaded.",
+            : "Notes and corrections could not load.",
         );
     } finally {
       if (alive.current) setBusy(false);
@@ -183,7 +188,7 @@ function CorrectionWorkspace({
       const pickup = p.context.original_pickup;
       if (kind === "pickup_amendment" && !pickup)
         throw new Error(
-          "An original pickup is required before amending its acknowledgment.",
+          "There is no recorded pickup to correct.",
         );
       const handoffTime = time ? new Date(time).toISOString() : "";
       if (
@@ -194,7 +199,7 @@ function CorrectionWorkspace({
           Date.parse(handoffTime) > Date.parse(p.observed_at))
       )
         throw new Error(
-          "Enter an actual handoff time between dispensing and this review.",
+          "Enter a pickup time after the medicine was dispensed and before now.",
         );
       const request = correctionRequestSchema.parse({
         ...target,
@@ -241,7 +246,7 @@ function CorrectionWorkspace({
         setError(
           e instanceof Error
             ? e.message
-            : "Correction review failed; entered values are retained.",
+            : "The review could not finish. What you entered is kept.",
         );
     } finally {
       if (alive.current) setBusy(false);
@@ -254,71 +259,61 @@ function CorrectionWorkspace({
   return (
     <section
       className="space-y-3 rounded border p-3"
-      aria-label="Dispense record corrections"
+      aria-label="Notes and corrections"
     >
-      <h4 className="font-medium">Original record and later annotations</h4>
+      <h4 className="font-medium">Notes and corrections</h4>
       {observedRevision !== evidenceRevision && loaded && (
         <p role="status">
-          Correction evidence needs refresh after a saved change. Your draft and
-          any original uncertain request are retained.
+          Something was saved since this was read. Refresh before you continue. What you entered, and any save still being checked, are kept.
         </p>
       )}
-      <p>
-        Original dispense: {dispense.quantity} {dispense.unit} ·{" "}
-        {dispense.dispensed_at}
-      </p>
-      <p>{medicationName}</p>
+      <p>{medicationName}</p> <p> Dispensed: {quantityText(dispense.quantity, dispense.unit)} ·{" "} <BoulderTime at={dispense.dispensed_at} /> </p>
       <p className="whitespace-pre-wrap">{dispense.reason}</p>
       <p>
-        This annotation preserves the original dispense. It does not change
-        stock, charges, prescription allowance or refill status.
+        A note is added beside the original record. It does not change stock, charges, how much can be dispensed or any refill request.
       </p>
       {current?.context.original_pickup && (
         <p>
           Original pickup: {current.context.original_pickup.recipient_name} (
           {current.context.original_pickup.recipient_relationship}) ·{" "}
-          {current.context.original_pickup.picked_up_at}
+          <BoulderTime at={current.context.original_pickup.picked_up_at} />
         </p>
       )}
       {current?.context.latest_pickup_amendment && (
         <p>
-          Latest pickup assertion:{" "}
+          Latest pickup correction:{" "}
           {current.context.latest_pickup_amendment.value.disposition ===
           "recorded_in_error"
-            ? "Original acknowledgment disputed; actual handoff is not established by this amendment."
-            : `Corrected handoff attested to ${current.context.latest_pickup_amendment.value.handoff?.recipient_name} at ${current.context.latest_pickup_amendment.value.handoff?.picked_up_at}`}
+            ? "The first pickup record was wrong. Who has the medicine is not established."
+            : `Picked up by ${current.context.latest_pickup_amendment.value.handoff?.recipient_name}, ${boulder(current.context.latest_pickup_amendment.value.handoff?.picked_up_at)}`}
         </p>
       )}
       {(error || operation.error) && (
         <p role="alert">{error || operation.error}</p>
       )}
       {operation.notice && <p role="status">{operation.notice}</p>}
-      <h5 className="font-medium">Later annotations</h5>
+      <h5 className="font-medium">Notes added later</h5>
       {!loaded ? (
-        <p>Correction history has not loaded.</p>
+        <p>Notes have not loaded.</p>
       ) : !events.length ? (
-        <p>No annotations recorded.</p>
+        <p>No notes yet.</p>
       ) : (
         events.map((e) => (
           <article className="rounded border p-2" key={e.id}>
             <p>
-              {e.kind.replace(/_/g, " ")} · {e.actor.name} (
-              {e.actor.authority === "active_dvm" ? "clinician" : "staff"}) ·{" "}
-              {e.created_at}
+              {correctionKind(e.kind)} · {e.actor.name} (
+              {e.actor.authority === "active_dvm" ? "veterinarian" : "staff"}) ·{" "} <BoulderTime at={e.created_at} />
             </p>
             <p className="whitespace-pre-wrap">{e.reason}</p>
             <p className="whitespace-pre-wrap">{e.note}</p>
             {e.pickup_amendment && (
               <p>
                 {e.pickup_amendment.disposition === "recorded_in_error"
-                  ? "Original acknowledgment disputed; no replacement handoff asserted."
-                  : `Corrected handoff: ${e.pickup_amendment.handoff?.recipient_name} (${e.pickup_amendment.handoff?.recipient_relationship}) · ${e.pickup_amendment.handoff?.picked_up_at}`}
+                  ? "The first pickup record was wrong. No other pickup is recorded."
+                  : `Picked up by ${e.pickup_amendment.handoff?.recipient_name} (${e.pickup_amendment.handoff?.recipient_relationship}) · ${boulder(e.pickup_amendment.handoff?.picked_up_at)}`}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
-              Entry {e.sequence} · {e.id}
-              {e.amends_event_id && ` · follows ${e.amends_event_id}`}
-            </p>
+            <RecordDetails items={[{ label: "Entry number", value: String(e.sequence) }, { label: "Entry ID", value: e.id }, { label: "Follows entry ID", value: e.amends_event_id }]} />
           </article>
         ))
       )}
@@ -327,7 +322,7 @@ function CorrectionWorkspace({
         disabled={blocked || dirty}
         onClick={() => void load()}
       >
-        Refresh correction history
+        Refresh notes
       </Button>
       {cursor && (
         <Button
@@ -335,15 +330,14 @@ function CorrectionWorkspace({
           disabled={blocked || dirty}
           onClick={() => void load(true)}
         >
-          Load earlier annotations
+          Load earlier notes
         </Button>
       )}
       <fieldset disabled={blocked || !loaded} className="space-y-3">
         <label className="block">
-          Annotation type
-          <select
+          Kind of note <select
             className="block w-full rounded border bg-background p-2"
-            aria-label="Annotation type"
+            aria-label="Kind of note"
             value={kind}
             onChange={(e) => {
               setKind(e.target.value as CorrectionRequest["kind"]);
@@ -351,40 +345,38 @@ function CorrectionWorkspace({
             }}
           >
             <option value="operational_annotation">
-              Operational record annotation
+              Note about the record
             </option>
             <option value="clinical_annotation">
-              Clinical annotation — DVM role required
+              Clinical note (veterinarian only)
             </option>
             <option
               value="pickup_amendment"
               disabled={!current?.context.original_pickup}
             >
-              Amend original pickup acknowledgment
+              Correct the pickup record
             </option>
           </select>
         </label>
         {kind === "clinical_annotation" && (
           <p>
-            Current active DVM authority is checked when saving. This annotation
-            does not sign or change a prescription.
+            Only a veterinarian can save this. It does not sign or change a prescription.
           </p>
         )}
         {kind !== "pickup_amendment" && (
           <label className="block">
-            Earlier entry to follow up
-            <select
+            Follows an earlier note <select
               className="block w-full rounded border bg-background p-2"
-              aria-label="Earlier entry to follow up"
+              aria-label="Follows an earlier note"
               value={amends}
               onChange={(e) => setAmends(e.target.value)}
             >
-              <option value="">New annotation</option>
+              <option value="">No, this is a new note</option>
               {events
                 .filter((e) => e.kind === kind)
                 .map((e) => (
                   <option key={e.id} value={e.id}>
-                    Entry {e.sequence}: {e.reason}
+                    Note {e.sequence}: {e.reason}
                   </option>
                 ))}
             </select>
@@ -393,42 +385,40 @@ function CorrectionWorkspace({
         {kind === "pickup_amendment" && (
           <>
             <label className="block">
-              Pickup amendment meaning
-              <select
+              What was wrong? <select
                 className="block w-full rounded border bg-background p-2"
-                aria-label="Pickup amendment meaning"
+                aria-label="What was wrong?"
                 value={disposition}
                 onChange={(e) =>
                   setDisposition(e.target.value as typeof disposition)
                 }
               >
                 <option value="recorded_in_error">
-                  Original acknowledgment is inaccurate; no replacement handoff
-                  asserted
+                  The pickup record is wrong, and I am not recording another pickup
                 </option>
                 <option value="corrected_handoff">
-                  Attest corrected actual handoff facts
+                  The pickup happened, but the details were wrong
                 </option>
               </select>
             </label>
             {disposition === "corrected_handoff" && (
               <>
                 <label className="block">
-                  Corrected recipient name
+                  Who really picked it up?
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  Corrected recipient relationship
+                  Their relationship to the client
                   <Input
                     value={relationship}
                     onChange={(e) => setRelationship(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  Actual handoff time (
+                  Real pickup time (
                   {Intl.DateTimeFormat().resolvedOptions().timeZone})
                   <Input
                     type="datetime-local"
@@ -441,36 +431,33 @@ function CorrectionWorkspace({
           </>
         )}
         <label className="block">
-          Reason for annotation
+          Reason for this note
           <Textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
         </label>
         <label className="block">
-          Correction note
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} />
+          Note <Textarea value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
         <p>
-          These notes can be included in an explicitly selected client
-          medical-record release. Include clinical and record facts suitable for
-          sharing with the client.
+          These notes can be included when records are shared with the client. Write only facts that are fine for the client to read.
         </p>
-        <Button onClick={() => void review()}>Review record correction</Button>
+        <Button onClick={() => void review()}>Review before saving</Button>
       </fieldset>
       {operation.state.phase === "review" && preview && request && (
         <section
-          aria-label="Frozen correction review"
+          aria-label="Check before saving"
           className="space-y-2 rounded border p-3"
         >
-          <h5>Review proposed {request.kind.replace(/_/g, " ")}</h5>
+          <h5>Check before saving: {correctionKind(request.kind).toLowerCase()}</h5>
           <p className="whitespace-pre-wrap">{request.reason}</p>
           <p className="whitespace-pre-wrap">{request.note}</p>
           {request.pickup_amendment && (
             <p>
               {request.pickup_amendment.disposition === "recorded_in_error"
-                ? "Dispute original acknowledgment; do not assert a replacement handoff."
-                : `Attest actual handoff to ${request.pickup_amendment.handoff?.recipient_name} (${request.pickup_amendment.handoff?.recipient_relationship}) at ${request.pickup_amendment.handoff?.picked_up_at}`}
+                ? "Marks the first pickup record as wrong. No other pickup is recorded."
+                : `Picked up by ${request.pickup_amendment.handoff?.recipient_name} (${request.pickup_amendment.handoff?.recipient_relationship}), ${boulder(request.pickup_amendment.handoff?.picked_up_at)}`}
             </p>
           )}
           <label className="flex gap-2">
@@ -488,7 +475,7 @@ function CorrectionWorkspace({
             disabled={disabled || !ack}
             onClick={() => void operation.commit()}
           >
-            Save reviewed correction
+            Save note
           </Button>
           <Button
             variant="outline"
@@ -499,15 +486,13 @@ function CorrectionWorkspace({
               setAck(false);
             }}
           >
-            Edit correction
-          </Button>
+            Go back and edit </Button>
         </section>
       )}
       {operation.locked && (
         <div className="space-y-2">
           <p role="status">
-            Preserve the original correction request until its result is
-            confirmed.
+            {saveWords.keepWaiting}
           </p>
           <Button
             disabled={
@@ -516,11 +501,11 @@ function CorrectionWorkspace({
             }
             onClick={() => void operation.recoverOriginal()}
           >
-            Recover original correction
+            {saveWords.checkSaved}
           </Button>
           {operation.state.phase === "retryable" && (
             <Button disabled={disabled} onClick={() => void operation.commit()}>
-              Retry identical correction
+              {saveWords.sendAgain}
             </Button>
           )}
         </div>
@@ -533,7 +518,7 @@ function CorrectionWorkspace({
           onClose();
         }}
       >
-        Close annotation panel{dirty ? " and discard draft" : ""}
+        Close notes{dirty ? " and discard changes" : ""}
       </Button>
     </section>
   );

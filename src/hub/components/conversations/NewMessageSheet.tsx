@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useMessageQueue } from "@/hub/hooks/use-message-queue";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { useEffect, useRef, useState } from "react";
@@ -220,7 +221,7 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
                   setRestored(undefined);
                 }}
               >
-                {h.full_name} · {h.primary_phone ?? h.primary_email ?? "No contact details"}
+                {h.full_name} · {displayPhone(h.primary_phone) ?? h.primary_email ?? "No contact details"}
               </Button>
             ))}
           {lookup.isError && (
@@ -246,7 +247,7 @@ function NewMessageContent({ open, onOpenChange }: NewMessageSheetProps) {
           {channel && (
             <div>
               <Label htmlFor="new-message-recipient">Recipient ({channel})</Label>
-              <Input id="new-message-recipient" value={recipient} readOnly />
+              <Input id="new-message-recipient" value={displayPhone(recipient)} readOnly />
             </div>
           )}
           {channel === "EMAIL" && (

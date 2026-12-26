@@ -372,3 +372,34 @@ test("the full task list keeps its filters without setup talk for staff", async 
   await expect(page.getByRole("button", { name: "Open checklist: Open exam room 1" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("tasks.png"), fullPage: true });
 });
+
+test("Home and the visit say which way a reminder goes after a client stops texts, and why", async ({ page }, info) => {
+  const state = await fixture(page);
+  const coming = (n: number) => ({ id: state.visits[n - 1].id, scheduled_at: state.visits[n - 1].scheduled_at, client_id: clients[n - 1].id, client_name: clients[n - 1].full_name });
+  await page.route(`${backend}/rest/v1/rpc/read_visits_without_reminder`, (route) => route.fulfill({ json: {
+    count: 1, visits: [{ ...coming(2), phone: "+17205550102", pet_name: "Otis", channel: "SMS", email_blocker: "no_wording" }],
+    by_email: { count: 1, visits: [{ ...coming(3), email: "priya@example.test" }] },
+  } }));
+  const shots = async (name: string) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      if (name.startsWith("home")) await page.getByRole("region", { name: "Good to know" }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath(`${name}-${width}.png`) });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  };
+  await page.goto("/hub");
+  const none = page.getByRole("region", { name: "Visits with no reminder" });
+  await expect(none).toContainText("No reminder will go out for 1 coming visit");
+  await expect(none).toContainText("no email wording is approved for this kind of visit. An administrator can approve it in Care reminders.");
+  await expect(none).toContainText("Call Marcus Bell at (720) 555-0102 to confirm.");
+  const email = page.getByRole("region", { name: "Reminders going by email instead of text" });
+  await expect(email).toContainText("1 visit reminder will go by email, not text");
+  await expect(email).toContainText("Priya Raman stopped texts. Nothing to do.");
+  await expect(page.getByText("1 small thing")).toBeVisible();
+  await email.scrollIntoViewIfNeeded();
+  await shots("home-reminder-channel");
+  await email.getByRole("link", { name: "Open the visit" }).click();
+  await expect(page.getByText("The reminder will go by email to priya@example.test. Priya Raman stopped texts.")).toBeVisible();
+  await shots("visit-reminder-channel");
+});

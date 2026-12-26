@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -140,10 +141,10 @@ export function Header360({ read, manage, photo }: Header360Props) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {phone ? (
             <>
-              <a href={`tel:${phone}`} className="inline-flex min-h-[36px] items-center gap-1.5 text-primary hover:underline" aria-label={`Call ${household.full_name} at ${phone}`}>
-                <Phone className="h-4 w-4" aria-hidden="true" />{phone}
+              <a href={`tel:${phone}`} className="inline-flex min-h-[36px] items-center gap-1.5 text-primary hover:underline" aria-label={`Call ${household.full_name} at ${displayPhone(phone)}`}>
+                <Phone className="h-4 w-4" aria-hidden="true" />{displayPhone(phone)}
               </a>
-              <a href={`sms:${phone}`} className="inline-flex min-h-[36px] items-center gap-1.5 text-primary hover:underline md:hidden" aria-label={`Text ${phone} from this phone`}>
+              <a href={`sms:${phone}`} className="inline-flex min-h-[36px] items-center gap-1.5 text-primary hover:underline md:hidden" aria-label={`Text ${displayPhone(phone)} from this phone`}>
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />Text
               </a>
             </>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SWITCHED_OFF_STATUS } from "./switched-off.ts";
 import { authenticateWorker, type WorkerAuthEnvironment } from "./worker-auth.ts";
 import {
   reconciliationLimits,
@@ -51,7 +52,7 @@ export function createOperationalReconciliationHandler(
     const key = authenticateWorker(request, env);
     if (!key) return json({ error: "Service authorization required" }, 401);
     // The environment gate cannot create a client, a run, or a cursor.
-    if (env.OPERATIONAL_RECONCILIATION_ENABLED !== "true") return json({ disabled: true, reconciled: false });
+    if (env.OPERATIONAL_RECONCILIATION_ENABLED !== "true") return json({ disabled: true, reconciled: false }, SWITCHED_OFF_STATUS);
     if (!["staging", "production"].includes(env.APP_ENV ?? ""))
       return json({ error: "Explicit staging or production environment required", reconciled: false }, 503);
     let input;
@@ -73,7 +74,7 @@ export function createOperationalReconciliationHandler(
       database = createDatabase(key);
       const started = await database.rpc("start_operational_reconciliation_run", { p_run_id: runId, p_limit: limit });
       if (started.error) throw started.error;
-      if (disabledSchema.safeParse(started.data).success) return json({ disabled: true, reconciled: false });
+      if (disabledSchema.safeParse(started.data).success) return json({ disabled: true, reconciled: false }, SWITCHED_OFF_STATUS);
       const receipt = readReconciliationRun(started.data, runId, limit);
       if (!receipt) throw new Error("Invalid start receipt");
       prepared = receipt;

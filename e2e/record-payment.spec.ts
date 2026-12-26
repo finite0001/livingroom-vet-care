@@ -245,7 +245,7 @@ test("other staff cannot cancel someone else's page, and an unconfirmed page off
 });
 
 test("less used areas start closed and cannot hide unfinished work", async ({ page, baseURL }) => {
-  await recordFixture(page, baseURL);
+  await recordFixture(page, baseURL, "ADMIN");
   const reason = page.getByLabel("Credit or void reason");
   await expect(reason).toBeHidden();
   await page.locator("summary", { hasText: "Correct or void" }).click();

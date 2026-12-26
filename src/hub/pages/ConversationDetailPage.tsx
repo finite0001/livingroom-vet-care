@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { draftKey } from "@/hub/features/communications/message-drafts";
 import { noteMessages, savePrivateNote } from "@/hub/features/communications/private-note";
 import type { SelectedConversationAttachment } from "@/hub/features/communications/attachment-selection";
@@ -348,7 +349,7 @@ function ConversationDetailContent() {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold truncate">{clientName}</p>
               <p className="text-xs text-muted-foreground truncate">
-                {conversation.client.primary_phone ||
+                {displayPhone(conversation.client.primary_phone) ||
                   conversation.client.primary_email ||
                   "No contact"}
               </p>

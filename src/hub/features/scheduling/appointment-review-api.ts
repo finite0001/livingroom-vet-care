@@ -15,7 +15,7 @@ const previewSchema = contextSchema.extend({
   offsets: z.array(z.number().int().positive()).max(5),
   jobs: z.array(z.object({
     id: uuid, remind_at: z.string().datetime({ offset: true }),
-    channel: z.enum(["EMAIL", "SMS"]),
+    channel: z.enum(["EMAIL", "SMS"]), texts_stopped: z.boolean().default(false),
     status: z.enum(["PENDING", "QUEUED", "SENT", "FAILED", "SKIPPED"]),
     eligibility: z.enum(["eligible", "inactive", "suppressed", "shared_phone", "blocked", "policy_off", "wording"]),
     delivery: z.enum(["pending", "claimed", "accepted", "delivered", "failed", "uncertain", "blocked"]).nullable(),

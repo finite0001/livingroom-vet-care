@@ -13,7 +13,7 @@ import type {
   FinanceRequest,
   FinanceIntent,
 } from "../src/hub/features/prescriptions/dispense-finance-api";
-async function workspace(page: Page) {
+async function workspace(page: Page, isAdmin = true) {
   const fill = dispense(),
     target = {
       authorization_id: fill.authorization_id,
@@ -266,24 +266,26 @@ async function workspace(page: Page) {
   async function mount(recovery = false) {
     await page.goto("/");
     await page.evaluate(
-      async ({ actor, fill }) => {
+      async ({ actor, fill, isAdmin }) => {
         const harness = await import(
           "/tests/prescriptions/finance-browser-harness.tsx"
         );
-        harness.mountFinance(actor, fill);
+        harness.mountFinance(actor, fill, isAdmin);
       },
-      { actor, fill },
+      { actor, fill, isAdmin },
     );
     await expect(
       page.getByRole("heading", {
-        name: "Credit and refund review · Synthetic medication",
+        name: "Credits and refunds · Synthetic medication",
       }),
     ).toBeVisible({ timeout: 30000 });
     await expect(
       page.getByRole("button", {
         name: recovery
-          ? "Recover original financial request"
-          : "Review financial evidence",
+          ? "Check whether it saved"
+          : isAdmin
+            ? "Review before saving"
+            : "Refresh credits and refunds",
       }),
     ).toBeEnabled();
   }
@@ -292,16 +294,16 @@ async function workspace(page: Page) {
 }
 // Reviewing financial evidence is asynchronous, and the component clears the
 // attestation when a new preview resolves. Ticking the box before that happens
-// is silently undone and "Lock reviewed request" stays disabled, so wait for the
+// is silently undone and "Lock these details" stays disabled, so wait for the
 // preview response and retry the tick until the lock button is really enabled.
 async function reviewAndLock(page: Page) {
   const previewed = page.waitForResponse((r) =>
     r.url().includes("preview_native_dispense_finance"),
   );
-  await page.getByRole("button", { name: "Review financial evidence" }).click();
+  await page.getByRole("button", { name: "Review before saving" }).click();
   await previewed;
   const attestation = page.getByRole("checkbox");
-  const lock = page.getByRole("button", { name: "Lock reviewed request" });
+  const lock = page.getByRole("button", { name: "Lock these details" });
   await expect(attestation).toBeVisible();
   await expect(async () => {
     await attestation.check();
@@ -311,10 +313,10 @@ async function reviewAndLock(page: Page) {
 }
 async function review(page: Page) {
   await page.getByLabel("Amount in dollars").fill("2.50");
-  await page.getByLabel("Financial reason").fill("Duplicate charge");
+  await page.getByLabel("Reason for the credit or refund").fill("Duplicate charge");
   await reviewAndLock(page);
   await page
-    .getByRole("button", { name: "Record reviewed financial operation" })
+    .getByRole("button", { name: "Save credit or refund" })
     .click();
 }
 test("credit and linked refund are separate reviews without provider execution", async ({
@@ -324,18 +326,18 @@ test("credit and linked refund are separate reviews without provider execution",
   await review(page);
   await expect(
     page.getByText(
-      "The exact financial operation was confirmed in the ledger.",
+      "Saved.",
     ),
   ).toBeVisible();
   expect(w.results).toHaveLength(1);
-  await page.getByLabel("Financial action").selectOption("refund");
+  await page.getByLabel("What do you want to do?").selectOption("refund");
   await page
-    .getByLabel("Recorded dispense credit")
+    .getByLabel("Saved credit", { exact: true })
     .selectOption(w.results[0].id);
-  await page.getByLabel("Captured payment").selectOption(id(92));
+  await page.getByLabel("Payment to refund").selectOption(id(92));
   await review(page);
   await expect(
-    page.getByText("Current refund outcome: pending.", { exact: false }),
+    page.getByText("Refund status: queued.", { exact: false }),
   ).toBeVisible();
   expect(w.calls).toHaveLength(2);
   expect(w.results[1].credit_id).toBe(w.results[0].id);
@@ -347,19 +349,19 @@ test("lost reply survives reload and recovers exact request without second write
   w.control.lose = true;
   await review(page);
   await expect(
-    page.getByRole("button", { name: "Recover original financial request" }),
+    page.getByRole("button", { name: "Check whether it saved" }),
   ).toBeVisible();
   expect(w.calls).toHaveLength(1);
   await w.mount(true);
   await expect(
-    page.getByRole("button", { name: "Recover original financial request" }),
+    page.getByRole("button", { name: "Check whether it saved" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Recover original financial request" })
+    .getByRole("button", { name: "Check whether it saved" })
     .click();
   await expect(
     page.getByText(
-      "The exact financial operation was confirmed in the ledger.",
+      "Saved.",
     ),
   ).toBeVisible();
   expect(w.calls).toHaveLength(1);
@@ -371,24 +373,24 @@ test("blocked amount cannot lock a write and stale server review retains the dra
 }) => {
   const w = await workspace(page);
   await page.getByLabel("Amount in dollars").fill("20");
-  await page.getByLabel("Financial reason").fill("Review amount");
-  await page.getByRole("button", { name: "Review financial evidence" }).click();
+  await page.getByLabel("Reason for the credit or refund").fill("Review amount");
+  await page.getByRole("button", { name: "Review before saving" }).click();
   await expect(
-    page.getByText("The amount exceeds the available credit allowance."),
+    page.getByText("That is more than can be credited for this dispense."),
   ).toBeVisible();
   await page.getByRole("checkbox").check();
   await expect(
-    page.getByRole("button", { name: "Lock reviewed request" }),
+    page.getByRole("button", { name: "Lock these details" }),
   ).toBeDisabled();
   expect(w.calls).toHaveLength(0);
   w.control.reject = true;
   await review(page);
   await expect(
-    page.getByText("The server rejected this operation.", { exact: false }),
+    page.getByText("This save was refused.", { exact: false }),
   ).toBeVisible();
   await expect(page.getByLabel("Amount in dollars")).toHaveValue("2.50");
   await expect(
-    page.getByRole("button", { name: "Lock reviewed request" }),
+    page.getByRole("button", { name: "Lock these details" }),
   ).toHaveCount(0);
   expect(w.results).toHaveLength(0);
 });
@@ -397,25 +399,25 @@ test("sibling invoice invalidation preserves a locked review and requires new ev
 }) => {
   const w = await workspace(page);
   await page.getByLabel("Amount in dollars").fill("2.50");
-  await page.getByLabel("Financial reason").fill("Duplicate charge");
+  await page.getByLabel("Reason for the credit or refund").fill("Duplicate charge");
   await reviewAndLock(page);
   await page.evaluate(async (invoiceId) => {
     const h = await import("/tests/prescriptions/finance-browser-harness.tsx");
     await h.invalidateFinanceInvoice(invoiceId);
   }, dispense().invoice_id);
   await expect(
-    page.getByText("Related evidence changed.", { exact: false }),
+    page.getByText("Something changed since you reviewed this.", { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Record reviewed financial operation" }),
+    page.getByRole("button", { name: "Save credit or refund" }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Edit review" }).click();
+  await page.getByRole("button", { name: "Go back and edit" }).click();
   await expect(page.getByLabel("Amount in dollars")).toHaveValue("2.50");
   expect(w.calls).toHaveLength(0);
   await review(page);
   await expect(
     page.getByText(
-      "The exact financial operation was confirmed in the ledger.",
+      "Saved.",
     ),
   ).toBeVisible();
   const invalidated = await page.evaluate(async (invoiceId) => {
@@ -434,30 +436,30 @@ test("never-sent request survives stale retry and closes without a financial wri
   w.control.neverSent = true;
   await review(page);
   await page
-    .getByRole("button", { name: "Recover original financial request" })
+    .getByRole("button", { name: "Check whether it saved" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Retry identical financial request" }),
+    page.getByRole("button", { name: "Send the same save again" }),
   ).toBeVisible();
   w.control.neverSent = false;
   w.control.reject = true;
   w.control.invoiceVersion++;
   await page
-    .getByRole("button", { name: "Retry identical financial request" })
+    .getByRole("button", { name: "Send the same save again" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Resolve or close original request" }),
+    page.getByRole("button", { name: "Finish or close this request" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Resolve or close original request" })
+    .getByRole("button", { name: "Finish or close this request" })
     .click();
   await expect(page.getByText(closedNotice)).toBeVisible();
   await expect(page.getByLabel("Amount in dollars")).toHaveValue("2.50");
-  await expect(page.getByLabel("Financial reason")).toHaveValue(
+  await expect(page.getByLabel("Reason for the credit or refund")).toHaveValue(
     "Duplicate charge",
   );
   await expect(
-    page.getByRole("button", { name: "Lock reviewed request" }),
+    page.getByRole("button", { name: "Lock these details" }),
   ).toHaveCount(0);
   expect(w.calls).toHaveLength(2);
   expect(w.calls[1]).toEqual(w.calls[0]);
@@ -472,15 +474,15 @@ test("lost closure reply reloads and repeats the same close identity", async ({
   await review(page);
   w.control.loseClose = true;
   await page
-    .getByRole("button", { name: "Resolve or close original request" })
+    .getByRole("button", { name: "Finish or close this request" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Resolve or close original request" }),
+    page.getByRole("button", { name: "Finish or close this request" }),
   ).toBeEnabled();
   await w.mount(true);
   w.control.loseClose = false;
   await page
-    .getByRole("button", { name: "Resolve or close original request" })
+    .getByRole("button", { name: "Finish or close this request" })
     .click();
   await expect(page.getByText(closedNotice)).toBeVisible();
   expect(w.closeCalls).toHaveLength(2);
@@ -496,11 +498,11 @@ test("close resolves an already recorded result through the original receipt", a
   w.control.lose = true;
   await review(page);
   await page
-    .getByRole("button", { name: "Resolve or close original request" })
+    .getByRole("button", { name: "Finish or close this request" })
     .click();
   await expect(
     page.getByText(
-      "The exact financial operation was confirmed in the ledger.",
+      "Saved.",
     ),
   ).toBeVisible();
   expect(w.closeCalls).toEqual([w.calls[0]]);
@@ -515,21 +517,29 @@ test("malformed closure leaves original request locked and recoverable", async (
   await review(page);
   w.control.malformedClose = true;
   await page
-    .getByRole("button", { name: "Resolve or close original request" })
+    .getByRole("button", { name: "Finish or close this request" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Resolve or close original request" }),
+    page.getByRole("button", { name: "Finish or close this request" }),
   ).toBeEnabled();
   await expect(page.getByText(closedNotice)).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Review financial evidence" }),
+    page.getByRole("button", { name: "Review before saving" }),
   ).toHaveCount(0);
   await w.mount(true);
   w.control.malformedClose = false;
   await page
-    .getByRole("button", { name: "Resolve or close original request" })
+    .getByRole("button", { name: "Finish or close this request" })
     .click();
   await expect(page.getByText(closedNotice)).toBeVisible();
   expect(w.closeCalls[1]).toEqual(w.closeCalls[0]);
   expect(w.results).toHaveLength(0);
+});
+test("staff read the history but ask an administrator for a credit or refund", async ({ page }) => {
+  const w = await workspace(page, false);
+  await expect(page.getByText("Ask an administrator to give a credit or refund for this medication.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Credits and refunds · Synthetic medication" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review before saving" })).toHaveCount(0);
+  await expect(page.getByLabel("What do you want to do?")).toHaveCount(0);
+  expect(w.calls).toHaveLength(0);
 });

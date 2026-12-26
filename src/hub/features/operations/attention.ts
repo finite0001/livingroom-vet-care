@@ -24,6 +24,10 @@ const jobNames: Record<SchedulerJob["job"], string> = {
   "queue-reminders": "Reminders",
   "cleanup-abandoned-attachment": "File cleanup",
   "reconcile-operational-tasks": "Daily task checks",
+  "queue-invoice-reminders": "Invoice reminders",
+  "purge-expired-email-payloads": "Email cleanup",
+  "scheduler-reconcile": "Checking background jobs",
+  "workforce-hourly": "Leave and automatic clock-out",
 };
 
 const queueWaitMinutes = 15;
@@ -68,9 +72,9 @@ export function otherItems(o: Overview, neverQueuedReminders: number): Attention
   ];
 }
 
-/** Workers that answered, but whose own switch is off, so they did nothing. */
+/** Jobs whose own switch is off, so they did nothing. Older records say "ok" with the switched-off status. */
 export function isSwitchedOff(job: SchedulerJob): boolean {
-  return job.outcome === "ok" && job.status_code === SWITCHED_OFF_STATUS;
+  return job.outcome === "disabled" || (job.outcome === "ok" && job.status_code === SWITCHED_OFF_STATUS);
 }
 export function switchedOffNames(jobs: SchedulerJob[]): string[] {
   return jobs.filter(isSwitchedOff).map(({ job }) => jobNames[job]);

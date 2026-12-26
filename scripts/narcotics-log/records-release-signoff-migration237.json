@@ -1,0 +1,37 @@
+{
+  "kind": "records-release-signoff-cli237-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 236,
+  "migration_count": 237,
+  "migration": "20261224168000_records_release_signoff.sql",
+  "framing": {
+    "bytes": 12328,
+    "sha256": "9ddd69ec4d71cb253b99d3a69c052cf0b904c24411eb0b86c72f6d632837810f",
+    "statement_count": 19,
+    "compact_array_sha256": "5de7c5aab8aac3a77a9aab9e558b16a1a368c29d6b187792bdd49a23d47717ff",
+    "postgres_array_sha256": "23ed6611038c1a928fbf93a730b6fbd198aebbaf17295f578827b323d41a2380",
+    "postgres_array_bytes": 12504,
+    "statement_sha256s": [
+      "f267ccefd48460c3bc6857a989130734308b1b62452cb8c1209ebfc077a10960",
+      "80c6f29b30fbc941df000543319b6e0d25bbaa0834ce7e62e0c28fbbf799600d",
+      "f6ce73f4bff3c534924881164b5d1c519dadfd183ee6fd8f2d2260dfad80ed81",
+      "402e870444f0af0f629eb404fc4718ce111a9851f6aa0b9ffad167b1ea74d6dc",
+      "f2db176e5f2476dab55c97edcb6cf962c06f773129652e028bd1deb8ffd29346",
+      "30429c61f70a1dc9b7dde326bacebf0851f24ac7c5a81a8efc45cc09e1d2a744",
+      "575c3e5c7c6685e2b66cd3821f8c3f0112b5b3e7542048554cfaf8d5f1befe6f",
+      "c6d3b27f1f53dee11a9c4ae4acadba66f07a055fd53fa849c8c0155909d2605d",
+      "85b9a4137cc1cc4e05d811e568e8e55ffc71d2352d75f760204b73ab211427f9",
+      "ee46720ba6a3e98889b03230338ed5b8f7604cc303a8e82598b93fefedc6caaa",
+      "6586069ddd75f8a5abd2d15e39b7e479e1e5ac14cc05eb55415c1a948d15a534",
+      "c2fa9e34bbccae1a57d706b0e91ce865b1481cdc152c442af519993457294c8a",
+      "fe09b942c5585480b46cf305d40a64dba1238657fdbc961bd8b8fd7e4c598823",
+      "69a939367293bdbb94d60f440f056a75c4ef1e8ea965de084617b467fea6939d",
+      "008a0494a834f38e69ac223d8817f49f61b5f76fefde5029a7a86dec98d24dce",
+      "8794285fd2a97765b3b1b5047c346f00a557402b3194550e5c02520b8cf43250",
+      "e5a39a16580be94f00fb53e5334fd6e5870f473aca1c4cf1dad96a80e600d848",
+      "84b4081e06de21528fbc3498808875d97eb0b9d37f2149d45a1511bb59e5a90f",
+      "262b2d4da1e1f538a3f0e7c46275fb155831cad4306c814443d1fca354e00e03"
+    ]
+  },
+  "database_operations": 0
+}

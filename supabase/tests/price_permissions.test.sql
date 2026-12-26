@@ -71,7 +71,7 @@ insert into fx select 'client',id from public.save_client(auth.uid(),null,null,'
 insert into fx select 'invoice',id from public.create_billing_invoice('c2400000-0000-4000-8000-000000000001',pg_temp.product('client'));
 select is((public.add_invoice_service(gen_random_uuid(),pg_temp.product('invoice'),null,pg_temp.product('exam'),1)).unit_price_cents,7500::bigint,'Staff can put a priced service on an invoice');
 select lives_ok($$select public.issue_billing_invoice(id,version) from public.billing_invoices where id=pg_temp.product('invoice')$$,'Staff can issue the invoice');
-select lives_ok($$select public.credit_billing_invoice(gen_random_uuid(),pg_temp.product('invoice'),500,'Synthetic goodwill')$$,'Manual credits are unchanged');
+select throws_ok($$select public.credit_billing_invoice(gen_random_uuid(),pg_temp.product('invoice'),500,'Synthetic goodwill')$$,'42501',null,'A credit still needs an administrator');
 
 select ok((select prosrc from pg_proc where oid='public.receive_inventory(uuid,uuid,uuid,text,date,text,numeric,text)'::regprocedure) !~* 'price','Receiving stock does not touch prices');
 

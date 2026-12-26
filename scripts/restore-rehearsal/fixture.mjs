@@ -83,7 +83,7 @@ if (mode === "create") {
   ).user.id;
   // A1 (#164): handle_new_user no longer activates a new auth user, so a fixture
   // that needs an active synthetic staff member must activate it explicitly.
-  sql(`insert into user_roles(user_id,role) values('${state.user}','STAFF') on conflict do nothing; update profiles set is_active=true where id='${state.user}';`);
+  sql(`insert into user_roles(user_id,role) values('${state.user}','STAFF'),('${state.user}','DVM'),('${state.user}','ADMIN') on conflict do nothing; update profiles set is_active=true where id='${state.user}';`);
   checked(
     await api.auth.signInWithPassword({
       email: state.email,
@@ -107,6 +107,8 @@ select issue_billing_invoice('${state.invoice}',2);
 select credit_billing_invoice('${state.credit}','${state.invoice}',500,'Synthetic accounting correction');
 select jsonb_object_agg(k,id) from fx;commit;`);
   Object.assign(state, JSON.parse(result.split("\n").at(-1)));
+  // Signing and crediting needed these two; the rest of the fixture is ordinary staff.
+  sql(`delete from user_roles where user_id='${state.user}' and role in('DVM','ADMIN')`);
   const content = Buffer.from(
     "%PDF-1.7\nSynthetic restore rehearsal original only; not a clinical form.\n%%EOF",
   );

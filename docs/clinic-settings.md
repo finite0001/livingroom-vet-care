@@ -15,6 +15,8 @@ the saved details arrive or when they cannot be read.
 | Prices of services and stock | `catalog_products`, through `save_catalog_product` and `create_inventory_product` | Administrators, and people an administrator approves |
 | Which service a procedure bills | `procedure_billing_reviews`, through `save_procedure_billing_review` | Same as prices |
 | Who may change prices | `price_permission_versions`, through `save_price_permission` | Administrators |
+| Whether records packages may be confirmed and sent | `record_release_policy`, through `save_record_release_signoff`; history in `record_release_signoffs` | A veterinarian an administrator has named. Any veterinarian or an administrator can withdraw |
+| Who may sign off records release | `record_release_signer_versions`, through `save_record_release_signer` | Administrators, who can name only active veterinarians |
 | Whether reminders are running, and why not | Worked out by `read_reminder_delivery_status`; nothing is stored | |
 | What depends on a staff member | Worked out by `read_staff_departure`; nothing is stored | |
 
@@ -30,6 +32,7 @@ does not save twice.
 | Screen | What it does |
 | --- | --- |
 | Clinic settings | Edit with a reason, history, conflict message, and where each change appears |
+| Clinic settings, Records release sign-off | Shows what is signed off, who signed and when, history, signing and withdrawing. Blocked records packages link to it |
 | Staff accounts, Who can change prices | Approve or stop one person at a time, with a reason |
 | Staff accounts, turning off access | Lists what stops first. It never blocks turning access off |
 | Staff accounts and Care reminders, Automatic reminders that stopped | An administrator reads and approves each reminder separately |
@@ -75,6 +78,21 @@ The components are in `src/hub/features/clinic-settings/`.
 - The rule is inside the two save functions, not a trigger. The controlled-drug module
   stops working if the triggers on `catalog_products` change.
 
+## Records release sign-off
+
+- Nothing signs it, and nobody is named, by default. A migration, seed or script must never do either.
+- The signer must be named, active and a veterinarian at the moment of signing. Being an
+  administrator does not allow it.
+- Release checks read only `record_release_policy`; they never ask who signed. So a sign-off
+  still counts after its signer is removed, turned off or changes role, until someone
+  withdraws it or a newer package form arrives. The screen says so.
+- A migration that adds a package form raises `record_release_form_version()` together with
+  the limit on `record_release_policy`. The earlier sign-off then stops covering the newest
+  form and the screen asks for a new one.
+- The statement shown is the database's own wording. Do not reword it without the veterinarian.
+- Sending records to anyone other than the client has a separate review,
+  `record_request_disclosure_policy`, which still has no screen.
+
 ## Adding a fact
 
 1. Confirm it belongs to the clinic as a whole and that clients may read it. Every fact
@@ -109,12 +127,16 @@ migration or `supabase/functions/_shared/practice-details.ts` drifts from
 
 ## Release order
 
-1. Apply 232, recorded payments. Its screens need it.
-2. Publish the edge functions, then the site. Both work with 233 missing: they show the
-   built-in details, leave prices open as today, and hide the new lists.
-3. Apply 233, clinic settings. Do not apply it first: the old functions refuse an estimate
-   that carries a new clinic name.
-4. Do not change the clinic name until step 3 has been checked.
+232 to 235 are one release, because 234 and 235 build on 233.
+
+1. Apply 232, 233, 234 and 235 together.
+2. Publish the edge functions straight afterwards. Until they are published, the old
+   functions may refuse a new estimate, because it now carries the saved clinic details.
+3. Publish the site.
+4. Do not publish an estimate or change the clinic name until step 3 has been checked.
+
+The functions and the site also work with 233 missing: they show the built-in details,
+leave prices open as before, and hide the new lists.
 
 `e2e/clinic-settings.spec.ts` and `tests/clinic-settings/practice-details.test.ts` prove
 both states.

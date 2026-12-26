@@ -20,9 +20,11 @@ export const more = {
     await t.getByRole("checkbox", { name: /I confirm the patient/ }).check(); await t.getByRole("button", { name: "Confirm patient and open encounter" }).click();
     await t.locator("#soap-subjective").waitFor(); if (!await t.inputValue("#visit-location")) await t.fill("#visit-location", "Exam room 1");
     await t.fill("#soap-subjective", "Owner reports Biscuit is bright."); await t.fill("#soap-assessment", "Healthy adult dog.");
-    await t.getByRole("button", { name: "Save draft" }).click(); await sleep(2500); await t.getByRole("button", { name: "Review and sign" }).click();
-    check("an unfinished note says what is missing, in plain words", await sees(t, "Fill in Plan") && !(await t.locator("main").innerText()).includes("constraint"));
-    await shot(t, "note-incomplete-1280");
+    await t.getByRole("button", { name: "Save draft" }).click(); await sleep(2500);
+    check("a technician saves the note and sees who signs it", await sees(t, "A veterinarian needs to sign this note") && await t.getByRole("button", { name: "Review and sign" }).count() === 0);
+    await d.goto(`${APP}/hub/patient/${pid}?tab=medical`); await sleep(2500); await d.getByRole("button", { name: /draft/ }).first().click(); await sleep(1200); await d.getByRole("button", { name: "Review and sign" }).click();
+    check("an unfinished note says what is missing, in plain words", await sees(d, "Fill in Plan") && !(await d.locator("main").innerText()).includes("constraint"));
+    await shot(d, "note-incomplete-1280");
     await t.fill("#soap-plan", "Rabies vaccine. Carprofen for soreness."); await t.getByRole("button", { name: "Save draft" }).click(); await sleep(2500);
 
     await d.goto(`${APP}/hub/patient/${pid}?tab=medical`); await sleep(2500); await d.getByRole("button", { name: /draft/ }).first().click(); await sleep(1200);

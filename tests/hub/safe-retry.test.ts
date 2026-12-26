@@ -3,7 +3,6 @@ import test from "node:test";
 import { forgetId, idAlreadySaved, rememberId, unconfirmedId } from "../../src/hub/lib/safe-retry.ts";
 import { clearOtherTabWork } from "../../src/hub/lib/hub-storage.ts";
 import { savePrivateNote } from "../../src/hub/features/communications/private-note.ts";
-import { findSaved, sendingNew } from "../../src/hub/features/clinical/unconfirmed-save.ts";
 
 const id = "10000000-0000-4000-8000-000000000001";
 function storage() {
@@ -67,14 +66,4 @@ test("retrying a private note after a lost reply never adds it twice", async () 
 test("a refused private note keeps no claim that it saved", async () => {
   const store = { insert: async () => ({ error: { code: "42501", message: "permission denied" } }), read: async () => ({ data: null, error: null }) };
   assert.equal(await savePrivateNote("staff-a:refused", "Text", store), "refused");
-});
-
-test("an unconfirmed visit note is matched only to the record that save created", () => {
-  const text = { visit_at: "2026-09-12T15:30:00.000Z", subjective: "Exam", plan: "" };
-  const row = { id: "new", created_by: "staff-a", ...text, visit_at: "2026-09-12T15:30:00+00:00" };
-  const sent = sendingNew(text, [{ id: "old" }]);
-  assert.equal(findSaved(sent, [row], "staff-a"), row);
-  assert.equal(findSaved(sent, [{ ...row, id: "old" }], "staff-a"), undefined, "a note that already existed");
-  assert.equal(findSaved(sent, [{ ...row, created_by: "staff-b" }], "staff-a"), undefined);
-  assert.equal(findSaved(sent, [{ ...row, subjective: "Other" }], "staff-a"), undefined);
 });

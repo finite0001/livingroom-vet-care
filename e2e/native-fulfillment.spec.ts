@@ -2,6 +2,7 @@ import { upgradeReturnPrint } from "../tests/prescriptions/reconciliation-fixtur
 import type { NativePrescriptionPrintV3 } from "../supabase/functions/_shared/native-dispense-returns";
 import { replayNativeReturnQuantities } from "../supabase/functions/_shared/native-return-quantity-replay";
 import { test, expect, type Page } from "@playwright/test";
+import { openMore } from "./open-more";
 import { unmanagedStockProbe } from "./helpers/unmanaged-stock";
 import {
   actor,
@@ -78,8 +79,8 @@ async function fixture(
   const currentHead = () => ({
     ...head(),
     state: state.status,
-    head_id: state.status === "cancelled" ? id(90) : null,
-    head_version: state.status === "cancelled" ? 1 : 0,
+    head_id: ["cancelled", "replaced"].includes(state.status) ? id(90) : null,
+    head_version: ["cancelled", "replaced"].includes(state.status) ? 1 : 0,
   });
   const openSlot = () => state.slots.find((s) => s.state === "open") ?? null;
   const usage = () => {
@@ -118,8 +119,8 @@ async function fixture(
     authorization_hash: hash,
     checked_at: time,
     state: state.status,
-    reason: state.status === "cancelled" ? "DVM cancellation" : null,
-    replacement_id: null,
+    reason: state.status === "cancelled" ? "DVM cancellation" : state.status === "replaced" ? "DVM replacement" : null,
+    replacement_id: state.status === "replaced" ? id(91) : null,
   });
   const preview = (input: Row) => {
     const c: Row = dispenseContext();
@@ -655,11 +656,11 @@ async function fixture(
   });
   await page.goto(`/hub/patient/${pet}?tab=medical`);
   await page
-    .getByRole("button", { name: "View signed snapshot", exact: true })
+    .getByRole("button", { name: "Open prescription", exact: true })
     .click();
   await expect(
-    page.getByRole("region", { name: "Prescription fulfillment" }),
-  ).toContainText("Native quantity dispensed:");
+    page.getByRole("region", { name: "Dispensing and pickup" }),
+  ).toContainText("dispensed from practice stock");
   return state;
 }
 async function prepare(page: Page, multi = false, quantity = "1") {
@@ -667,7 +668,7 @@ async function prepare(page: Page, multi = false, quantity = "1") {
     .getByRole("button", { name: "Record a dispense", exact: true })
     .click();
   await page
-    .getByLabel("Draft household invoice", { exact: true })
+    .getByLabel("Draft invoice for this client", { exact: true })
     .selectOption(id(2));
   await page
     .getByLabel("Total quantity to dispense", { exact: true })
@@ -682,13 +683,13 @@ async function prepare(page: Page, multi = false, quantity = "1") {
     await page.getByLabel("Quantity from lot 2", { exact: true }).fill("0.5");
   }
   await page
-    .getByLabel("Reason for this fulfillment record", { exact: true })
+    .getByLabel("Reason for this entry", { exact: true })
     .fill("Reviewed dispense");
   await page
-    .getByRole("button", { name: "Review fulfillment evidence" })
+    .getByRole("button", { name: "Review before saving" })
     .click();
   await expect(
-    page.getByRole("region", { name: "Frozen fulfillment review" }),
+    page.getByRole("region", { name: "Check before saving" }),
   ).toContainText(`charge $${Number(quantity).toFixed(2)}`);
 }
 test("staff reviews multiple lots and exact invoice, records partial fill and prints frozen label", async ({
@@ -697,28 +698,28 @@ test("staff reviews multiple lots and exact invoice, records partial fill and pr
   const s = await fixture(page);
   await prepare(page, true);
   await expect(
-    page.getByRole("button", { name: "Confirm reviewed dispense" }),
+    page.getByRole("button", { name: "Save dispense" }),
   ).toBeDisabled();
   await page
     .getByRole("checkbox", {
       name: /I reviewed patient identity, signed directions/,
     })
     .check();
-  await page.getByRole("button", { name: "Confirm reviewed dispense" }).click();
+  await page.getByRole("button", { name: "Save dispense" }).click();
   await expect(
-    page.getByRole("region", { name: "Prescription fulfillment" }),
-  ).toContainText("Open fill 1: 1.500");
+    page.getByRole("region", { name: "Dispensing and pickup" }),
+  ).toContainText("First fill is partly dispensed, with 1.5 tablets left in it.");
   expect(s.calls).toHaveLength(1);
   expect(s.calls[0].p_request.allocations).toEqual([
     { lot_id: id(3), quantity: "0.5" },
     { lot_id: id(9), quantity: "0.5" },
   ]);
   await page
-    .getByRole("button", { name: "Preview this dispense label", exact: true })
+    .getByRole("button", { name: "Preview label", exact: true })
     .click();
   await expect(
     page
-      .frameLocator('iframe[title="Native dispensing label"]')
+      .frameLocator('iframe[title="Dispensing label"]')
       .locator("body"),
   ).toContainText("LOT-2");
   expect(s.printReads).toBe(1);
@@ -734,10 +735,10 @@ test("lost dispense response locks competing patient work and recovers only orig
     })
     .check();
   s.lost = true;
-  await page.getByRole("button", { name: "Confirm reviewed dispense" }).click();
+  await page.getByRole("button", { name: "Save dispense" }).click();
   await expect(
     page.getByRole("button", {
-      name: "Recover original operation",
+      name: "Check whether it saved",
       exact: true,
     }),
   ).toBeVisible();
@@ -745,27 +746,27 @@ test("lost dispense response locks competing patient work and recovers only orig
     page.getByRole("button", { name: "New prescription draft" }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("button", { name: "Refresh fulfillment history" }),
+    page.getByRole("button", { name: "Refresh dispensing" }),
   ).toBeDisabled();
   await expect(
     page.getByLabel("Total quantity to dispense", { exact: true }),
   ).toBeDisabled();
   s.wrongRecovery = true;
   await page
-    .getByRole("button", { name: "Recover original operation", exact: true })
+    .getByRole("button", { name: "Check whether it saved", exact: true })
     .click();
   await expect(
-    page.getByText("Recovery could not be confirmed.", { exact: false }),
+    page.getByText("We could not check whether it saved.", { exact: false }),
   ).toBeVisible();
   s.wrongRecovery = false;
   s.absent = true;
   await page
-    .getByRole("button", { name: "Recover original operation", exact: true })
+    .getByRole("button", { name: "Check whether it saved", exact: true })
     .click();
-  await page.getByRole("button", { name: "Retry identical operation" }).click();
+  await page.getByRole("button", { name: "Send the same save again" }).click();
   await expect(
-    page.getByRole("region", { name: "Prescription fulfillment" }),
-  ).toContainText("Open fill 1: 1.500");
+    page.getByRole("region", { name: "Dispensing and pickup" }),
+  ).toContainText("First fill is partly dispensed, with 1.5 tablets left in it.");
   expect(s.calls).toHaveLength(2);
   expect(s.calls[1]).toEqual(s.calls[0]);
   expect(s.records).toHaveLength(1);
@@ -774,27 +775,28 @@ test("explicit forfeiture preserves partial history without another charge", asy
   page,
 }) => {
   const s = await fixture(page, true);
+  await openMore(page, "the open fill");
   await page
-    .getByRole("button", { name: "Forfeit open fill remainder" })
+    .getByRole("button", { name: "Close this fill early" })
     .click();
   await page
-    .getByLabel("Reason for this fulfillment record", { exact: true })
+    .getByLabel("Reason for this entry", { exact: true })
     .fill("Owner declined remainder");
   await page
-    .getByRole("button", { name: "Review fulfillment evidence" })
+    .getByRole("button", { name: "Review before saving" })
     .click();
   await expect(
-    page.getByRole("region", { name: "Frozen fulfillment review" }),
-  ).toContainText("Forfeit 1.500");
+    page.getByRole("region", { name: "Check before saving" }),
+  ).toContainText("give up the 1.5 tablets left. This is permanent.");
   await page
     .getByRole("checkbox", { name: /confirm permanently forfeiting/ })
     .check();
   await page
-    .getByRole("button", { name: "Confirm remainder forfeiture" })
+    .getByRole("button", { name: "Close fill for good" })
     .click();
   await expect(
-    page.getByRole("region", { name: "Fulfillment history" }),
-  ).toContainText("1.500 forfeited");
+    page.getByRole("region", { name: "Dispensing history" }),
+  ).toContainText("1.5 tablets given up");
   expect(s.records).toHaveLength(1);
   expect(s.calls[0].name).toBe("close_native_fill_slot");
   await expect(
@@ -807,30 +809,30 @@ test("historical pickup reviews cancelled status and does not dispense or bill a
   const s = await fixture(page, true);
   s.status = "cancelled";
   await page
-    .getByRole("button", { name: "Refresh fulfillment history" })
+    .getByRole("button", { name: "Refresh dispensing" })
     .click();
   await page
     .getByRole("button", { name: "Record pickup", exact: true })
     .click();
-  await page.getByLabel("Recipient name", { exact: true }).fill("Alex");
+  await page.getByLabel("Who picked it up?", { exact: true }).fill("Alex");
   await page
-    .getByLabel("Recipient relationship", { exact: true })
+    .getByLabel("Relationship to the client", { exact: true })
     .fill("Owner");
   await page
-    .getByLabel("Reason for this fulfillment record", { exact: true })
+    .getByLabel("Reason for this entry", { exact: true })
     .fill("Handoff acknowledged");
   await page
-    .getByRole("button", { name: "Review fulfillment evidence" })
+    .getByRole("button", { name: "Review before saving" })
     .click();
   await expect(
-    page.getByRole("region", { name: "Frozen fulfillment review" }),
-  ).toContainText("CANCELLED");
+    page.getByRole("region", { name: "Check before saving" }),
+  ).toContainText("Cancelled");
   await page
     .getByRole("checkbox", { name: /confirm the actual handoff/ })
     .check();
-  await page.getByRole("button", { name: "Confirm physical pickup" }).click();
+  await page.getByRole("button", { name: "Save pickup" }).click();
   await expect(
-    page.getByRole("region", { name: "Fulfillment history" }),
+    page.getByRole("region", { name: "Dispensing history" }),
   ).toContainText("Alex (Owner)");
   expect(s.records).toHaveLength(1);
   expect(s.calls.map((c) => c.name)).toEqual(["record_native_pickup"]);
@@ -841,15 +843,15 @@ test("changed print artifact cannot be substituted for selected dispense", async
   const s = await fixture(page, true);
   s.wrongPrint = true;
   await page
-    .getByRole("button", { name: "Preview this dispense label", exact: true })
+    .getByRole("button", { name: "Preview label", exact: true })
     .click();
   await expect(
-    page.getByText("Fulfillment evidence could not be confirmed.", {
+    page.getByText("The dispensing record could not load.", {
       exact: false,
     }),
   ).toBeVisible();
   await expect(
-    page.locator('iframe[title="Native dispensing label"]'),
+    page.locator('iframe[title="Dispensing label"]'),
   ).toHaveCount(0);
 });
 test("successive partials complete first slot before opening the next signed refill", async ({
@@ -864,7 +866,7 @@ test("successive partials complete first slot before opening the next signed ref
       })
       .check();
     await page
-      .getByRole("button", { name: "Confirm reviewed dispense" })
+      .getByRole("button", { name: "Save dispense" })
       .click();
     await expect(
       page.getByRole("button", { name: "Record a dispense", exact: true }),
@@ -877,11 +879,11 @@ test("successive partials complete first slot before opening the next signed ref
     null,
   ]);
   await expect(
-    page.getByRole("region", { name: "Fulfillment history" }),
-  ).toContainText("Fill 1: closed (filled)");
+    page.getByRole("region", { name: "Dispensing history" }),
+  ).toContainText("First fill: complete");
   await expect(
-    page.getByRole("region", { name: "Prescription fulfillment" }),
-  ).toContainText("Open fill 2: 1.500");
+    page.getByRole("region", { name: "Dispensing and pickup" }),
+  ).toContainText("Refill 1 is partly dispensed, with 1.5 tablets left in it.");
 });
 test("unfinished fulfillment participates in patient route and browser unload guards", async ({
   page,
@@ -913,24 +915,25 @@ test("same-screen cancellation invalidates dispensing status without a manual re
   await expect(
     page.getByRole("button", { name: "Record a dispense", exact: true }),
   ).toBeEnabled();
+  await openMore(page, "this prescription");
   await page
-    .getByRole("button", { name: "Cancel this authorization", exact: true })
+    .getByRole("button", { name: "Cancel prescription", exact: true })
     .click();
   await page
     .getByLabel("Clinical reason for cancellation", { exact: true })
     .fill("DVM cancellation");
   await page
-    .getByRole("button", { name: "Load current evidence for review" })
+    .getByRole("button", { name: "Review change" })
     .click();
   await page
     .getByRole("checkbox", { name: /I reviewed the exact order, reason/ })
     .check();
   await page
-    .getByRole("button", { name: "Confirm authorization cancellation" })
+    .getByRole("button", { name: "Confirm cancellation" })
     .click();
   await expect(
-    page.getByRole("region", { name: "Prescription fulfillment" }),
-  ).toContainText("CANCELLED");
+    page.getByRole("region", { name: "Dispensing and pickup" }),
+  ).toContainText("Cancelled");
   await expect(
     page.getByRole("button", { name: "Record a dispense", exact: true }),
   ).toBeDisabled();
@@ -940,19 +943,19 @@ test("confirmed dispense refreshes sibling authorization quantities automaticall
 }) => {
   await fixture(page);
   const lifecycle = page.getByRole("region", {
-    name: "Prescription lifecycle",
+    name: "Status, copies and changes",
   });
-  await expect(lifecycle).toContainText("Native dispensed quantity: 0.000");
+  await expect(lifecycle).toContainText("Nothing dispensed from practice stock yet");
   await prepare(page);
   await page
     .getByRole("checkbox", {
       name: /I reviewed patient identity, signed directions/,
     })
     .check();
-  await page.getByRole("button", { name: "Confirm reviewed dispense" }).click();
-  await expect(lifecycle).toContainText("Native dispensed quantity: 1.000");
+  await page.getByRole("button", { name: "Save dispense" }).click();
+  await expect(lifecycle).toContainText("1 tablet dispensed from practice stock so far");
   await expect(lifecycle).toContainText(
-    "remaining mathematical allowance: 1.500",
+    "1.5 tablets left on this prescription",
   );
 });
 test("re-review gets a concurrent partial slot version without discarding entered values", async ({
@@ -963,7 +966,7 @@ test("re-review gets a concurrent partial slot version without discarding entere
     .getByRole("button", { name: "Record a dispense", exact: true })
     .click();
   await page
-    .getByLabel("Draft household invoice", { exact: true })
+    .getByLabel("Draft invoice for this client", { exact: true })
     .selectOption(id(2));
   await page
     .getByLabel("Total quantity to dispense", { exact: true })
@@ -971,25 +974,25 @@ test("re-review gets a concurrent partial slot version without discarding entere
   await page.getByLabel("Lot 1", { exact: true }).selectOption(id(3));
   await page.getByLabel("Quantity from lot 1", { exact: true }).fill("0.5");
   await page
-    .getByLabel("Reason for this fulfillment record", { exact: true })
+    .getByLabel("Reason for this entry", { exact: true })
     .fill("Retain my entered reason");
   state.records = [dispense()];
   state.slots = [slot()];
   await page
-    .getByRole("button", { name: "Review fulfillment evidence" })
+    .getByRole("button", { name: "Review before saving" })
     .click();
   await expect(
-    page.getByRole("region", { name: "Frozen fulfillment review" }),
+    page.getByRole("region", { name: "Check before saving" }),
   ).toContainText("Retain my entered reason");
   await page
     .getByRole("checkbox", {
       name: /I reviewed patient identity, signed directions/,
     })
     .check();
-  await page.getByRole("button", { name: "Confirm reviewed dispense" }).click();
+  await page.getByRole("button", { name: "Save dispense" }).click();
   await expect(
-    page.getByRole("region", { name: "Prescription fulfillment" }),
-  ).toContainText("Open fill 1: 1.000");
+    page.getByRole("region", { name: "Dispensing and pickup" }),
+  ).toContainText("First fill is partly dispensed, with 1 tablet left in it.");
   expect(state.calls[0].p_request.expected_slot_version).toBe(1);
   expect(state.calls[0].p_request.quantity).toBe("0.5");
 });
@@ -1124,18 +1127,19 @@ async function correctionFixture(page: Page, pickup = false) {
     }
     return r.fallback();
   });
+  await openMore(page, "First fill");
   await page
     .getByRole("button", {
-      name: "Review annotations and pickup amendments",
+      name: "Notes and corrections",
       exact: true,
     })
     .click();
   const panel = page.getByRole("region", {
-    name: "Dispense record corrections",
+    name: "Notes and corrections",
     exact: true,
   });
   await expect(
-    panel.getByText("No annotations recorded.", { exact: true }),
+    panel.getByText("No notes yet.", { exact: true }),
   ).toBeVisible();
   return { state, rows, calls, controls, panel };
 }
@@ -1145,20 +1149,20 @@ test("record annotation preserves original dispense and exact request through un
   const f = await correctionFixture(page);
   const original = structuredClone(f.state.records);
   await f.panel
-    .getByLabel("Reason for annotation", { exact: true })
+    .getByLabel("Reason for this note", { exact: true })
     .fill("Clarify original record");
   await f.panel
-    .getByLabel("Correction note", { exact: true })
+    .getByLabel("Note", { exact: true })
     .fill("Client-shareable correction facts");
   await expect(
     page.getByRole("button", { name: "Record a dispense", exact: true }),
   ).toBeDisabled();
   await f.panel
-    .getByRole("button", { name: "Review record correction", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
   await expect(
     f.panel.getByRole("button", {
-      name: "Save reviewed correction",
+      name: "Save note",
       exact: true,
     }),
   ).toBeDisabled();
@@ -1167,34 +1171,34 @@ test("record annotation preserves original dispense and exact request through un
     .check();
   f.controls.lost = true;
   await f.panel
-    .getByRole("button", { name: "Save reviewed correction", exact: true })
+    .getByRole("button", { name: "Save note", exact: true })
     .click();
   await expect(
     f.panel.getByRole("button", {
-      name: "Recover original correction",
+      name: "Check whether it saved",
       exact: true,
     }),
   ).toBeEnabled();
   f.controls.absent = true;
   await f.panel
-    .getByRole("button", { name: "Recover original correction", exact: true })
+    .getByRole("button", { name: "Check whether it saved", exact: true })
     .click();
   f.controls.stale = true;
   await f.panel
-    .getByRole("button", { name: "Retry identical correction", exact: true })
+    .getByRole("button", { name: "Send the same save again", exact: true })
     .click();
   await expect(
     f.panel.getByRole("button", {
-      name: "Close annotation panel and discard draft",
+      name: "Close notes and discard changes",
       exact: true,
     }),
   ).toBeDisabled();
   f.controls.absent = false;
   await f.panel
-    .getByRole("button", { name: "Recover original correction", exact: true })
+    .getByRole("button", { name: "Check whether it saved", exact: true })
     .click();
   await expect(
-    f.panel.getByText("The original saved operation was recovered.", {
+    f.panel.getByText("Your earlier save went through. Do not enter it again.", {
       exact: true,
     }),
   ).toBeVisible();
@@ -1210,26 +1214,26 @@ test("pickup amendment disputes acknowledgment without inventing a replacement h
 }) => {
   const f = await correctionFixture(page, true);
   await f.panel
-    .getByLabel("Annotation type", { exact: true })
+    .getByLabel("Kind of note", { exact: true })
     .selectOption("pickup_amendment");
   await f.panel
-    .getByLabel("Reason for annotation", { exact: true })
+    .getByLabel("Reason for this note", { exact: true })
     .fill("Original acknowledgment inaccurate");
   await f.panel
-    .getByLabel("Correction note", { exact: true })
+    .getByLabel("Note", { exact: true })
     .fill("Actual handoff is not established");
   await f.panel
-    .getByRole("button", { name: "Review record correction", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
   await f.panel
     .getByRole("checkbox", { name: /I reviewed the original record/ })
     .check();
   await f.panel
-    .getByRole("button", { name: "Save reviewed correction", exact: true })
+    .getByRole("button", { name: "Save note", exact: true })
     .click();
   await expect(
     f.panel.getByText(
-      /Latest pickup assertion: Original acknowledgment disputed/,
+      /Latest pickup correction: The first pickup record was wrong\. Who has the medicine is not established\./,
     ),
   ).toBeVisible();
   expect(f.calls[0].p_request.pickup_amendment).toEqual({
@@ -1246,28 +1250,28 @@ test("corrected handoff requires explicit facts and preserves the original ackno
 }) => {
   const f = await correctionFixture(page, true);
   await f.panel
-    .getByLabel("Annotation type", { exact: true })
+    .getByLabel("Kind of note", { exact: true })
     .selectOption("pickup_amendment");
   await f.panel
-    .getByLabel("Pickup amendment meaning", { exact: true })
+    .getByLabel("What was wrong?", { exact: true })
     .selectOption("corrected_handoff");
   await f.panel
-    .getByLabel("Reason for annotation", { exact: true })
+    .getByLabel("Reason for this note", { exact: true })
     .fill("Correct recipient details");
   await f.panel
-    .getByLabel("Correction note", { exact: true })
+    .getByLabel("Note", { exact: true })
     .fill("Reviewed actual handoff facts");
   await f.panel
-    .getByRole("button", { name: "Review record correction", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
   await expect(f.panel.getByRole("alert")).toContainText(
-    "Enter an actual handoff time",
+    "Enter a pickup time after the medicine was dispensed",
   );
   await f.panel
-    .getByLabel("Corrected recipient name", { exact: true })
+    .getByLabel("Who really picked it up?", { exact: true })
     .fill("Correct recipient");
   await f.panel
-    .getByLabel("Corrected recipient relationship", { exact: true })
+    .getByLabel("Their relationship to the client", { exact: true })
     .fill("Authorized family member");
   // Browser timezone is explicit; preserve second precision inside the synthetic dispense instant.
   const local = await page.evaluate((t) => {
@@ -1276,16 +1280,16 @@ test("corrected handoff requires explicit facts and preserves the original ackno
   }, time);
   // Make preview observation one second later than the original for the corrected assertion.
   f.controls.observedAt = "2026-09-16T10:00:01Z";
-  await f.panel.getByLabel(/Actual handoff time/).fill(local);
+  await f.panel.getByLabel(/Real pickup time/).fill(local);
   await f.panel
-    .getByRole("button", { name: "Review record correction", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
   await expect(
-    f.panel.getByRole("region", { name: "Frozen correction review" }),
+    f.panel.getByRole("region", { name: "Check before saving" }),
   ).toContainText("Correct recipient");
   await expect(
     f.panel.getByRole("button", {
-      name: "Save reviewed correction",
+      name: "Save note",
       exact: true,
     }),
   ).toBeDisabled();
@@ -1293,11 +1297,11 @@ test("corrected handoff requires explicit facts and preserves the original ackno
     .getByRole("checkbox", { name: /I reviewed the original record/ })
     .check();
   await f.panel
-    .getByRole("button", { name: "Save reviewed correction", exact: true })
+    .getByRole("button", { name: "Save note", exact: true })
     .click();
   await expect(
     f.panel.getByText(
-      /Latest pickup assertion: Corrected handoff attested to Correct recipient/,
+      /Latest pickup correction: Picked up by Correct recipient, Sep 16, 2026/,
     ),
   ).toBeVisible();
   await expect(
@@ -1572,18 +1576,19 @@ async function returnFixture(page: Page, eligible = false) {
     }
     return r.fallback();
   });
+  await openMore(page, "First fill");
   await page
     .getByRole("button", {
-      name: "Review physical returns and disposition",
+      name: "Returned medicine",
       exact: true,
     })
     .click();
   const panel = page.getByRole("region", {
-    name: "Physical return records",
+    name: "Returned medicine",
     exact: true,
   });
   await expect(
-    panel.getByRole("button", { name: "Review return evidence", exact: true }),
+    panel.getByRole("button", { name: "Review before saving", exact: true }),
   ).toBeEnabled();
   return {
     state,
@@ -1599,16 +1604,16 @@ async function reviewReturn(
   quantity: string,
 ) {
   await f.panel
-    .getByLabel(`Quantity for lot ${f.lot}`, { exact: true })
+    .getByLabel(`Amount from lot ${f.lot}`, { exact: true })
     .fill(quantity);
   await f.panel
-    .getByLabel("Return or disposition reason", { exact: true })
+    .getByLabel("Reason for this return entry", { exact: true })
     .fill("Actual synthetic custody action");
   await f.panel
-    .getByLabel("Custody and disposition note", { exact: true })
+    .getByLabel("What happened to the medicine", { exact: true })
     .fill("Synthetic shareable custody facts");
   await f.panel
-    .getByRole("button", { name: "Review return evidence", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
 }
 async function confirmReturn(f: Awaited<ReturnType<typeof returnFixture>>) {
@@ -1616,7 +1621,7 @@ async function confirmReturn(f: Awaited<ReturnType<typeof returnFixture>>) {
     .getByRole("checkbox", { name: /I verified the exact original lots/ })
     .check();
   await f.panel
-    .getByRole("button", { name: "Save reviewed return record", exact: true })
+    .getByRole("button", { name: "Save return entry", exact: true })
     .click();
 }
 test("physical intake recovers exact request then partial disposal preserves original and allowance", async ({
@@ -1627,7 +1632,7 @@ test("physical intake recovers exact request then partial disposal preserves ori
   await reviewReturn(f, "0.750");
   await expect(
     f.panel.getByRole("button", {
-      name: "Save reviewed return record",
+      name: "Save return entry",
       exact: true,
     }),
   ).toBeDisabled();
@@ -1635,37 +1640,37 @@ test("physical intake recovers exact request then partial disposal preserves ori
   await confirmReturn(f);
   await expect(
     f.panel.getByRole("button", {
-      name: "Recover original operation",
+      name: "Check whether it saved",
       exact: true,
     }),
   ).toBeEnabled();
   f.controls.absent = true;
   await f.panel
-    .getByRole("button", { name: "Recover original operation", exact: true })
+    .getByRole("button", { name: "Check whether it saved", exact: true })
     .click();
   await f.panel
-    .getByRole("button", { name: "Retry identical operation", exact: true })
+    .getByRole("button", { name: "Send the same save again", exact: true })
     .click();
   await expect(
-    f.panel.getByText("Held 0.750; disposed 0.000; restocked 0.000", {
+    f.panel.getByText("Held at the clinic: 0.75 · disposed of: 0 · back in stock: 0", {
       exact: true,
     }),
   ).toBeVisible();
   expect(f.calls[0]).toEqual(f.calls[1]);
   expect(f.rows).toHaveLength(1);
   await f.panel
-    .getByLabel("Return action", { exact: true })
+    .getByLabel("What happened?", { exact: true })
     .selectOption("dispose");
   await f.panel
-    .getByLabel("Original return intake", { exact: true })
+    .getByLabel("Which return?", { exact: true })
     .selectOption(f.rows[0].id);
   await expect(
-    f.panel.getByText(/0.750 tablet available for this action/),
+    f.panel.getByText(/up to 0\.75 tablet/),
   ).toBeVisible();
   await reviewReturn(f, "0.250");
   await confirmReturn(f);
   await expect(
-    f.panel.getByText("Held 0.500; disposed 0.250; restocked 0.000", {
+    f.panel.getByText("Held at the clinic: 0.5 · disposed of: 0.25 · back in stock: 0", {
       exact: true,
     }),
   ).toBeVisible();
@@ -1680,27 +1685,27 @@ test("ineligible restock shows every known blocker and cannot confirm", async ({
   await reviewReturn(f, "0.5");
   await confirmReturn(f);
   await expect(
-    f.panel.getByText("Held 0.500; disposed 0.000; restocked 0.000", {
+    f.panel.getByText("Held at the clinic: 0.5 · disposed of: 0 · back in stock: 0", {
       exact: true,
     }),
   ).toBeVisible();
   await f.panel
-    .getByLabel("Return action", { exact: true })
+    .getByLabel("What happened?", { exact: true })
     .selectOption("restock");
   await f.panel
-    .getByLabel("Original return intake", { exact: true })
+    .getByLabel("Which return?", { exact: true })
     .selectOption(f.rows[0].id);
   await reviewReturn(f, "0.25");
   const review = f.panel.getByRole("region", {
-    name: "Reviewed return evidence",
+    name: "Check before saving",
   });
   await expect(review.getByRole("listitem")).toHaveCount(5);
-  await expect(review).toContainText("disabled or unconfigured");
-  await expect(review).toContainText("active DVM");
+  await expect(review).toContainText("is turned off in Clinic settings");
+  await expect(review).toContainText("Only a veterinarian can put medicine back in stock");
   await expect(review).toContainText("Controlled storage");
   await expect(
     f.panel.getByRole("button", {
-      name: "Save reviewed return record",
+      name: "Save return entry",
       exact: true,
     }),
   ).toHaveCount(0);
@@ -1710,7 +1715,7 @@ test("eligible restock requires separate DVM acknowledgment and consumes held qu
 }) => {
   const f = await returnFixture(page, true);
   await f.panel
-    .getByLabel("Custody before receipt", { exact: true })
+    .getByLabel("Who had it before?", { exact: true })
     .selectOption("clinic_retained");
   await f.panel
     .getByLabel("Packaging condition", { exact: true })
@@ -1721,15 +1726,15 @@ test("eligible restock requires separate DVM acknowledgment and consumes held qu
   await reviewReturn(f, "0.5");
   await confirmReturn(f);
   await expect(
-    f.panel.getByText("Held 0.500; disposed 0.000; restocked 0.000", {
+    f.panel.getByText("Held at the clinic: 0.5 · disposed of: 0 · back in stock: 0", {
       exact: true,
     }),
   ).toBeVisible();
   await f.panel
-    .getByLabel("Return action", { exact: true })
+    .getByLabel("What happened?", { exact: true })
     .selectOption("restock");
   await f.panel
-    .getByLabel("Original return intake", { exact: true })
+    .getByLabel("Which return?", { exact: true })
     .selectOption(f.rows[0].id);
   await reviewReturn(f, "0.25");
   await f.panel
@@ -1737,16 +1742,16 @@ test("eligible restock requires separate DVM acknowledgment and consumes held qu
     .check();
   await expect(
     f.panel.getByRole("button", {
-      name: "Save reviewed return record",
+      name: "Save return entry",
       exact: true,
     }),
   ).toBeDisabled();
   await f.panel.getByRole("checkbox", { name: /As the reviewing DVM/ }).check();
   await f.panel
-    .getByRole("button", { name: "Save reviewed return record", exact: true })
+    .getByRole("button", { name: "Save return entry", exact: true })
     .click();
   await expect(
-    f.panel.getByText("Held 0.250; disposed 0.000; restocked 0.250", {
+    f.panel.getByText("Held at the clinic: 0.25 · disposed of: 0 · back in stock: 0.25", {
       exact: true,
     }),
   ).toBeVisible();
@@ -1806,31 +1811,31 @@ test("return policy is reachable in settings, defaults disabled and requires exp
   });
   await page.goto("/hub/settings");
   const panel = page.getByRole("region", {
-    name: "Native return policy",
+    name: "Return to stock rules",
     exact: true,
   });
-  await expect(panel).toContainText("Disabled · revision 0", { timeout: 30000 });
+  await expect(panel).toContainText("Off · version 0", { timeout: 30000 });
   await expect(
     panel.getByRole("checkbox", {
-      name: "Enable guarded native restocking",
+      name: "Allow returned medicine back into stock, with strict checks",
       exact: true,
     }),
   ).not.toBeChecked();
   await panel
     .getByRole("checkbox", {
-      name: "Enable guarded native restocking",
+      name: "Allow returned medicine back into stock, with strict checks",
       exact: true,
     })
     .check();
   await panel
-    .getByLabel("Policy review reference", { exact: true })
+    .getByLabel("Where is this decision written down?", { exact: true })
     .fill("Synthetic explicit review; not clinical commissioning");
   await panel
-    .getByRole("button", { name: "Review return policy decision", exact: true })
+    .getByRole("button", { name: "Review before saving", exact: true })
     .click();
   await expect(
     panel.getByRole("button", {
-      name: "Save reviewed return policy",
+      name: "Save rules",
       exact: true,
     }),
   ).toBeDisabled();
@@ -1838,11 +1843,78 @@ test("return policy is reachable in settings, defaults disabled and requires exp
     .getByRole("checkbox", { name: /I reviewed the practice policy/ })
     .check();
   await panel
-    .getByRole("button", { name: "Save reviewed return policy", exact: true })
+    .getByRole("button", { name: "Save rules", exact: true })
     .click();
   await expect(panel).toContainText(
-    "Enabled with restrictive checks · revision 1",
+    "On, with strict checks · version 1",
   );
   expect(requests[0].p_request.expected_version).toBe(0);
   expect(requests[0].p_request.attest_review).toBe(true);
 });
+
+test("the next step follows the record, rare actions stay under More, and IDs stay in Record details", async ({
+  page,
+}) => {
+  await fixture(page, true);
+  const region = page.getByRole("region", { name: "Dispensing and pickup" });
+  await expect(
+    region.getByRole("button", { name: /^Record pickup of / }),
+  ).toBeVisible();
+  // Rare actions are closed until asked for, and all of them are there when opened.
+  const returns = region.getByRole("button", { name: "Returned medicine", exact: true });
+  await expect(returns).toBeHidden();
+  await openMore(region, "First fill");
+  await expect(returns).toBeVisible();
+  await expect(
+    region.getByRole("button", { name: "Notes and corrections", exact: true }),
+  ).toBeVisible();
+  await expect(
+    region.getByRole("button", { name: "Credits and refunds", exact: true }),
+  ).toBeVisible();
+  // Visible text holds no database reference, padded quantity or old jargon.
+  await expect(
+    page.getByRole("region", { name: "Status, copies and changes" }),
+  ).toContainText("left on this prescription");
+  const visible = await page.evaluate(() => {
+    const words: string[] = [];
+    for (const name of ["Signed prescription", "Dispensing and pickup", "Status, copies and changes"]) {
+      const root = document.querySelector(`[aria-label="${name}"]`);
+      if (!root) throw new Error(`${name} is missing`);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const parent = walker.currentNode.parentElement;
+        const closed = parent?.closest("details:not([open])");
+        if (parent && (!closed || parent.closest("summary")?.parentElement === closed)) words.push(walker.currentNode.textContent ?? "");
+      }
+    }
+    return words.join(" ");
+  });
+  expect(visible).toContain("left on this prescription");
+  expect(visible).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i);
+  expect(visible).not.toMatch(/(?<![$\d.])\d+\.\d*0(?!\d)/);
+  expect(visible).not.toMatch(/fill slot|mathematical|forfeit(?!ing)|native/i);
+});
+for (const state of ["expired", "replaced"] as const)
+  test(`${state} prescription says why nothing more can be dispensed and fits a phone`, async ({
+    page,
+  }) => {
+    const s = await fixture(page, true);
+    s.status = state;
+    await page.getByRole("button", { name: "Refresh dispensing" }).click();
+    const region = page.getByRole("region", { name: "Dispensing and pickup" });
+    await expect(region).toContainText("so what is left cannot be dispensed");
+    await expect(
+      region.getByRole("button", { name: "Record a dispense", exact: true }),
+    ).toBeDisabled();
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const name of ["Signed prescription", "Dispensing and pickup", "Status, copies and changes"]) {
+      const section = page.getByRole("region", { name });
+      for (const button of await section.getByRole("button").all()) {
+        if (await button.isVisible())
+          expect((await button.boundingBox())!.height, await button.innerText()).toBeGreaterThanOrEqual(44);
+      }
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });

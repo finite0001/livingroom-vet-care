@@ -4,7 +4,7 @@ const backend = "http://127.0.0.1:54321";
 const staff = "11111111-1111-4111-8111-111111111111";
 const clientId = "22222222-2222-4222-8222-222222222222";
 const productId = "33333333-3333-4333-8333-333333333333";
-async function fixture(page: Page) {
+async function fixture(page: Page, role = "STAFF") {
   const user = {
     id: staff,
     aud: "authenticated",
@@ -60,7 +60,7 @@ async function fixture(page: Page) {
         json: [{ id: staff, full_name: "Synthetic Staff", is_active: true }],
       });
     if (path === "/rest/v1/user_roles")
-      return route.fulfill({ json: [{ role: "STAFF" }] });
+      return route.fulfill({ json: [{ role }] });
     if (path === "/rest/v1/clients")
       return route.fulfill({
         json: {
@@ -315,7 +315,7 @@ test("procedure payment review requires selecting an issued invoice with a charg
 test("invoice creation and service retries retain operation IDs; issuance and credits remain distinct from payment", async ({
   page,
 }, testInfo) => {
-  const state = await fixture(page);
+  const state = await fixture(page, "ADMIN");
   await page.goto(`/hub/client/${clientId}`);
   await page.getByRole("tab", { name: "Billing", exact: true }).click();
   await page.getByRole("button", { name: "New draft invoice" }).click();

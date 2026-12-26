@@ -78,11 +78,14 @@ try:
             return run(*client, "-XqAt", "-v", "ON_ERROR_STOP=1", body=body)
 
         for _ in range(100):
-            try:
-                sql("select 1;")
-                break
-            except subprocess.CalledProcessError:
-                time.sleep(.3)
+            # The container restarts PostgreSQL once during its first start.
+            if client[0] != "docker" or "PostgreSQL init process complete" in run("docker", "logs", NAME):
+                try:
+                    sql("select 1;")
+                    break
+                except subprocess.CalledProcessError:
+                    pass
+            time.sleep(.3)
         else:
             raise RuntimeError("Disposable PostgreSQL did not start")
         print(sql(migration_fixture("encounter-appointment-plan-local.sql",

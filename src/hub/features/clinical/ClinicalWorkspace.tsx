@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useAuth } from '@/hub/contexts/auth-context';
+import { canSignNotes } from '@/hub/lib/roles';
 import { practiceAddress } from '@/config/practice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,8 +17,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { encounterDraft, newEncounter, denverDateTime, denverInstant, errorText, missingToSign, type EncounterDraft } from './editor-state';
 import { useClinicalEncounters } from './queries';
-import { findSaved, sendingNew, type UnconfirmedSave } from './unconfirmed-save';
-import { outcomeUnknown } from '../../lib/plain-error';
+import { saveNewAddendum, saveNewNote, settleIfEdited, type SentSave } from './save-once';
 import { ANCHOR_OFFSET, recordAnchor } from '../patient-360/model';
 import { Section360 } from '../patient-360/Section360';
 import { PatientProblems } from './PatientProblems';
@@ -39,7 +39,7 @@ interface ClinicalWorkspaceProps {
 const dateTime = (value: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
 export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appointmentMode = 'dictation', disabled = false, onDirtyChange, startNew = false, recordId = null, linkKey = '', onNewStarted }: ClinicalWorkspaceProps) {
-  const { session } = useAuth();
+  const { session, hasRole } = useAuth();
   const cache = useQueryClient();
   const encounters = useClinicalEncounters(petId);
   const [appointmentBusy, setAppointmentBusy] = useState(false);
@@ -64,9 +64,10 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   const assistanceBusy = dictationBusy || audioBusy || noteBusy || callBusy;
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  // A new note or addendum that was sent but not confirmed. Checked before sending again.
-  const sentNote = useRef<UnconfirmedSave<EncounterDraft> | null>(null);
-  const sentAddendum = useRef<UnconfirmedSave<{ encounter_id: string; content: string }> | null>(null);
+  // A new note or addendum that was sent but not confirmed. Kept after any
+  // error: only an answer from the server shows that an earlier copy is not still on its way.
+  const sentNote = useRef<SentSave<EncounterDraft> | null>(null);
+  const sentAddendum = useRef<SentSave<{ encounter_id: string; content: string }> | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [confirmSign, setConfirmSign] = useState(false);
@@ -129,28 +130,31 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
     if (!draft) return;
     const values = { ...draft, visit_at: denverInstant(draft.visit_at) };
     let target = record;
-    if (!target && sentNote.current) {
-      // The reply to the first save was lost. Find out whether it was saved before sending again.
-      const { data, error } = await supabase.from('clinical_encounters').select('*').eq('pet_id', petId).eq('created_by', session!.user.id)
-        .eq('visit_at', sentNote.current.text.visit_at).order('created_at', { ascending: false }).limit(20);
-      if (error) throw error;
-      target = findSaved(sentNote.current, data, session!.user.id) ?? null;
-      if (target && findSaved({ text: values, known: new Set() }, [target], session!.user.id)) {
-        sentNote.current = null; adopt(target, true); setMessage('Draft saved.'); return;
+    const earlier = target ? null : await settleIfEdited(sentNote.current, values);
+    if (earlier) {
+      // Edited after a lost reply. If the first text was saved, update that note instead of adding another.
+      if (earlier.encounter_id) {
+        const { data, error } = await supabase.from('clinical_encounters').select('*').eq('id', earlier.encounter_id).eq('pet_id', petId).single();
+        if (error) throw error;
+        // Version 1 is the note as this person saved it. Anyone's later edit is then refused as a conflict, not overwritten.
+        target = { ...data, version: 1 };
+        setRecord(target);
       }
+      sentNote.current = null;
     }
-    if (!target) sentNote.current = sendingNew(values, encounters.data ?? []);
+    if (!target) {
+      sentNote.current ??= { requestId: crypto.randomUUID(), text: values };
+      adopt(await saveNewNote(petId, sentNote.current), true);
+      sentNote.current = null; setMessage('Draft saved.'); return;
+    }
     const { data, error } = await supabase.rpc('save_clinical_encounter', {
-      p_id: target?.id ?? null, p_pet_id: petId, p_expected_version: target?.version ?? null,
+      p_id: target.id, p_pet_id: petId, p_expected_version: target.version,
       p_visit_at: values.visit_at, p_visit_type: draft.visit_type, p_location: draft.location,
       p_subjective: draft.subjective, p_objective: draft.objective, p_assessment: draft.assessment, p_plan: draft.plan,
     });
-    if (error) {
-      if (!target && !outcomeUnknown(error)) sentNote.current = null;
-      throw error;
-    }
+    if (error) throw error;
     if (!data) throw new Error('No saved record was returned. Reload before retrying.');
-    sentNote.current = null; adopt(data, true); setMessage('Draft saved.');
+    adopt(data, true); setMessage('Draft saved.');
   });
   const sign = () => run(async () => {
     if (!record || dirty) throw new Error('Save and review your draft before signing.');
@@ -164,29 +168,20 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
   const append = () => run(async () => {
     if (!record || !addendum.trim()) return;
     const content = addendum.trim();
-    const saved = () => {
-      sentAddendum.current = null; setAddendum(''); setMessage('Addendum saved.');
-      void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
-      void patientRecordChanged(cache, petId);
-    };
-    if (sentAddendum.current) {
-      const { data, error } = await supabase.from('clinical_addenda').select('*').eq('encounter_id', record.id).order('created_at');
-      if (error) throw error;
-      const found = findSaved(sentAddendum.current, data, session!.user.id);
-      if (found?.content === content) return saved();
+    const text = { encounter_id: record.id, content };
+    const earlier = await settleIfEdited(sentAddendum.current, text);
+    if (earlier) {
       sentAddendum.current = null;
-      if (found) {
+      if (earlier.addendum_id) {
         void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
         throw new Error('Your earlier addendum was already saved. Check it in the list before you save this one too.');
       }
     }
-    sentAddendum.current = sendingNew({ encounter_id: record.id, content }, addenda.data ?? []);
-    const { error } = await supabase.rpc('add_clinical_addendum', { p_encounter_id: record.id, p_content: content });
-    if (error) {
-      if (!outcomeUnknown(error)) sentAddendum.current = null;
-      throw error;
-    }
-    saved();
+    sentAddendum.current ??= { requestId: crypto.randomUUID(), text };
+    await saveNewAddendum(sentAddendum.current);
+    sentAddendum.current = null; setAddendum(''); setMessage('Addendum saved.');
+    void cache.invalidateQueries({ queryKey: ['clinical-addenda', record.id] });
+    void patientRecordChanged(cache, petId);
   });
   const reload = () => run(async () => {
     if (!record || !window.confirm('Discard your local changes and load the latest saved encounter?')) return;
@@ -253,7 +248,7 @@ export function ClinicalWorkspace({ petId, clientId, appointmentId = null, appoi
         </fieldset>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <p role="status" className="text-sm text-muted-foreground">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : message || (record ? 'Saved record' : 'Not saved yet')}</p>
-        {!signed && <div className="flex flex-wrap gap-2"><Button disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record) || (!!record && !dirty)} onClick={() => void save()}>Save draft</Button><Button variant="outline" disabled={appointmentBusy || busy || assistanceDirty || dirty || !record} onClick={() => { const missing = missingToSign(record!); if (missing) setError(missing); else setConfirmSign(true); }}>Review and sign</Button><p className="w-full text-xs text-muted-foreground">Save explicitly. Clinical text is not automatically saved.</p></div>}
+        {!signed && <div className="flex flex-wrap gap-2"><Button disabled={appointmentBusy || busy || assistanceDirty || (disabled && !record) || (!!record && !dirty)} onClick={() => void save()}>Save draft</Button>{canSignNotes(hasRole) ? <Button variant="outline" disabled={appointmentBusy || busy || assistanceDirty || dirty || !record} onClick={() => { const missing = missingToSign(record!); if (missing) setError(missing); else setConfirmSign(true); }}>Review and sign</Button> : <p className="flex min-h-10 items-center text-sm">A veterinarian needs to sign this note</p>}<p className="w-full text-xs text-muted-foreground">Save explicitly. Clinical text is not automatically saved.</p></div>}
         {record && <Button size="sm" variant="outline" disabled={appointmentBusy || busy || assistanceDirty} onClick={() => void reload()}>Reload latest saved record</Button>}
         {record && !signed && <p className="text-sm text-muted-foreground">Created by {author(record.created_by)} · Last updated by {author(record.updated_by)} on {dateTime(record.updated_at)} (America/Denver).</p>}
         {signed && <div className="space-y-3"><h4 className="font-semibold">Addenda</h4>{addenda.isPending && <p role="status">Loading addenda…</p>}{addenda.isError && <p role="alert" className="text-destructive">Could not load addenda. <button className="underline" onClick={() => void addenda.refetch()}>Retry</button></p>}{addenda.data?.map(item => <article key={item.id} className="rounded-md border p-3"><p className="text-xs text-muted-foreground">{author(item.created_by)} · {dateTime(item.created_at)} (America/Denver)</p><p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p></article>)}<Label htmlFor="addendum">Append a correction or additional information</Label><Textarea id="addendum" value={addendum} maxLength={50000} disabled={appointmentBusy || busy || assistanceDirty} onChange={event => setAddendum(event.target.value)} /><Button disabled={appointmentBusy || busy || assistanceDirty || !addendum.trim()} onClick={() => void append()}>Save addendum</Button></div>}

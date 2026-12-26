@@ -144,7 +144,8 @@ test("mobile patient 360 shows header, red flags, next steps and a unified timel
   await expect(status).toContainText("SMS blocked");
   await expect(status).toContainText("Prefers Text");
   await expect(status.getByRole("link", { name: "Balance due $40.00" })).toHaveAttribute("href", `/hub/client/${client}?tab=billing&section=invoices`);
-  await expect(header.getByRole("link", { name: /^Call Ada Lovelace/ })).toHaveAttribute("href", "tel:+17205550360");
+  await expect(header.getByRole("link", { name: "Call Ada Lovelace at (720) 555-0360" })).toHaveAttribute("href", "tel:+17205550360");
+  await expect(header).not.toContainText("+1720");
   await expect(header.getByRole("link", { name: "ada@example.test" })).toHaveAttribute("href", "mailto:ada@example.test");
 
   const actions = page.getByRole("navigation", { name: "Quick actions" });
@@ -774,7 +775,7 @@ async function notes(page: Page, rows: NoteRow[]) {
   await fixture(page);
   await page.route(`${api360}/clinical_encounters?*`, (route) => route.fulfill({ json: rows }));
   await page.route(`${api360}/rpc/read_encounter_appointment_plan`, (route) => route.fulfill({ json: null }));
-  await page.route(`${api360}/rpc/save_clinical_encounter`, (route) => {
+  await page.route(`${api360}/rpc/save_new_clinical_encounter`, (route) => {
     const body = route.request().postDataJSON();
     const row = noteRow({ id: "55555555-5555-4555-8555-000000000009", visit_at: body.p_visit_at, subjective: body.p_subjective });
     rows.unshift(row);

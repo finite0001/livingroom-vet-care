@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fixTimeHref, isLikelyForgotten } from "../../src/hub/features/time-clock/my-time.ts";
 import { backgroundItems, jobItems, messageItems, otherItems, switchedOffNames, systemItems, type Overview, type SchedulerJob } from "../../src/hub/features/operations/attention.ts";
-import { messageProblems, patientNoLongerActive, possibleProblemFilter, type QueuedMessage } from "../../src/hub/features/message-problems/model.ts";
+import { messageProblems, patientNoLongerActive, possibleProblemFilter, writtenAgain, type QueuedMessage } from "../../src/hub/features/message-problems/model.ts";
 import { validRange } from "../../src/hub/features/workforce/model.ts";
 import { functionErrorMessage } from "../../src/hub/lib/function-error.ts";
 import { canManageSetup, isAdministrator, roleLabels, staffRoles } from "../../src/hub/lib/roles.ts";
@@ -64,13 +64,17 @@ test("old queues are problems even when nothing has failed", () => {
 });
 test("rightly stopped messages never alarm, and real or uncertain ones are never hidden", () => {
   const at = "2026-12-01T00:00:00Z", moved = "Appointment revised";
-  const message = (id: string, values: Partial<QueuedMessage>): QueuedMessage => ({ id, state: "failed", last_error: "reminder_source_or_recipient_ineligible", first_attempt_at: null, created_at: at, ...values });
+  const message = (id: string, values: Partial<QueuedMessage>): QueuedMessage => ({ id, state: "failed", last_error: "reminder_source_or_recipient_ineligible", first_attempt_at: null, created_at: at, revision: 1, ...values });
   const kinds = (messages: QueuedMessage[], reason: string | null, held: string[] = []) =>
-    messageProblems(messages, new Map(messages.map(({ id }) => [id, reason])), new Set(held)).map((problem) => problem.kind);
+    messageProblems(messages, new Map(messages.map(({ id }) => [id, reason])), new Set(held), new Set()).map((problem) => problem.kind);
   // Nothing was sent because the visit moved, the care changed, or the invoice was settled or replaced.
   assert.deepEqual(kinds([message("a", {}), message("b", { state: "pending", last_error: null })], moved), []);
   assert.deepEqual(kinds([message("a", { last_error: "invoice_reminder_source_ineligible" }), message("b", { last_error: "invoice_reminder_superseded" })], null), []);
   assert.deepEqual(kinds([message("a", {})], patientNoLongerActive), []);
+  // Written again after a rename: the new message carries it. A message that was tried still counts.
+  assert.deepEqual(kinds([message("a", {}), message("b", { state: "uncertain" }), message("c", { first_attempt_at: at })], writtenAgain), ["uncertain", "failed"]);
+  // Marked handled: it leaves the count and the list, whatever its state.
+  assert.deepEqual(messageProblems([message("a", { state: "uncertain" }), message("b", {})], new Map(), new Set(), new Set(["a"])).map(({ id, revision }) => [id, revision]), [["b", 1]]);
   // The same reasons do not excuse a message that was tried, is uncertain, or failed for something else.
   assert.deepEqual(kinds([message("a", { first_attempt_at: at }), message("b", { state: "uncertain" }), message("c", { last_error: "provider_rejected" }), message("d", { last_error: "recipient_suppressed" })], moved), ["failed", "uncertain", "failed", "failed"]);
   assert.deepEqual(kinds([message("a", { last_error: "invoice_reminder_source_ineligible", first_attempt_at: at })], null), ["failed"]);
@@ -80,7 +84,7 @@ test("rightly stopped messages never alarm, and real or uncertain ones are never
   // Waiting for the sending hours is planned. Waiting for no reason is not.
   const waiting = [message("a", { state: "pending", last_error: null }), message("b", { state: "pending", last_error: null }), message("c", { state: "claimed", last_error: null })];
   assert.deepEqual(kinds(waiting, null, ["a", "c"]), ["waiting", "stuck"]);
-  assert.deepEqual(messageItems(messageProblems(waiting, new Map(), new Set())).map((item) => item.target), [{ to: "/hub/deliveries?show=problems" }, { to: "/hub/deliveries?show=problems" }]);
+  assert.deepEqual(messageItems(messageProblems(waiting, new Map(), new Set(), new Set())).map((item) => item.target), [{ to: "/hub/deliveries?show=problems" }, { to: "/hub/deliveries?show=problems" }]);
   for (const state of ["failed", "uncertain", "claimed", "pending"]) assert.ok(possibleProblemFilter(Date.parse(at)).includes(state));
 });
 test("the reasons that excuse a stopped reminder are ones the database really records", () => {
@@ -92,10 +96,12 @@ test("the reasons that excuse a stopped reminder are ones the database really re
   for (const reason of reasons) assert.ok(sql.includes(`'${reason}'`), reason);
 });
 test("a job that never ran is listed, and a switched-off one is never reported as running", () => {
-  assert.equal(backgroundItems([]).length, 6);
+  assert.equal(backgroundItems([]).length, 10);
   assert.ok(backgroundItems([]).every((item) => /has never run$/.test(item.text)));
   const run = (job: SchedulerJob["job"], status_code: number): SchedulerJob => ({ job, requested_at: "2026-12-01T00:00:00Z", outcome: "ok", status_code, error_message: null, stale: false });
-  const names = ["dispatch-outbox", "process-inbound", "process-stripe-events", "queue-reminders", "cleanup-abandoned-attachment", "reconcile-operational-tasks"] as const;
+  const names = ["dispatch-outbox", "process-inbound", "process-stripe-events", "queue-reminders", "cleanup-abandoned-attachment", "reconcile-operational-tasks", "queue-invoice-reminders", "purge-expired-email-payloads", "scheduler-reconcile", "workforce-hourly"] as const;
+  const stored = names.map((name): SchedulerJob => ({ ...run(name, 200), ...(name === "workforce-hourly" ? { outcome: "disabled", status_code: null, requested_at: null } : {}) }));
+  assert.deepEqual([backgroundItems(stored), switchedOffNames(stored)], [[], ["Leave and automatic clock-out"]]);
   assert.deepEqual(backgroundItems(names.map((name) => run(name, 200))), []);
   const off = names.map((name) => run(name, name === "queue-reminders" ? 203 : 200));
   assert.deepEqual([backgroundItems(off), switchedOffNames(off)], [[], ["Reminders"]]);

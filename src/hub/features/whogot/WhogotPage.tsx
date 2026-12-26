@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { SPECIES_CHOICES } from "../patients/patient-details";
 import { PageTitle } from "@/hub/components/shared/PageTitle";
 import { useEffect, useRef, useState } from "react";
@@ -448,7 +449,7 @@ export default function WhogotPage() {
                     {row.client_name}
                   </Link>
                   <p className="break-words text-sm">
-                    {row.phone || "Phone not recorded"}
+                    {displayPhone(row.phone) || "Phone not recorded"}
                     <br />
                     {row.email || "Email not recorded"}
                   </p>

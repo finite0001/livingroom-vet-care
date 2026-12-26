@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Inbox } from "lucide-react";
 import { EmptyState } from "@/hub/components/shared/EmptyState";
@@ -327,7 +328,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
         <h2 className="text-xl font-semibold">{s.subject}</h2>
         <p>Unverified submission from {s.name}</p>
         <p>
-          {s.email} · {s.phone || "No phone provided"}
+          {s.email} · {displayPhone(s.phone) || "No phone provided"}
         </p>
         <p className="text-sm text-muted-foreground">
           Text consent: {s.sms_consent ? "yes" : "no"}
@@ -418,7 +419,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
               {detail.data.household_name || "Open household"}
             </Link>{" "}
             · {t.reply_channel}{" "}
-            · {t.reply_recipient}
+            · {displayPhone(t.reply_recipient)}
           </p>
         )}
         <label>
@@ -443,7 +444,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
             >
               <span>{c.full_name}</span>
               <span className="break-all text-xs font-normal text-muted-foreground">
-                {[c.primary_email, c.primary_phone].filter(Boolean).join(" · ") || "No contact details"}
+                {[c.primary_email, displayPhone(c.primary_phone)].filter(Boolean).join(" · ") || "No contact details"}
               </span>
             </Button>
           ))}
@@ -486,7 +487,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
             </label>
             <p>
               Current household destination:{" "}
-              {recipient || "Missing — update household first"}
+              {displayPhone(recipient) || "Missing — update household first"}
             </p>
             <label className="block">
               <input
@@ -649,7 +650,7 @@ function InquiryReply({
     >
       <h3 className="font-semibold">Reply through unified inbox</h3>
       <p>
-        {channel} to reviewed destination: {recipient}
+        {channel} to reviewed destination: {displayPhone(recipient)}
       </p>
       <p className="text-sm">
         Current contact details and channel permission are checked again before

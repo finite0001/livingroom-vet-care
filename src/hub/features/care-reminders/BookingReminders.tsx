@@ -74,7 +74,8 @@ export function SavedReminderPreview({ visit, disabled }: SavedReminderPreviewPr
       : preview.isError ? <p role="alert">Could not verify saved reminders. Refresh or reopen the appointment.</p>
       : preview.data?.jobs.length ? <ul className="divide-y">
         {preview.data.jobs.map((job) => <li key={job.id} className="space-y-1 py-2">
-          <p className="font-medium">{reminderTime.format(new Date(job.remind_at))} (Denver) · {job.channel}</p>
+          <p className="font-medium">{reminderTime.format(new Date(job.remind_at))} (Denver) · {job.channel === "SMS" ? "Text" : "Email"}</p>
+          {job.texts_stopped && <p>By email because this client stopped texts.</p>}
           <p>{job.delivery ? deliveryLabel(job.delivery) : job.status === "PENDING" ? "Pending" : job.status.toLowerCase()}</p>
           {(!job.delivery || (["pending","claimed"].includes(job.delivery) && job.eligibility !== "eligible"))
             && <p>{eligibility[job.eligibility]}</p>}

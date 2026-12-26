@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { addConversationAttachments, type SelectedConversationAttachment } from "@/hub/features/communications/attachment-selection";
 import { MessageRecoveryPanel } from "./MessageRecoveryPanel";
 import type { MessageIntent } from "@/hub/features/communications/queue-intent";
@@ -178,7 +179,7 @@ export function ReplyComposer({
       />
       {restored && queue.recovery && (
         <p className="text-xs text-muted-foreground">
-          Saved recipient: {restored.to}. Retry keeps this exact recipient.
+          Saved recipient: {displayPhone(restored.to)}. Retry keeps this exact recipient.
         </p>
       )}
       {isNote && (
@@ -189,7 +190,7 @@ export function ReplyComposer({
       )}
       {!restored && !isNote && (
         <p className="text-xs text-muted-foreground break-all">
-          Recipient: {channels[channel].to ?? "No current recipient"}
+          Recipient: {displayPhone(channels[channel].to) ?? "No current recipient"}
         </p>
       )}
       <div className="flex items-center gap-2">

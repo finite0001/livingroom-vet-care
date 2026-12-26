@@ -2,6 +2,7 @@ import { z } from "zod";
 import { nativePrescriptionInstantMicros as micros } from "../../../../supabase/functions/_shared/native-prescription-renderer.ts";
 import { patientHref } from "../patient-360/model.ts";
 import { pharmacyProviderSchema, pharmacyStageSchema, providerLabel, stageLabel } from "../pharmacy/model.ts";
+import { fulfillmentModes, prescriptionStatuses } from "../prescriptions/labels.ts";
 import { csvCell } from "./model.ts";
 
 const id = z.string().guid();
@@ -108,13 +109,8 @@ export function prescriptionHref(row: ReportRow) {
   return patientHref(row.pet_id, "medical", "prescriptions") + "&authorization=" + row.authorization_id;
 }
 
-export const orderStates: Record<ReportRow["state"], string> = {
-  active: "Active", future: "Starts later", cancelled: "Cancelled", replaced: "Replaced",
-  inactive: "Inactive patient", expired: "Expired",
-};
-export const destinations: Record<ReportRow["fulfillment_mode"], string> = {
-  practice_stock: "Practice stock", external_pharmacy: "Outside pharmacy",
-};
+export const orderStates: Record<ReportRow["state"], string> = prescriptionStatuses;
+export const destinations: Record<ReportRow["fulfillment_mode"], string> = fulfillmentModes;
 
 export function prescriptionReportCsv(rows: ReportRow[], asOf: string, actorId: string) {
   const header = [

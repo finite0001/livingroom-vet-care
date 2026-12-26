@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,7 +83,7 @@ export function MessageRecoveryPanel({
                 Review saved recipient and content
               </summary>
               <p className="mt-2 break-all">
-                {recovery.payload.channel} to {recovery.payload.to}
+                {recovery.payload.channel} to {displayPhone(recovery.payload.to)}
               </p>
               {recovery.payload.subject && (
                 <p>Subject: {recovery.payload.subject}</p>
