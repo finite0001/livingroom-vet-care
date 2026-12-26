@@ -1042,8 +1042,8 @@
       "sha256": "109258963106ee03bf17bb06731249bfdf1f779844d844fd6e25a6c3de74e4df"
     },
     "src/components/layout/ServiceDetailLayout.tsx": {
-      "bytes": 10401,
-      "sha256": "9007368255118bbee70eab61716292bbd9263658b73b619b0428b8b2c5d2ffe0"
+      "bytes": 10451,
+      "sha256": "6315821f6f07133ddcee633c2d8575f7b013d0c1f9d91f22fc4d9d2e5ef64915"
     },
     "src/components/sections/CTASection.tsx": {
       "bytes": 1726,
@@ -1058,24 +1058,24 @@
       "sha256": "fc9e641f55a19b0dc6273c2b866e2f98fce81c585d5b97670e3d84c191813335"
     },
     "src/components/sections/WhyDifferentSection.tsx": {
-      "bytes": 3349,
-      "sha256": "23a2902cd715a4ee7a1841ea3c97dd31dc23ccb3a01165203e696ba65df7a42a"
+      "bytes": 3098,
+      "sha256": "0bad5086a94bf638c81be524e0916bd3950d24f7899d08f4959ade754faa58a0"
     },
     "src/components/sections/experience/ExperienceHero.tsx": {
       "bytes": 4184,
       "sha256": "f2c1a5b21fbb24f46a144fe073572ed0797faec698d7ca3aa68edae0d8382343"
     },
     "src/components/sections/experience/HowItWorks.tsx": {
-      "bytes": 5148,
-      "sha256": "4d33c1b261ba3b3068528059ec177125da61b1a28b45fde852a89e20797172a1"
+      "bytes": 4822,
+      "sha256": "6034eccaa62c047ae59c1ff5ad95f0e2fd36108e269ff908e52c9d79fff32b18"
     },
     "src/components/sections/experience/VirtualTour.tsx": {
       "bytes": 1952,
       "sha256": "306e096bb90a0765ccab02e8a44d579184b5b9cbe639ffcb0026dfeab033937a"
     },
     "src/components/sections/experience/WhyItMatters.tsx": {
-      "bytes": 846,
-      "sha256": "0185993fd2d2ca2acd69c79d6af8f786f84cecad2800bfa5b04296decb00162e"
+      "bytes": 905,
+      "sha256": "d2b6e6d8f675932e19a1d87461288c04503a4c85b3bb5ea852beeac4948287d6"
     },
     "src/components/service-visuals.ts": {
       "bytes": 1248,
@@ -1282,8 +1282,8 @@
       "sha256": "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37"
     },
     "src/config/care-plans.ts": {
-      "bytes": 1660,
-      "sha256": "1f466606e9bb61aa2653eeab86b7cff9490128517ceafc07d3244f502e00d35b"
+      "bytes": 3096,
+      "sha256": "375a6f793dc7ab6c211f442927c581080fb2c93e243a71db76e07f6f9b863ad5"
     },
     "src/config/cloudtalk.ts": {
       "bytes": 169,
@@ -1302,8 +1302,8 @@
       "sha256": "10467aa35845ef7e881d30f25b96130ad969e3f217dfe5f1aa1f2a915783262d"
     },
     "src/config/services.ts": {
-      "bytes": 3319,
-      "sha256": "bbd27c022323d966a4b62db54de11c35fdf093c61a77e2a7ac53821290da25eb"
+      "bytes": 3090,
+      "sha256": "702a173c3a75cc36dfde698c3ec929c7c70d5afb2101b5be1a3c2a49c5262eb1"
     },
     "src/features/contact/TurnstileChallenge.tsx": {
       "bytes": 2180,
@@ -4470,8 +4470,8 @@
       "sha256": "0429fa3842768ea397b1bacb33d40a346bc8842d602936a395e38443434184f8"
     },
     "src/pages/About.tsx": {
-      "bytes": 10860,
-      "sha256": "d42a38d46a5095ea8631f084ea542d6518fb2cdbda651bd5369c5f51866862eb"
+      "bytes": 10677,
+      "sha256": "3092d9a5f28fe6485cc98f4c83531b7c59fe8c401acfe6d1816734e380880eb0"
     },
     "src/pages/Contact.tsx": {
       "bytes": 32228,
@@ -4506,32 +4506,32 @@
       "sha256": "3e19b1fc81f74f5e1a5dbb48b0612742475875a2affa1233af0a8e6f2226c55a"
     },
     "src/pages/services/Diagnostics.tsx": {
-      "bytes": 3959,
-      "sha256": "7b3ff322a94cff0b4d3dd12dfa9d5d0e4b8415284f69ffc4b7e34ecb13c36d90"
+      "bytes": 2075,
+      "sha256": "b50826e9ca6981fea8931feb00bef9783a53ed000e991d49e44695f4fb1b643d"
     },
     "src/pages/services/IllnessCare.tsx": {
-      "bytes": 4244,
-      "sha256": "5a29027534db1ea0fc07bc5e4c6a74bda7c20db20a539db6960411113e72721c"
+      "bytes": 2875,
+      "sha256": "bfedb9e485fe62bb721179acd7a496a2839e0d2f9347f70a6b45a920c7853578"
     },
     "src/pages/services/LaserTherapy.tsx": {
-      "bytes": 5790,
-      "sha256": "43d124187cd4d85aec07062ba9494b5356c99d8a073442becb13a87bd34d383c"
+      "bytes": 2021,
+      "sha256": "9a0207a61722b98692a8efba9109d56eecd7e0a73f6dbf4e321b3bdda99550f1"
     },
     "src/pages/services/SeniorCare.tsx": {
-      "bytes": 5545,
-      "sha256": "52c5685c3fae161702bf5facccc39a2269fd3b31a240745179dfb6315a8e9ad0"
+      "bytes": 4533,
+      "sha256": "534d4b1b5660896fb1d8342e95f0b1b210e918be6c059d4b17aa4d163f95feee"
     },
     "src/pages/services/Surgery.tsx": {
-      "bytes": 5340,
-      "sha256": "7122f1b3b50d03865facd8546bebbcac3a755b5ed7e462764f415daf84ca5957"
+      "bytes": 3571,
+      "sha256": "b8267e0a2fe1bf03f8c8e59def752b1ba6501c1bbbbdca9f305fe06e308b9d1a"
     },
     "src/pages/services/Vaccinations.tsx": {
-      "bytes": 11623,
-      "sha256": "5ec70c3520fe66e14d1b0764208a05651c7465132310c738d28e7f00ddc102be"
+      "bytes": 4566,
+      "sha256": "1557871b0d5158abe587ed8f64a4b79b6f817ae7788bf4e87093896433eeb78e"
     },
     "src/pages/services/WellnessCare.tsx": {
-      "bytes": 4235,
-      "sha256": "b606188ee499026b24eab394e2dd1bd3f156d3a48fcba7ad4a5b7827a347ac73"
+      "bytes": 2248,
+      "sha256": "e040fb7ee5cd6d509459a1fc9e9c5bb58702375f1be16a3f373ae5d60d6317d6"
     },
     "src/shared/EstimateDecisionPage.tsx": {
       "bytes": 14355,
