@@ -1,4 +1,5 @@
 import { usePracticeFacts } from "@/shared/use-practice-facts";
+import { carePlans } from "@/config/care-plans";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -24,7 +25,7 @@ const values = [
   {
     icon: Leaf,
     title: "Wellness Over Illness",
-    description: "We believe in preventing problems, not just treating them. Proactive care keeps pets healthier longer.",
+    description: `We believe in preventing problems, not just treating them. ${carePlans.earlyCare}`,
   },
   {
     icon: Users,
@@ -50,12 +51,11 @@ const paymentInfo = [
     icon: FileText,
     title: "Our Philosophy on Estimates",
     description:
-      "We value transparency. Recommended treatment plans come with written estimates and tiered options so you can make informed decisions for your pet and your budget.",
+      `We value transparency. ${carePlans.estimate}`,
     details: [
-      "Essential — addresses the most pressing needs",
-      "Recommended — our balanced, best-value plan",
-      "Comprehensive — the most thorough workup or treatment",
-      "We'll walk through every option together",
+      "We'll explain what each item is for",
+      "We'll talk through your options together",
+      "You decide before we go ahead",
     ],
   },
 ];
