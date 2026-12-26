@@ -234,6 +234,11 @@ export default function PeoplePage() {
             )}
             {tab === "pay" && (
               <>
+                {!d.can_pay && (
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link to="/hub/team/payroll">My reimbursements</Link>
+                  </Button>
+                )}
                 <section className="space-y-2">
                   <h2 className="font-display text-xl">Pay history</h2>
                   {d.rates.map((r) => (

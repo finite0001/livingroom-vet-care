@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const backend = "http://127.0.0.1:54321";
 const actor = "11111111-1111-4111-8111-111111111111";
+const coworker = "22222222-2222-4222-8222-222222222222";
 const now = new Date().toISOString();
 // A clinic-local day inside the page's default range, whenever the test runs.
 const leaveDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver" })
@@ -34,7 +35,7 @@ async function fixture(page: Page) {
   const off: Pick<LeaveRow, "id" | "staff_id" | "starts_on" | "ends_on">[] = [];
   const workforce = {
     can_manage: true, job_active: false, can_pay: true, can_assign: true,
-    staff: [{ id: actor, name: "Synthetic Avery" }],
+    staff: [{ id: actor, name: "Synthetic Avery" }, { id: coworker, name: "Synthetic Casey" }],
     access: [],
     settings: {
       singleton: true, version: 1, workweek_start: null, weekly_hours: null, daily_hours: null,
@@ -78,7 +79,7 @@ async function fixture(page: Page) {
         row.status = body.p_data.decision;
         row.version += 1;
         if (row.status === "APPROVED") {
-          off.push({ id: row.id, staff_id: actor, starts_on: row.starts_on, ends_on: row.ends_on });
+          off.push({ id: row.id, staff_id: row.staff_id, starts_on: row.starts_on, ends_on: row.ends_on });
         }
       }
       return route.fulfill({ json: { id: body.p_id, action: body.p_action } });
@@ -103,15 +104,21 @@ async function requestLeave(page: Page, note: string) {
 for (const width of [390, 768, 1280, 1920]) {
   test(`leave request and approval stay usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await fixture(page);
+    const state = await fixture(page);
     await page.goto("/hub/team/time-off");
     await expect(page.getByRole("heading", { name: "Time & leave", exact: true })).toBeVisible();
     await requestLeave(page, "Synthetic appointment");
     await expect(page.getByText("Synthetic appointment", { exact: true })).toBeVisible();
+    // Nobody approves their own leave; a coworker's request can be approved.
+    await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+    state.requests.push({
+      ...state.requests[0], id: "33333333-3333-4333-8333-333333333333", staff_id: coworker, reason: "Synthetic coworker request",
+    });
+    await page.reload();
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page.getByText("APPROVED", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Who's off & shifts" }).click();
-    await expect(page.getByText(`Synthetic Avery · ${leaveDay} – ${leaveDay}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Synthetic Casey · ${leaveDay} – ${leaveDay}`, { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }

@@ -22,6 +22,11 @@ const sources = [
   "20261224167000_message_recovery.sql",
   "20261224168000_records_release_signoff.sql",
   "20261224169000_role_limits.sql",
+  "20261224180000_payroll_time_rules.sql",
+  "20261224180100_payroll_sick_leave.sql",
+  "20261224180200_pto_accrual.sql",
+  "20261224180300_payroll_handoff.sql",
+  "20261224180400_payroll_codes.sql",
 ];
 const args = process.argv.slice(2);
 assert(args.length === 1 && ["--check", "--write-candidate"].includes(args[0]));

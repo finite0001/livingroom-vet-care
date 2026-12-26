@@ -67,6 +67,13 @@ async function fixture(page: Page, options: Options = {}) {
         holidays: [], periods: [], approvals: [], corrections: [], flags: [], entries: [entry],
       } });
     }
+    // The leave and hours reads on these pages. An invalid reply would retry and hold up each save.
+    if (name === "workforce_leave_statement") return route.fulfill({ json: {
+      staff_id: actor, name: "Synthetic Avery", year: new Date().getFullYear(), this_year: new Date().getFullYear(), today: ago(0).slice(0, 10),
+      can_manage: false, staff: [], sick: null, pto: null, accounts: [],
+    } });
+    if (name === "workforce_hours_read") return route.fulfill({ json: { hours: [], open: [], needs_type: [], breaks: [] } });
+    if (name === "workforce_break_read") return route.fulfill({ json: { entry: null, breaks: [], rest_due: 0 } });
     if (["workforce_command", "admin_set_staff_active", "admin_update_staff_role", "admin_set_staff_roles", "invite-staff"].includes(name)) {
       if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" } });
       const body = route.request().postDataJSON();

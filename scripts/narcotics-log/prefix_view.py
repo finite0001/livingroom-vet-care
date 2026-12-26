@@ -69,6 +69,11 @@ WORKFORCE_STEPS = {
     236: "20261224167000_message_recovery.sql",
     237: "20261224168000_records_release_signoff.sql",
     238: "20261224169000_role_limits.sql",
+    239: "20261224180000_payroll_time_rules.sql",
+    240: "20261224180100_payroll_sick_leave.sql",
+    241: "20261224180200_pto_accrual.sql",
+    242: "20261224180300_payroll_handoff.sql",
+    243: "20261224180400_payroll_codes.sql",
 }
 SUCCESSOR_STEPS = {**PROCEDURE_STEPS, **WORKFORCE_STEPS}
 CURRENT_COUNT = max(SUCCESSOR_STEPS)

@@ -5,8 +5,8 @@ import { AlertTriangle, CheckCircle2, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { workforceCommand } from "../workforce/api";
-import { payrollCommand, readPayrollPeriod } from "./api";
-import { adapterFor, clearedAmounts, fileName, payrollFile } from "./adapters";
+import { payrollCommand, readPayrollPeriod, readProviderCodes } from "./api";
+import { adapterFor, clearedAmounts, fileName, prepareFile } from "./adapters";
 import {
   checkLink,
   money,
@@ -125,6 +125,8 @@ interface DownloadProps {
 function Download({ data, detail, run, pending, act }: DownloadProps) {
   const last = run.exports[0];
   const provider = data.provider;
+  const needsCodes = Boolean(provider && adapterFor(provider).codes);
+  const codes = useQuery({ queryKey: ["workforce", "payroll-codes", data.me, provider], queryFn: readProviderCodes, enabled: needsCodes });
   if (!provider || detail.export_checks.length > 0)
     return (
       <div className="space-y-3">
@@ -133,14 +135,48 @@ function Download({ data, detail, run, pending, act }: DownloadProps) {
       </div>
     );
   const adapter = adapterFor(provider);
+  if (needsCodes && codes.isPending) return <p role="status">Loading {provider} setup…</p>;
+  if (needsCodes && codes.isError)
+    return (
+      <div role="alert" className="space-y-2 text-sm">
+        <p>
+          {provider} setup could not load. {codes.error.message}
+        </p>
+        <Button className="min-h-11" onClick={() => void codes.refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  const file = prepareFile(adapter, run.content, data.matches, codes.data?.codes ?? {});
+  if (file.problems.length > 0)
+    return (
+      <div className="space-y-3 text-sm">
+        <p>Payroll is saved. Fix this before downloading a file.</p>
+        <ul className="space-y-2">
+          {file.problems.map((problem) => (
+            <li key={problem} className="flex items-center gap-3 rounded-lg border p-3">
+              <CircleAlert aria-hidden className="h-4 w-4 shrink-0 text-destructive" />
+              <span>{problem}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-x-4">
+          <a href="#provider-codes" className="inline-flex min-h-11 items-center underline">
+            Open {provider} setup
+          </a>
+          <a href="#employee-matches" className="inline-flex min-h-11 items-center underline">
+            Match employees
+          </a>
+        </div>
+      </div>
+    );
   const imported = detail.runs.slice(1).filter((r) => r.exports.length > 0);
   const clear = [...new Set(imported.flatMap((r) => clearedAmounts(adapter, r.content, run.content)))];
   async function download() {
-    const csv = payrollFile(adapter, run.content, data.matches);
-    const name = fileName(run.content, run.version);
+    const name = fileName(run.content, run.version, file.extension);
     // Record first: a file never leaves the app without a log entry.
-    await payrollCommand("export", { run_id: run.id, provider, file_sha256: await sha256(csv), file_name: name }, crypto.randomUUID());
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    await payrollCommand("export", { run_id: run.id, provider, file_sha256: await sha256(file.data), file_name: name }, crypto.randomUUID());
+    const url = URL.createObjectURL(new Blob([file.data], { type: file.mime }));
     const link = document.createElement("a");
     link.href = url;
     link.download = name;
@@ -171,6 +207,19 @@ function Download({ data, detail, run, pending, act }: DownloadProps) {
           <ul className="list-disc pl-5">
             {clear.map((c) => (
               <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {file.hand.length > 0 && (
+        <div className="space-y-2 rounded-lg border p-3 text-sm">
+          <h3 className="font-medium">Enter in {provider} by hand</h3>
+          <p>These are not in the file.</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {file.hand.map((item, i) => (
+              <li key={i}>
+                {item.name}: {item.text}
+              </li>
             ))}
           </ul>
         </div>

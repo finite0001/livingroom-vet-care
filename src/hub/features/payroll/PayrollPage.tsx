@@ -10,6 +10,7 @@ import type { PayrollAction } from "./model";
 import { Adjustments } from "./Adjustments";
 import { EmployeeMatches } from "./EmployeeMatches";
 import { PeriodSteps } from "./PeriodSteps";
+import { ProviderSetup } from "./ProviderSetup";
 import { MyReimbursements, Reimbursements } from "./Reimbursements";
 
 export default function PayrollPage() {
@@ -73,6 +74,7 @@ export default function PayrollPage() {
             <Adjustments data={d} pending={pending} send={send} />
             <Reimbursements data={d} pending={pending} send={send} />
             <EmployeeMatches data={d} pending={pending} send={send} />
+            <ProviderSetup data={d} pending={pending} act={act} />
           </>
         )
       )}

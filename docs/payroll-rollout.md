@@ -14,11 +14,15 @@ Main ends at 228, `20261213170000_prescription_seals.sql`. Apply these after it,
 | 231 | `20261224100000_scheduling_safety.sql` | Scheduling, not payroll: client confirmations, text opt-out review, automated message hours. Moves after the payroll steps if they land first | In this branch |
 | 232 | `20261224150000_recorded_payments.sql` | Billing, not payroll: payments taken in person, and fixing a draft invoice. Moves after the payroll steps if they land first | In this branch |
 | 233 | `20261224160000_clinic_settings.sql` | Clinic settings, not payroll: saved clinic details, who may change prices, staff departure list. Applied together with 232, 234 and 235; for the order, see [Clinic settings](clinic-settings.md) | In this branch |
-| 231 | `20261223110000_payroll_time_rules.sql` | Breaks, overtime and wage rules | Planned |
-| 232 | `20261223120000_payroll_sick_leave.sql` | Hours-based sick leave | Planned |
-| 233 | `20261223130000_payroll_handoff.sql` | Adjustments and payroll provider file | Planned |
-| 234 | `20261223140000_staff_checklists.sql` | New-hire and departure checklists | Planned |
-| 235-237 | `20261223200000` to `20261223200200` | Team, clinical tools and backups | Planned |
+| 234-238 | `20261224165000` to `20261224169000` | Clinic day fixes, security, recovery, sign-off and role limits, not payroll | In this branch |
+| 239 | `20261224180000_payroll_time_rules.sql` | Breaks, overtime and wage rules | In this branch |
+| 240 | `20261224180100_payroll_sick_leave.sql` | Hours-based sick leave, one more paused hourly job | In this branch |
+| 241 | `20261224180200_pto_accrual.sql` | PTO earned per hour worked, by group. Replaces three sick leave functions | In this branch |
+| 242 | `20261224180300_payroll_handoff.sql` | Adjustments, reimbursements and frozen payroll runs | In this branch |
+| 243 | `20261224180400_payroll_codes.sql` | Column names for the Auris file ([guide](auris-payroll-setup.md)) | In this branch |
+| Later | Staff checklists, background checks, team, clinical tools and backups | Not in this branch | Planned |
+
+Release 239 and 240 together: the leave screen expects both. If another migration ships first, move these dates and numbers past it.
 
 229 and 230 do not replace existing tables or functions. 230 adds policies to `storage.objects` that limit only the `staff-benefits` bucket. Each planned migration needs its own review before it joins this list as built.
 

@@ -158,6 +158,9 @@ export const overviewSchema = z.object({
   ),
   reimbursements: z.array(z.object({ ...decided, period_id: uuid, amount_cents: cents, category, spent_on: day })),
 });
+/** Names copied from the provider account. An absent key means "Needs setup". */
+export const providerCodesSchema = z.object({ provider: z.string().nullable(), codes: z.record(z.string(), z.string()), version: z.number().int() });
+export type ProviderCodes = Partial<Record<string, string>>;
 export interface EmployeeMatch extends z.infer<typeof matchSchema> {}
 export interface PayrollCheck extends z.infer<typeof checkSchema> {}
 export interface PayrollRow extends z.infer<typeof rowSchema> {}
@@ -212,8 +215,8 @@ export function signedCents(value: string): number {
   return match[1] && total ? -total : total;
 }
 
-export async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+export async function sha256(data: string | Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", typeof data === "string" ? new TextEncoder().encode(data) : data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 

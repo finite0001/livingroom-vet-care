@@ -529,6 +529,11 @@ def workforce_sequences(before):
 
 # Exact effects of each step: new tables with their seeded row counts, rows
 # appended to existing tables, and sequence changes. Undeclared effects fail.
+def sick_leave_sequences(before):
+    """One more paused cron job is allocated."""
+    return {"cron.jobid_seq": workforce_sequences(before)["cron.jobid_seq"]}
+
+
 WORKFORCE_EFFECTS = {
     229: dict(
         additions={"workforce." + name: int(name == "settings") for name in (
@@ -555,6 +560,20 @@ WORKFORCE_EFFECTS = {
     236: dict(additions={"public.message_problem_reviews": 0, "public.clinical_save_requests": 0}),
     237: dict(additions={"public.record_release_signer_versions": 0, "public.record_release_signoffs": 0}),
     238: dict(additions={}),
+    239: dict(additions={"workforce.wage_standards": 2, "workforce.employment_types": 0, "workforce.breaks": 0}),
+    240: dict(
+        additions={"workforce." + name: int(name == "sick_state") for name in (
+            "sick_rules", "sick_normal_hours", "sick_days", "sick_postings", "sick_separations", "sick_state")},
+        appended={"cron.job": 1}, sequences=sick_leave_sequences),
+    241: dict(
+        additions={"workforce." + name: int(name == "pto_state") for name in (
+            "pto_rules", "pto_groups", "pto_rates", "pto_assignments", "pto_days", "pto_postings",
+            "pto_payouts", "pto_state")}),
+    242: dict(
+        additions={"workforce." + name: 0 for name in (
+            "paydays", "payroll_employees", "pay_adjustments", "reimbursements", "payroll_runs",
+            "payroll_exports", "payroll_submissions")}),
+    243: dict(additions={"workforce.payroll_codes": 0}),
 }
 
 
@@ -567,9 +586,10 @@ def install_workforce(runtime):
 
 def verify_workforce_paused(runtime):
     state = runtime.selected_query("workforce-paused-job",
-        "SELECT jsonb_build_object('jobs',(SELECT jsonb_agg(jsonb_build_object('active',active,'command',command))"
+        "SELECT jsonb_build_object('jobs',(SELECT jsonb_agg(jsonb_build_object('active',active,'command',command)ORDER BY jobname)"
         "FROM cron.job WHERE jobname LIKE 'workforce%'));")
-    if state != dict(jobs=[dict(active=False, command="select workforce.run_jobs();")]):
+    if state != dict(jobs=[dict(active=False, command="select workforce.run_jobs();"),
+                           dict(active=False, command="select workforce.run_sick_leave();")]):
         raise ValueError("Workforce automation must remain paused in the owned rehearsal")
     runtime.install.result["workforce_automatic_jobs_paused"] = True
 

@@ -159,8 +159,9 @@ for (const width of [390, 768, 1280, 1920]) {
 
     const rule = pto.locator("form", { hasText: "Switch to hourly PTO" });
     await rule.getByLabel("Rule starts on").fill(switchOn);
-    await rule.getByLabel("Overtime hours").selectOption("COUNT");
+    await rule.getByLabel("Overtime hours").selectOption("WEEK_40");
     await rule.getByRole("button", { name: "Save" }).click();
+    await expect(pto.getByText("Up to 40 hours a week earn PTO.")).toBeVisible();
     await expect(pto.getByText("Exempt staff need setup")).toBeVisible();
     await expect(pto.getByText("Automatic earning: Off")).toBeVisible();
     await pto.getByRole("button", { name: "Turn PTO on" }).click();
