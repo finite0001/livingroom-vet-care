@@ -382,3 +382,10 @@ test("a household without a conversation can start one and stays unassigned unti
   await expect(page.getByRole("button", { name: "Assign original incoming message", exact: true })).toBeDisabled();
   expect(state.calls).toHaveLength(0);
 });
+test("a message that mentions self-harm stands out before anyone opens it", async ({ page }) => {
+  const state = await fixture(page);
+  state.inbound.review_reason = "Unknown or shared sender. Urgent: this person may be thinking about harming themselves";
+  await page.goto("/hub/inbox/review");
+  const queue = page.getByRole("region", { name: "Unmatched message queue" });
+  await expect(queue.getByText("Urgent: this person may be thinking about harming themselves. Call now.")).toBeVisible();
+});

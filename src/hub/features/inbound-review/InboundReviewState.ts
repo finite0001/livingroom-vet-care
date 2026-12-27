@@ -114,6 +114,11 @@ export function inboundLabel(r: Pick<Inbound, "channel" | "direction">): string 
 export function inboundCounterpart(r: Pick<Inbound, "direction" | "sender" | "recipient">): string {
   return r.direction === "outbound" ? `to ${r.recipient}` : r.sender;
 }
+/** Written by the database (flag_self_harm_inbound) when a message needs a call now. */
+export const urgentReviewMark = "Urgent:";
+export function isUrgentReview(r: Pick<Inbound, "review_reason">): boolean {
+  return r.review_reason?.includes(urgentReviewMark) ?? false;
+}
 /** One-line preview: email subject, otherwise the plain text recorded for the entry. */
 export function inboundPreview(r: Pick<Inbound, "channel" | "subject" | "body">): string {
   if (r.channel === "EMAIL") return r.subject || "No subject";

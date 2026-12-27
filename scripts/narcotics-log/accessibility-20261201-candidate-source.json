@@ -98,8 +98,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 47791,
-      "sha256": "706916d727a1b83b86fcaf29cb63e1f3fc1493a4d54cf69668f702dc1383e33f"
+      "bytes": 47820,
+      "sha256": "916ffafb21fa4b8ab73f4a8faeb7530a1fb5aa660d66c1a852fcbe347d28fdaf"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -454,8 +454,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 17639,
-      "sha256": "dbcc9df9f733e5b30d1839e9beb6289581823e03180ed513fd753f252017e92d"
+      "bytes": 17693,
+      "sha256": "57b18a1108a74733105f1ac1a3e9b4950df29e3a44b122207e8ae72114a58ec3"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -528,6 +528,10 @@
     "scripts/narcotics-log/receiver_rehearsal.py": {
       "bytes": 40067,
       "sha256": "62c05fd2e3041a033f11733a6e13dd7f2b94f6fcecda365f7aed865171e32d07"
+    },
+    "scripts/narcotics-log/record-care-and-alerts-migration239.json": {
+      "bytes": 1674,
+      "sha256": "949717c633b316388d0e5ce707eaa749eddb277dd499ce89a3467c44747b842b"
     },
     "scripts/narcotics-log/recorded-payments-migration232.json": {
       "bytes": 3516,
@@ -918,8 +922,8 @@
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
     "scripts/workforce/frame-migrations.mjs": {
-      "bytes": 2426,
-      "sha256": "870d37d41ec6b09d25bf72d2b904c77f1e65812a33e38aa125566d30d2ce94e5"
+      "bytes": 2473,
+      "sha256": "8c8968d9781e2824f5218047f30caf9b8a7a9bd0db8a11fb0235eb79f58146e9"
     },
     "src/App.tsx": {
       "bytes": 16681,
@@ -1302,8 +1306,8 @@
       "sha256": "85a6694d8a588946a687890fed16418ae54662062a65666c7b87bd5dc932b198"
     },
     "src/config/crisis-support.ts": {
-      "bytes": 1897,
-      "sha256": "cdb78bd4a9b7981f6917cbb99b3d119c358d8dddbf6c3f9c515eab472f7ad844"
+      "bytes": 2032,
+      "sha256": "257dd24d8b742db7a9ab38571e717a80a2f7aff8b885886f42326c4827756603"
     },
     "src/config/data-partners.ts": {
       "bytes": 2210,
@@ -1378,8 +1382,8 @@
       "sha256": "b7f7867eec1d589b2f686b62b82645e08bedd4c6a7222d0c093df0bb065efba5"
     },
     "src/hub/components/conversations/BrandAvatar.tsx": {
-      "bytes": 2837,
-      "sha256": "183f7156ef26564edf3a4a4d9b7c91de0014ded151f01e85bed71bd2090b2b91"
+      "bytes": 548,
+      "sha256": "5a492cb6f13b59055d3fcb8b51c882002012ef6358f4027c919c1505314d06bc"
     },
     "src/hub/components/conversations/ChannelPicker.tsx": {
       "bytes": 1962,
@@ -1390,8 +1394,8 @@
       "sha256": "1278ca29a39afdf6702e2b292e622219b58c65e075e0a3d0a4dda83aa03008cd"
     },
     "src/hub/components/conversations/ConversationListItem.tsx": {
-      "bytes": 4761,
-      "sha256": "d9a811927887d825ceec2dfed26a414ba31cb88d0135aef26e2378d7aa0ab48d"
+      "bytes": 4720,
+      "sha256": "670fe35e21cff9331fe52a9aae0ef17f0eae245fe6b425121f1d23df73b9d577"
     },
     "src/hub/components/conversations/IncomingAttachments.tsx": {
       "bytes": 4816,
@@ -3342,12 +3346,12 @@
       "sha256": "9a920e46c5c114f2af2bd6bffd1a6003029e2505250b303190d4ae3e2027407b"
     },
     "src/hub/features/inbound-review/InboundReviewState.ts": {
-      "bytes": 4139,
-      "sha256": "441a88ca95fcfb7af727689fbf7035cd419ec1e80760b1d77e45cd5a8fe10aa1"
+      "bytes": 4413,
+      "sha256": "eaf266f43fdd8244540b9d790267ca9b12bca4ab18168fd986c2f27c6b4a03a1"
     },
     "src/hub/features/inbound-review/InboxReviewPage.tsx": {
-      "bytes": 22390,
-      "sha256": "bd7f489e76fe249d759cf8e776ac187bc1829d6ca44601aee7f71ac63ce1dd01"
+      "bytes": 22784,
+      "sha256": "29df95754957e4e9d2d1949a3224a779521f65b7ab9b0ee4404b50cee911cbd8"
     },
     "src/hub/features/inbound-review/ProcessingApi.ts": {
       "bytes": 1651,
@@ -3362,8 +3366,8 @@
       "sha256": "081577639e33631115604befd35320ef588ec993eeb82c8bc4c26d742e4dff69"
     },
     "src/hub/features/inbound-review/UnknownSendersLink.tsx": {
-      "bytes": 1247,
-      "sha256": "252fd20e2f6898bac88fb6006a0dc71eb9488b282870b95e1d6926298a1a5452"
+      "bytes": 1639,
+      "sha256": "acf2ef34e89990d4c8ce2e82a59b097bf2b754faef976072d06e46086e0f4eac"
     },
     "src/hub/features/inquiries/WebsiteInquiriesPage.tsx": {
       "bytes": 23850,
@@ -4266,8 +4270,8 @@
       "sha256": "9f406eb1dea8c0ceb835b08a1dfdbaefa5bb18316c6f22b5773712a8c80f3a9f"
     },
     "src/hub/hooks/use-client-files.ts": {
-      "bytes": 2960,
-      "sha256": "05d8404b32aab79de0341ea63b4a36c90bac6d28c65ee4a3777fc758482d57d4"
+      "bytes": 2119,
+      "sha256": "52014c4f0ed3bb5574256178ad51cac642eaa79f5c72f09fe42380b637574cab"
     },
     "src/hub/hooks/use-client.ts": {
       "bytes": 844,
@@ -4353,10 +4357,6 @@
       "bytes": 1275,
       "sha256": "35244e630e450d3582eeb33d169c83760b69e35f7ab315e837afff3024d181a8"
     },
-    "src/hub/lib/favicon.ts": {
-      "bytes": 3119,
-      "sha256": "760c028985761f83a5f37177b1fd5758f27569bb90802c3c84381d7e18093f12"
-    },
     "src/hub/lib/function-error.ts": {
       "bytes": 711,
       "sha256": "4b47e62d5f7b086be62eef469267062a234d4e0512991a920d96065faeecb4b4"
@@ -4414,12 +4414,12 @@
       "sha256": "264ff920ddef8e4d178e988f7662b8a587e50c7b197c169e7d8a86f5b5aeed94"
     },
     "src/hub/pages/ClientsPage.tsx": {
-      "bytes": 4152,
-      "sha256": "aced70d310688415464db03b3ee5254c8dffcfae8fdd5721a56c0f97e908bc24"
+      "bytes": 4123,
+      "sha256": "d9c9c90cb5ae3ff8c8dc6d6456beba7492563b5eb0ac96dacc640761233c93f6"
     },
     "src/hub/pages/ConversationDetailPage.tsx": {
-      "bytes": 18539,
-      "sha256": "6866a32530c73d6ab0eb338db3278c09d2e07f32421b8aef35d298872321e4c5"
+      "bytes": 18483,
+      "sha256": "a4b6b4934d94b358ea9eee4ace0823e3105c6b69e8c9e57ee9b6f1a9152a4b39"
     },
     "src/hub/pages/ConversationsPage.tsx": {
       "bytes": 14435,
@@ -5701,6 +5701,10 @@
       "bytes": 9010,
       "sha256": "b7533614743ca3389dd9007e56342543f25db89ffadf114a32b6582412023d24"
     },
+    "supabase/migrations/20261226230000_record_care_and_alerts.sql": {
+      "bytes": 4948,
+      "sha256": "fb9559201b7b61e77ebdd3b3c9de8cc286805bfcad3d17ddf1380caae0f34ab9"
+    },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
       "sha256": "3796803851993987f3716c6b079c6c55bdf0264a8ec9702045328a2b419fe985"
@@ -6922,8 +6926,8 @@
       "sha256": "a8b1d6f23a04465bf910ddec56017471a6f71d014a99e1e6844fa5c9c0a11175"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24772,
-      "sha256": "39c8949ae480eb6e2cbda3b3a9c4e7e9b5c0459ade2c8ec5e08e90c52edae97a"
+      "bytes": 24821,
+      "sha256": "9ecbafcdcd6593d18c61cd53dd1c342ef14645d292617cfa4bcb294b25ff71b4"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

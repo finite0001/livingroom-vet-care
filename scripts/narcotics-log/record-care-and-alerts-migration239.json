@@ -1,0 +1,32 @@
+{
+  "kind": "record-care-and-alerts-cli239-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 238,
+  "migration_count": 239,
+  "migration": "20261226230000_record_care_and_alerts.sql",
+  "framing": {
+    "bytes": 4948,
+    "sha256": "fb9559201b7b61e77ebdd3b3c9de8cc286805bfcad3d17ddf1380caae0f34ab9",
+    "statement_count": 14,
+    "compact_array_sha256": "ff0fb6378415f2bdfe8859922df6494d04bfae35f17172a2d97c3afa77c109a7",
+    "postgres_array_sha256": "b8def3d7f8767e5aaa45be9e52d319b1727ccaf4b39b5e5ccb0d035547f71d72",
+    "postgres_array_bytes": 5053,
+    "statement_sha256s": [
+      "6946596b567d303b957e9dbe5d1f2c885f2f8f4aa0805390ebd6b47db4ec0395",
+      "a9f2b16f1fd57b0b405a5460a3d53db3e913ad0852718faf15480937f17652e4",
+      "da2156c62cd15560a71cf306d5f9f7f4fcf1881f52d76056356d3a7816388195",
+      "534800a13f07cd5aef5ef8f9462a107e82590a99b7ae67c99650e47cf0d29d26",
+      "7584ce2122a928b2b33f0ee9b513ce0d11c329eec9a23d92a7d0e58a3aa0d24a",
+      "e9ce7619b6428215ae74afb6c2dd6a50ccb2ef90c7124a56624429bd3c7192f9",
+      "7a14b7e8d3b378b0e6572aab674cb340b2b39d9b953737d4d7c1d3e32bfb80af",
+      "fa4c7376e64c2e0d0daa45b18c2f5de64e15d6672c3a702d631d690271b16243",
+      "c93089b0fc03f2fe9ecf5feedeac038e6f21372d97f0351dc5a5aea56dd3720b",
+      "124c4c143b764ee96ded9ec92e43d0dcabf5678aa0ab50bd33d4d401f230eff3",
+      "afd4e084662ef7c440850eb90fead1ca5eaa4009fc0605b203f309139b719049",
+      "669ce4ad3ddae3480753b47f8411d2dea821f2e44ba022e29fbee293c35eafbe",
+      "8439bf5dc02d67ff9cbf52b70904459e0958828cfbd4b5c6787f6008a20c0d16",
+      "15f3283d02ebcebc9ac2265411b94cb0fe0687cc898cb94ed5f5ed21ae05473e"
+    ]
+  },
+  "database_operations": 0
+}
