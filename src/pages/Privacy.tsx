@@ -1,3 +1,4 @@
+import { partnersWithStatus, type DataPartner } from "@/config/data-partners";
 import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
@@ -8,22 +9,49 @@ import { Link } from "react-router-dom";
 interface LegalSection {
   title: string;
   body: readonly string[];
+  /** Lists every company in src/config/data-partners.ts under the text. */
+  listsPartners?: boolean;
 }
+
+const partnerGroups: readonly { status: DataPartner["status"]; label: string }[] = [
+  { status: "in-use", label: "In use now" },
+  { status: "planned", label: "Not in use yet" },
+];
 
 const privacySections: readonly LegalSection[] = [
   {
-    title: "Information You Share With Us",
+    title: "Information We Collect",
     body: [
-      "When you submit the contact form, we collect the name, email address, optional phone number, subject, and message you provide so the practice can review and respond to your request.",
-      "Please do not send payment details, full medical records, or urgent medical requests through the public website form.",
+      "Contact form: your name, email address, optional phone number, subject and message, and whether you agreed to text messages. Please do not send payment details, full medical records, or urgent medical requests through the form.",
+      "Calls, voicemail, texts and emails: your phone number or email address, what you send us, and when. Phone calls and voicemails are recorded through CloudTalk, our phone service.",
+      "Clients and pets: your contact details and address, your pet's details and medical records, appointments, documents and photos, forms you sign, and estimates and invoices.",
+      "Payments: the amount, date and payment method. Online card payments are not available yet. When they are, you will enter your card on our payment company's page, and we will not receive your full card number.",
+      "This website: the basic technical details needed to load pages and stop spam, such as your internet address. We do not use advertising or visitor-tracking tools. The contact form keeps a short reference code in your browser until you close the tab. The map on our contact page comes from Google, which may set its own cookies.",
     ],
   },
   {
-    title: "Website and Service Providers",
+    title: "How We Use Information",
     body: [
-      "The website may process basic technical information needed to load pages, protect the site, and receive form submissions through our hosting, database, and mapping providers.",
-      "The contact form is a request for follow-up. It is not monitored as an emergency channel and does not create a confirmed appointment.",
+      "We use it to answer you, care for your pet, keep medical records, schedule visits, send messages you agreed to, handle billing, and keep our website and records secure.",
+      "We do not sell personal information or share it for advertising.",
     ],
+  },
+  {
+    title: "AI Tools",
+    body: [
+      "This website has no AI chatbot. We do not use AI to make medical decisions.",
+      "Our staff software includes AI tools that can turn a veterinarian's dictation, notes or a recorded call into a draft note, and summarize a pet's record. They are not in use today.",
+      "CloudTalk also offers AI features, such as call transcripts and summaries. They are not in use today either.",
+      "If we start using our drafting tools, the recordings, transcripts or record text needed would go to OpenAI, and a staff member would review each draft before it became part of a record. We will update this page before we turn on any AI tool.",
+    ],
+  },
+  {
+    title: "Companies We Work With",
+    body: [
+      "These companies handle information so we can run the practice. We share only what each one needs for its job.",
+      "When your pet's care calls for it, we may also share what is needed with a laboratory, pharmacy, specialist or emergency hospital. We may share information when the law requires it.",
+    ],
+    listsPartners: true,
   },
   {
     title: "Text Messages",
@@ -34,16 +62,17 @@ const privacySections: readonly LegalSection[] = [
     ],
   },
   {
-    title: "How We Use Information",
+    title: "Files, Records and Your Choices",
     body: [
-      "We use submitted information to respond to requests, prepare for launch, understand service interest, and maintain the public website.",
-      "We do not sell personal information submitted through this website.",
+      "Uploaded files are kept in private storage. They can be opened only by signed-in staff or through a private link we send.",
+      "You can ask to see, correct or delete your information by emailing {email} or calling {phone}. You can also ask for a copy of your pet's medical records.",
+      "Colorado law requires us to keep a pet's medical records, and the files that belong to them, for at least three years after the pet's last medical exam. A new exam starts the three years again. We cannot delete them sooner, even if you ask. After that, our staff delete them unless the law, an open dispute or your pet's continuing care requires us to keep them longer.",
     ],
   },
   {
     title: "Updates",
     body: [
-      "This policy may be updated as the practice opens, confirms contact channels, and adds services.",
+      "We will change this page when what we collect, or who we share it with, changes. The date at the top shows the latest version.",
       "Questions about this policy can be sent to {email}, by phone at {phone}, or through the contact form.",
     ],
   },
@@ -64,10 +93,10 @@ const Privacy = () => {
               Privacy Policy
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              This privacy policy explains how {practice.name} handles information submitted through this public website while the practice prepares to open.
+              This privacy policy explains what {practice.name} collects, why, and who handles it: on this website, by phone, text and email, and when your pet is in our care.
             </p>
             <p className="text-sm text-muted-foreground mt-6">
-              Last updated September 27, 2026
+              Last updated December 26, 2026
             </p>
           </div>
         </section>
@@ -83,6 +112,19 @@ const Privacy = () => {
                   {section.body.map((paragraph) => (
                     <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name).replace("{email}", practice.email ?? "the practice").replace("{phone}", practice.phone ?? "the number on our contact page")}</p>
                   ))}
+                  {section.listsPartners && partnerGroups.map(({ status, label }) => {
+                    const partners = partnersWithStatus(status);
+                    return partners.length > 0 && (
+                      <div key={status}>
+                        <h3 className="mb-2 font-semibold text-foreground">{label}</h3>
+                        <ul className="list-disc space-y-1 pl-5">
+                          {partners.map(({ name, purpose }) => (
+                            <li key={name}><span className="font-medium text-foreground">{name}</span> {purpose}.</li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
             ))}

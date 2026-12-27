@@ -23,6 +23,7 @@ import { CreateClientSheet } from "@/hub/components/clients/CreateClientSheet";
 import { pageName } from "@/hub/components/layout/nav-items";
 import { InquiryConsent } from "@/hub/features/clinic-day/InquiryConsent";
 import { inquiryClientValues } from "./inquiry-client";
+import { SelfHarmAlert } from "@/hub/components/shared/SelfHarmAlert";
 import { useMessageQueue } from "@/hub/hooks/use-message-queue";
 import type { MessageIntent } from "@/hub/features/communications/queue-intent";
 import type { Tables } from "@/integrations/supabase/types";
@@ -337,6 +338,7 @@ function InquiryDetail({ id, actor }: DetailProps) {
             : ""}
         </p>
         <p className="mt-3 whitespace-pre-wrap break-words">{s.message}</p>
+        <SelfHarmAlert text={`${s.subject} ${s.message}`} />
         {legacyNotes.data && (
           <div className="mt-3 rounded bg-muted p-3 text-sm">
             <p className="font-medium">Earlier staff notes</p>
