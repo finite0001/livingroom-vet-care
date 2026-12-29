@@ -1066,8 +1066,8 @@
       "sha256": "771154ddc1814c64a9897358eda43dd2bc1421e63960e31c10db5afe996ae7a1"
     },
     "src/components/sections/HeroSection.tsx": {
-      "bytes": 5629,
-      "sha256": "f41fe371fd8f5f36178c695915c0aa93603768f360cbbf8e89793b7f89f593ba"
+      "bytes": 4206,
+      "sha256": "7f297498e6e191825bb1ebe6295ecb3fc9f7766e2df61b6afcb1d8e7d6daaf6c"
     },
     "src/components/sections/ServicesSection.tsx": {
       "bytes": 3672,
@@ -1126,8 +1126,8 @@
       "sha256": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e"
     },
     "src/components/ui/button.tsx": {
-      "bytes": 2838,
-      "sha256": "8c455a65b47995744533f313b65464ce793f52d272eef8e489d877663d547dd0"
+      "bytes": 2835,
+      "sha256": "1e1cca82a1db67f193ae9df9010cad84c12be2a4bb26399fdcf569ea7131808f"
     },
     "src/components/ui/calendar.tsx": {
       "bytes": 2563,
@@ -1238,8 +1238,8 @@
       "sha256": "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded"
     },
     "src/components/ui/sheet.tsx": {
-      "bytes": 4197,
-      "sha256": "e7d726b34d0f3214f597a844c7f2c4fc869933f7433eddb74e7fd2eb92500be3"
+      "bytes": 4199,
+      "sha256": "499a32ce0f20e53bd53856454629576e42e1b7df654690e47153c79939bb2791"
     },
     "src/components/ui/sidebar.tsx": {
       "bytes": 22837,
@@ -1442,8 +1442,8 @@
       "sha256": "6473be8a362a741c5b97fd48013a5f01a03e2f9668de7075c98542f1d513e0c0"
     },
     "src/hub/components/layout/ClockInOutButton.tsx": {
-      "bytes": 2759,
-      "sha256": "d589ec4dc5c828f74a007b54198e2beebf987b0c79d7e217e2a9a375f9942720"
+      "bytes": 2745,
+      "sha256": "9cd704f4ddadfac8f27fb720586b9e5ed5314eca85f98d38f318342d35dcf149"
     },
     "src/hub/components/layout/DesktopSidebar.tsx": {
       "bytes": 5818,
@@ -4474,16 +4474,16 @@
       "sha256": "38ee7276b9ede1d406c7de4ad5de19a1939ef682e2388330af3399749b2de434"
     },
     "src/hub/pages/TimeClockPage.tsx": {
-      "bytes": 9621,
-      "sha256": "083e9ec0ed7f4a99e89f10b59ea848fa7987fb65525c944d641895c2d9ab3063"
+      "bytes": 9607,
+      "sha256": "6d113d735a0f23145f03f724a57f9f1be0a3a78121f602e547d393bd5a3270dc"
     },
     "src/hub/pages/UnavailableToolPage.tsx": {
       "bytes": 2491,
       "sha256": "d02d05288d53ecd46821217a67c1c9831d84de1bac563287195d2964017ed7d9"
     },
     "src/index.css": {
-      "bytes": 12628,
-      "sha256": "39a705d32442306aa6e7695d3c5da400998685fedb12769c5b8933d19a70661f"
+      "bytes": 12881,
+      "sha256": "799f8ec7487fba1bd3eebb31bbba33e2ad8cfafffcae3d3ecf4aebf3444671e8"
     },
     "src/integrations/supabase/client.ts": {
       "bytes": 1322,
@@ -4522,8 +4522,8 @@
       "sha256": "3092d9a5f28fe6485cc98f4c83531b7c59fe8c401acfe6d1816734e380880eb0"
     },
     "src/pages/Contact.tsx": {
-      "bytes": 32922,
-      "sha256": "7d9e778e9097c9ea6608b5d831d608ca86ea2698da07dbac23f54beb86a47f30"
+      "bytes": 32697,
+      "sha256": "3150db265bdf122a7c826131ade8b379675c8530dea4754868509cab00730b5d"
     },
     "src/pages/Experience.tsx": {
       "bytes": 931,
@@ -4546,8 +4546,8 @@
       "sha256": "da61cb6a62f7f2ffeac94ba390410d8aa59eafa086e7e94cc4bc94196b9c261d"
     },
     "src/pages/Services.tsx": {
-      "bytes": 6106,
-      "sha256": "94f39101a7509ba17f85af8ad699c9a36fd02b533e13da46ca2aced650dae3b4"
+      "bytes": 6001,
+      "sha256": "082ac2be86a9b9abc677f86cd03ddebba9e98cb6fabe58055493a47efabda50e"
     },
     "src/pages/Terms.tsx": {
       "bytes": 5613,
