@@ -142,6 +142,29 @@ test("a colleague's ticket change neither wipes nor is overwritten by unsaved no
   await expect(page.getByRole("button", { name: "Save ticket" })).toBeDisabled();
 });
 
+test("the ticket Save button keeps its size while it saves", async ({ page }) => {
+  await fixture(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/rest/v1/**", async (route) => {
+    if (route.request().method() === "PATCH") await held;
+    await route.fallback();
+  });
+  await page.goto(`/hub/ticket/${ticketRow.id}`);
+  await page.getByPlaceholder("Internal notes…").fill("Owner prefers mornings", { timeout: 30_000 });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const before = await save.boundingBox();
+  await save.click();
+  const saving = page.getByRole("button", { name: "Saving…", exact: true }).first();
+  await expect(saving).toBeDisabled();
+  const during = await saving.boundingBox();
+  expect([during!.width, during!.height]).toEqual([before!.width, before!.height]);
+  await shot(page, "ticket-saving");
+  release();
+  await expect(page.getByText("Ticket saved")).toBeVisible();
+  await expect(save).toBeVisible();
+});
+
 test("two people changing the same ticket field are asked which to keep", async ({ page }) => {
   const state = await fixture(page);
   await page.goto(`/hub/ticket/${ticketRow.id}`);

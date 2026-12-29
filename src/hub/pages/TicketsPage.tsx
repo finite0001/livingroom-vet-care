@@ -135,7 +135,7 @@ export default function TicketsPage() {
               <div className="space-y-1.5"><Label className="text-sm">Species / breed</Label><Input value={speciesBreed} onChange={(e) => setSpeciesBreed(e.target.value)} /></div>
             </div>
             <div className="space-y-1.5"><Label className="text-sm">Summary</Label><Textarea value={symptom} onChange={(e) => setSymptom(e.target.value)} rows={3} placeholder="Reason for visit / symptoms…" /></div>
-            <Button className="w-full" onClick={handleCreate} disabled={create.isPending}>{create.isPending ? "Creating…" : "Create ticket"}</Button>
+            <Button className="w-full" onClick={handleCreate} pending={create.isPending} pendingLabel="Creating…">Create ticket</Button>
           </div>
         </SheetContent>
       </Sheet>

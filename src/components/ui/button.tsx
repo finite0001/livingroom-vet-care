@@ -2,6 +2,7 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { SwapLabel } from "@/components/ui/swap-label";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -44,12 +45,25 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** The action is running. Turns the button off until it finishes. Ignored with `asChild`. */
+  pending?: boolean;
+  /** Replaces the label while `pending`, without changing the button's size. */
+  pendingLabel?: string;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+  ({ className, variant, size, asChild = false, pending = false, pendingLabel, disabled, children, ...props }, ref) => {
+    const classes = cn(buttonVariants({ variant, size, className }));
+    if (asChild) {
+      return <Slot className={classes} ref={ref} {...{ disabled }} {...props}>{children}</Slot>;
+    }
+    return (
+      <button className={classes} ref={ref} disabled={disabled || pending} aria-busy={pending || undefined} {...props}>
+        {pendingLabel === undefined ? children : (
+          <SwapLabel current={pending ? "pending" : "ready"} labels={{ ready: children, pending: pendingLabel }} />
+        )}
+      </button>
+    );
   }
 );
 Button.displayName = "Button";

@@ -127,6 +127,25 @@ test("duplicate warning permits review or explicit separate-household creation",
   expect(backendState.saves[0].p_client_id).toBeNull();
 });
 
+test("Save client says it is saving, takes one tap, and comes back if the save is refused", async ({ page }) => {
+  const backendState = await mockBackend(page, { existing: true, conflictOnce: true });
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route(`${backend}/rest/v1/rpc/save_client`, async route => { await held; await route.fallback(); });
+  await page.goto(`/hub/client/${initialClient.id}`);
+  await page.getByRole("button", { name: "Edit client", exact: true }).click();
+  await page.getByRole("button", { name: "Save client", exact: true }).click();
+  const saving = page.getByRole("button", { name: "Saving…", exact: true });
+  await expect(saving).toBeDisabled();
+  await expect(saving).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: "Save client", exact: true })).toHaveCount(0);
+  release();
+  await expect(page.getByRole("alert")).toContainText("Record changed");
+  await expect(page.getByRole("button", { name: "Save client", exact: true })).toBeEnabled();
+  await expect(saving).toHaveCount(0);
+  expect(backendState.saves).toHaveLength(1);
+});
+
 test("concurrent client edit retains draft and reloads only on explicit request", async ({ page }) => {
   const backendState = await mockBackend(page, { existing: true, conflictOnce: true });
   await page.goto(`/hub/client/${initialClient.id}`);

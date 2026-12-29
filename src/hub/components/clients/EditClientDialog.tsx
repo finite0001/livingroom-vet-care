@@ -82,7 +82,7 @@ export function EditClientDialog({ client, startOpen = false }: EditClientDialog
           <ClientFormFields values={values} onChange={setValues} idPrefix="edit-client" />
           {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
           {conflict && <Button type="button" variant="outline" onClick={() => void reloadSaved()}>Reload saved details (replace this draft)</Button>}
-          <Button type="submit" className="w-full">{saving ? "Saving…" : "Save client"}</Button>
+          <Button type="submit" className="w-full" pending={saving} pendingLabel="Saving…">Save client</Button>
         </fieldset>
       </form>
     </DialogContent>

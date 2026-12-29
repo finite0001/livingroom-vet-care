@@ -163,8 +163,8 @@ export default function TemplatesPage() {
               <Textarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} placeholder="Hi {{client_name}}, this is a reminder…" rows={6} />
               <p className="text-xs text-muted-foreground">{templateBlanksHelp}</p>
             </div>
-            <Button className="w-full" onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : editing ? "Save changes" : "Create template"}
+            <Button className="w-full" onClick={handleSave} pending={saving} pendingLabel="Saving…">
+              {editing ? "Save changes" : "Create template"}
             </Button>
           </div>
         </SheetContent>

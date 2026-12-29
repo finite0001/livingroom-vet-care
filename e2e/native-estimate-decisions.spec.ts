@@ -305,6 +305,16 @@ test('a recovered estimate link queues only the reviewed recipient and leaves th
   const scope = page.getByRole('region', {name: 'Client estimate link', exact: true});
   await scope.getByRole('button', {name: 'Recover client links'}).click();
   await scope.getByRole('button', {name: 'Show link'}).click();
+  // Without a clipboard the button must not claim success.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined}));
+  await scope.getByRole('button', {name: 'Copy link', exact: true}).click();
+  await expect(scope.getByRole('alert')).toHaveText('Copy failed. Select the link and copy it manually.');
+  await expect(scope.getByRole('button', {name: 'Copied', exact: true})).toHaveCount(0);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async () => {}}}));
+  await scope.getByRole('button', {name: 'Copy link', exact: true}).click();
+  await expect(scope.getByRole('button', {name: 'Copied', exact: true})).toBeVisible();
+  await expect(scope.getByRole('status').filter({hasText: 'Copied'})).toHaveCount(1);
+  await expect(scope.getByRole('alert')).toHaveCount(0);
   await scope.getByText('Text a secure link', {exact: true}).click();
   await expect(scope.getByText('The Living Room Vet: Review your estimate securely. [private link]')).toBeVisible();
   const queue = scope.getByRole('button', {name: 'Queue secure text'});

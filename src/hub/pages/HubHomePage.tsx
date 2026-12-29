@@ -44,6 +44,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { SwapLabel } from "@/components/ui/swap-label";
 import { formatDenverDayLabel, formatDenverTime, denverLocal } from "@/hub/features/scheduling/time";
 import {
   drivingDirections,
@@ -222,17 +223,16 @@ function StartYourDayChecklist({
             >
               <span
                 className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors duration-fast",
                   state === "done" && "tone-success",
                   state === "now" && "bg-primary text-primary-foreground",
                   state === "todo" && "tone-warning",
                 )}
               >
-                {step.done ? (
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  index + 1
-                )}
+                <SwapLabel
+                  current={step.done ? "done" : "number"}
+                  labels={{ number: index + 1, done: <Check className="h-4 w-4" aria-hidden="true" /> }}
+                />
               </span>
               <div className="min-w-0 flex-1">
                 <p
