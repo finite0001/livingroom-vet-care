@@ -90,6 +90,13 @@
     --outline-width: 2px;
     --button-lift: -0.125rem;
 
+    /* Motion. How far something travels sets its duration. */
+    --motion-instant: 100ms;
+    --motion-fast: 150ms;
+    --motion-base: 250ms;
+    --motion-slow: 350ms;
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+
     /* Control heights. The hub raises these to 44px on phones, below. */
     --control-h: 2.5rem;
     --control-h-sm: 2.25rem;
@@ -433,16 +440,16 @@
   }
 
   .animate-fade-up {
-    animation: fadeUp 0.6s ease-out forwards;
+    animation: fadeUp var(--motion-slow) var(--ease-enter) backwards;
   }
 
   .animate-fade-in {
-    animation: fadeIn 0.5s ease-out forwards;
+    animation: fadeIn 0.5s ease-out both;
   }
 
   /* Hub pages change many times a day, so the fade is quick. */
   .hub-theme .animate-fade-in {
-    animation-duration: 150ms;
+    animation-duration: var(--motion-fast);
   }
 
   @keyframes float {
