@@ -142,6 +142,9 @@ export default {
         base: "var(--motion-base)",
         slow: "var(--motion-slow)",
       },
+      transitionTimingFunction: {
+        enter: "var(--ease-enter)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

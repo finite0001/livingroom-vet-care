@@ -89,6 +89,9 @@
     --outline-hover-foreground: var(--primary-foreground);
     --outline-width: 2px;
     --button-lift: -0.125rem;
+    /* Size of a button while it is held down. Stays 1 for links, disabled buttons
+       and buttons that a menu is placed from. */
+    --button-press: 0.97;
 
     /* Motion. How far something travels sets its duration. */
     --motion-instant: 100ms;
@@ -486,6 +489,10 @@
    public site or in the hub. Staff get no other motion in the hub. Spinners keep
    turning, because a still one looks like a frozen page. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --button-press: 1;
+  }
+
   html {
     scroll-behavior: auto;
   }
