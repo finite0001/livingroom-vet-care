@@ -1182,8 +1182,8 @@
       "sha256": "9587b5ca80cf0aa68bc2a4e6baacebbe07eab14e1c66c6b6420033aeca9219d1"
     },
     "src/components/ui/alert-dialog.tsx": {
-      "bytes": 4313,
-      "sha256": "c8b01137c7552e63c9ccf2c38ef92e5417bd6616b6980d56d3015db027465283"
+      "bytes": 4430,
+      "sha256": "73d85be0eccd240812ea02606b50a2d59654656514757a7191701cf463b968e1"
     },
     "src/components/ui/alert.tsx": {
       "bytes": 1569,
@@ -1206,8 +1206,8 @@
       "sha256": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e"
     },
     "src/components/ui/button.tsx": {
-      "bytes": 3544,
-      "sha256": "485bd4de79c4b323a3c3da0e761028cb4a5e52a73c15d41e3fb8f17f7933a77e"
+      "bytes": 3699,
+      "sha256": "ac78f3e89097f389beb8b8cba127ce02915fa014a85e54a6c7e63a77bc3274f7"
     },
     "src/components/ui/calendar.tsx": {
       "bytes": 2563,
@@ -1238,32 +1238,32 @@
       "sha256": "1fcd0dea1dca202504c6a329f1877fceaea25d500afe79235e7bdc07d6331cb0"
     },
     "src/components/ui/context-menu.tsx": {
-      "bytes": 7191,
-      "sha256": "2d294c5e421c41b817f1644f2d54bfdde628cffae2682e69ca504ae754739ad6"
+      "bytes": 7481,
+      "sha256": "682e799172d1dfa66ceffc26987d38b23ee7eb818912201ca94faafe50f898b4"
     },
     "src/components/ui/copy-button.tsx": {
       "bytes": 2155,
       "sha256": "d83b65b00527e537c89d049dcff417eb286db7791e40d3c2d5f7a0c4f97a0998"
     },
     "src/components/ui/dialog.tsx": {
-      "bytes": 3761,
-      "sha256": "8e755711b3fd5e8d7339baea7627da546293fe2df1a88775729c2857e0de4b57"
+      "bytes": 3878,
+      "sha256": "4e82f0dec957b29d9a8a6a7cff940c4aa6cec889913fe2a9f9328e74d8602207"
     },
     "src/components/ui/drawer.tsx": {
       "bytes": 2941,
       "sha256": "3739cdfc80503412db604efb3ac0149db5f7cd5fec18508839d18dec195720e1"
     },
     "src/components/ui/dropdown-menu.tsx": {
-      "bytes": 7260,
-      "sha256": "b1ede0a4144b64853dc7ba62d184c09df479482eada86f936ce5b3d0b67a9a19"
+      "bytes": 7552,
+      "sha256": "1bee4b6a11a469e1c1e05b01dbc5be60cd518b2bd71d64a5fd2b5d3422b1d153"
     },
     "src/components/ui/form.tsx": {
       "bytes": 4014,
       "sha256": "7f6f3b157f0c08880937ae41d5e61647703c7163c3d8444656de711fb0576faf"
     },
     "src/components/ui/hover-card.tsx": {
-      "bytes": 1193,
-      "sha256": "8d606e166ef5f9bc4fc3efb1f6ce2f4bb376177a2c6fef16f67f87ad2d13d005"
+      "bytes": 1336,
+      "sha256": "f88ddfcb0fc05ccd652201dbdcb9bad0a489760f911ce4978c804701236aa5ee"
     },
     "src/components/ui/input-otp.tsx": {
       "bytes": 2166,
@@ -1278,8 +1278,8 @@
       "sha256": "d5dc9497cbb28a5401b864bd44a15f010c302584fbe8e07e015dbe443f103753"
     },
     "src/components/ui/menubar.tsx": {
-      "bytes": 7863,
-      "sha256": "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf"
+      "bytes": 8175,
+      "sha256": "d3b0d5079f725fa7088dab59d18a6def17a9ad046640dd952744c4f85cd60698"
     },
     "src/components/ui/native-select.tsx": {
       "bytes": 816,
@@ -1294,8 +1294,8 @@
       "sha256": "0e9e47b946e4695a7cf71a7d161972a87b60f2d764bb65e6d4b5ee01a50e8dd3"
     },
     "src/components/ui/popover.tsx": {
-      "bytes": 1239,
-      "sha256": "ee5f78ece57c9e8eb5f9b4186e2bb9ebe46b69b52f03f1edd9a601883bc64772"
+      "bytes": 1785,
+      "sha256": "9414e1374d347561cca4c21d8f5bfe421f42d7a22918ef294bb82ddbad772c66"
     },
     "src/components/ui/progress.tsx": {
       "bytes": 765,
@@ -1314,16 +1314,16 @@
       "sha256": "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783"
     },
     "src/components/ui/select.tsx": {
-      "bytes": 5591,
-      "sha256": "0df19cd58428b6dac6fbdd7fed283816118d2f7c7f5e6c58f61a1020d86127b3"
+      "bytes": 5730,
+      "sha256": "094c84da6d7c5db80b3cb32c1d77d1d96bbf4405a6b01fccc348985feac9b334"
     },
     "src/components/ui/separator.tsx": {
       "bytes": 698,
       "sha256": "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded"
     },
     "src/components/ui/sheet.tsx": {
-      "bytes": 4199,
-      "sha256": "499a32ce0f20e53bd53856454629576e42e1b7df654690e47153c79939bb2791"
+      "bytes": 4310,
+      "sha256": "234c57e8b5645e9ae50f16307b10a7aef1eae8d6ee7f348614d8ca7919ca8e8f"
     },
     "src/components/ui/sidebar.tsx": {
       "bytes": 22837,
@@ -1378,8 +1378,8 @@
       "sha256": "fb0f786bce638fd414f220e31ad3c902f5c6e25eee9c95ac955cacd50638d6ff"
     },
     "src/components/ui/tooltip.tsx": {
-      "bytes": 1155,
-      "sha256": "bd9361649477cf9496f4b48415a2eafb9ae1ebca81af58a29b61b1516adc88c1"
+      "bytes": 1277,
+      "sha256": "b1fe5809ff5ad8cdf7a9317d677a384a8ec29adae0708d093655adf4dcc7e641"
     },
     "src/components/ui/use-toast.ts": {
       "bytes": 82,
@@ -5062,8 +5062,8 @@
       "sha256": "d02d05288d53ecd46821217a67c1c9831d84de1bac563287195d2964017ed7d9"
     },
     "src/index.css": {
-      "bytes": 12881,
-      "sha256": "799f8ec7487fba1bd3eebb31bbba33e2ad8cfafffcae3d3ecf4aebf3444671e8"
+      "bytes": 13078,
+      "sha256": "9dae67c7bb5860c51af003e13b5acab9f7134f52043a4712ebaa128c4f107cde"
     },
     "src/integrations/supabase/client.ts": {
       "bytes": 1322,

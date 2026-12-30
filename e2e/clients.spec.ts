@@ -162,3 +162,61 @@ test("concurrent client edit retains draft and reloads only on explicit request"
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(backendState.saves[1].p_expected_version).toBe(2);
 });
+
+interface MotionStart { name: string; state: string; duration: number; origin: string; }
+
+async function recordMotion(page: Page) {
+  await page.addInitScript(() => {
+    const seen: unknown[] = [];
+    Object.assign(window, { motionStarts: seen });
+    document.addEventListener("animationstart", event => {
+      const node = event.target as HTMLElement;
+      if (!["enter", "exit"].includes(event.animationName)) return;
+      const style = getComputedStyle(node);
+      seen.push({ name: node.getAttribute("role") ?? "overlay", state: node.dataset.state, duration: parseFloat(style.animationDuration), origin: style.transformOrigin });
+    }, true);
+  });
+  return (name: string, state: string) => page.evaluate(([n, s]) =>
+    (window as unknown as { motionStarts: MotionStart[] }).motionStarts.find(m => m.name === n && m.state === s), [name, state]);
+}
+
+test("menus open from their button, and closing is quicker than opening", async ({ page }) => {
+  const motion = await recordMotion(page);
+  await mockBackend(page, { existing: true });
+  await page.goto("/hub/chats");
+  await page.getByRole("button", { name: "More message actions" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect.poll(() => motion("menu", "open")).toBeDefined();
+  const width = await menu.evaluate(node => parseFloat(getComputedStyle(node).width));
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  const opened = await motion("menu", "open"), closed = await motion("menu", "closed");
+  // Lined up with the right edge of its button, so it grows from its top right corner.
+  const [x, y] = opened!.origin.split(" ").map(parseFloat);
+  expect(x).toBeCloseTo(width, 0);
+  expect(y).toBe(0);
+  expect(closed!.duration).toBeLessThan(opened!.duration);
+
+  await page.goto("/hub/clients");
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await expect.poll(() => motion("dialog", "open")).toBeDefined();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const panel = await motion("dialog", "closed");
+  expect((await motion("overlay", "closed"))!.duration).toBe(panel!.duration);
+  expect(panel!.duration).toBeLessThan((await motion("dialog", "open"))!.duration);
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a held button ${reducedMotion === "reduce" ? "keeps its size when less motion is asked for" : "shrinks slightly"}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await mockBackend(page, { existing: true });
+    await page.goto("/hub/clients");
+    const button = page.getByRole("button", { name: "New", exact: true });
+    await button.hover();
+    await page.mouse.down();
+    await expect(button).toHaveCSS("transform", reducedMotion === "reduce" ? "matrix(1, 0, 0, 1, 0, 0)" : "matrix(0.97, 0, 0, 0.97, 0, 0)");
+    await page.mouse.up();
+  });
+}
