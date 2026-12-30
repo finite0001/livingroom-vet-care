@@ -191,7 +191,7 @@ function TicketDetail({ id }: TicketDetailProps) {
                 </Link>
               </Button>
             )}
-            <Button disabled={saving || !dirty} onClick={() => void handleSave()}>{saving ? "Saving…" : "Save"}</Button>
+            <Button disabled={!dirty} pending={saving} pendingLabel="Saving…" onClick={() => void handleSave()}>Save</Button>
           </>
         }
       />
@@ -306,7 +306,7 @@ function TicketDetail({ id }: TicketDetailProps) {
               </p>
             )}
 
-            <Button className="w-full" disabled={saving || !dirty} onClick={() => void handleSave()}>{saving ? "Saving…" : "Save ticket"}</Button>
+            <Button className="w-full" disabled={!dirty} pending={saving} pendingLabel="Saving…" onClick={() => void handleSave()}>Save ticket</Button>
 
             {linkedClientId && (
               <SendToClientDialog

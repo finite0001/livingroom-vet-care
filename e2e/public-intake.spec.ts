@@ -204,3 +204,30 @@ test("policy anchors from the consent disclosure land on the text message sectio
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeInViewport();
   }
 });
+
+test("a message about self-harm shows 988 at once and again after sending", async ({ page }) => {
+  const s = await fixture(page);
+  s.lose = false;
+  await page.goto("/contact");
+  await expect(page.getByRole("link", { name: "How we use your details" })).toHaveAttribute("href", "/privacy");
+  await fill(page);
+  const support = page.getByRole("alert", { name: "Support for you" });
+  await expect(support).toHaveCount(0);
+  await page.getByRole("textbox", { name: /^Message/ }).fill("Since we lost Biscuit I don't want to live without him.");
+  await expect(support.getByRole("link", { name: "Call 988" })).toHaveAttribute("href", "tel:988");
+  await expect(support.getByRole("link", { name: "text 988" })).toHaveAttribute("href", "sms:988");
+  await page.getByRole("button", { name: "Send Message" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you. We have your message." })).toBeVisible();
+  expect(s.submitIds).toHaveLength(1);
+  await expect(support).toBeVisible();
+});
+
+test("the privacy policy names the companies in use and the AI tools", async ({ page }) => {
+  await fixture(page);
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { name: "AI Tools", exact: true })).toBeVisible();
+  for (const name of ["Supabase", "CloudTalk", "OpenAI", "Stripe"])
+    await expect(page.getByRole("listitem").filter({ hasText: new RegExp(`^${name} `) })).toHaveCount(1);
+  await page.goto("/services/senior-care");
+  await expect(page.getByRole("note", { name: "Support for you" }).getByRole("link", { name: "Call 988" })).toBeVisible();
+});

@@ -10,8 +10,8 @@ const WhyItMatters = () => {
             Why the Waiting Room Matters
           </h2>
           <p className="text-muted-foreground text-lg leading-relaxed">
-            Studies show that waiting room stress can affect exam results and your pet's long-term relationship with
-            veterinary care. We'll aim to keep things as calm as we can.
+            Research has found that vet visits, including time in a waiting room, can raise signs of stress in some pets.
+            Stress can also affect readings such as heart rate and blood pressure. We'll aim to keep things as calm as we can.
           </p>
         </ScrollReveal>
       </div>

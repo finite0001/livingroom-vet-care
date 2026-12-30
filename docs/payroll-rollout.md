@@ -15,29 +15,30 @@ Main ends at 228, `20261213170000_prescription_seals.sql`. Apply these after it,
 | 232 | `20261224150000_recorded_payments.sql` | Billing, not payroll: payments taken in person, and fixing a draft invoice. Moves after the payroll steps if they land first | In this branch |
 | 233 | `20261224160000_clinic_settings.sql` | Clinic settings, not payroll: saved clinic details, who may change prices, staff departure list. Applied together with 232, 234 and 235; for the order, see [Clinic settings](clinic-settings.md) | In this branch |
 | 234-238 | `20261224165000` to `20261224169000` | Clinic day fixes, security, recovery, sign-off and role limits, not payroll | In this branch |
-| 239 | `20261224180000_payroll_time_rules.sql` | Breaks, overtime and wage rules | In this branch |
-| 240 | `20261224180100_payroll_sick_leave.sql` | Hours-based sick leave, one more paused hourly job | In this branch |
-| 241 | `20261224180200_pto_accrual.sql` | PTO earned per hour worked, by group. Replaces three sick leave functions | In this branch |
-| 242 | `20261224180300_payroll_handoff.sql` | Adjustments, reimbursements and frozen payroll runs | In this branch |
-| 243 | `20261224180400_payroll_codes.sql` | Column names for the Auris file ([guide](auris-payroll-setup.md)) | In this branch |
-| 244 | `20261224180500_employer_tax_settings.sql` | The clinic's tax accounts and rates, the second-person rules and the two-step check | In this branch |
-| 245 | `20261224180600_employee_tax_profiles.sql` | Each person's withholding forms | In this branch |
-| 246 | `20261224180700_sensitive_store.sql` | Encrypted Social Security and bank numbers | In this branch |
-| 247 | `20261224180800_approval_lock.sql` | A second person approves payroll before anyone is paid | In this branch |
-| 248 | `20261224180900_paystubs_liabilities.sql` | Paystubs and tax owed | In this branch |
-| 249 | `20261224181000_deposits_filings.sql` | Tax payments made and returns filed | In this branch |
-| 250 | `20261224181100_audit_chain.sql` | A change log that shows tampering | In this branch |
-| 251 | `20261224181200_auditor_access.sql` | Read-only access for an outside accountant | In this branch |
-| 252 | `20261224181300_special_runs.sql` | Extra, final, contractor and correction runs | In this branch |
-| 253 | `20261224181400_payment_records.sql` | Bank files, check lists and when payment started | In this branch |
-| 254 | `20261224181500_people_setup.sql` | Contractors, payroll details and deductions | In this branch |
-| 255 | `20261224181600_payment_setup.sql` | Payment setup, checks and the "Waiting for you" list | In this branch |
-| 256 | `20261224181700_filing_accounting.sql` | Year-end file details and accounting accounts | In this branch |
-| 257 | `20261224181800_tax_year_readiness.sql` | Yearly review and two signatures on the tax tables before payroll | In this branch |
-| 258 | `20261224181900_older_reads_two_step.sql` | Two-step sign-in for older pay screens, and the daily audit summary job, installed off | In this branch |
+| 239 | `20261226230000_record_care_and_alerts.sql` | Records, not payroll: client communication records cannot be deleted, and messages mentioning self-harm alert staff. Already applied to production | On `main` |
+| 240 | `20261227180000_payroll_time_rules.sql` | Breaks, overtime and wage rules | In this branch |
+| 241 | `20261227180100_payroll_sick_leave.sql` | Hours-based sick leave, one more paused hourly job | In this branch |
+| 242 | `20261227180200_pto_accrual.sql` | PTO earned per hour worked, by group. Replaces three sick leave functions | In this branch |
+| 243 | `20261227180300_payroll_handoff.sql` | Adjustments, reimbursements and frozen payroll runs | In this branch |
+| 244 | `20261227180400_payroll_codes.sql` | Column names for the Auris file ([guide](auris-payroll-setup.md)) | In this branch |
+| 245 | `20261227180500_employer_tax_settings.sql` | The clinic's tax accounts and rates, the second-person rules and the two-step check | In this branch |
+| 246 | `20261227180600_employee_tax_profiles.sql` | Each person's withholding forms | In this branch |
+| 247 | `20261227180700_sensitive_store.sql` | Encrypted Social Security and bank numbers | In this branch |
+| 248 | `20261227180800_approval_lock.sql` | A second person approves payroll before anyone is paid | In this branch |
+| 249 | `20261227180900_paystubs_liabilities.sql` | Paystubs and tax owed | In this branch |
+| 250 | `20261227181000_deposits_filings.sql` | Tax payments made and returns filed | In this branch |
+| 251 | `20261227181100_audit_chain.sql` | A change log that shows tampering | In this branch |
+| 252 | `20261227181200_auditor_access.sql` | Read-only access for an outside accountant | In this branch |
+| 253 | `20261227181300_special_runs.sql` | Extra, final, contractor and correction runs | In this branch |
+| 254 | `20261227181400_payment_records.sql` | Bank files, check lists and when payment started | In this branch |
+| 255 | `20261227181500_people_setup.sql` | Contractors, payroll details and deductions | In this branch |
+| 256 | `20261227181600_payment_setup.sql` | Payment setup, checks and the "Waiting for you" list | In this branch |
+| 257 | `20261227181700_filing_accounting.sql` | Year-end file details and accounting accounts | In this branch |
+| 258 | `20261227181800_tax_year_readiness.sql` | Yearly review and two signatures on the tax tables before payroll | In this branch |
+| 259 | `20261227181900_older_reads_two_step.sql` | Two-step sign-in for older pay screens, and the daily audit summary job, installed off | In this branch |
 | Later | Staff checklists, background checks, team, clinical tools and backups | Not in this branch | Planned |
 
-Release 239 and 240 together: the leave screen expects both. If another migration ships first, move these dates and numbers past it.
+Release 240 and 241 together: the leave screen expects both. If another migration ships first, move these dates and numbers past it.
 
 229 and 230 do not replace existing tables or functions. 230 adds policies to `storage.objects` that limit only the `staff-benefits` bucket. Each planned migration needs its own review before it joins this list as built.
 
@@ -102,7 +103,7 @@ Production repeats these steps, backend before frontend, only after the owner ap
 
 Do these in order, on staging first, then on production after the owner approves. Setting names are explained in the [environment manifest](environment-manifest.md).
 
-1. Apply migrations through 258. Confirm the `payroll-audit-anchor` job exists and is inactive.
+1. Apply migrations through 259. Confirm the `payroll-audit-anchor` job exists and is inactive.
 2. Deploy `payroll-sensitive`, `payroll-calculate`, `payroll-files`, `payroll-accounting`, `payroll-approvals`, `payroll-due`, `payroll-law` and `payroll-audit-anchor` with the JWT settings in `supabase/config.toml`. Every flag is still off.
 3. Set the server secrets: `APP_URL`, `PAYROLL_FIELD_KEYS`, `PAYROLL_FIELD_ACTIVE_KEY_ID`, `PAYROLL_FINGERPRINT_KEY` and `PAYROLL_FUNDING_ACCOUNT`. Keep a safe offline copy of the keys: without them stored numbers cannot be read. Leave `PAYROLL_QBO_POSTING_ENABLED` unset.
 4. In the hosted project's sign-in settings, confirm authenticator app (TOTP) enrol and verify are both on. `config.toml` sets this for local stacks only. Keep public sign-up off.

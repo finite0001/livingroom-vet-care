@@ -53,7 +53,7 @@ export function ClockInOutButton() {
           className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success"
           title={`On duty since ${new Date(current.clock_in_at).toLocaleTimeString()}`}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+          <span className="h-1.5 w-1.5 rounded-full bg-success" />
           <Clock className="h-3 w-3" />
           {formatElapsed(durationSeconds(current, now))}
         </span>

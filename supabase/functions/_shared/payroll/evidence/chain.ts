@@ -1,7 +1,7 @@
 // Tamper-evident audit chain. Pure.
 //
 // The database is the authority. The formula here is the one in
-// supabase/migrations/20261224181100_audit_chain.sql (workforce.audit_hash),
+// supabase/migrations/20261227181100_audit_chain.sql (workforce.audit_hash),
 // reproduced byte for byte so a copy of the log can be checked outside the
 // database:
 //

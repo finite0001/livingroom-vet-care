@@ -1,0 +1,24 @@
+{
+  "kind": "older-reads-two-step-cli259-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 258,
+  "migration_count": 259,
+  "migration": "20261227181900_older_reads_two_step.sql",
+  "framing": {
+    "bytes": 9074,
+    "sha256": "1e46911d5375758a6d1d6e5abdf105f35360e3c6d698a59b574ec1c7802b7357",
+    "statement_count": 6,
+    "compact_array_sha256": "18b9d97b10aeca25677be4e842fd17de7976e29099667f8817598fc133caa9fe",
+    "postgres_array_sha256": "90b69eec6072feda59a10f4026d6724686613f8ec1fb8fb62531ea82bff712ac",
+    "postgres_array_bytes": 9163,
+    "statement_sha256s": [
+      "e72889eed92e291e971e5dab0f303fc0a912e09d1d1dd030efc622c63829e25d",
+      "010a0d9d1862cf8a172302532ab872f427fcfabf1ea9b7ceef58ee70b2875658",
+      "e1649b7c0baf270757bdaf25f39097fd69f64538aa05d250c70a9e5290827bb4",
+      "c6094b796a1bf3eeca36dfbe572e4dd44fb56d3ea983a4d81450f2ddcf3a9a74",
+      "64a951ab87dc1a3718ea05f6b595fd6ac5ca3cb8f9d1394561de5d2e1c833297",
+      "9505cacb7c710ed17125fcc6cb3669e8ddca6c8cd8af6a31f6b3cd64604c3098"
+    ]
+  },
+  "database_operations": 0
+}

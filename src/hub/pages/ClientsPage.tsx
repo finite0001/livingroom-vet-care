@@ -78,7 +78,7 @@ function ClientRow({ client, onClick }: ClientRowProps) {
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
     >
-      <BrandAvatar name={client.full_name} email={client.primary_email} className="h-9 w-9 text-sm shrink-0" />
+      <BrandAvatar name={client.full_name} className="h-9 w-9 text-sm shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold truncate">{client.full_name}</p>
         <p className="text-xs text-muted-foreground truncate">

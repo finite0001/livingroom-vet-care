@@ -1,0 +1,42 @@
+{
+  "kind": "special-runs-cli253-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 252,
+  "migration_count": 253,
+  "migration": "20261227181300_special_runs.sql",
+  "framing": {
+    "bytes": 34911,
+    "sha256": "40f2dbcf5348202ae79665232514ee6e3ccccbba74d97b59933fbc09558a21f0",
+    "statement_count": 24,
+    "compact_array_sha256": "d337ece5421bdd1c0a6249feda3fbc57e4504d91d7a64ee9b191cc1a3c60862a",
+    "postgres_array_sha256": "afeb5b0055fb7aadfef8ca2598d9dec19108a1c46dc51cdbbeecc79f40a9e87c",
+    "postgres_array_bytes": 35197,
+    "statement_sha256s": [
+      "ac0861b124868a737105fd02026ce1119d7dc2e6d0dca500b08f45cbcfed15ac",
+      "0a8b5a391d0c33e9aae262f61a15beb8eee7c2ed1fdc3db7978a3aa12827f8b1",
+      "d603cc9048141304264a92e85af7a56c6e6cab647c390bcb1c30c0fa5e46bd23",
+      "a64b49be4ca31d6b795f170f5165790e996f5ac86dcca08bd801d91b60bd7d39",
+      "53570d9828c796a3f54138a0910825761410db38dc77f9ccbce1175959efcb61",
+      "1ff4d2cce0a0d0ccc164781496be392fc8e05ea9e8501ab7e69cbafc1703b464",
+      "d70f1378dd385a3063de43339a2647cfe6656eb15e28853fdb1e10ca64f13cf8",
+      "748f1b8e2ae79411504d49c8f4c8e2dc25805dbc3c98b1e4c20e2f078bb8d57e",
+      "82ca5c2a730b06bee3ca1d13c5f277143fffd78be4b575d642f39acd177013be",
+      "6bb48a9446cd02856d8e738997223b510b7d702f494a7a76dcef0aeb720369e3",
+      "0cab1b6129ca6135b2585b310d68947fe6ec9df868c56f747a5b834ec2c6a5c3",
+      "88770bbf4c946d33c6dac2461ce67f06682013f3dfd0aa2b62c39dff1c70188f",
+      "75c47c51c7d6f8e7f1a8fbe3fa0eca38d7c9953843ecf34ec18a2936da1b9067",
+      "26d08772f8db8966ed2c0688f3b52d3f0abd297ecddd42fa83c47cc552a2f48d",
+      "6c3cf80ab711df5c0e23d67f22728facedf366b957d3e011b9688e642bc4bca1",
+      "3f486805bccb450fde65e60489717a232b76c75f6232e47fc21fb9c618972035",
+      "e62e9cc8c5aa52628bcda74ad2b1cd71eacddbcc92003db1647ffc414d76827b",
+      "a8e69134dc74a3d37eee687d9cf070d51c87ffaad24db4d1b8c1feda52d19019",
+      "f6d4458e0d76fee61fc602dfc18526d74cb6e0189e0ca307b8051413a2de8f45",
+      "b0ab364fefea6f83b5d266840008510ac0bd18b2a5a88317e05c0112ec0afeaa",
+      "a3f730db64faf142fc97406c7dac75e76857489954111c83d83eeda3a2f35d95",
+      "bae1dae07a2089012cb3e7b2cb0631a8e8d470288ad70392e4cd2f09f6b8f44d",
+      "129f068cadb422f235d68621a31fc193f7578c8d192d8de749188a17e8a65dce",
+      "9505cacb7c710ed17125fcc6cb3669e8ddca6c8cd8af6a31f6b3cd64604c3098"
+    ]
+  },
+  "database_operations": 0
+}

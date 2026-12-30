@@ -27,66 +27,31 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
       {/* Content */}
       <div className="relative container pt-32 pb-20">
         <div className="max-w-3xl">
-          <motion.p
-            className="text-cream-light font-medium mb-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
+          <p className="text-cream-light font-medium mb-4">
             Boulder, Colorado
-          </motion.p>
+          </p>
 
-          <motion.h1
-            className="font-heading text-5xl sm:text-6xl lg:text-7xl font-bold text-cream-light mb-4"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.35 }}
-          >
+          <h1 className="font-heading text-5xl sm:text-6xl lg:text-7xl font-bold text-cream-light mb-4">
             {practice.name}
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            className="font-serif text-2xl sm:text-3xl text-cream-light italic mb-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-          >
+          <p className="font-serif text-2xl sm:text-3xl text-cream-light italic mb-6">
             {practice.tagline}
-          </motion.p>
+          </p>
 
-          <motion.p
-            className="text-lg sm:text-xl text-cream-light mb-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.65 }}
-          >
+          <p className="text-lg sm:text-xl text-cream-light mb-4">
             {launchHeadline}
-          </motion.p>
+          </p>
 
-          <motion.p
-            className="text-cream-light text-base sm:text-lg max-w-xl mb-3 leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-          >
+          <p className="text-cream-light text-base sm:text-lg max-w-xl mb-3 leading-relaxed">
             {practiceLaunchStatement} {clinicStage?.status === "open" ? "Our clinic is at" : "Our future clinic home base is"} {practice.address.street} in {practice.address.city}.
-          </motion.p>
+          </p>
 
-          <motion.p
-            className="text-cream-light text-sm sm:text-base max-w-xl mb-8 italic"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.85 }}
-          >
+          <p className="text-cream-light text-sm sm:text-base max-w-xl mb-8 italic">
             Contact us to register your interest.
-          </motion.p>
+          </p>
 
-          <motion.div
-            className="flex flex-col sm:flex-row gap-4 mb-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.95 }}
-          >
+          <div className="flex flex-col sm:flex-row gap-4 mb-12">
             <Button asChild variant="default" size="xl">
               <Link to={practice.contactPath}>
                 {visitButtonLabel}
@@ -97,14 +62,9 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
                 Explore Our Vision
               </Link>
             </Button>
-          </motion.div>
+          </div>
 
-          <motion.div
-            className="flex flex-wrap gap-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 1.1 }}
-          >
+          <div className="flex flex-wrap gap-4">
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-cream-light/10 backdrop-blur-sm border border-cream-light/20">
               <Badge className="h-4 w-4 text-gold" />
               <span className="text-sm font-medium text-cream-light">Comfort-Focused Care</span>
@@ -117,7 +77,7 @@ const HeroSection = React.forwardRef<HTMLElement>((_, ref) => {
               <MapPin className="h-4 w-4 text-sage" />
               <span className="text-sm font-medium text-cream-light">Boulder, CO</span>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 

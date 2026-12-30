@@ -7,63 +7,43 @@ const Surgery = () => {
   return (
     <ServiceDetailLayout
       path="/services/surgery"
-      subtitle="Compassionate Surgical Care"
-      description="When your pet needs surgery, you want a team that combines technical expertise with genuine compassion. Surgical services, monitoring equipment, and clinic-only availability will be confirmed before appointments open."
+      subtitle="Planned Surgical Care"
+      description="We plan to offer surgery at our clinic, with clear explanations before, during and after."
       heroImageAlt="Concept image of a surgery room"
       benefits={[
-        "Personalized pain management protocols",
-        "Pre-surgical bloodwork for safety",
-        "Warm, comfortable recovery environment",
-        "Detailed post-operative care instructions",
-        "Gentle handling approach before, during, and after",
+        "The procedure explained in plain language",
+        carePlans.monitoring,
+        carePlans.testsAndFluids,
+        carePlans.painControl,
+        carePlans.estimate,
+        "Written aftercare instructions to take home",
       ]}
       whatToExpect={[
         {
-          title: "Surgical Consultation",
-          description:
-            "We'll discuss your pet's condition, explain the procedure in plain language, review risks and benefits, and answer every question you have.",
+          title: "Talking It Through",
+          description: "We'll discuss your pet's condition, the procedure, its risks and benefits, and your questions.",
         },
         {
-          title: "Pre-Surgical Preparation",
-          description:
-            "Bloodwork and a physical exam ensure your pet is safe for anesthesia. We'll provide fasting instructions and any pre-op medications.",
-        },
-        {
-          title: "Day of Surgery",
-          description:
-            "Your pet receives a calming pre-medication, IV fluids, and is monitored by a dedicated technician from induction through recovery.",
+          title: "Before Surgery",
+          description: `An exam helps us look for risks before anesthesia. ${carePlans.testsAndFluids}`,
         },
         {
           title: "The Procedure",
-          description:
-            "A licensed veterinarian will perform the procedure.",
-        },
-        {
-          title: "Recovery & Wake-Up",
-          description:
-            "Your pet wakes up in a quiet, warm recovery area with a technician by their side. Pain medication keeps them comfortable.",
+          description: `A licensed veterinarian will perform the procedure. ${carePlans.monitoring}`,
         },
         {
           title: "Going Home",
-          description:
-            "We'll walk you through aftercare instructions, medications, activity restrictions, and how to follow up with us before your pet goes home.",
+          description: "We'll go over medicines, activity limits and what to watch for. Going-home time will depend on the procedure and your pet's recovery.",
         },
       ]}
       faq={[
         {
           question: "Is anesthesia safe for my pet?",
-          answer:
-            "Modern veterinary anesthesia is very safe. We perform pre-anesthetic bloodwork, use the safest protocols available, and dedicate a technician to monitor your pet's vitals continuously throughout the procedure.",
+          answer: carePlans.anesthesiaRisk,
         },
         {
           question: "How will you manage my pet's pain?",
-          answer:
-            "We use a multimodal approach—combining medications that work in different ways to provide the best pain relief with fewer side effects. Pain management begins before surgery and continues through recovery at home.",
-        },
-        {
-          question: "When can I take my pet home?",
-          answer:
-            "Going-home time will depend on the procedure and your pet's recovery.",
+          answer: carePlans.painControl,
         },
         {
           question: "What if my pet needs a procedure you don't offer?",
@@ -85,37 +65,28 @@ const Surgery = () => {
         <div className="container">
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground mb-4">
-              Planned Surgical Scope
+              Procedures We Plan to Offer
             </h2>
             <p className="text-muted-foreground text-lg mb-8">
-              We'll share details and prices before we open.
+              We plan to offer these when the clinic opens. We'll share details and prices before then.
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 bg-cream-light rounded-2xl p-6 shadow-soft text-left">
               {[
-                {
-                  category: "Routine",
-                  items: ["Spay & Neuter", "Dental Extractions", "Mass / Lump Removal", "Laceration Repair"],
-                },
-                {
-                  category: "Advanced",
-                  items: ["Exploratory Surgery", "Bladder Stone Removal", "Foreign Body Removal", "Splenectomy"],
-                },
-              ].map((group) => (
-                <div key={group.category} className="bg-cream-light rounded-2xl p-6 shadow-soft text-left">
-                  <h3 className="font-heading font-bold text-foreground text-lg mb-4">
-                    {group.category} Procedures
-                  </h3>
-                  <ul className="space-y-2">
-                    {group.items.map((item) => (
-                      <li key={item} className="flex items-center gap-2 text-muted-foreground text-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                "Spay and neuter",
+                "Dental extractions",
+                "Mass and lump removal",
+                "Laceration repair",
+                "Exploratory surgery",
+                "Bladder stone removal",
+                "Foreign body removal",
+                "Splenectomy",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2 text-foreground">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  {item}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
       </section>

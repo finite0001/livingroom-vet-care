@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { formForProcedure } from "../form-library/links";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hub/contexts/auth-context";
@@ -113,10 +114,9 @@ function Handoff({ handoff, dismiss }: HandoffProps) {
     {reveal && <p className="font-mono text-xl tracking-widest">{handoff.code}</p>}
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" size="sm" onClick={() => setReveal(!reveal)}>{reveal ? "Hide code" : "Show separate code"}</Button>
-      <Button type="button" size="sm" onClick={async () => {
-        try { await navigator.clipboard.writeText(handoff.url); setCopy("Link copied. The code stays separate."); }
-        catch { setCopy("Copying failed. Check clipboard permissions or use the approved SMS handoff."); }
-      }}>Copy private link</Button>
+      <CopyButton size="sm" value={handoff.url} label="Copy private link" quiet
+        onCopied={() => setCopy("Link copied. The code stays separate.")}
+        onFailure={() => setCopy("Copying failed. Check clipboard permissions or use the approved SMS handoff.")} />
       <Button type="button" variant="ghost" size="sm" onClick={dismiss}>Hide</Button>
     </div>
     {copy && <p role="status">{copy}</p>}

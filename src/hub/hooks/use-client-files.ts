@@ -61,21 +61,6 @@ export function useUpdateFileCategory() {
   });
 }
 
-export function useDeleteClientFile() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ fileId, filePath }: { fileId: string; filePath: string }) => {
-      await supabase.storage.from("client-files").remove([filePath]);
-      const { error } = await supabase.from("client_files").delete().eq("id", fileId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["client-files"] });
-      qc.invalidateQueries({ queryKey: ["message-files"] });
-    },
-  });
-}
-
 export async function getSignedUrl(filePath: string): Promise<string> {
   const { data, error } = await supabase.storage
     .from("client-files")

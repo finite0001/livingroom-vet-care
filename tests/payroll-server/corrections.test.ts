@@ -209,7 +209,7 @@ test("each paycheck is worked out again with the forms and rates in force on its
     for (const code of ["FIT", "CO_SIT", "CO_SUI_BASE"]) assert.notEqual(tax(right[i], code), tax(wrong, code), `${code} would differ`);
   }
   // The database gives them by the run's payday.
-  const sql = readFileSync(new URL("../../supabase/migrations/20261224180900_paystubs_liabilities.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/migrations/20261227180900_paystubs_liabilities.sql", import.meta.url), "utf8");
   const body = sql.slice(sql.indexOf("create function public.payroll_calc_inputs("));
   for (const read of ["due:=workforce.day(run.content->>'payday')", "workforce.employer_tax_on(due)", "workforce.tax_profile_on(x,due)", "workforce.deductions_on(x,due)"]) assert.ok(body.includes(read), read);
 });

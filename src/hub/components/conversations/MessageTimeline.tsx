@@ -2,6 +2,7 @@ import { useIncomingAttachments } from "@/hub/hooks/use-incoming-attachments";
 import { IncomingAttachments } from "./IncomingAttachments";
 import { useMessageAttachments } from "@/hub/hooks/use-message-attachments";
 import { MessageAttachments } from "./MessageAttachments";
+import { SelfHarmAlert } from "@/hub/components/shared/SelfHarmAlert";
 import { Button } from "@/components/ui/button";
 import { deliveryAdvice, deliveryLabel, deliveryStatusUnavailable, stoppedBeforeSending } from "@/hub/features/communications/delivery-status";
 import { useOutboxStatus } from "@/hub/hooks/use-outbox-status";
@@ -164,6 +165,7 @@ export function MessageTimeline({ messages, conversationBoundaries, onCopyToRepl
                   {msg.transcription && <p className="text-sm leading-relaxed bg-background/60 rounded-md p-2">{msg.transcription}</p>}
                 </div>
               ) : msg.content && <p className="text-[14px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>}
+              {isClient && <SelfHarmAlert text={msg.type === "VOICEMAIL" ? msg.transcription : msg.content} />}
               {cloudtalk?.kind === "call" && <CloudTalkCallEntry call={threadCalls.data?.get(cloudtalk.id)} loading={threadCalls.isLoading} failed={threadCalls.isError} />}
               {cloudtalk?.kind === "message" && !isClient && <p className="mt-2 text-xs text-muted-foreground" role="status">Sent from CloudTalk Phone. CloudTalk reports carrier submission only, not handset delivery.</p>}
               {notDelivered ? (

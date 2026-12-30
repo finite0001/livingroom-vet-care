@@ -68,7 +68,7 @@ def start(signed=(2025,2026,2027,2028)):
       create table public.time_entries(id uuid primary key default gen_random_uuid(),staff_id uuid references public.profiles,clock_in_at timestamptz,clock_out_at timestamptz,note text,created_at timestamptz default now());''')
     run(f"insert into public.profiles values('{A}','Admin',true,false),('{B}','Employee',true,false),('{C}','Other',true,false);")
     run(scheduler_sql())
-    for path in sorted([*MIGRATIONS.glob('20261223*.sql'),*MIGRATIONS.glob('2026122418*.sql')]): run(path.read_text())
+    for path in sorted([*MIGRATIONS.glob('20261223*.sql'),*MIGRATIONS.glob('2026122718*.sql')]): run(path.read_text())
     sign_tax_year(*signed)
 def stop():
     subprocess.run(['docker','rm','-f',name],capture_output=True)

@@ -15,7 +15,7 @@ import { CALENDAR, EMPLOYER, history, staff, TODAY } from "./helpers.ts";
 
 const BAD_ID = "c1320097-5699-45d4-8889-b8a5921a1341";
 const folder = new URL("../../supabase/migrations/", import.meta.url);
-const sql = readdirSync(folder).filter((f) => /^2026122418\d{4}_/.test(f)).map((f) => readFileSync(new URL(f, folder), "utf8")).join("\n");
+const sql = readdirSync(folder).filter((f) => /^2026122718\d{4}_/.test(f)).map((f) => readFileSync(new URL(f, folder), "utf8")).join("\n");
 /** Every pattern in the payroll migrations that finds a Social Security number written 3-2-4. */
 const PATTERNS = [...new Set([...sql.matchAll(/'([^'\n]*\[0-9\]\{3\}[^'\n]*\[0-9\]\{2\}[^'\n]*\[0-9\]\{4\}[^'\n]*)'/g)].map((m) => m[1]))]
   // Those that also refuse any four or five digits are only for notes a person types, where even a date is refused.

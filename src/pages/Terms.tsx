@@ -1,3 +1,4 @@
+import { crisisSupport } from "@/config/crisis-support";
 import { usePracticeFacts } from "@/shared/use-practice-facts";
 import { usePublicRouteMetadata } from "@/hooks/use-page-title";
 import Header from "@/components/layout/Header";
@@ -23,6 +24,7 @@ const termsSections: readonly LegalSection[] = [
     body: [
       "The public website and contact form are not emergency or urgent-care channels.",
       "{emergencyInstructions}",
+      `${crisisSupport.help} ${crisisSupport.danger}`,
     ],
   },
   {
@@ -30,6 +32,14 @@ const termsSections: readonly LegalSection[] = [
     body: [
       "Submitting the contact form requests follow-up only. It does not create a veterinarian-client-patient relationship, reserve an appointment, or guarantee service availability.",
       "Appointments, payment expectations, and visit details are confirmed only after direct communication from the practice.",
+    ],
+  },
+  {
+    title: "Changing or Cancelling",
+    body: [
+      "To change or cancel a visit or a visit request, call {phone} or email {email}.",
+      "To stop text messages, reply STOP to any of them.",
+      "We do not offer memberships, subscriptions or free trials, and we do not charge you automatically.",
     ],
   },
   {
@@ -68,7 +78,7 @@ const Terms = () => {
               These terms cover the public website and text message program for {practice.name}. {practiceLaunchStatement}
             </p>
             <p className="text-sm text-muted-foreground mt-6">
-              Last updated September 27, 2026
+              Last updated December 26, 2026
             </p>
           </div>
         </section>
@@ -82,7 +92,7 @@ const Terms = () => {
                 </h2>
                 <div className="space-y-4 text-muted-foreground leading-relaxed">
                   {section.body.map((paragraph) => (
-                    <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name).replace("{legalName}", practice.legalName).replace("{emergencyInstructions}", practice.emergencyInstructions).replace("{phone}", practice.phone ?? "the number on our contact page")}</p>
+                    <p key={paragraph}>{paragraph.replace("{practiceName}", practice.name).replace("{legalName}", practice.legalName).replace("{emergencyInstructions}", practice.emergencyInstructions).replace("{email}", practice.email ?? "the practice").replace("{phone}", practice.phone ?? "the number on our contact page")}</p>
                   ))}
                 </div>
               </section>

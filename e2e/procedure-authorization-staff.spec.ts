@@ -178,6 +178,28 @@ test("schedule staff issue, separately verify and revoke an agent link before th
   await issue.click();
   await expect(dialog.getByText("Primary phone unverified", { exact: false })).toBeVisible();
   await expect(dialog.getByText(code)).toHaveCount(0);
+  await page.evaluate(() => {
+    const copied: string[] = [];
+    Object.assign(window, { copied, refuseCopy: true });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => {
+      if ((window as unknown as { refuseCopy: boolean }).refuseCopy) throw new Error("Synthetic refusal");
+      copied.push(text);
+    } } });
+  });
+  const copy = dialog.getByRole("button", { name: "Copy private link", exact: true });
+  await copy.click();
+  await expect(dialog.getByRole("button", { name: "Not copied", exact: true })).toBeVisible();
+  await expect(dialog.getByText("Copying failed. Check clipboard permissions", { exact: false })).toBeVisible();
+  await expect(dialog.getByText("Link copied.", { exact: false })).toHaveCount(0);
+  await page.evaluate(() => Object.assign(window, { refuseCopy: false }));
+  await copy.click();
+  await expect(dialog.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+  await expect(dialog.getByText("Link copied. The code stays separate.")).toBeVisible();
+  await expect(copy).toBeVisible();
+  const shared = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+  expect(shared).toHaveLength(1);
+  expect(shared[0]).toContain(token);
+  expect(shared[0]).not.toContain(code);
   await dialog.getByRole("button", { name: "Show separate code" }).click();
   await expect(dialog.getByText(code)).toBeVisible();
   await dialog.locator("summary").filter({ hasText: "Awaiting signature" }).click();

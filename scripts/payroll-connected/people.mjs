@@ -2,10 +2,10 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { API, APP, TREE, WORK, sql } from "./stack.mjs";
+import { API, APP, REPO, WORK, sql } from "./stack.mjs";
 import { ahead, aheadMs } from "./dates.mjs";
 
-const { chromium } = createRequire(path.join(TREE, "package.json"))("@playwright/test");
+const { chromium } = createRequire(path.join(REPO, "package.json"))("@playwright/test");
 
 /** RFC 6238 code: six digits, 30 seconds, SHA-1, as authenticator apps make it. */
 export function totp(secret, at = Date.now()) {

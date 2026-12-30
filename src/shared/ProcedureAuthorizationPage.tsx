@@ -3,6 +3,9 @@ import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePracticeFacts } from "@/shared/use-practice-facts";
+import { isEndOfLifeProcedure } from "@/config/crisis-support";
+import { CrisisSupport } from "./CrisisSupport";
+import { PrivacyLink } from "./PrivacyLink";
 import { sendProcedureAuthorization, type ProcedureAuthorizationAccess } from "./ProcedureAuthorizationAccess";
 import { AuthorizationRecord, AuthorizationScopeView, AuthorizationTime } from "./ProcedureAuthorizationDocument";
 import {
@@ -215,8 +218,10 @@ export default function ProcedureAuthorizationPage({ access }: PageProps) {
           {busy && <p role="status">Checking your request…</p>}
         </fieldset>
       </form>}
+      {record && isEndOfLifeProcedure(record.scope.procedure_name) && <CrisisSupport />}
       <div className="space-y-3 text-sm text-muted-foreground">
         <p>Need help or a new code? {practice.phone && <a className="font-medium text-primary underline" href={`tel:${practice.phone.replace(/\D/g, "")}`}>Call {practice.phone}</a>}</p>
+        <p><PrivacyLink /></p>
         {record && <Button type="button" variant="link" className="px-0" onClick={() => {
           access.retire(); clearPrivateDetails(); setClosed("Your private session has ended.");
         }}>Close private session</Button>}

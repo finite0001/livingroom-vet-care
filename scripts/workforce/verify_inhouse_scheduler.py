@@ -24,7 +24,7 @@ try:
     cron="select string_agg(to_jsonb(j)::text,'|'order by jobid)from cron.job j where jobname<>'payroll-audit-anchor';"
     unset={job:{k:v for k,v in ask(job).items() if k!='run_id'} for job in OTHERS};before=run(cron)
     run(f"select public.scheduler_dispatch('{JOB}');",'Unknown scheduler job')
-    part='begin;\n'+between('20261224181900','-- ---------- The daily summary of the audit log','\ncommit;')+'\ncommit;';run(part)
+    part='begin;\n'+between('20261227181900','-- ---------- The daily summary of the audit log','\ncommit;')+'\ncommit;';run(part)
 
     assert run(cron)==before and json.loads(run(f"select jsonb_build_array(schedule,command,active)from cron.job where jobname='{JOB}';"))==['15 13 * * *',f"select public.scheduler_dispatch('{JOB}')",False]
     run(part,'is not the version this migration expects');done('the job is on the timetable once a day, switched off, and no other job changed')

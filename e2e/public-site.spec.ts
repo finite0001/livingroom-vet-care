@@ -64,6 +64,38 @@ test("every public page agrees on dates, wording and what visitors can do", asyn
   await expect(page.getByRole("link", { name: visitButtonLabel, exact: true }).first()).toBeVisible();
 });
 
+test("public pages show their words at once and never hide them again", async ({ page }) => {
+  await publicPage(page);
+  // Follows how visible one element is, counting its parents, from the frame it first appears.
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    Object.assign(window, { __seen: seen });
+    const follow = () => {
+      const selector = location.hash ? "#contact-form form" : location.pathname === "/" ? 'main a[href*="contact"]' : "h1";
+      let node: Element | null = document.querySelector(selector);
+      if (node) {
+        let visible = 1;
+        for (; node; node = node.parentElement) visible *= Number(getComputedStyle(node).opacity);
+        seen.push(visible);
+      }
+      if (seen.length < 60) requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
+  });
+  const visibility = async (path: string) => {
+    await page.goto("about:blank");
+    await page.goto(path);
+    await page.waitForFunction(() => (window as unknown as { __seen: number[] }).__seen.length >= 60);
+    return page.evaluate(() => (window as unknown as { __seen: number[] }).__seen);
+  };
+  for (const path of ["/", "/contact#contact-form"]) expect(Math.min(...(await visibility(path))), path).toBe(1);
+  for (const path of ["/services", "/contact"]) {
+    const seen = await visibility(path);
+    expect(seen.every((value, frame) => frame === 0 || value >= seen[frame - 1]), path).toBe(true);
+    expect(seen.at(-1), path).toBe(1);
+  }
+});
+
 test("the brand fonts load from this site only", async ({ page }) => {
   await publicPage(page);
   const elsewhere: string[] = [];
@@ -179,7 +211,7 @@ test("service questions open and close, and each block has one contact button", 
   const question = page.getByRole("button", { name: "How does laser therapy work?" });
   await expect(question).toHaveAttribute("aria-expanded", "false");
   await question.click();
-  await expect(page.getByText(/The laser emits light energy/)).toBeVisible();
+  await expect(page.getByText(/Researchers are still studying/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ask a Question", exact: true })).toHaveCount(0);
 });
 

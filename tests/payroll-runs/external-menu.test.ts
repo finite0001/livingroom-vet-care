@@ -118,6 +118,6 @@ test("deductions: ready only when the calculation would say so, in the same word
   assert.equal(code("2027-01-08", set("IN_FORCE"), set("WAITING", "2027-01-22")), null);
   assert.deepEqual([code(null), code(null, set("UPCOMING"))], ["DEDUCTIONS_MISSING", null]);
   // The database says the same two sentences.
-  const sql = readFileSync(new URL("../../supabase/migrations/20261224180800_approval_lock.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/migrations/20261227180800_approval_lock.sql", import.meta.url), "utf8");
   for (const sets of [[], [set("WAITING")]]) assert.ok(sql.includes(`r.full_name||'${deductionReadiness(who, null, sets).message!.replace(who.name, "")}'`));
 });
