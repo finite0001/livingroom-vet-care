@@ -31,10 +31,12 @@ def payroll(payday,who,gross=20000,taxes=TAXES,pay=True):
     """An off-cycle payroll, approved and calculated. Returns its id and {person: paystub}."""
     r=special('OFF_CYCLE',{'payday':payday,'period':SPAN,'request':{'people':[{'staffId':w,'earnings':[{'kind':'REGULAR','hours':gross/2500,'cents':gross}]} for w in who]}});approve_run(r)
     rows=[stub(r,w,payday,SPAN['starts_on'],SPAN['ends_on'],gross,taxes) for w in who];write_stubs(r,rows,liabilities(r,payday,rows));return r,{s['staffId']:s for s in rows}
-def standing(who): return json.loads(run(f"select coalesce(jsonb_agg(s.id),'[]')from workforce.paystubs s where s.staff_id=any('{{{','.join(who)}}}'::uuid[])and s.payday>='{OLD}'and s.payday_year={Y-1} and s.correction_role is distinct from'REVERSAL'and not workforce.stub_corrected(s.id)and not workforce.superseded(s.run_id);"))
+def standing(who,since):
+    """Their paychecks from that payday on that still stand. An earlier one is not a later paycheck, and the races below can leave one."""
+    return json.loads(run(f"select coalesce(jsonb_agg(s.id),'[]')from workforce.paystubs s where s.staff_id=any('{{{','.join(who)}}}'::uuid[])and s.payday>='{since}'and s.payday_year={Y-1} and s.correction_role is distinct from'REVERSAL'and not workforce.stub_corrected(s.id)and not workforce.superseded(s.run_id);"))
 def back(r,who,records=None,payday=None,id=None,error=None,**k):
     """Take back staff pay, up to the save. records: a function of the new run's id."""
-    x=id or new();special('FIX_MISTAKE',{'payday':payday or OLD,'period':SPAN,'corrects_run_id':r,'reason':'Synthetic: checks not handed over','request':{'records':records(x),'reversesUnpaid':{'staffIds':who},'recalculatedStubIds':standing(who),**k}},id=x,error=error);return x
+    x=id or new();special('FIX_MISTAKE',{'payday':payday or OLD,'period':SPAN,'corrects_run_id':r,'reason':'Synthetic: checks not handed over','request':{'records':records(x),'reversesUnpaid':{'staffIds':who},'recalculatedStubIds':standing(who,payday or OLD),**k}},id=x,error=error);return x
 def back_bills(r,ids,error=None,id=None,request=None):
     x=id or new();special('FIX_MISTAKE',{'payday':OLD,'period':{'starts_on':OLD,'ends_on':OLD},'corrects_run_id':r,'reason':'Synthetic: checks not handed over','request':request or {'records':[],'recalculatedStubIds':[],'reversesUnpaid':{'paymentIds':ids}}},id=x,error=error);return x
 def finish(x,records):
