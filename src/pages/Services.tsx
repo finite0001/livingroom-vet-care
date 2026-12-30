@@ -21,15 +21,15 @@ const Services = () => {
           <div className="container">
             <div className="max-w-3xl">
               <p className="text-primary font-medium mb-3 animate-fade-up motion-reduce:animate-none">Our Services</p>
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 animate-fade-up motion-reduce:animate-none" style={{ animationDelay: "0.1s" }}>
+              <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 animate-fade-up motion-reduce:animate-none">
                 Planned{" "}
                 <span className="text-gradient-warm">Services</span>
               </h1>
-              <p className="text-lg text-muted-foreground leading-relaxed mb-8 animate-fade-up motion-reduce:animate-none" style={{ animationDelay: "0.2s" }}>
+              <p className="text-lg text-muted-foreground leading-relaxed mb-8 animate-fade-up motion-reduce:animate-none">
                 {practiceLaunchStatement} Explore our planned services below; availability and suitability for {visitTypes} will be confirmed before scheduling.
               </p>
               <Link to={practice.contactPath}>
-                <Button variant="default" size="lg" className="animate-fade-up motion-reduce:animate-none" style={{ animationDelay: "0.3s" }}>
+                <Button variant="default" size="lg" className="animate-fade-up motion-reduce:animate-none">
                   {visitButtonLabel}
                 </Button>
               </Link>

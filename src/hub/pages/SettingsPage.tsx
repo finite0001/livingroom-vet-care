@@ -96,7 +96,8 @@ function SignatureSection() {
           size="sm"
           variant="outline"
           className="w-full"
-          disabled={update.isPending}
+          pending={update.isPending}
+          pendingLabel="Saving…"
           onClick={() =>
             update.mutate(value, {
               onSuccess: () => toast.success("Signature saved"),
@@ -104,7 +105,7 @@ function SignatureSection() {
             })
           }
         >
-          {update.isPending ? "Saving…" : "Save signature"}
+          Save signature
         </Button>
       </CardContent>
     </Card>

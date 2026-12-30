@@ -320,14 +320,12 @@ const Contact = () => {
               </p>
               <h1
                 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 animate-fade-up motion-reduce:animate-none"
-                style={{ animationDelay: "0.1s" }}
               >
                 We'd Love to{" "}
                 <span className="text-gradient-warm">Hear From You</span>
               </h1>
               <p
                 className="text-lg text-muted-foreground leading-relaxed animate-fade-up motion-reduce:animate-none"
-                style={{ animationDelay: "0.2s" }}
               >
                 {practiceLaunchStatement} Tell us whether you are interested in{" "}
                 {visitTypes}.
@@ -341,7 +339,7 @@ const Contact = () => {
           <div className="container">
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
               {/* Form */}
-              <ScrollReveal variant="fadeLeft" className="lg:col-span-3">
+              <div className="lg:col-span-3">
                 <Card variant="warm" className="h-full">
                   <CardContent className="p-8 sm:p-10">
                     {sent ? (
@@ -631,13 +629,10 @@ const Contact = () => {
                     )}
                   </CardContent>
                 </Card>
-              </ScrollReveal>
+              </div>
 
               {/* Contact Info Sidebar */}
-              <ScrollReveal
-                variant="fadeRight"
-                className="lg:col-span-2 space-y-6"
-              >
+              <div className="lg:col-span-2 space-y-6">
                 {/* Phone, Email & Address */}
                 <Card variant="elevated">
                   <CardContent className="p-6 space-y-5">
@@ -707,8 +702,7 @@ const Contact = () => {
                     </p>
                   </CardContent>
                 </Card>
-
-              </ScrollReveal>
+              </div>
             </div>
           </div>
         </section>

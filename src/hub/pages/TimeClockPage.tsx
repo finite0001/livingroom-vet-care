@@ -166,7 +166,7 @@ export default function TimeClockPage() {
                       </p>
                     </div>
                     {isOpen(s)
-                      ? <Badge variant="secondary" className="gap-1.5"><span className="inline-block h-2 w-2 rounded-full bg-success animate-pulse" />Active</Badge>
+                      ? <Badge variant="secondary" className="gap-1.5"><span className="inline-block h-2 w-2 rounded-full bg-success" />Active</Badge>
                       : (
                         <div className="flex items-center gap-3">
                           <span className="tabular-nums text-muted-foreground">{fmtHm(durationSeconds(s, now))}</span>
