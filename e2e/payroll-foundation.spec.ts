@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { syntheticToken } from "./fixtures/payroll-session";
 
 const backend = "http://127.0.0.1:54321";
 const actor = "11111111-1111-4111-8111-111111111111";
@@ -27,7 +28,7 @@ async function fixture(page: Page) {
   };
   const claims = { sub: actor, exp, role: "authenticated", aud: "authenticated" };
   const session = {
-    access_token: `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.synthetic`,
+    access_token: syntheticToken(claims),
     refresh_token: "synthetic", token_type: "bearer", expires_in: 3600, expires_at: exp, user,
   };
   await page.addInitScript((value) => localStorage.setItem("sb-127-auth-token", JSON.stringify(value)), session);

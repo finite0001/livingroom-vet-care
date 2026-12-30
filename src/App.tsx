@@ -32,6 +32,8 @@ const Vaccinations = lazy(() => import("./pages/services/Vaccinations"));
 // Hub imports
 import { AuthProvider } from "@/hub/contexts/AuthContext";
 import { ProtectedRoute } from "@/hub/components/layout/ProtectedRoute";
+import { SignedInShell } from "@/hub/components/layout/SignedInShell";
+import { TwoStepLayout } from "@/hub/components/layout/TwoStepLayout";
 import { AppShell } from "@/hub/components/layout/AppShell";
 import { CloudTalkPhoneDock } from "@/hub/features/cloudtalk/CloudTalkPhoneDock";
 import { cloudtalkEnabled } from "@/config/cloudtalk";
@@ -76,6 +78,22 @@ const AdminDashboardPage = lazy(() => import("@/hub/pages/AdminDashboardPage"));
 const ClinicSettingsPage = lazy(() => import("@/hub/features/clinic-settings/ClinicSettingsPage"));
 const SettingsPage = lazy(() => import("@/hub/pages/SettingsPage"));
 const PayrollPage = lazy(() => import("@/hub/features/payroll/PayrollPage"));
+const PayrollSetupPage = lazy(() => import("@/hub/features/payroll/setup/SetupPage"));
+const PeoplePayPage = lazy(() => import("@/hub/features/payroll/setup/PeoplePayPage"));
+const MyPayDetailsPage = lazy(() => import("@/hub/features/payroll/setup/MyPayDetailsPage"));
+const ContractorsPage = lazy(() => import("@/hub/features/payroll/setup/ContractorsPage"));
+const FinishRunPage = lazy(() => import("@/hub/features/payroll/run/FinishRunPage"));
+const ApprovePage = lazy(() => import("@/hub/features/payroll/run/ApprovePage"));
+const MorePayPage = lazy(() => import("@/hub/features/payroll/run/MorePayPage"));
+const MyPaystubsPage = lazy(() => import("@/hub/features/payroll/stubs/MyPaystubsPage"));
+const RunPaystubsPage = lazy(() => import("@/hub/features/payroll/stubs/RunPaystubsPage"));
+const PayrollYearPage = lazy(() => import("@/hub/features/payroll/year/YearPage"));
+const PayrollDuePage = lazy(() => import("@/hub/features/payroll/due/DuePage"));
+const FilingsPage = lazy(() => import("@/hub/features/payroll/filings/FilingsPage"));
+const BooksPage = lazy(() => import("@/hub/features/payroll/books/BooksPage"));
+const AccountantAccessPage = lazy(() => import("@/hub/features/payroll/audit/AccessPage"));
+const AccountantGate = lazy(() => import("@/hub/features/account/AccountantGate"));
+const TwoStepPage = lazy(() => import("@/hub/features/account/TwoStepPage"));
 const PeoplePage = lazy(() => import("@/hub/features/workforce/PeoplePage"));
 const WorkforcePage = lazy(() => import("@/hub/features/workforce/WorkforcePage"));
 const TimeClockPage = lazy(() => import("@/hub/pages/TimeClockPage"));
@@ -128,6 +146,14 @@ const router = createBrowserRouter(createRoutesFromElements(
               <Route path="/hub/login" element={<HubLoginPage />} />
               <Route path="/hub/reset-password" element={<ResetPasswordPage />} />
 
+              {/* Signed in, staff or not: two-step sign-in, and the outside accountant's read-only view. */}
+              <Route element={<SignedInShell />}>
+                <Route path="/hub/account/two-step" element={<TwoStepPage />} />
+              </Route>
+              <Route element={<SignedInShell bare />}>
+                <Route path="/hub/team/payroll/accountant" element={<AccountantGate />} />
+              </Route>
+
               {/* Hub protected routes */}
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppShell />}>
@@ -176,6 +202,22 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="/hub/team/time-off" element={<WorkforcePage />} />
                   <Route path="/hub/team/people" element={<PeoplePage />} />
                   <Route path="/hub/team/payroll" element={<PayrollPage />} />
+                  <Route element={<TwoStepLayout />}>
+                    <Route path="/hub/team/payroll/setup" element={<PayrollSetupPage />} />
+                    <Route path="/hub/team/payroll/people-setup" element={<PeoplePayPage />} />
+                    <Route path="/hub/team/payroll/my-details" element={<MyPayDetailsPage />} />
+                    <Route path="/hub/team/payroll/contractors" element={<ContractorsPage />} />
+                    <Route path="/hub/team/payroll/run/:runId" element={<FinishRunPage />} />
+                    <Route path="/hub/team/payroll/approve/:kind/:id" element={<ApprovePage />} />
+                    <Route path="/hub/team/payroll/more" element={<MorePayPage />} />
+                    <Route path="/hub/team/payroll/due" element={<PayrollDuePage />} />
+                    <Route path="/hub/team/payroll/filings" element={<FilingsPage />} />
+                    <Route path="/hub/team/payroll/books" element={<BooksPage />} />
+                    <Route path="/hub/team/payroll/year/:year" element={<PayrollYearPage />} />
+                    <Route path="/hub/team/payroll/accountant-access" element={<AccountantAccessPage />} />
+                  </Route>
+                  <Route path="/hub/team/payroll/paystubs" element={<MyPaystubsPage />} />
+                  <Route path="/hub/team/payroll/run/:runId/paystubs" element={<RunPaystubsPage />} />
                   <Route path="/hub/timesheet" element={<MyTimePage />} />
                   <Route path="/hub/tools/record-requests" element={<RecordsRequestsPage />} />
                   <Route path="/hub/tools/record-requests/:id" element={<RecordsRequestsPage />} />

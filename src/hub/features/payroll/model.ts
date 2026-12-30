@@ -135,6 +135,8 @@ const decided = { id: uuid, staff_id: uuid, reason: z.string(), reverses_id: uui
 export const overviewSchema = z.object({
   me: uuid,
   can_pay: z.boolean(),
+  /** A pay manager signed in with only a password was given their own rows alone. */
+  two_step_needed: z.boolean().optional(),
   can_close: z.boolean(),
   can_submit: z.boolean(),
   staff: z.array(z.object({ id: uuid, name: z.string(), active: z.boolean() })),

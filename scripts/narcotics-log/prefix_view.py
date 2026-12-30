@@ -74,6 +74,21 @@ WORKFORCE_STEPS = {
     241: "20261224180200_pto_accrual.sql",
     242: "20261224180300_payroll_handoff.sql",
     243: "20261224180400_payroll_codes.sql",
+    244: "20261224180500_employer_tax_settings.sql",
+    245: "20261224180600_employee_tax_profiles.sql",
+    246: "20261224180700_sensitive_store.sql",
+    247: "20261224180800_approval_lock.sql",
+    248: "20261224180900_paystubs_liabilities.sql",
+    249: "20261224181000_deposits_filings.sql",
+    250: "20261224181100_audit_chain.sql",
+    251: "20261224181200_auditor_access.sql",
+    252: "20261224181300_special_runs.sql",
+    253: "20261224181400_payment_records.sql",
+    254: "20261224181500_people_setup.sql",
+    255: "20261224181600_payment_setup.sql",
+    256: "20261224181700_filing_accounting.sql",
+    257: "20261224181800_tax_year_readiness.sql",
+    258: "20261224181900_older_reads_two_step.sql",
 }
 SUCCESSOR_STEPS = {**PROCEDURE_STEPS, **WORKFORCE_STEPS}
 CURRENT_COUNT = max(SUCCESSOR_STEPS)

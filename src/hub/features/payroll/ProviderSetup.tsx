@@ -1,3 +1,4 @@
+import { errorText } from "./errors";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,9 +41,9 @@ export function ProviderSetup({ data, pending, act }: ProviderSetupProps) {
       ) : query.isError ? (
         <div role="alert" className="space-y-2">
           <p>
-            {provider} setup could not load. {query.error.message}
+            {provider} setup could not load. {errorText(query.error)}
           </p>
-          <Button className="min-h-11" onClick={() => void query.refetch()}>
+          <Button onClick={() => void query.refetch()}>
             Retry
           </Button>
         </div>
@@ -53,7 +54,7 @@ export function ProviderSetup({ data, pending, act }: ProviderSetupProps) {
           onSubmit={(event) => {
             event.preventDefault();
             const codes = readForm(event.currentTarget, fields);
-            void act(() => saveProviderCodes(provider, codes, query.data.version), `${provider} setup saved.`);
+            void act(() => saveProviderCodes(provider, codes, query.data.version), `${provider} setup saved.`, true);
           }}
         >
           <div className="grid gap-4 md:grid-cols-2">
@@ -91,7 +92,7 @@ export function ProviderSetup({ data, pending, act }: ProviderSetupProps) {
               );
             })}
           </div>
-          <Button type="submit" className="min-h-11" disabled={pending}>
+          <Button type="submit" disabled={pending}>
             Save setup
           </Button>
         </form>

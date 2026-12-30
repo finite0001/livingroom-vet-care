@@ -38,7 +38,7 @@ export function Review({ content }: { content: PayrollContent }) {
   if (people.size === 0) return <p>No one has hours or pay in this period.</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Open each person and compare. Salaried hours are for information; your payroll provider already has the salary.</p>
+      <p className="text-sm text-muted-foreground">Open each person and compare. Salaried hours are for information only.</p>
       {[...people].map(([id, name]) => {
         const lines = content.lines.filter((l) => l.staff_id === id);
         const extras = [

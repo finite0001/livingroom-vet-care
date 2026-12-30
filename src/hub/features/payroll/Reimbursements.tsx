@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { dollarsToCents } from "../workforce/people-model";
 import { WorkforceForm } from "../workforce/WorkforceForm";
 import { Decisions } from "./Decisions";
@@ -27,6 +29,7 @@ function Summary({ item, data, name }: SummaryProps) {
 }
 
 export function Reimbursements({ data, pending, send }: SectionProps) {
+  const [adding, setAdding] = useState(false);
   const live = (id: string) => data.reimbursements.some((a) => a.reverses_id === id && (a.status === "PENDING" || a.status === "APPROVED"));
   return (
     <section id="reimbursements" className="scroll-mt-20 space-y-3">
@@ -39,8 +42,13 @@ export function Reimbursements({ data, pending, send }: SectionProps) {
           <Decisions item={r} kind="reimbursement" periodId={r.period_id} data={data} reversed={live(r.id)} pending={pending} send={send} />
         </article>
       ))}
+      {!adding ? (
+        <Button variant="outline" onClick={() => setAdding(true)}>
+          Add a reimbursement
+        </Button>
+      ) : (
       <WorkforceForm
-        title="Add a reimbursement"
+        title="New reimbursement"
         button="Add reimbursement"
         pending={pending}
         fields={[
@@ -60,6 +68,7 @@ export function Reimbursements({ data, pending, send }: SectionProps) {
           )
         }
       />
+      )}
     </section>
   );
 }

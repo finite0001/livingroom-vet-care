@@ -1,5 +1,7 @@
 # Set up Auris for payroll
 
+**An outside provider is no longer the plan.** The app now works out payroll itself. Use this page only while a provider name is saved on Time & leave.
+
 Auris was called Heartland Payroll. It calculates tax, pays people and files. This app prepares the approved hours and pay.
 
 The app makes one Excel file per pay period. A person uploads it to Auris. There is no automatic connection.
@@ -19,7 +21,7 @@ The app makes one Excel file per pay period. A person uploads it to Auris. There
 2. **In Auris, check the minutes setting.** Open Payroll, Payroll Settings, Time Entry Options. "Time Entry in Minutes" must be **No**. If it is Yes, Auris reads 8.45 as 8 hours 45 minutes.
 3. **In this app, fill in setup.**
    - On Time & leave, set the payroll provider to `Auris`.
-   - On Payroll, under Employees at your payroll provider, enter each person's Auris employee number. It is on their Employees, General, Summary page. Never enter a Social Security number.
+   - On Payroll, under Employees at your payroll provider, enter each person's Auris employee number. It is on their Employees, General, Summary page. Do not put a Social Security number in this box. The app stores those encrypted, shows only the last four digits, and takes them only on the pay details screens.
    - Under Auris setup, copy the Legal value, the PayGroup value and each column heading exactly. For an amount you would rather type in, choose Enter by hand instead.
    - Anything left blank says "Needs setup". The file stays blocked if this payroll needs it.
 4. **Do a trial with your Auris specialist.** Upload one file and choose Validate. Do not process it. If Auris rejects the file, open your own Auris spreadsheet and type the numbers in from the app's review.

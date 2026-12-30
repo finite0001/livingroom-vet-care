@@ -4,6 +4,12 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { twoStepHelp } from "@/hub/features/account/two-step";
+import { TwoStepRequired } from "@/hub/features/account/TwoStepRequired";
+import { LoadErrorState } from "@/hub/components/shared/LoadErrorState";
+import { LoadingState } from "@/hub/components/shared/LoadingState";
+import { NativeSelect } from "@/components/ui/native-select";
+import { errorText } from "./errors";
 import { workforceCommand } from "../workforce/api";
 import { payrollCommand, readPayrollPeriod, readProviderCodes } from "./api";
 import { adapterFor, clearedAmounts, fileName, prepareFile } from "./adapters";
@@ -20,6 +26,7 @@ import {
   type PeriodDetail,
 } from "./model";
 import { Review } from "./Review";
+import { FinishRun } from "./run/FinishRun";
 import type { Act, SectionProps, Send } from "./types";
 
 const when = (value: string) => new Date(value).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" });
@@ -51,16 +58,11 @@ function CheckList({ checks }: { checks: PayrollCheck[] }) {
           <li key={`${c.code}-${c.staff_id}-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border p-3 text-sm">
             <Icon aria-hidden className={c.blocks ? "h-4 w-4 shrink-0 text-destructive" : "h-4 w-4 shrink-0 text-warning"} />
             <span className="min-w-0 flex-1 basis-48">{c.message}</span>
-            {link &&
-              (link.to.startsWith("#") ? (
-                <a href={link.to} className="inline-flex min-h-11 items-center underline">
-                  {link.label}
-                </a>
-              ) : (
-                <Link to={link.to} className="inline-flex min-h-11 items-center underline">
-                  {link.label}
-                </Link>
-              ))}
+            {link && (
+              <Button asChild variant="outline">
+                {link.to.startsWith("#") ? <a href={link.to}>{link.label}</a> : <Link to={link.to}>{link.label}</Link>}
+              </Button>
+            )}
           </li>
         );
       })}
@@ -69,11 +71,12 @@ function CheckList({ checks }: { checks: PayrollCheck[] }) {
 }
 
 interface FreezeProps {
+  outside: boolean;
   detail: PeriodDetail;
   pending: boolean;
   send: Send;
 }
-function Freeze({ detail, pending, send }: FreezeProps) {
+function Freeze({ outside, detail, pending, send }: FreezeProps) {
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [reason, setReason] = useState("");
   const latest = detail.runs[0];
@@ -82,7 +85,7 @@ function Freeze({ detail, pending, send }: FreezeProps) {
   if (latest && !detail.changed)
     return (
       <p className="flex items-center gap-2 text-sm">
-        <CheckCircle2 aria-hidden className="h-4 w-4 text-success" /> Version {latest.version} is frozen and up to date.
+        <CheckCircle2 aria-hidden className="h-4 w-4 text-success" /> These hours are saved and up to date.
       </p>
     );
   return (
@@ -90,7 +93,7 @@ function Freeze({ detail, pending, send }: FreezeProps) {
       className="space-y-3"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (await send("freeze", { period_id: detail.id, version: latest?.version ?? 0, reason }, requestId, "Payroll frozen.")) {
+        if (await send("freeze", { period_id: detail.id, version: latest?.version ?? 0, reason }, requestId, "Hours saved.")) {
           setRequestId(crypto.randomUUID());
           setReason("");
         }
@@ -98,19 +101,19 @@ function Freeze({ detail, pending, send }: FreezeProps) {
     >
       <p className="text-sm text-muted-foreground">
         {latest
-          ? `Something changed after version ${latest.version}. Freeze a new version before downloading.`
-          : "Freezing saves these numbers so later edits cannot change them."}
+          ? `Something changed after the hours were saved. Save them again before ${outside ? "downloading" : "approving"}.`
+          : "Saving keeps these numbers so later edits cannot change them."}
       </p>
       {latest && (
         <label className="block space-y-1 text-sm">
           <span>What changed?</span>
-          <Input required maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} className="h-11" />
+          <Input required maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       )}
-      <Button type="submit" className="min-h-11" disabled={pending || blocked}>
-        {latest ? `Freeze version ${latest.version + 1}` : "Freeze payroll"}
+      <Button type="submit" disabled={pending || blocked}>
+        Save these hours
       </Button>
-      {blocked && <p className="text-sm text-muted-foreground">Fix the problems in step 2 first.</p>}
+      {blocked && <p className="text-sm text-muted-foreground">Fix the problems above first.</p>}
     </form>
   );
 }
@@ -140,9 +143,9 @@ function Download({ data, detail, run, pending, act }: DownloadProps) {
     return (
       <div role="alert" className="space-y-2 text-sm">
         <p>
-          {provider} setup could not load. {codes.error.message}
+          {provider} setup could not load. {errorText(codes.error)}
         </p>
-        <Button className="min-h-11" onClick={() => void codes.refetch()}>
+        <Button onClick={() => void codes.refetch()}>
           Retry
         </Button>
       </div>
@@ -160,13 +163,13 @@ function Download({ data, detail, run, pending, act }: DownloadProps) {
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap gap-x-4">
-          <a href="#provider-codes" className="inline-flex min-h-11 items-center underline">
-            Open {provider} setup
-          </a>
-          <a href="#employee-matches" className="inline-flex min-h-11 items-center underline">
-            Match employees
-          </a>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <a href="#provider-codes">Open {provider} setup</a>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="#employee-matches">Match employees</a>
+          </Button>
         </div>
       </div>
     );
@@ -193,7 +196,7 @@ function Download({ data, detail, run, pending, act }: DownloadProps) {
       </ol>
       {detail.changed && !detail.submission && (
         <p role="alert" className="text-sm text-destructive">
-          Something changed after this version was frozen. Freeze a new version first.
+          Something changed after the hours were saved. Save them again first.
         </p>
       )}
       {last && (
@@ -225,7 +228,7 @@ function Download({ data, detail, run, pending, act }: DownloadProps) {
         </div>
       )}
       {run.content.rows.length === 0 && <p className="text-sm">No one has hours or extra pay, so the file has only column names. {provider} already has the salaries.</p>}
-      <Button className="min-h-11" variant={last ? "outline" : "default"} disabled={pending || (detail.changed && !detail.submission)} onClick={() => void act(download, "File downloaded and logged.")}>
+      <Button variant={last ? "outline" : "default"} disabled={pending || (detail.changed && !detail.submission)} onClick={() => void act(download, "File downloaded and logged.")}>
         {last ? "Download again" : `Download for ${provider}`}
       </Button>
     </div>
@@ -279,9 +282,9 @@ function Submitted({ detail, run, canSubmit, pending, act }: SubmitProps) {
         >
           <label className="space-y-1">
             <span>Gross wages shown by the provider (optional)</span>
-            <Input inputMode="decimal" value={gross} onChange={(e) => setGross(e.target.value)} className="h-11" />
+            <Input inputMode="decimal" value={gross} onChange={(e) => setGross(e.target.value)} />
           </label>
-          <Button type="submit" className="min-h-11" disabled={pending}>
+          <Button type="submit" disabled={pending}>
             {saved ? "Save provider total" : "Mark submitted"}
           </Button>
         </form>
@@ -290,9 +293,9 @@ function Submitted({ detail, run, canSubmit, pending, act }: SubmitProps) {
   );
 }
 
-function History({ detail }: { detail: PeriodDetail }) {
+function History({ detail, outside }: { detail: PeriodDetail; outside: boolean }) {
   const old = detail.old_summary;
-  if (!detail.runs.length && !old) return <p className="text-sm">Nothing has been frozen yet.</p>;
+  if (!detail.runs.length && !old) return <p className="text-sm">No hours have been saved yet.</p>;
   return (
     <ul className="space-y-3 text-sm">
       {detail.runs.map((run) => (
@@ -302,14 +305,24 @@ function History({ detail }: { detail: PeriodDetail }) {
             {detail.submission?.run_id === run.id && " · Submitted"}
           </p>
           <p className="text-muted-foreground">
-            Frozen {when(run.created_at)} by {run.created_by ?? "a manager"}. {run.reason}
+            Saved {when(run.created_at)} by {run.created_by ?? "a manager"}. {run.reason}
           </p>
-          {run.exports.length === 0 && <p>Not downloaded.</p>}
+          {outside && run.exports.length === 0 && <p>Not downloaded.</p>}
           {run.exports.map((e) => (
             <p key={e.id}>
-              Downloaded for {e.provider} on {when(e.created_at)} by {e.created_by ?? "a manager"}. File fingerprint <code className="break-all text-xs">{e.file_sha256}</code>
+              Downloaded for {e.provider} on {when(e.created_at)} by {e.created_by ?? "a manager"}.
             </p>
           ))}
+          {run.exports.length > 0 && (
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center underline">Show technical details</summary>
+              {run.exports.map((e) => (
+                <code key={e.id} className="block break-all text-xs">
+                  {e.file_sha256}
+                </code>
+              ))}
+            </details>
+          )}
           <details>
             <summary className="flex min-h-11 cursor-pointer items-center underline">Show saved numbers</summary>
             <Review content={run.content} />
@@ -351,10 +364,12 @@ interface PeriodStepsProps extends SectionProps {
 }
 export function PeriodSteps({ data, pending, act, send }: PeriodStepsProps) {
   // Start on the oldest period that still needs work, then stay there: submitting must not jump to another period.
+  // With no outside provider set, the app finishes payroll itself. Those runs are never "submitted", so start on the latest ended period.
+  const outside = Boolean(data.provider);
   const [chosen, setChosen] = useState<string | null>(() => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver" }).format(new Date());
     const waiting = data.periods.filter((p) => !p.submitted && p.ends_on < today);
-    return waiting[waiting.length - 1]?.id ?? null;
+    return (outside ? waiting[waiting.length - 1] : waiting[0])?.id ?? null;
   });
   const period = data.periods.find((p) => p.id === chosen) ?? data.periods[0];
   const query = useQuery({
@@ -366,9 +381,9 @@ export function PeriodSteps({ data, pending, act, send }: PeriodStepsProps) {
     return (
       <section className="space-y-2 rounded-xl border bg-card p-4">
         <p>No pay periods yet.</p>
-        <Link to="/hub/team/time-off" className="inline-flex min-h-11 items-center underline">
-          Create a pay period
-        </Link>
+        <Button asChild variant="outline">
+          <Link to="/hub/team/time-off">Create a pay period</Link>
+        </Button>
       </section>
     );
   const detail = query.data;
@@ -378,53 +393,91 @@ export function PeriodSteps({ data, pending, act, send }: PeriodStepsProps) {
   const notes = checks.filter((c) => !c.blocks);
   // Once submitted, show what was sent rather than today's recalculation.
   const shown = detail?.submission ? run?.content : detail?.preview;
+  // With no outside provider, saving the hours hands over to the pay run's own steps: one list of steps, not two.
+  const finishing = !outside && !!run && detail?.state === "CLOSED";
+  let count = 1;
+  const next = () => ++count;
+  const picker = (
+    <div className="grid gap-3 md:grid-cols-2">
+      <label className="space-y-1 text-sm">
+        <span>Pay period</span>
+        <NativeSelect value={period.id} onChange={(e) => setChosen(e.target.value)}>
+          {data.periods.map((p) => (
+            <option key={p.id} value={p.id}>
+              {periodLabel(p)} · {p.submitted ? "Submitted" : p.run_version ? "Hours saved" : p.state === "OPEN" ? "Open" : "Closed"}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+      <form
+        key={`${period.id}-${period.payday_version}`}
+        className="flex items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const payday = String(new FormData(event.currentTarget).get("payday"));
+          void send("payday", { payday, version: period.payday_version }, period.id, "Payday saved.");
+        }}
+      >
+        <label className="flex-1 space-y-1 text-sm">
+          <span>Payday (within 10 days of {shortDay(period.ends_on)})</span>
+          <Input name="payday" type="date" required min={period.ends_on} defaultValue={period.payday ?? ""} disabled={period.submitted} />
+        </label>
+        <Button type="submit" variant="outline" disabled={pending || period.submitted}>
+          Save
+        </Button>
+      </form>
+    </div>
+  );
+  const earlier = detail && (detail.runs.length > 0 || detail.old_summary) && (
+    <details className="rounded-xl border bg-card px-4">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm">Saved versions</summary>
+      <div className="pb-4">
+        <History detail={detail} outside={outside} />
+      </div>
+    </details>
+  );
   return (
     <div className="space-y-4">
-      <Step number={1} title="Pay period" id="payday">
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="space-y-1 text-sm">
-            <span>Pay period</span>
-            <select value={period.id} onChange={(e) => setChosen(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3">
-              {data.periods.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {periodLabel(p)} · {p.submitted ? "Submitted" : p.run_version ? `Frozen v${p.run_version}` : p.state === "OPEN" ? "Open" : "Closed"}
-                </option>
-              ))}
-            </select>
-          </label>
-          <form
-            key={`${period.id}-${period.payday_version}`}
-            className="flex items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const payday = String(new FormData(event.currentTarget).get("payday"));
-              void send("payday", { payday, version: period.payday_version }, period.id, "Payday saved.");
-            }}
-          >
-            <label className="flex-1 space-y-1 text-sm">
-              <span>Payday (within 10 days of {shortDay(period.ends_on)})</span>
-              <Input name="payday" type="date" required min={period.ends_on} defaultValue={period.payday ?? ""} disabled={period.submitted} className="h-11" />
-            </label>
-            <Button type="submit" variant="outline" className="min-h-11" disabled={pending || period.submitted}>
-              Save
-            </Button>
-          </form>
-        </div>
-      </Step>
-      {query.isPending ? (
-        <p role="status">Loading this pay period…</p>
-      ) : query.isError ? (
-        <div role="alert" className="space-y-2">
-          <p>This pay period could not load. {query.error.message}</p>
-          <Button className="min-h-11" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
-        </div>
+      {finishing ? (
+        <section id="payday" aria-label="Pay period" className="scroll-mt-20 rounded-xl border bg-card p-4">
+          {picker}
+        </section>
       ) : (
-        detail && (
+        <Step number={1} title="Pay period" id="payday">
+          {picker}
+        </Step>
+      )}
+      {query.isPending ? (
+        <LoadingState label="Loading this pay period…" />
+      ) : query.isError && twoStepHelp.needed(errorText(query.error)) ? (
+        <TwoStepRequired />
+      ) : query.isError ? (
+        <LoadErrorState label="This pay period" detail={errorText(query.error)} onRetry={() => void query.refetch()} />
+      ) : (
+        detail &&
+        (finishing ? (
+          <>
+            {detail.changed && (
+              <section aria-label="Save the hours again" className="space-y-3 rounded-xl border border-warning bg-card p-4">
+                {blockers.length > 0 && <CheckList checks={blockers} />}
+                <Freeze key={period.id} outside={outside} detail={detail} pending={pending} send={send} />
+              </section>
+            )}
+            <FinishRun key={run.id} runId={run.id} />
+            {shown && (
+              <details className="rounded-xl border bg-card px-4">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm">Hours behind these paychecks</summary>
+                <div className="pb-4">
+                  <Review content={shown} />
+                </div>
+              </details>
+            )}
+            {earlier}
+          </>
+        ) : (
           <>
             {!detail.submission && (
-              <Step number={2} title={detail.state === "OPEN" ? "Fix problems and close" : "Fix problems"}>
+              <Step number={next()} title={detail.state === "OPEN" ? "Fix problems and close" : "Fix problems"}>
                 {blockers.length > 0 ? (
                   <CheckList checks={blockers} />
                 ) : (
@@ -434,13 +487,13 @@ export function PeriodSteps({ data, pending, act, send }: PeriodStepsProps) {
                 )}
                 {notes.length > 0 && (
                   <div className="space-y-2">
-                    <h3 className="text-sm font-medium">Check before submitting</h3>
+                    <h3 className="text-sm font-medium">{outside ? "Check before submitting" : "Check before saving"}</h3>
                     <CheckList checks={notes} />
                   </div>
                 )}
                 {detail.state === "OPEN" &&
                   (data.can_close ? (
-                    <Button className="min-h-11" disabled={pending || blockers.length > 0} onClick={() => void act(() => workforceCommand("close_period", {}, period.id), "Pay period closed.")}>
+                    <Button disabled={pending || blockers.length > 0} onClick={() => void act(() => workforceCommand("close_period", {}, period.id), "Pay period closed.")}>
                       Close pay period
                     </Button>
                   ) : (
@@ -448,33 +501,25 @@ export function PeriodSteps({ data, pending, act, send }: PeriodStepsProps) {
                   ))}
               </Step>
             )}
-            {shown && (
-              <Step number={3} title="Review each person">
-                <Review content={shown} />
+            {(shown || detail.state === "CLOSED") && (
+              <Step number={next()} title="Check the hours">
+                {shown && <Review content={shown} />}
+                {detail.state === "CLOSED" && <Freeze key={period.id} outside={outside} detail={detail} pending={pending} send={send} />}
               </Step>
             )}
-            {detail.state === "CLOSED" && (
-              <Step number={4} title="Freeze">
-                <Freeze key={period.id} detail={detail} pending={pending} send={send} />
-              </Step>
-            )}
-            {run && (
+            {run && outside && (
               <>
-                <Step number={5} title="Download">
+                <Step number={next()} title="Download">
                   <Download data={data} detail={detail} run={run} pending={pending} act={act} />
                 </Step>
-                <Step number={6} title="Mark submitted">
+                <Step number={next()} title="Mark submitted">
                   <Submitted key={`${run.id}-${detail.submission?.version ?? 0}`} detail={detail} run={run} canSubmit={data.can_submit} pending={pending} act={act} />
                 </Step>
               </>
             )}
-            {detail.state === "CLOSED" && (
-              <Step number={7} title="History">
-                <History detail={detail} />
-              </Step>
-            )}
+            {detail.state === "CLOSED" && earlier}
           </>
-        )
+        ))
       )}
     </div>
   );

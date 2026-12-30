@@ -183,3 +183,32 @@ verify_jwt = true
 # Private administrator call drafts require their own default-off processing scope.
 [functions.clinical-call-note-process]
 verify_jwt = true
+
+# Staff JWT at the gateway; each handler also verifies the user and its RPCs authorize. Every payroll flag defaults off.
+[functions.payroll-calculate]
+verify_jwt = true
+[functions.payroll-files]
+verify_jwt = true
+[functions.payroll-accounting]
+verify_jwt = true
+[functions.payroll-due]
+verify_jwt = true
+[functions.payroll-approvals]
+verify_jwt = true
+
+# Scheduled worker; the handler checks the caller's server key itself.
+[functions.payroll-audit-anchor]
+verify_jwt = false
+
+# Signed-in staff and the key-rotation job, whose server key is not a JWT; the handler checks each itself.
+[functions.payroll-sensitive]
+verify_jwt = false
+
+# Signed-in callers and the scheduled tax watcher; the handler checks each itself.
+[functions.payroll-law]
+verify_jwt = false
+
+# Two-step sign-in with an authenticator app, for local stacks. Payroll requires it. Hosted projects keep their own setting.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

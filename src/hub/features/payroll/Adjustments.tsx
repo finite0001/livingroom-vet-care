@@ -1,9 +1,12 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { WorkforceForm } from "../workforce/WorkforceForm";
 import { Decisions } from "./Decisions";
 import { adjustmentKinds, money, periodLabel, signedCents } from "./model";
 import type { SectionProps } from "./types";
 
-export function Adjustments({ data, pending, send }: SectionProps) {
+export function Adjustments({ data, pending, send, open = false, canAdd = true }: SectionProps & { open?: boolean; canAdd?: boolean }) {
+  const [adding, setAdding] = useState(open);
   const name = (id: string) => data.staff.find((s) => s.id === id)?.name ?? "Staff";
   const period = (id: string) => {
     const found = data.periods.find((p) => p.id === id);
@@ -14,7 +17,7 @@ export function Adjustments({ data, pending, send }: SectionProps) {
   return (
     <section id="adjustments" className="scroll-mt-20 space-y-3">
       <h2 className="font-display text-xl">Adjustments</h2>
-      <p className="text-sm text-muted-foreground">Fix a closed pay period by paying or deducting the difference in an open one.</p>
+      <p className="text-sm text-muted-foreground">Pay or take off a difference from a closed pay period on a later regular paycheck.</p>
       {data.adjustments.length === 0 && <p className="text-sm">No adjustments yet.</p>}
       {data.adjustments.map((a) => (
         <article key={a.id} className="space-y-2 rounded-xl border bg-card p-4">
@@ -27,8 +30,13 @@ export function Adjustments({ data, pending, send }: SectionProps) {
           <Decisions item={a} kind="adjustment" periodId={a.target_period_id} data={data} reversed={live(a.id)} pending={pending} send={send} />
         </article>
       ))}
+      {!canAdd ? null : !adding ? (
+        <Button variant="outline" onClick={() => setAdding(true)}>
+          Add an adjustment
+        </Button>
+      ) : (
       <WorkforceForm
-        title="Add an adjustment"
+        title="New adjustment"
         description="Use a minus sign to deduct. For missed rest breaks, add the time as regular or overtime hours."
         button="Add adjustment"
         pending={pending}
@@ -60,6 +68,7 @@ export function Adjustments({ data, pending, send }: SectionProps) {
           );
         }}
       />
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { syntheticToken, twoStepRefusal } from "./fixtures/payroll-session";
 
 const backend = "http://127.0.0.1:54321";
 const actor = "11111111-1111-4111-8111-111111111111";
@@ -16,7 +17,7 @@ interface Command {
 }
 
 /** Synthetic manager session and an in-memory PTO backend. Nothing leaves this browser. */
-async function fixture(page: Page) {
+async function fixture(page: Page, { passwordOnly = false } = {}) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const user = {
     id: actor, aud: "authenticated", role: "authenticated", email: "synthetic@example.test",
@@ -27,7 +28,11 @@ async function fixture(page: Page) {
     access_token: `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.synthetic`,
     refresh_token: "synthetic", token_type: "bearer", expires_in: 3600, expires_at: exp, user,
   };
-  await page.addInitScript((value) => localStorage.setItem("sb-127-auth-token", JSON.stringify(value)), session);
+  // Signed in with the password alone, with an authenticator app set up.
+  const signIn = { aal: "aal1" as "aal1" | "aal2" };
+  const withFactor = { ...user, factors: [{ id: "factor", factor_type: "totp", status: "verified", friendly_name: "Authenticator app", created_at: now, updated_at: now }] };
+  const lowered = () => ({ ...session, access_token: syntheticToken(claims, signIn.aal), user: withFactor });
+  await page.addInitScript((value) => localStorage.setItem("sb-127-auth-token", JSON.stringify(value)), passwordOnly ? lowered() : session);
   const person = (staff_id: string, name: string) => ({
     staff_id, name, active: true, enrolled_on: switchOn, employment_type: "HOURLY",
     assignments: [] as Record<string, unknown>[], rate: null as number | null, cap: null as number | null,
@@ -86,8 +91,13 @@ async function fixture(page: Page) {
   await page.route(`${backend}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (value: unknown) => route.fulfill({ json: value });
-    if (path === "/auth/v1/user") return json(user);
-    if (path === "/auth/v1/token") return json(session);
+    if (path === "/auth/v1/user") return json(passwordOnly ? withFactor : user);
+    if (path === "/auth/v1/token") return json(passwordOnly ? lowered() : session);
+    if (path === "/auth/v1/factors/factor/challenge") return json({ id: "challenge", type: "totp", expires_at: exp });
+    if (path === "/auth/v1/factors/factor/verify") {
+      signIn.aal = "aal2";
+      return json(lowered());
+    }
     if (path === "/rest/v1/profiles") return json([{
       id: actor, first_name: "Synthetic", last_name: "Avery", full_name: "Synthetic Avery", role: "ADMIN", is_active: true,
     }]);
@@ -101,7 +111,14 @@ async function fixture(page: Page) {
     if (path.endsWith("/team_read")) return json({
       can_manage: true, staff: [], posts: [], tasks: [], events: [], my_milestones: null, milestones: [], rotations: [],
     });
-    if (path.endsWith("/workforce_time_rules_read")) return json({ today, standards: [], types: [], staff: [] });
+    if (path.endsWith("/workforce_time_rules_read"))
+      return json({ today, standards: [], types: [], staff: passwordOnly ? [{ id: coworker, name: "Synthetic Casey", current: null }] : [] });
+    if (path.endsWith("/workforce_time_rules_command")) {
+      const body: Command = route.request().postDataJSON();
+      if (signIn.aal !== "aal2") return route.fulfill({ status: 403, json: twoStepRefusal.json });
+      commands.push(body);
+      return json({ id: body.p_id, action: body.p_action });
+    }
     if (path.endsWith("/workforce_pto_setup")) return state.failSetup
       ? route.fulfill({ status: 503, json: { message: "Synthetic PTO read failed" } })
       : json(setup);
@@ -204,4 +221,26 @@ test("a failed PTO read stays an error with a retry", async ({ page }) => {
   state.failSetup = false;
   await pto.getByRole("button", { name: "Retry" }).click();
   await expect(pto.getByRole("region", { name: "PTO needs setup" })).toBeVisible();
+});
+
+test("a save that needs the code keeps what was typed and goes through once it is entered", async ({ page }) => {
+  const state = await fixture(page, { passwordOnly: true });
+  await page.goto("/hub/team/time-off");
+  await page.getByRole("button", { name: "Policies & setup" }).click();
+  const form = page.locator("form", { has: page.getByLabel("Starts", { exact: true }) });
+  await form.getByLabel("Employee").selectOption(coworker);
+  await form.getByLabel("Type").selectOption({ index: 1 });
+  await form.getByLabel("Starts", { exact: true }).fill(switchOn);
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("Not saved yet: this needs your sign-in code.", { exact: false })).toBeVisible();
+  await form.getByRole("button", { name: "Enter your code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(form.getByText("Code accepted.", { exact: false })).toBeVisible();
+  // Nothing was saved by itself, and nothing typed was lost.
+  expect(state.commands).toEqual([]);
+  await expect(form.getByLabel("Starts", { exact: true })).toHaveValue(switchOn);
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("Saved.")).toBeVisible();
+  expect(state.commands.map((c) => [c.p_action, c.p_data.staff_id, c.p_data.effective_from])).toEqual([["employment_type", coworker, switchOn]]);
 });

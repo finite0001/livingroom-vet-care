@@ -6,7 +6,8 @@ begin;
 create table workforce.paydays(
  period_id uuid primary key references workforce.periods(id),payday date not null,version integer not null default 1,
  updated_by uuid not null,updated_at timestamptz not null default now());
--- How each provider knows each person. Names and the provider's employee ID only; never Social Security numbers or bank details.
+-- How each provider knows each person. This table holds names and the provider's employee ID only; Social Security numbers
+-- and bank details are stored separately and encrypted (20261224180700).
 create table workforce.payroll_employees(
  provider text not null check(length(provider)between 1 and 150 and provider=lower(btrim(provider))),staff_id uuid not null references public.profiles(id),
  external_employee_id text check(length(external_employee_id)between 1 and 100 and external_employee_id!~'^\s*\d{3}[- ]?\d{2}[- ]?\d{4}\s*$'),

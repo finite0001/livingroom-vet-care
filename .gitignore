@@ -58,3 +58,7 @@ test-results/
 
 # Reproducible source-only CLI framing generated before the owned rehearsal.
 /scripts/narcotics-log/cli-framing.json
+
+# Python bytecode embeds local folder paths
+__pycache__/
+*.pyc

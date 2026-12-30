@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { AccessGuard } from "./AccessGuard";
+import { StaffUnavailable } from "./StaffUnavailable";
 import type { LoginRedirectState } from "@/hub/lib/safe-redirect";
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 }
 
 export function ProtectedRoute({ requiredRole }: Props) {
-  const { user, profile, roles, authError, refreshProfile, loading, hasRole, signOut } = useAuth();
+  const { user, profile, roles, authError, loading, hasRole, signOut } = useAuth();
   const location = useLocation();
 
   // A staff member whose account was deactivated mid-session still holds a valid
@@ -42,18 +43,7 @@ export function ProtectedRoute({ requiredRole }: Props) {
     return <Navigate to="/hub/login" replace state={state} />;
   }
 
-  if (!profile || !roles.length || authError) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="max-w-sm space-y-4 text-foreground">
-          <h1 className="text-xl font-semibold">Staff access unavailable</h1>
-          <p role="alert" className="text-sm text-muted-foreground">{authError || "An active staff profile is required. Contact an administrator."}</p>
-          <button className="mr-4 text-primary underline" onClick={() => void refreshProfile()}>Retry</button>
-          <button className="text-primary underline" onClick={() => void signOut().catch(() => { window.location.assign("/hub/login"); })}>Back to sign in</button>
-        </div>
-      </main>
-    );
-  }
+  if (!profile || !roles.length || authError) return <StaffUnavailable />;
 
   if (roleDenied) {
     return <Navigate to="/hub" replace />;

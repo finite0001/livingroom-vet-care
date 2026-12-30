@@ -81,6 +81,22 @@ Set these per Supabase project with the Supabase dashboard/CLI secret store.
 | `PRESCRIPTION_VERIFICATION_ISSUANCE_ENABLED` | `prescription-verification` | Only `true` allows new seals with public checks enabled. Turn this off to pause printing new sealed originals while retaining existing checks. See [paper verification commissioning](procedure-operations.md#commission-paper-verification). |
 | `LOVABLE_API_KEY` | Retired 2026-09-30 | Only `suggest-replies` read it, and that function was deleted. Unset it. |
 | `TWILIO_WEBHOOK_URL` | Retired 2026-09-30 | Only the legacy `twilio-webhook` slug read it; that slug is now an inert 410 stub. Twilio callbacks use `TWILIO_INBOUND_WEBHOOK_URL` and `TWILIO_STATUS_CALLBACK_URL`. Unset it. |
+| `SUPABASE_SECRET_KEYS` | Server workers, including `payroll-sensitive` (key change), `payroll-law` (watcher) and `payroll-audit-anchor` | JSON set of the project's `sb_secret_…` keys accepted from a scheduled or operator call. Provided by the platform. |
+| `PAYROLL_INHOUSE_ENABLED` | Every `payroll-*` function | Main switch. Only `true` enables; unset means off. Each function also needs its own flag below. |
+| `PAYROLL_SENSITIVE_ENABLED` | `payroll-sensitive` | Only `true` enables; unset means off. |
+| `PAYROLL_CALCULATE_ENABLED` | `payroll-calculate` | Only `true` enables; unset means off. |
+| `PAYROLL_FILES_ENABLED` | `payroll-files` | Only `true` enables; unset means off. |
+| `PAYROLL_ACCOUNTING_ENABLED` | `payroll-accounting` | Only `true` enables; unset means off. |
+| `PAYROLL_AUDIT_ANCHOR_ENABLED` | `payroll-audit-anchor` | Only `true` enables; unset means off. A pay manager or the server worker key may call it; only the worker sends email. |
+| `PAYROLL_AUDIT_ANCHOR_EMAIL` | The scheduled audit summary | The one address it goes to, such as the outside accountant. Missing, the scheduled run answers 503. Also uses `APP_ENV`, `OUTBOUND_DELIVERY_MODE`, `OUTBOUND_TEST_EMAILS` (test mode), `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_REPLY_TO` and `AGENTMAIL_INBOX_ADDRESS` as above. |
+| `PAYROLL_DUE_ENABLED` | `payroll-due` | Only `true` enables; unset means off. |
+| `PAYROLL_APPROVALS_ENABLED` | `payroll-approvals` | Only `true` enables; unset means off. |
+| `PAYROLL_LAW_ENABLED` | `payroll-law` | Only `true` enables; unset means off. The function checks each caller itself. |
+| `PAYROLL_QBO_POSTING_ENABLED` | `payroll-accounting` | Leave unset. No QuickBooks poster is connected in this source. |
+| `PAYROLL_FIELD_KEYS` | Storing or reading Social Security and bank numbers | Server-only JSON object `{"<key id>":"<base64 key>"}`, each key 32 random bytes. Keep old keys while any stored value uses them. |
+| `PAYROLL_FIELD_ACTIVE_KEY_ID` | same | Id in `PAYROLL_FIELD_KEYS` used for new values. |
+| `PAYROLL_FINGERPRINT_KEY` | same | Server-only base64 key, 32 random bytes, different from every field key. |
+| `PAYROLL_FUNDING_ACCOUNT` | Bank files from `payroll-files` | Server-only JSON with `routingNumber`, `accountNumber` and `accountType` (`CHECKING` or `SAVINGS`) of the account that pays. Never in Git or chat. |
 
 ## Provider Ownership Gates
 

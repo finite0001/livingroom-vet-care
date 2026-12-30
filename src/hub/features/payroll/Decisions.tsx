@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { periodLabel, type PayrollOverview } from "./model";
 import type { Send } from "./types";
 
@@ -36,7 +37,7 @@ export function Decisions({ item, kind, periodId, data, reversed, pending, send 
         (item.created_by === data.me ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-muted-foreground">Another pay manager must approve this.</p>
-            <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => decide("WITHDRAWN")}>
+            <Button variant="outline" disabled={pending} onClick={() => decide("WITHDRAWN")}>
               Withdraw
             </Button>
           </div>
@@ -44,16 +45,16 @@ export function Decisions({ item, kind, periodId, data, reversed, pending, send 
           <p className="text-sm text-muted-foreground">This pays you, so another pay manager must approve it.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button className="min-h-11" disabled={pending} onClick={() => decide("APPROVED")}>
+            <Button disabled={pending} onClick={() => decide("APPROVED")}>
               Approve
             </Button>
-            <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => decide("DENIED")}>
+            <Button variant="outline" disabled={pending} onClick={() => decide("DENIED")}>
               Deny
             </Button>
           </div>
         ))}
       {item.status === "APPROVED" && !reversed && !reversing && (
-        <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => setReversing(true)}>
+        <Button variant="outline" disabled={pending} onClick={() => setReversing(true)}>
           Reverse
         </Button>
       )}
@@ -71,24 +72,24 @@ export function Decisions({ item, kind, periodId, data, reversed, pending, send 
         >
           <label className="space-y-1 text-sm">
             <span>Pay period for the reversal</span>
-            <select required value={target} onChange={(e) => setTarget(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3">
+            <NativeSelect required value={target} onChange={(e) => setTarget(e.target.value)}>
               <option value="">Choose…</option>
               {targets.map((p) => (
                 <option key={p.id} value={p.id}>
                   {periodLabel(p)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="space-y-1 text-sm">
             <span>Reason</span>
-            <Input required maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} className="h-11" />
+            <Input required maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <Button type="submit" className="min-h-11" disabled={pending}>
+            <Button type="submit" disabled={pending}>
               Add reversal
             </Button>
-            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setReversing(false)}>
+            <Button type="button" variant="ghost" onClick={() => setReversing(false)}>
               Cancel
             </Button>
           </div>

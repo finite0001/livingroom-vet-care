@@ -51,6 +51,8 @@ export const payrollSchema = z.object({
 });
 export const peopleSchema = z.object({
   can_pay: z.boolean(),
+  /** A pay manager signed in with only a password was given their own rows alone. */
+  two_step_needed: z.boolean().optional(),
   staff: z.array(z.object({ id: uuid, name: z.string() })),
   rates: z.array(payRateSchema),
   bonuses: z.array(bonusSchema),

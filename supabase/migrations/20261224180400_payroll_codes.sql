@@ -1,6 +1,6 @@
 -- Names this account uses at its payroll provider, such as column headings and the pay group. Copied by a person from the
 -- provider; nothing here has a default. A provider with no saved codes stays "Needs setup" and its file cannot be made.
--- Never Social Security numbers, bank details or passwords. Runs after 20261224180300 (payroll handoff).
+-- Do not enter Social Security numbers, bank details or passwords here. Runs after 20261224180300 (payroll handoff).
 begin;
 create table workforce.payroll_codes(
  provider text primary key check(length(provider)between 1 and 150 and provider=lower(btrim(provider))),

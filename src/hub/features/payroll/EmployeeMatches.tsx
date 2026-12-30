@@ -12,7 +12,7 @@ export function EmployeeMatches({ data, pending, send }: SectionProps) {
       <p className="text-sm text-muted-foreground">
         {data.provider
           ? `Enter each name exactly as ${data.provider} shows it. ${needsNumber ? "The file also needs each employee number." : "The employee ID is optional unless two people share a name."} Never enter a Social Security number.`
-          : "Payroll provider: needs setup. You can still review and freeze payroll."}
+          : "Payroll provider: needs setup. You can still review and save payroll."}
       </p>
       {!data.provider && (
         <Link to="/hub/team/time-off" className="inline-flex min-h-11 items-center underline">

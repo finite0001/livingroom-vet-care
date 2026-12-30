@@ -1,0 +1,36 @@
+{
+  "kind": "deposits-filings-cli249-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 248,
+  "migration_count": 249,
+  "migration": "20261224181000_deposits_filings.sql",
+  "framing": {
+    "bytes": 19407,
+    "sha256": "4692dce8c5d55164163cdb945adcb28d3aec6a49b3418b077922e0dbf4998e19",
+    "statement_count": 18,
+    "compact_array_sha256": "b39a4c02f5d2cb04ec0032854d70c92fa3c3203bd6296d1c10ccc0fb222f5787",
+    "postgres_array_sha256": "e0181a00033d699734576354ee5fadf7d815be12869d33aaaeb2fb816a51d33b",
+    "postgres_array_bytes": 19601,
+    "statement_sha256s": [
+      "e61f9fc8ccb7f92caccac104832a979631949cb2391da0faa7723f1a068d5a39",
+      "c1f05707e1009f70082232ca5e56f8abe68f5becb03e57e40e7b97061ade6893",
+      "9bef42ac23371574785cada2739200c65c47cb27caa8e5a86b07a0bbe0514ecd",
+      "3bc07b7b496c726f3c95313f9871e1dd8db5333e450019679a20f7e16e96a04a",
+      "5f2bc35f545568ba4d268a62f5b7dcaeb8e7a1e236fd073b833f1b8003b603cc",
+      "3d1cca61cff5823424d33d61f8bea47d5cc6ef465cf00a2cd0f772587f84d83f",
+      "7ee3c5bc21ad27a313fe03f8e770999e3b6b1603e47cbbd2417ebd9934a0151b",
+      "3ec5621153dffb824013cfc86fe35b5a0d0728ca87fa233ad8d8c86addd1c5ed",
+      "6eacde2a3a697634493936732d542de850d75dcecb0e2ace11317574b8b39b1d",
+      "c3247b65796cd4609c20b67c857e7f2eff6571f28cd97da1f2b438740eee8124",
+      "dd8e7862f4f358e249480fb8cd84a3faea5ba94db42a83cec1c9dbbe90eac039",
+      "9413e2ac3de21551afa363f330eb82a55fb075b292110ca055443a30ce9249ce",
+      "b387425044396152e7d15ee4820268ac8de65b2312710dd8bc4302c426792b46",
+      "332267da873a31a4b6320f55ac7fa2c22b960186e02dfd974ce1d8ae79df4d05",
+      "6f026339793ad58c49ae82756d205d85e167a2672289054aec3647a836aa1de6",
+      "1b87ac8e5ebc42771e492d80cbe19ff8022be9ac1f6361c14c7effd18eea0197",
+      "bedd81726124605e0d9a6aecbbef6c0d612d8e0a883f0d781b439681be7267ac",
+      "9505cacb7c710ed17125fcc6cb3669e8ddca6c8cd8af6a31f6b3cd64604c3098"
+    ]
+  },
+  "database_operations": 0
+}

@@ -1,10 +1,13 @@
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
+import { WaitingForYou } from "@/hub/features/payroll/WaitingForYou";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { twoStepHelp } from "@/hub/features/account/two-step";
+import { TwoStepRequired } from "@/hub/features/account/TwoStepRequired";
 import {
   peopleCommand,
   readPeople,
@@ -86,6 +89,15 @@ export default function PeoplePage() {
         path="/hub/team/people"
         description="Private employee documents and assigned management tools."
       />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline">
+          <Link to="/hub/team/payroll/paystubs">My paystubs</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/hub/team/payroll/my-details">My pay details</Link>
+        </Button>
+      </div>
+      {d && <WaitingForYou staff={d.staff} />}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -94,6 +106,8 @@ export default function PeoplePage() {
       {notice && <p role="status">{notice}</p>}
       {query.isPending ? (
         <p>Loading private staff records…</p>
+      ) : d?.two_step_needed || (query.isError && twoStepHelp.needed(query.error.message)) ? (
+        <TwoStepRequired />
       ) : query.isError ? (
         <div role="alert">
           <p>{query.error.message}</p>

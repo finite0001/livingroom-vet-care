@@ -56,7 +56,7 @@ export default function WorkforcePage() {
   // Time Clock links here with ?tab=time&fix=<shift> to open a correction already filled in.
   const [params, setParams] = useSearchParams();
   const fixId = params.get("fix");
-  const [tab, setTab] = useState(params.get("tab") === "time" ? "time" : "leave");
+  const [tab, setTab] = useState(["time", "access"].includes(params.get("tab") ?? "") ? params.get("tab")! : "leave");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -834,29 +834,41 @@ export default function WorkforcePage() {
                 <WorkforceForm
                   title="Assign approver permissions"
                   pending={pending}
+                  finishAfterCode
+                  // In the address, so setting up an authenticator leads back to the same person and choices.
+                  onNeedsCode={(v) =>
+                    setParams(
+                      { tab: "access", person: str(v, "staff_id"), time: v.time_manager ? "1" : "", pay: v.pay_manager ? "1" : "" },
+                      { replace: true },
+                    )
+                  }
                   fields={[
-                    staffField,
+                    { ...staffField, value: params.get("person") },
                     {
                       name: "time_manager",
                       label: "Approve time and leave",
                       type: "checkbox",
+                      value: params.get("time") === "1",
                     },
                     {
                       name: "pay_manager",
                       label: "Manage private pay and benefits",
                       type: "checkbox",
+                      value: params.get("pay") === "1",
                     },
                   ]}
-                  submit={(v) =>
-                    perform(
+                  submit={async (v) => {
+                    const saved = await perform(
                       "access",
                       {
                         time_manager: Boolean(v.time_manager),
                         pay_manager: Boolean(v.pay_manager),
                       },
                       str(v, "staff_id"),
-                    )
-                  }
+                    );
+                    if (saved && params.has("person")) setParams({ tab: "access" }, { replace: true });
+                    return saved;
+                  }}
                 />
                 {d.access.map((a) => (
                   <p key={a.staff_id}>
