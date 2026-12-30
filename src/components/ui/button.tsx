@@ -6,7 +6,7 @@ import { SwapLabel } from "@/components/ui/swap-label";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition duration-fast active:scale-[var(--button-press)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:[--button-press:1] aria-disabled:[--button-press:1] aria-[haspopup=menu]:[--button-press:1] [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -15,7 +15,7 @@ const buttonVariants = cva(
         outline: "border-[length:var(--outline-width)] border-outline bg-outline-surface text-outline-foreground hover:bg-outline-hover hover:text-outline-hover-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-soft",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "[--button-press:1] text-primary underline-offset-4 hover:underline",
         // Tabs and filters. Forest marks the current choice, so terracotta is
         // left for the one action on the screen.
         segment: "bg-transparent text-muted-foreground hover:bg-card hover:text-foreground",
