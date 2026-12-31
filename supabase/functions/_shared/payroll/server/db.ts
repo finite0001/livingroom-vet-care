@@ -26,7 +26,7 @@ import type { SensitiveField } from "./crypto.ts";
 import { SENSITIVE_FIELDS } from "./crypto.ts";
 import type { Check, Row } from "./shape.ts";
 import {
-  amount, anyText, cents, count, day, digest, flag, instant, last4, list, maybe, oneOf, orNull, row, shape, ShapeError, text, uuid,
+  amount, anyText, cents, count, day, digest, flag, instant, last4, list, maybe, oneOf, orNull, personName, row, shape, ShapeError, text, uuid,
 } from "./shape.ts";
 
 export interface RpcClient {
@@ -247,11 +247,11 @@ export interface RunContent {
   estimated_gross_cents: number | null;
 }
 const runLine = shape<RunLine>({
-  staff_id: uuid, name: text, week_start: day, week_from: day, week_until: day, employment_type: orNull(text), basis: orNull(text), amount_cents: orNull(count),
+  staff_id: uuid, name: personName, week_start: day, week_from: day, week_until: day, employment_type: orNull(text), basis: orNull(text), amount_cents: orNull(count),
   regular_hours: amount, overtime_hours: amount, rest_premium_hours: amount, salary_days: count,
 });
 const runRow = shape<RunRow>({
-  staff_id: uuid, name: text, employment_type: orNull(text), basis: orNull(text), rate_cents: orNull(count), regular_hours: amount, overtime_hours: amount,
+  staff_id: uuid, name: personName, employment_type: orNull(text), basis: orNull(text), rate_cents: orNull(count), regular_hours: amount, overtime_hours: amount,
   sick_hours: amount, pto_hours: amount, holiday_hours: amount, bonus_cents: cents, adjustment_cents: cents, reimbursement_cents: cents,
 });
 function listOrEmpty<T>(check: Check<T>): Check<T[]> {
@@ -466,7 +466,8 @@ const internationalTransfer = shape<InternationalTransfer>({
 const paymentFacts = shape<Omit<PaymentInputs, "approvalNeeded" | "takenBack" | "paymentStarted" | "sendingAgain" | "contractorTotals">>({
   runId: uuid, kind: oneOf(RUN_KINDS), payday: day, approved: flag, written: flag, stubs: list(eitherPaystub),
   staff: list(shape<PaymentInputs["staff"][number]>({
-    staffId: uuid, displayName: text, method: staffMethod, requestedMethod: orNull(staffMethod), methodReason: orNull(text),
+    // A blank name is let through here: the batch refuses to pay that person and says why.
+    staffId: uuid, displayName: anyText, method: staffMethod, requestedMethod: orNull(staffMethod), methodReason: orNull(text),
     destinations: list(shape({ account: accountRef, rule: splitRule })),
   })),
   contractorPayments: list(contractorPayment), form1099NecThresholdCents: orNull(count),
@@ -478,7 +479,7 @@ const paymentFacts = shape<Omit<PaymentInputs, "approvalNeeded" | "takenBack" | 
   reissues: list(shape<ReissueInput>({ staffId: uuid, stubId: text, amountCents: count, method: staffMethod, account: orNull(accountRef), effectiveDate: day, keyPart: text, memo: anyText })),
   internationalTransfers: list(internationalTransfer),
   accounts: list(shape<PayeeAccount>({
-    accountId: uuid, last4, fingerprint: digest, ownerId: uuid, ownerName: text, accountType: oneOf(["CHECKING", "SAVINGS"] as const),
+    accountId: uuid, last4, fingerprint: digest, ownerId: uuid, ownerName: personName, accountType: oneOf(["CHECKING", "SAVINGS"] as const),
     holder: oneOf(["CONSUMER", "BUSINESS"] as const), confirmedAt: orNull(instant), holdUntil: instant,
   })),
   approval: orNull(shape({ batchHash: digest, totalCents: count })),
@@ -633,7 +634,7 @@ export interface LawSignature extends YearSignoff {
 const lawSignature: Check<LawSignature> = (v, p) => {
   const o = row(v, p);
   const id = uuid(o.id, `${p}.id`);
-  const name = text(o.signed_by, `${p}.signed_by`);
+  const name = personName(o.signed_by, `${p}.signed_by`);
   return {
     // A person has one signature that counts per year, so its id tells people apart even when two share a name.
     id, name, signedBy: `${name} ${id}`,
@@ -662,7 +663,7 @@ const lawClinic = (v: unknown, confirmed: boolean, p: string): ClinicYearFacts =
 };
 const lawFacts: Check<LawFacts> = (v, p) => {
   const r = row(v, p);
-  const confirmation = orNull(shape<{ confirmed: boolean; confirmed_by: string | null }>({ confirmed: flag, confirmed_by: orNull(text) }))(r.deposit_schedule_confirmed, `${p}.deposit_schedule_confirmed`);
+  const confirmation = orNull(shape<{ confirmed: boolean; confirmed_by: string | null }>({ confirmed: flag, confirmed_by: orNull(personName) }))(r.deposit_schedule_confirmed, `${p}.deposit_schedule_confirmed`);
   const confirmed = confirmation?.confirmed === true;
   return {
     year: count(r.year, `${p}.year`),
@@ -672,7 +673,7 @@ const lawFacts: Check<LawFacts> = (v, p) => {
     reviews: list((x, q): LawFacts["reviews"][number] => {
       const o = row(x, q);
       return {
-        key: text(o.key, `${q}.key`), year: count(o.year, `${q}.year`), reviewedOn: day(o.reviewed_on, `${q}.reviewed_on`), reviewedBy: text(o.reviewed_by, `${q}.reviewed_by`),
+        key: text(o.key, `${q}.key`), year: count(o.year, `${q}.year`), reviewedOn: day(o.reviewed_on, `${q}.reviewed_on`), reviewedBy: personName(o.reviewed_by, `${q}.reviewed_by`),
         result: oneOf(["UNCHANGED", "UPDATED", "PROBLEM"] as const)(o.result, `${q}.result`),
         tablesVersion: text(o.tables_version, `${q}.tables_version`), note: anyText(o.note, `${q}.note`),
       };
@@ -805,7 +806,7 @@ const runPayments = (v: unknown): RunPayments => {
     outstanding: list((x, p): RunPayments["outstanding"][number] => {
       const o = row(x, p);
       return {
-        payeeId: text(o.payee_id, `${p}.payee_id`), payeeKind: oneOf(["STAFF", "CONTRACTOR", "AGENCY"] as const)(o.payee_kind, `${p}.payee_kind`), name: orNull(text)(o.name, `${p}.name`),
+        payeeId: text(o.payee_id, `${p}.payee_id`), payeeKind: oneOf(["STAFF", "CONTRACTOR", "AGENCY"] as const)(o.payee_kind, `${p}.payee_kind`), name: orNull(personName)(o.name, `${p}.name`),
         paymentId: orNull(text)(o.payment_id, `${p}.payment_id`), amountCents: orNull(cents)(o.amount_cents, `${p}.amount_cents`), problem: text(o.problem, `${p}.problem`), reason: text(o.reason, `${p}.reason`),
       };
     })(r.outstanding, "payments_read.outstanding"),
@@ -1118,14 +1119,14 @@ export function createGateway(service: RpcClient, caller: RpcClient, aal: string
       })(await call(caller, "payroll_contractors_read", {}), "contractors");
     },
     async staffNames() {
-      return list((v, p) => ({ staffId: uuid(row(v, p).staff_id, `${p}.staff_id`), name: orNull(text)(row(v, p).name, `${p}.name`) ?? "Unnamed" }))(await call(caller, "payroll_staff_info_read", { p_staff: null }), "staff_info");
+      return list((v, p) => ({ staffId: uuid(row(v, p).staff_id, `${p}.staff_id`), name: orNull(personName)(row(v, p).name, `${p}.name`) ?? "Unnamed" }))(await call(caller, "payroll_staff_info_read", { p_staff: null }), "staff_info");
     },
     async waitingForMe() {
       return list((v, p): WaitingItem => {
         const r = row(v, p);
         return {
           kind: oneOf(WAITING_KINDS)(r.kind, `${p}.kind`), id: text(r.id, `${p}.id`), version: orNull(count)(r.version, `${p}.version`), payday: orNull(day)(r.payday, `${p}.payday`), staffId: orNull(uuid)(r.staff_id, `${p}.staff_id`),
-          name: orNull(text)(r.name, `${p}.name`), askedBy: orNull(text)(r.asked_by, `${p}.asked_by`), askedAt: text(r.asked_at, `${p}.asked_at`), totalCents: orNull(cents)(r.total_cents, `${p}.total_cents`),
+          name: orNull(personName)(r.name, `${p}.name`), askedBy: orNull(personName)(r.asked_by, `${p}.asked_by`), askedAt: text(r.asked_at, `${p}.asked_at`), totalCents: orNull(cents)(r.total_cents, `${p}.total_cents`),
         };
       })(await call(caller, "payroll_waiting_for_me", {}), "waiting");
     },

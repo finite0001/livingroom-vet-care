@@ -263,6 +263,8 @@ export function buildPaymentBatch(input: BuildPaymentBatchInput): BuildPaymentBa
   const items: PaymentItem[] = [];
   if (!input.runId) problems.push(invalid("The pay run has no id."));
 
+  // No check or deposit goes out without a name, whatever kind of payment it is.
+  if (input.staff.some((s) => !s.displayName.trim())) problems.push(invalid("Someone on this payroll has no name on their staff account. An administrator needs to add it before anyone here can be paid."));
   const staffById = new Map(input.staff.map((s) => [s.staffId, s]));
   const base = { runId: input.runId, status: "PENDING" as PaymentStatus, tax: null };
 

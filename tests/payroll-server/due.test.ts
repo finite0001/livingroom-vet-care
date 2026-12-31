@@ -123,6 +123,23 @@ test("the figures for a return come from the server, with names and no account o
   assert.equal((await s.ask({ kind: "FILING_FIGURES", year: 2027, taskId: "FORM_941:nope" })).json.code, "NO_SUCH_RETURN");
 });
 
+test("a staff account with a blank name does not stop anyone's return", async () => {
+  const inputs = await filingInputs();
+  const s = start({ liabilities: [MAY], deposits: [deposit()] }, {
+    payroll_filing_inputs: () => inputs,
+    payroll_staff_info_read: () => [{ staff_id: STAFF_A, name: "Synthetic Person A" }, { staff_id: STAFF_B, name: "" }],
+  }, new Date("2027-07-06T16:00:00Z"));
+  const list: DueResponse = (await s.ask({ kind: "DUE" })).json;
+  for (const filing of list.filings.filter((f) => f.periodEnd <= "2027-06-30")) {
+    const answer = await s.ask({ kind: "FILING_FIGURES", year: 2027, taskId: filing.key });
+    assert.equal(answer.status, 200, `${filing.key}: ${answer.text}`);
+  }
+  const state = await s.ask({ kind: "FILING_FIGURES", year: 2027, taskId: list.filings.find((f) => f.recordAs.form === "CO UI" && f.periodEnd === "2027-06-30")!.key });
+  assert.deepEqual(state.json.tables[0].rows.map((r: string[]) => r[0]).sort(), ["Synthetic Person A", "Unnamed"]);
+  const checks = await s.ask({ kind: "YEAR_CHECKS", year: 2027 });
+  assert.equal(checks.status, 200, checks.text);
+});
+
 test("tax held back from a contractor: a payment and Form 945, or what to enter first", async () => {
   const cents = 300_000;
   const held = owed("2027-05-14", cents, { agency: "IRS_945", return_period_end: "2027-12-31", content: { runId: RUN, payday: "2027-05-14", agency: "IRS_945", returnPeriodEnd: "2027-12-31", lines: [{ code: "BACKUP_WH", cents }], cents } });

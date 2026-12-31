@@ -21,6 +21,8 @@ const fail = (path: string): never => {
 export const row: Check<Row> = (v, p) => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Row) : fail(p));
 export const text: Check<string> = (v, p) => (typeof v === "string" && v !== "" ? v : fail(p));
 export const anyText: Check<string> = (v, p) => (typeof v === "string" ? v : fail(p));
+/** A staff account can have a blank name. One blank must not stop everyone else's page. */
+export const personName: Check<string> = (v, p) => (anyText(v, p).trim() === "" ? "Unnamed" : (v as string));
 export const flag: Check<boolean> = (v, p) => (typeof v === "boolean" ? v : fail(p));
 export const uuid: Check<string> = (v, p) => (typeof v === "string" && UUID.test(v) ? v : fail(p));
 export const cents: Check<number> = (v, p) => (typeof v === "number" && Number.isSafeInteger(v) ? v : fail(p));

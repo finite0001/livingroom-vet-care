@@ -57,6 +57,19 @@ test("the bank file is built, recorded by hash, and returned", async () => {
   for (const secret of [ACCOUNT_A, ACCOUNT_B, ROUTING, FUNDING]) assert.ok(!rest.includes(secret));
 });
 
+test("someone with no name on their account is not paid, and the reason says what to do", async () => {
+  const { inputs, hash } = await paymentInputs();
+  const staff = (inputs.staff as Record<string, unknown>[]).map((p) => (p.staffId === STAFF_B ? { ...p, displayName: " " } : p));
+  const s = start({ payroll_payment_inputs: () => ({ ...inputs, staff }), payroll_sensitive_fetch: () => [] });
+  for (const body of [{ kind: "PAYMENTS_PREVIEW" }, { kind: "BANK_FILE", batchHash: hash }]) {
+    const answer = await s.ask({ runId: RUN, ...body });
+    assert.deepEqual([answer.status, answer.json.code], [409, "CANNOT_BUILD"], answer.text);
+    assert.match(answer.json.problems[0].message, /no name on their staff account/);
+  }
+  assert.equal(s.db.count("payroll_sensitive_fetch"), 0);
+  assert.equal(s.db.count("payroll_file_record"), 0);
+});
+
 test("a file already taken is not handed out again without a reason", async () => {
   const taken: Rpc = (a) => {
     if (a.p_replace_reason === null) throw dbError("PT409", "This file was already made. Say why it is needed again");
