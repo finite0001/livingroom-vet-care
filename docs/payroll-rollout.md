@@ -1,6 +1,9 @@
 # Time, leave and payroll rollout
 
-Status: source only. Nothing here has been applied to staging or production.
+Status: installed and tried on staging on December 30 and 31, 2026 ([results](launch-evidence/2026-12-31-payroll-staging.md)). Nothing here has been applied to production.
+
+Merging to `main` publishes the live site. Apply the production migrations and functions, with every payroll flag off, before merging.
+
 Follow the [deployment runbook](deployment-runbook.md) for targets, authority and evidence. This page adds only what is specific to this feature.
 
 ## Migration order
