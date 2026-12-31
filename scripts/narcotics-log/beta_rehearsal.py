@@ -35,8 +35,10 @@ import beta_recovery_diagnostic
 installation = business.installation
 ROOT = installation.ROOT
 CURRENT_LEDGER = f"complete_source_derived{installation.prefix.CURRENT_COUNT}_ledger"
-# This profile has the most spare time, so it proves each successor on its own.
+# This profile proves each successor on its own.
 STEPWISE_PROFILE = "commission_all"
+# Its time grows with each migration, so it gets longer than the others. Its checks are the same.
+STEPWISE_EXTRA_SECONDS = 180
 MANIFEST = HERE / "accessibility-20261201-candidate-source.json"
 PROFILES = ("commission_all", "count_agreement", "browser_lost_finalize", "ordinary_none", "record_review_signing",
             "independent_witness", "variance_reconciliation", "scalars", "clinical",
@@ -896,6 +898,9 @@ def main():
         runtime.result.update(beta_candidate_source_sha256=source_hash, beta_candidate_profile=args.profile)
         return runtime
 
+    if args.profile == STEPWISE_PROFILE:
+        installation.TOTAL_SECONDS += STEPWISE_EXTRA_SECONDS
+        installation.WORK_SECONDS += STEPWISE_EXTRA_SECONDS
     try:
         installation.execute_owned(layout, pins, started, bound_factory)
     except beta_recovery_diagnostic.DiagnosticComplete:
