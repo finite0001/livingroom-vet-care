@@ -79,7 +79,7 @@ test("current inventory preserves the exact historical releases and names each a
     .filter((name) => /^\d+_.+\.sql$/.test(name)).sort();
   const candidate = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/release-candidate.json", import.meta.url), "utf8"));
   const operational = JSON.parse(readFileSync(new URL("../../scripts/narcotics-log/operational-release.json", import.meta.url), "utf8"));
-  assert.equal(inventory.length, 239);
+  assert.equal(inventory.length, 259);
   assert.equal(candidate.migration_count, 208);
   assert.equal(candidate.prefix_migration_count, 206);
   assert.equal(inventory[205], "20261022010000_controlled_secondary_review_private.sql");
@@ -117,6 +117,26 @@ test("current inventory preserves the exact historical releases and names each a
     "20261224168000_records_release_signoff.sql",
     "20261224169000_role_limits.sql",
     "20261226230000_record_care_and_alerts.sql",
+    "20261227180000_payroll_time_rules.sql",
+    "20261227180100_payroll_sick_leave.sql",
+    "20261227180200_pto_accrual.sql",
+    "20261227180300_payroll_handoff.sql",
+    "20261227180400_payroll_codes.sql",
+    "20261227180500_employer_tax_settings.sql",
+    "20261227180600_employee_tax_profiles.sql",
+    "20261227180700_sensitive_store.sql",
+    "20261227180800_approval_lock.sql",
+    "20261227180900_paystubs_liabilities.sql",
+    "20261227181000_deposits_filings.sql",
+    "20261227181100_audit_chain.sql",
+    "20261227181200_auditor_access.sql",
+    "20261227181300_special_runs.sql",
+    "20261227181400_payment_records.sql",
+    "20261227181500_people_setup.sql",
+    "20261227181600_payment_setup.sql",
+    "20261227181700_filing_accounting.sql",
+    "20261227181800_tax_year_readiness.sql",
+    "20261227181900_older_reads_two_step.sql",
   ]);
   assert.deepEqual(Object.keys(candidate.migrations).sort(), inventory.slice(206, 208));
   assert.equal(operational.kind, "narcotics-operational-cli209-source-v1");

@@ -57,6 +57,18 @@
       "bytes": 246347,
       "sha256": "b19b3f111074475c7b61fe594e8e25f68531d5ee52dc8f4eb195e2a5f0182930"
     },
+    "scripts/narcotics-log/approval-lock-migration248.json": {
+      "bytes": 3952,
+      "sha256": "b9778a8f80769b1a220a901e7a9222711692121c8e59f3003c1f71fb8da12ca5"
+    },
+    "scripts/narcotics-log/audit-chain-migration251.json": {
+      "bytes": 2616,
+      "sha256": "f4c64d09311dfad029c170a5cbf11300654f3074f3ba589685593fccd9478aa5"
+    },
+    "scripts/narcotics-log/auditor-access-migration252.json": {
+      "bytes": 2104,
+      "sha256": "9fb4de5463d084474496b2dcece6c6aec7108441a472352864981422883d9947"
+    },
     "scripts/narcotics-log/beta-browser-source-proof.json": {
       "bytes": 771,
       "sha256": "9edeeea5be6451b31c3db9c1c2a92e341e91fe3e860ccfeaa616e36977a4e28b"
@@ -98,8 +110,8 @@
       "sha256": "6f11ec908c679654c6eeab5dbde0ad492a3f9354ce395693b98d625786ca2ad0"
     },
     "scripts/narcotics-log/beta_rehearsal.py": {
-      "bytes": 47820,
-      "sha256": "916ffafb21fa4b8ab73f4a8faeb7530a1fb5aa660d66c1a852fcbe347d28fdaf"
+      "bytes": 53179,
+      "sha256": "f34a7c19d25534d8938ebf0bb25a3d17845e136d5c8216aa6c36f99f54ca7396"
     },
     "scripts/narcotics-log/beta_release_source.py": {
       "bytes": 3520,
@@ -177,6 +189,10 @@
       "bytes": 7339,
       "sha256": "310070ead4c6ebf65761f8d1f33419fe342fd1785c46d6db310af2d83ad0f5df"
     },
+    "scripts/narcotics-log/deposits-filings-migration250.json": {
+      "bytes": 1960,
+      "sha256": "456dc5b6495677c8dac8b44ac571fe17334541a3268ea85784813d35e2f81ba9"
+    },
     "scripts/narcotics-log/diagnose_commissioning.py": {
       "bytes": 11783,
       "sha256": "06bf18e994b2854f6a0d24fe0e07cbc43769cdea6498497dc7d476bf19b24f23"
@@ -189,6 +205,14 @@
       "bytes": 25626,
       "sha256": "9ae3dd23ccd4a7ff5a3be95aa6f215bc249182d9d9c411aecf75434ed103c85b"
     },
+    "scripts/narcotics-log/employee-tax-profiles-migration246.json": {
+      "bytes": 2118,
+      "sha256": "55ed571ee2c97777faf81d2330dc08dbde203b80c24f38b81a6fc16dce3bf104"
+    },
+    "scripts/narcotics-log/employer-tax-settings-migration245.json": {
+      "bytes": 3524,
+      "sha256": "294ac2c22b12d7c4c7cfa445b0429cc9faaf33f3438d2688acc51af616303fda"
+    },
     "scripts/narcotics-log/encounter-appointment-plan-migration217.json": {
       "bytes": 867,
       "sha256": "d6ddf7f6d457f7528ea8b9a3af92e1743f5a0c065f3cca056b46de498e855251"
@@ -196,6 +220,10 @@
     "scripts/narcotics-log/external-pharmacy-routing-migration226.json": {
       "bytes": 2718,
       "sha256": "8ba7a82c9500bf59f1cfe175eb25f5bb918dba8eee350ae5453e14a2fb2af4de"
+    },
+    "scripts/narcotics-log/filing-accounting-migration257.json": {
+      "bytes": 2110,
+      "sha256": "5a797466ce6cb34b80c6082d9b8a6c9f86b35384da3adf6d8067583e05845e99"
     },
     "scripts/narcotics-log/frame-appointment-procedures.mjs": {
       "bytes": 1437,
@@ -317,6 +345,10 @@
       "bytes": 947,
       "sha256": "94e606e1a8851f30b06a621bf09d18e655da6b968ec31a999f9450ee38293b34"
     },
+    "scripts/narcotics-log/older-reads-two-step-migration259.json": {
+      "bytes": 1077,
+      "sha256": "105e72e9849cda5b04cacba8e70a2eaffeb6399795ae0434fe518ad8e60c24f9"
+    },
     "scripts/narcotics-log/operational-cli-origin.json": {
       "bytes": 322,
       "sha256": "e4a555ba4575bd407069fcc99f070dc152071e95aa7a119f74842482fe1ea493"
@@ -401,6 +433,34 @@
       "bytes": 867,
       "sha256": "47a890923a75b5b5a7cf6f59b014308ade1bb1d32a26a417dd8f3e1cd49bcdf2"
     },
+    "scripts/narcotics-log/payment-records-migration254.json": {
+      "bytes": 4548,
+      "sha256": "5eaab71ec36c30cb55f2e5d7301d4b3f725c2525d4ed8e716e3a3bd40f2a1cd2"
+    },
+    "scripts/narcotics-log/payment-setup-migration256.json": {
+      "bytes": 6542,
+      "sha256": "18306ff50c81388ac2d8f9cbdbc720e41c05fb184ae160bce28f429c2ab32b4a"
+    },
+    "scripts/narcotics-log/payroll-codes-migration244.json": {
+      "bytes": 1285,
+      "sha256": "d07b4d4e8fba3e441762b26f1bc5356ba99a99d197cb103d7b8bfb3a76dcf01c"
+    },
+    "scripts/narcotics-log/payroll-handoff-migration243.json": {
+      "bytes": 3660,
+      "sha256": "aa16145a3d3ab0db0f028f2336cad66699e008b0181717157e31cfad68f825b0"
+    },
+    "scripts/narcotics-log/payroll-sick-leave-migration241.json": {
+      "bytes": 3000,
+      "sha256": "0b955e966575bdcb481f73077d86b43db5a841c5bd56f705bf2339f3f3fac507"
+    },
+    "scripts/narcotics-log/payroll-time-rules-migration240.json": {
+      "bytes": 3444,
+      "sha256": "ab1a2e4ff819a70852d8923412b9ab52a6790fc9a0ce5dbd657d42e47141dc69"
+    },
+    "scripts/narcotics-log/paystubs-liabilities-migration249.json": {
+      "bytes": 3966,
+      "sha256": "86203fc71d212b9d1252d56f5c349ec7706d32ab9cc9658ef467a261a5ddfe2e"
+    },
     "scripts/narcotics-log/pending-validation.sql": {
       "bytes": 9143,
       "sha256": "e5664aeb827274b77b765314a18739dc7de10addba39c74d555fb14b922e30e2"
@@ -416,6 +476,10 @@
     "scripts/narcotics-log/pending_validation.py": {
       "bytes": 18618,
       "sha256": "ae175225886eecb7eb5bd5ec88240f84390f2c7e472e839e4b08b4cba6b07da8"
+    },
+    "scripts/narcotics-log/people-setup-migration255.json": {
+      "bytes": 5060,
+      "sha256": "548d8a61b8ecf87fda7c6738b438839ea3e0199dcad1280bd98a4f809f3cb2ad"
     },
     "scripts/narcotics-log/picture-security-browser-source-proof.json": {
       "bytes": 771,
@@ -454,8 +518,8 @@
       "sha256": "1da7fa9b7293cafee08dda885170c0cb5ec986d7a9e267900349cc5b19cb9cda"
     },
     "scripts/narcotics-log/prefix_view.py": {
-      "bytes": 17693,
-      "sha256": "57b18a1108a74733105f1ac1a3e9b4950df29e3a44b122207e8ae72114a58ec3"
+      "bytes": 18646,
+      "sha256": "fd0357a36620339240a167f7eb7cb58118c1196f6e3d399b8197f3071be04b01"
     },
     "scripts/narcotics-log/prepare_ci_postgres.py": {
       "bytes": 6291,
@@ -508,6 +572,10 @@
     "scripts/narcotics-log/proof-data-pins.json": {
       "bytes": 826,
       "sha256": "336d51feb61e8bdaf07e2cbba1d010d8b0d30768c944c972873e7897036eb2fc"
+    },
+    "scripts/narcotics-log/pto-accrual-migration242.json": {
+      "bytes": 3578,
+      "sha256": "70a50d3e60b53cf911acb7952d082f599400be0915a11f15e9806361efb48fca"
     },
     "scripts/narcotics-log/public-discovery-candidate-source.json": {
       "bytes": 247147,
@@ -573,13 +641,25 @@
       "bytes": 1658,
       "sha256": "4d5b2eaff36c657d2d61ea24e16ee0bc0df0830a9c39fb13d4eac6ed085b44ce"
     },
+    "scripts/narcotics-log/sensitive-store-migration247.json": {
+      "bytes": 4030,
+      "sha256": "d1f66d8e3d2405986e66418535d4de5fb0b0e578410f3ac9a82cf0068c994d4b"
+    },
     "scripts/narcotics-log/source_expectations.py": {
       "bytes": 2968,
       "sha256": "8b6cb8c9241af42f69828696a6d964a735a15a77034e8e9ce338f96456a636c8"
     },
+    "scripts/narcotics-log/special-runs-migration253.json": {
+      "bytes": 2396,
+      "sha256": "62047922c7a235b2d64490c3aa74ea048307126b078443075cac418e0e35a13d"
+    },
     "scripts/narcotics-log/sql_framing.py": {
       "bytes": 6339,
       "sha256": "dce9bc4df128cde16770c78025d373dc64de62ce9c6520a3aeed978fb99b680d"
+    },
+    "scripts/narcotics-log/tax-year-readiness-migration258.json": {
+      "bytes": 4480,
+      "sha256": "b8f147265103c514e67cab4847bf4849b6bd2b477920e8f2bc2936aad630c056"
     },
     "scripts/narcotics-log/test_beta_family_runtime.py": {
       "bytes": 7075,
@@ -922,12 +1002,12 @@
       "sha256": "f5b566522d1a506979c2c12049c684e646f1126531fbbd1cab69ecec35a55277"
     },
     "scripts/workforce/frame-migrations.mjs": {
-      "bytes": 2473,
-      "sha256": "8c8968d9781e2824f5218047f30caf9b8a7a9bd0db8a11fb0235eb79f58146e9"
+      "bytes": 3286,
+      "sha256": "66b111553177d21d730dbe088c2114e4afc2911bd5f004ca44cf25ff98812a22"
     },
     "src/App.tsx": {
-      "bytes": 16681,
-      "sha256": "158b975a1215a3a1f3a6e7beb9b16e9a9c99658648c73d4d72c169bd82e03702"
+      "bytes": 20194,
+      "sha256": "5859c40ab29f236fc0b9c4be5cfadbc8a412148bfcb53f838bea08db1e45b49d"
     },
     "src/assets/about-practice.jpg": {
       "bytes": 101482,
@@ -1462,8 +1542,20 @@
       "sha256": "4000a358e69c4bf2fb340cc0eae2e83aa213567ac09a3ae8a76ba1dba5945bd3"
     },
     "src/hub/components/layout/ProtectedRoute.tsx": {
-      "bytes": 2900,
-      "sha256": "57e05b2d11ba921e76e52bb75b46a11fc0a4423b3bd17f4284651cf93e7f41b5"
+      "bytes": 2258,
+      "sha256": "d349026fe9aa937eab929397c7f2b51d74f99e4b41be6013e1e39f0d7e0ff676"
+    },
+    "src/hub/components/layout/SignedInShell.tsx": {
+      "bytes": 1930,
+      "sha256": "b455a05e7a86cf82d826f2f3fe62c41156dbcfadef95bedf1d7ddff4d2284af8"
+    },
+    "src/hub/components/layout/StaffUnavailable.tsx": {
+      "bytes": 1603,
+      "sha256": "0e67524d9c0390b7919b5f285ee8f3b6993365e8d45f499c6065b7ee535cfec4"
+    },
+    "src/hub/components/layout/TwoStepLayout.tsx": {
+      "bytes": 404,
+      "sha256": "2f75dc9bca9570670978ca1dd6b001971960d58bc20f075f8b49cb8f5064f18f"
     },
     "src/hub/components/layout/UserHeader.tsx": {
       "bytes": 2446,
@@ -1474,8 +1566,8 @@
       "sha256": "ee7ea25b421c48e24cd9959a3ab32aca5741fd022ee4cb69478fb2f0613e8d42"
     },
     "src/hub/components/layout/nav-items.ts": {
-      "bytes": 8475,
-      "sha256": "b84825c1f2bba99722697cfff0a85fb5423436ea566ed9805ce3cdaee88c68f4"
+      "bytes": 8548,
+      "sha256": "333a1e7e359e0d42765bc06333fca1cd6589e67474886a08a65599ffe6d62005"
     },
     "src/hub/components/shared/EmptyState.tsx": {
       "bytes": 1857,
@@ -1522,8 +1614,8 @@
       "sha256": "398c1f5a600f83ad683219e5a188feb5c075fa6270ed38e861685e1a250235ff"
     },
     "src/hub/components/timesheet/AllStaffTimesheet.tsx": {
-      "bytes": 19599,
-      "sha256": "822da9630fa6cd9f8818e3e733a11b43c111a4c96e536ced3fe7653214254947"
+      "bytes": 19711,
+      "sha256": "d9910ead2bfa7c7313b80b9026c05fce7c4b17a063223e8f2bed94f77a013b64"
     },
     "src/hub/contexts/AuthContext.tsx": {
       "bytes": 11784,
@@ -1540,6 +1632,46 @@
     "src/hub/contexts/session-draft-retention.ts": {
       "bytes": 747,
       "sha256": "7d4a81ca3865ee622a488ac93cd1264885e4f82f3d684268092c523d4983d403"
+    },
+    "src/hub/features/account/AccountantGate.tsx": {
+      "bytes": 1332,
+      "sha256": "f66fed047b591dcf0377eca7aac182496cee480bde7259e45c8deff0d7d78fe8"
+    },
+    "src/hub/features/account/CodeForm.tsx": {
+      "bytes": 2143,
+      "sha256": "3dfa07d91da01966d6fa63b0a97c9f2642a519f3345aa528576503aeba6720d8"
+    },
+    "src/hub/features/account/TwoStepPage.tsx": {
+      "bytes": 5265,
+      "sha256": "accdb3a1eec63e671cad46820d3f2657c99ec15ce46bb1b501e5eb0be87ccb5a"
+    },
+    "src/hub/features/account/TwoStepPrompt.tsx": {
+      "bytes": 2222,
+      "sha256": "bc7c168c03cb2579737612d7c7caea349f544dc40a9b546aaeb1cd6a6753ec85"
+    },
+    "src/hub/features/account/TwoStepRefusal.tsx": {
+      "bytes": 1076,
+      "sha256": "40711cee46058809b8777124d13f0bdc0f21a88a8e639c85465b8465b6ab2cbe"
+    },
+    "src/hub/features/account/TwoStepRequired.tsx": {
+      "bytes": 1176,
+      "sha256": "625e69c73f919ddfdd5ce6beea4be9f3e207352c9abd7427bdad4a65d6840207"
+    },
+    "src/hub/features/account/auditor.ts": {
+      "bytes": 723,
+      "sha256": "c6dacf74bbacdd7350276a83e71468d7c72f099f95da1188003143f19c51844b"
+    },
+    "src/hub/features/account/two-step-gate.ts": {
+      "bytes": 639,
+      "sha256": "b2641bc021164a7ceea31e3455f290e96bc44d966dea07aa48b6357819837c6b"
+    },
+    "src/hub/features/account/two-step.ts": {
+      "bytes": 383,
+      "sha256": "6874b9d240dd03b52bce9793fd8f41c6fd36d80580835a004fde7a355d95b705"
+    },
+    "src/hub/features/account/use-two-step.ts": {
+      "bytes": 1019,
+      "sha256": "b180f4c2c123086708b7387226ef8a6b9be34de538e83f10f172b9e499c291d6"
     },
     "src/hub/features/anesthesia/AnesthesiaDrugAdministrations.tsx": {
       "bytes": 14556,
@@ -3542,12 +3674,12 @@
       "sha256": "ac18735176533b3fa59bf1858f1fb0693c65e5944eaac8493128739c5b519ff2"
     },
     "src/hub/features/operations/OperationsState.ts": {
-      "bytes": 7730,
-      "sha256": "7f29ef370a834b32211cbc1411d30894d9e1c26606efbbc255cfddd2dd1e1e2a"
+      "bytes": 7760,
+      "sha256": "2b173691e5cbafca280b79a8750cb08272dca0f07fe3cd6dc97fd6d883e17977"
     },
     "src/hub/features/operations/attention.ts": {
-      "bytes": 6341,
-      "sha256": "bd1214f6ff62b52c3317293c015225733abdd10598879695d72e1285b8a304c1"
+      "bytes": 6525,
+      "sha256": "438ea14e3c9e9da4f6fd1a2bf56118556e69e7ec40a4cdfe002c0699684fdc11"
     },
     "src/hub/features/outbox-retry/OutboxRetryApi.ts": {
       "bytes": 1384,
@@ -3692,6 +3824,402 @@
     "src/hub/features/payments/state.ts": {
       "bytes": 9880,
       "sha256": "a9426e0583e991ff6542848d01bfedb4124491e14545c023cc07bd35442d69e3"
+    },
+    "src/hub/features/payroll/Adjustments.tsx": {
+      "bytes": 3781,
+      "sha256": "22aeb8d5c2852d6807a65b57557808a09401bc8d3d46477ede3d1ed97361dc1e"
+    },
+    "src/hub/features/payroll/Decisions.tsx": {
+      "bytes": 4284,
+      "sha256": "55728937a207ab625d80b77d4f309c8fcaeb711bf778fcad5693e53994d89b1c"
+    },
+    "src/hub/features/payroll/EmployeeMatches.tsx": {
+      "bytes": 2902,
+      "sha256": "4ba1359ddbef1ebeae686348ef4ec817908d69319a42a02d6825dd0ea1b37325"
+    },
+    "src/hub/features/payroll/PayrollActions.tsx": {
+      "bytes": 3611,
+      "sha256": "f151d604313c9d6ae5c0c395dc2b44edda6af0af57b063a2d3ed6cae35ff30de"
+    },
+    "src/hub/features/payroll/PayrollPage.tsx": {
+      "bytes": 5655,
+      "sha256": "49ad50e1fc3bca35f61983bf64fe7507c87525cd8ac29e4e07fed266c0d455b6"
+    },
+    "src/hub/features/payroll/PeriodSteps.tsx": {
+      "bytes": 22007,
+      "sha256": "af56882569ffb701a2f5c6d74e907dc39abbb2f232668014d34974ca0583adc0"
+    },
+    "src/hub/features/payroll/ProviderSetup.tsx": {
+      "bytes": 4501,
+      "sha256": "96d818b731687716fa7c69161a52e571fbf99e96f20bd9480ab921f86886d011"
+    },
+    "src/hub/features/payroll/Reimbursements.tsx": {
+      "bytes": 3980,
+      "sha256": "b4bfd565cb1bede925d8694141260997ca15fc6592f46b5b2657c79523e7ad2f"
+    },
+    "src/hub/features/payroll/Review.tsx": {
+      "bytes": 4064,
+      "sha256": "5e9f346db70e71779cc035e4d684ae83ddffeb8967d21231391447851c1e0dee"
+    },
+    "src/hub/features/payroll/WaitingForYou.tsx": {
+      "bytes": 1889,
+      "sha256": "3caafc9cd70348d3e4e60841b2c28170fa995318907be1a9861be3a03e890bd8"
+    },
+    "src/hub/features/payroll/adapters.ts": {
+      "bytes": 16796,
+      "sha256": "fc1a8b5215c8a3e3b2cc646eb4ea8f62543e1e0cee717d6bd015aa9d6eb4a73a"
+    },
+    "src/hub/features/payroll/api.ts": {
+      "bytes": 1761,
+      "sha256": "a8186abecf025fa830619ee5847959618b5c9dc1851490a0684ced23f3c355be"
+    },
+    "src/hub/features/payroll/audit/AccessPage.tsx": {
+      "bytes": 4644,
+      "sha256": "7a5427f3039f201cdaad4acc40d5591ceaf60eec49093a0659559e206eff3faf"
+    },
+    "src/hub/features/payroll/audit/AccountantPage.tsx": {
+      "bytes": 5532,
+      "sha256": "352f18b3e17888bf4e5bcb3d48615947bb11cd3be4b949d1ea68888403a017a2"
+    },
+    "src/hub/features/payroll/audit/Failed.tsx": {
+      "bytes": 803,
+      "sha256": "178eac3768218d639a152d7a73054489d48bbc8dd90d85b7d23eda37a31189a6"
+    },
+    "src/hub/features/payroll/audit/api.ts": {
+      "bytes": 7212,
+      "sha256": "ac5d4393c02a4c8c40574be4b2ebadb80016528a397f7c25a0e5925d604de8c7"
+    },
+    "src/hub/features/payroll/audit/model.ts": {
+      "bytes": 7990,
+      "sha256": "1ae330399a708d0b6d1470ef237285e3e6c3f6e19ee359c41514acbb5f0279d6"
+    },
+    "src/hub/features/payroll/audit/sections.tsx": {
+      "bytes": 15815,
+      "sha256": "c7109bc2b82f220c74621a00b78145665fcb73ac37e9169aa3a6c510db09e0e7"
+    },
+    "src/hub/features/payroll/books/BooksPage.tsx": {
+      "bytes": 7517,
+      "sha256": "106a7f0e78b7a169ef123bf33d221c346177b411977333bfef16054194eab84e"
+    },
+    "src/hub/features/payroll/books/EntryPanel.tsx": {
+      "bytes": 4266,
+      "sha256": "3ada2487832309edc8bb53f943537210a489fc2f1d34cb00bde9f9fb82f9086c"
+    },
+    "src/hub/features/payroll/books/api.ts": {
+      "bytes": 1861,
+      "sha256": "9826df507a94c8f309a4d1b8e1c98a56a8cc5ac581b1efe005efc68e2b4a7fb5"
+    },
+    "src/hub/features/payroll/books/model.ts": {
+      "bytes": 3827,
+      "sha256": "5aa04ebf8f5856670a68867b2cbb5c900faabd952aa67e8ff9b2ce71be76cf67"
+    },
+    "src/hub/features/payroll/due/Credits.tsx": {
+      "bytes": 858,
+      "sha256": "f980cef107db7a2c0380ff63d12a2f3bec6f98b14a82b7f997519c5bb7f28422"
+    },
+    "src/hub/features/payroll/due/DuePage.tsx": {
+      "bytes": 4608,
+      "sha256": "9156c021492d4f7c2260db9123a2e1a73f8eb073abd32f8c63aa35926d43b917"
+    },
+    "src/hub/features/payroll/due/DueSoon.tsx": {
+      "bytes": 1900,
+      "sha256": "b9dcca4a700dffd32c90b7b10072d0647001998c0c2dd2220920165a0e033ead"
+    },
+    "src/hub/features/payroll/due/History.tsx": {
+      "bytes": 3071,
+      "sha256": "3e0f5537340d41bba983273ac9effeaf692a56eaf527f687784b7230a45d8c3b"
+    },
+    "src/hub/features/payroll/due/PayTax.tsx": {
+      "bytes": 5777,
+      "sha256": "d4ae650bb65c4520424f5871bd3a4e259058ca6a00c6958fdf893600e67af742"
+    },
+    "src/hub/features/payroll/due/api.ts": {
+      "bytes": 5714,
+      "sha256": "a96f3ea1994e265315f17ba80ce21e1e27dfe7e17a96a9595007d0b054210a3d"
+    },
+    "src/hub/features/payroll/due/dates.ts": {
+      "bytes": 570,
+      "sha256": "45fa860a42bca549fe341a37f3bf118c10ea27fdcad9def002b6f5d6a2d870bf"
+    },
+    "src/hub/features/payroll/due/links.ts": {
+      "bytes": 574,
+      "sha256": "60e4a8c50151824f1ad137137571322efef95584744ad76b114c690049aabb8e"
+    },
+    "src/hub/features/payroll/due/model.ts": {
+      "bytes": 4097,
+      "sha256": "e40f618f71ec260dba7820bb24a9b9a450ab3c2352ece123ad9c90ffc7a5862b"
+    },
+    "src/hub/features/payroll/due/reads.ts": {
+      "bytes": 6501,
+      "sha256": "d98a271b3b57cc0c77dfaca497e7ba4c603d9fbea085b2852edc33ff5008b2fe"
+    },
+    "src/hub/features/payroll/due/ui.tsx": {
+      "bytes": 3157,
+      "sha256": "9010dfaebb96aa48b82cea8f66dd5ca0769f39d6078c2ba9c46b79649f07fbc7"
+    },
+    "src/hub/features/payroll/due/use-due.ts": {
+      "bytes": 824,
+      "sha256": "9fea1e9afac614c1166735eb1a1abe48c576599116ddeafddac5365d555cd890"
+    },
+    "src/hub/features/payroll/due/use-save.ts": {
+      "bytes": 1030,
+      "sha256": "97beeb8882fb3290239ff61f80369623127605ddab576e580bee9df7bd9814c2"
+    },
+    "src/hub/features/payroll/errors.ts": {
+      "bytes": 836,
+      "sha256": "fb1047df20c84f2f6ce24321be1fc3921dbb159013f8da019204225823d1812f"
+    },
+    "src/hub/features/payroll/filings/ExportRequests.tsx": {
+      "bytes": 2413,
+      "sha256": "38a72d6b07970c3e93952b38bf38f7aeb65074a107e80a041554f6813b7229aa"
+    },
+    "src/hub/features/payroll/filings/FilingsPage.tsx": {
+      "bytes": 4636,
+      "sha256": "b95af307e08c48213ed0b741521061b027e207b1768890a0ddcc2ec38880615f"
+    },
+    "src/hub/features/payroll/filings/ReturnDetail.tsx": {
+      "bytes": 12513,
+      "sha256": "d22a06f19e66a2025c1ccaf197f5dcf9fc9d29c7ef02bb442faf7279308b382e"
+    },
+    "src/hub/features/payroll/filings/api.ts": {
+      "bytes": 558,
+      "sha256": "00792541ffe74cec346b239c8eb87e089e0fa57675a5ae50c5d7ba1e77825762"
+    },
+    "src/hub/features/payroll/filings/download.ts": {
+      "bytes": 460,
+      "sha256": "249563cfa347c7d6da3dd0e180333b44dcfbf8796dd6604f64e0b1aed2eeef31"
+    },
+    "src/hub/features/payroll/filings/model.ts": {
+      "bytes": 817,
+      "sha256": "bcf4d75363d616bf94eb100bdc1bc79b5a6be21bbccfaad9195393bc6820c125"
+    },
+    "src/hub/features/payroll/model.ts": {
+      "bytes": 11029,
+      "sha256": "e726e068af1166473cfadfb577008526b5e65cfacffe6d101bffa98f112ba51f"
+    },
+    "src/hub/features/payroll/run/ApprovePage.tsx": {
+      "bytes": 14681,
+      "sha256": "99fb429fe5e2f24d44dd58db661dd13e7dd979b313aef9dcdbdd556e4b248da9"
+    },
+    "src/hub/features/payroll/run/CheckPrint.tsx": {
+      "bytes": 2265,
+      "sha256": "743f2fdda92f9e2e6bbefe2cd534afde1f0fa204fb412a4d821bb563d60c88c6"
+    },
+    "src/hub/features/payroll/run/CorrectSent.tsx": {
+      "bytes": 12548,
+      "sha256": "fdc74034f9192752392307849d71ee5c7934ba3b812080b77602ce71e880bba9"
+    },
+    "src/hub/features/payroll/run/FinishRun.tsx": {
+      "bytes": 16680,
+      "sha256": "11c29400317c35cd666a0d379efc8abcfce014e0091530988cc68ef51f40ee10"
+    },
+    "src/hub/features/payroll/run/FinishRunPage.tsx": {
+      "bytes": 834,
+      "sha256": "e286644f65e2af9dfcb30d1b469d379995a61b28a28bd815aeae31f9cfbda997"
+    },
+    "src/hub/features/payroll/run/FixMistake.tsx": {
+      "bytes": 8242,
+      "sha256": "e14cdf55341efcb95f1fc65507ad1a5407b6b3e4d317ea4c84431f5853ec6654"
+    },
+    "src/hub/features/payroll/run/HandedOut.tsx": {
+      "bytes": 2136,
+      "sha256": "8d1434814762a03937f81f8a17d8afabb4f064208341caeabbd193e5df12b25a"
+    },
+    "src/hub/features/payroll/run/LaterRun.tsx": {
+      "bytes": 1852,
+      "sha256": "604f559180c3289906bd528d07ff4df6b5f7cf57402329e9b8137e1d1c4bea3c"
+    },
+    "src/hub/features/payroll/run/MorePayPage.tsx": {
+      "bytes": 8922,
+      "sha256": "b7d1a64edf80bbca6638e606395d66374db737423df48f45a04b30bb53d2ef93"
+    },
+    "src/hub/features/payroll/run/NewRun.tsx": {
+      "bytes": 32071,
+      "sha256": "e86c8e9c0fa4486348e6c90df3c698b3f95933eae4435987881ac2ad7d205ba2"
+    },
+    "src/hub/features/payroll/run/NoRulesYet.tsx": {
+      "bytes": 567,
+      "sha256": "395ea6d0144efa39243787523f76a4f4f0710bbc6175f2d200506ed34299e12e"
+    },
+    "src/hub/features/payroll/run/OutsidePayments.tsx": {
+      "bytes": 6465,
+      "sha256": "fcf1aba48fd3a8c44a376a20cc75e68abd4575ab0172053456abb305586981ce"
+    },
+    "src/hub/features/payroll/run/PaidDay.tsx": {
+      "bytes": 1284,
+      "sha256": "1ad935c815092d8219c69b79f94c29dadfe864550597f191e6ad71e0aff29ffc"
+    },
+    "src/hub/features/payroll/run/Paychecks.tsx": {
+      "bytes": 3854,
+      "sha256": "3b8a9c9691a63862c003aece3471ea20b5881e4545515c5f475946858e5a9fbb"
+    },
+    "src/hub/features/payroll/run/Payments.tsx": {
+      "bytes": 20313,
+      "sha256": "61c39dbdd93e4f59d0c095d6e658df4b39bfddc171df7e627a9527f5a12c52a3"
+    },
+    "src/hub/features/payroll/run/Reversal.tsx": {
+      "bytes": 12194,
+      "sha256": "83540f96aedb0ab42bc5bfb35e3fceba0e76c89b4e7be01e8e7918c86afd8dac"
+    },
+    "src/hub/features/payroll/run/api.ts": {
+      "bytes": 10844,
+      "sha256": "4af640028829990f5fc6cc58d4706c9afa1973d46d87205aff07eaf8683a1852"
+    },
+    "src/hub/features/payroll/run/fields.tsx": {
+      "bytes": 1974,
+      "sha256": "f1ff854b2ae1cc5c48f6d2b6b2cc166bf712cc4dbf72913d1fbcb4a4a5acbc8d"
+    },
+    "src/hub/features/payroll/run/model.ts": {
+      "bytes": 15445,
+      "sha256": "a8888cb398d18d3fca643d241ca2c63dd5b51cf56d41570d43ff4e706c77486e"
+    },
+    "src/hub/features/payroll/run/more-api.ts": {
+      "bytes": 3622,
+      "sha256": "0d74552c902a2faf275711fff852e2dd4b1739613ccc9aa4d21a3288d660f73d"
+    },
+    "src/hub/features/payroll/run/requests.ts": {
+      "bytes": 11786,
+      "sha256": "8a3af7b86834eb574b4fcdd8b9c695a35d04fb7dc8b642520488950b37e137c8"
+    },
+    "src/hub/features/payroll/run/shared.tsx": {
+      "bytes": 8128,
+      "sha256": "443e305f51a7c0794c370e4d600b695525ea462e0a746bbc392b0033c5f883a7"
+    },
+    "src/hub/features/payroll/run/text.ts": {
+      "bytes": 508,
+      "sha256": "afbc5807f547748d01f94d5351fabacd1a611450f99740ae7ec34992c00c46b3"
+    },
+    "src/hub/features/payroll/setup/ContractorsPage.tsx": {
+      "bytes": 7300,
+      "sha256": "e0f05ff0ebf46ea467c9913fbb00b8894b11c3d02a2ea736ecca4d458d946deb"
+    },
+    "src/hub/features/payroll/setup/Deductions.tsx": {
+      "bytes": 7462,
+      "sha256": "dcb5e71d940af011446de48dc41436ec508b5ea418e783e440851a4d612c09a5"
+    },
+    "src/hub/features/payroll/setup/EmployerSteps.tsx": {
+      "bytes": 13969,
+      "sha256": "064b666b4a609ca0ad0f51b44102b0b4fc793824f3cad71f3b66a0e2a3d56c88"
+    },
+    "src/hub/features/payroll/setup/MyPayDetailsPage.tsx": {
+      "bytes": 8415,
+      "sha256": "d7392c00bcf0f363addcadcdeea176fff449c7adbd6077efabcff62212eb2c3b"
+    },
+    "src/hub/features/payroll/setup/NumbersForms.tsx": {
+      "bytes": 6641,
+      "sha256": "efac20c5657a4a0e665b518955afb5b969e78269fb63be68987c88373ff46967"
+    },
+    "src/hub/features/payroll/setup/PaySplit.tsx": {
+      "bytes": 5257,
+      "sha256": "57972a071aefb895d7c2378ddfd441b77dbda29eb500605fefdeeab877e85a8d"
+    },
+    "src/hub/features/payroll/setup/PaymentSteps.tsx": {
+      "bytes": 25662,
+      "sha256": "3c0140df9401b729ec4d63325f6652657ef6c5afe9522892780f3b98cbbfe881"
+    },
+    "src/hub/features/payroll/setup/PeoplePayPage.tsx": {
+      "bytes": 11960,
+      "sha256": "4ad7ea12b757eb4974883f2062c28309e84dd7ca6b0071d17c3a2ded5f94a6f7"
+    },
+    "src/hub/features/payroll/setup/SecondPeople.tsx": {
+      "bytes": 542,
+      "sha256": "d83c3b3060a97155d0ab3022f0ffeb682ec824f042b5bc8129b63724416b40b8"
+    },
+    "src/hub/features/payroll/setup/SetupPage.tsx": {
+      "bytes": 5234,
+      "sha256": "116dc8bdd5b07a89a9f18f022c82d4086e163f311f21defdc27df0412f05cd10"
+    },
+    "src/hub/features/payroll/setup/TaxForms.tsx": {
+      "bytes": 10676,
+      "sha256": "1da41cf0e66dcbc5d4194d1270be32b18140e10aa29a13c95e2dee5b96f3ea5d"
+    },
+    "src/hub/features/payroll/setup/api.ts": {
+      "bytes": 4215,
+      "sha256": "b2f997f330b159ea1eff9a2117fe2ba935f90074cb1cd8560970570a8b7d95f0"
+    },
+    "src/hub/features/payroll/setup/fields.tsx": {
+      "bytes": 7574,
+      "sha256": "2054c0b51d4f839d6982113fef1127a415bfbcfcaa09494e55909dc398f6902e"
+    },
+    "src/hub/features/payroll/setup/model.ts": {
+      "bytes": 32160,
+      "sha256": "2646297038e42d40ea14c45ba44a2d53f8b619d8850ccf6de55475537a2e2f98"
+    },
+    "src/hub/features/payroll/setup/use-save.ts": {
+      "bytes": 1458,
+      "sha256": "6d9d02cffee42c42b9cee3fe119cebc97d8c7f42cc37e6dd1a079ddc3bd4b441"
+    },
+    "src/hub/features/payroll/stubs/MyPaystubsPage.tsx": {
+      "bytes": 4008,
+      "sha256": "6e0d1b77bb24d6613bd961ca4abccf4378aca9e355b5815c0552bad5bf97362a"
+    },
+    "src/hub/features/payroll/stubs/RunPaystubsPage.tsx": {
+      "bytes": 2751,
+      "sha256": "b8182ae240f2b9ad7faaf4e4fb9d4547fc2e1930a129245573e0a47b1bf38a6e"
+    },
+    "src/hub/features/payroll/stubs/StubView.tsx": {
+      "bytes": 4603,
+      "sha256": "cb72ab1aca49afbfd7d4bffb40a5d16f6bf681af3b58cbd21c683a6449b8d4ce"
+    },
+    "src/hub/features/payroll/stubs/api.ts": {
+      "bytes": 1076,
+      "sha256": "b06f8344cfb87b52c04c2f3d96ec0a1ec2756a8844ead4201b505ad829a972f3"
+    },
+    "src/hub/features/payroll/stubs/model.ts": {
+      "bytes": 7649,
+      "sha256": "d8b0782c0127a926ead0e848a8854620aee308d9b61f53aee3e725bb0601ca04"
+    },
+    "src/hub/features/payroll/stubs/pdf.ts": {
+      "bytes": 2917,
+      "sha256": "3e720d47948a2d26d2bf67cad4abd5436bd7d4a022f53844f3800638679c767e"
+    },
+    "src/hub/features/payroll/types.ts": {
+      "bytes": 375,
+      "sha256": "cdb1603a55a3204554bf01b576fadcd391631f7f26633781f304978d33d86120"
+    },
+    "src/hub/features/payroll/waiting.ts": {
+      "bytes": 1350,
+      "sha256": "f6f47ac21c044940e4fa0242abd22176a7e00d0eed81818721181784da374b93"
+    },
+    "src/hub/features/payroll/words.ts": {
+      "bytes": 1026,
+      "sha256": "60d6490cc265c580a43c6ec1204472406973b271bb0f65d1315965be2b54accd"
+    },
+    "src/hub/features/payroll/xlsx.ts": {
+      "bytes": 5168,
+      "sha256": "b5c46dfefad26370bee024baf5fab1f2f7c5dd65f92b1b382234af84972426c6"
+    },
+    "src/hub/features/payroll/year/Challenges.tsx": {
+      "bytes": 1763,
+      "sha256": "28d4ff82bde93a94b25d786039eeecfe3b349202ff256080c36b59ee56bbab6c"
+    },
+    "src/hub/features/payroll/year/Checks.tsx": {
+      "bytes": 6533,
+      "sha256": "bacb49a215c8136f04279fd94b0853436881b2cf3f682cb42be103a03ce6a44b"
+    },
+    "src/hub/features/payroll/year/ClinicItems.tsx": {
+      "bytes": 4704,
+      "sha256": "4eaf210752eaf349dd6a512fcf7b1c9d8ef6bc59baec53309fb83857963eb15a"
+    },
+    "src/hub/features/payroll/year/Entry.tsx": {
+      "bytes": 4617,
+      "sha256": "72ffefc844e54985133aa603bbe8cfbf1e5086aea8fd8b883a619ebc38d53d1a"
+    },
+    "src/hub/features/payroll/year/Signatures.tsx": {
+      "bytes": 2331,
+      "sha256": "94933812d1ce8260307b435301e0a3fa5fc6423b6931c404edc3a7bf1f3c96ed"
+    },
+    "src/hub/features/payroll/year/YearPage.tsx": {
+      "bytes": 4778,
+      "sha256": "56e2eb6bc741fe85786d52ffd14bb75440bdaa1dbc0208b1c80eea004c038800"
+    },
+    "src/hub/features/payroll/year/api.ts": {
+      "bytes": 3061,
+      "sha256": "d7a3065b9c4a5327fd830d965105b40021f81b866d32410bc60791014109bb1d"
+    },
+    "src/hub/features/payroll/year/model.ts": {
+      "bytes": 5247,
+      "sha256": "eecf32145d7d62174c6e04253eac487a35a824a154a7661e638268af71c0b942"
     },
     "src/hub/features/pharmacy/PaperSealStatus.tsx": {
       "bytes": 11297,
@@ -4213,45 +4741,89 @@
       "bytes": 8429,
       "sha256": "74ae26ccad6fe1a876692303a17b08fdc5c85b117f118a0c782ea29b644d19a0"
     },
+    "src/hub/features/workforce/BreakControls.tsx": {
+      "bytes": 4176,
+      "sha256": "68144ebe7302e8dfda6ff406bcbcbfcff9f9cc3920b7919458e3c396f323363b"
+    },
+    "src/hub/features/workforce/BreakReview.tsx": {
+      "bytes": 5272,
+      "sha256": "e38fbdd91bc4ecd010da0e092616a70ac879fb798bfe6c038236adfc36c2668e"
+    },
+    "src/hub/features/workforce/BreakState.ts": {
+      "bytes": 1438,
+      "sha256": "c5d9eb22a1d6d26b49a02d845434e6eb0682c2e43167a98c378ec418c26901d5"
+    },
     "src/hub/features/workforce/LeaveStatement.tsx": {
-      "bytes": 98,
-      "sha256": "f87f8ecb2372ba95e72ac7c400304fd9c79807741473ee921c7f6319436b04d6"
+      "bytes": 7374,
+      "sha256": "209b1463c8f63cc3e0c4c818da624953d116ce163835ba5bec595e201f47d65b"
     },
     "src/hub/features/workforce/PeoplePage.tsx": {
-      "bytes": 22408,
-      "sha256": "3ef0c3ea31108e4854c8e6672dc7fc3ad940f813f0dfe5a76c4c9efb1502b0e3"
+      "bytes": 21342,
+      "sha256": "e366303ee25af7594c2e3dc0cf8f94521caf660c42a7bdffd701201a761da69f"
+    },
+    "src/hub/features/workforce/PtoSetup.tsx": {
+      "bytes": 20421,
+      "sha256": "50207464025d9db242ad73e760fb70600f27629f72c59470745dea8149c6443e"
     },
     "src/hub/features/workforce/SickLeaveSetup.tsx": {
-      "bytes": 102,
-      "sha256": "dd2bf03990342326e44367179bce6997d4648b0b6c80181e946b6c4d5218a4b5"
+      "bytes": 14725,
+      "sha256": "049fcf8ab3af134ab006a4072eed20e51220ca831c9bca22f7a7e6e28237fa1c"
     },
     "src/hub/features/workforce/TimeRulesSetup.tsx": {
-      "bytes": 121,
-      "sha256": "c1a8f9f3b584c654db75e1a14a478722eb8e060d23f3d711c560fc6c38eb9072"
+      "bytes": 7981,
+      "sha256": "0d0c5372e43b32ecd27a9cbbe2f80963a39ece00b3262a3adeb62ccf2ba3022a"
     },
     "src/hub/features/workforce/WorkforceForm.tsx": {
-      "bytes": 6580,
-      "sha256": "d47e1e1ba0c39513f81c38357d0e241573053d48e9c6fe09f75d9bf0da82ec40"
+      "bytes": 7379,
+      "sha256": "701b28fb25880b00db03c10bef1ce01bccb5e31b3735ed077264bb4b359dc1ad"
     },
     "src/hub/features/workforce/WorkforcePage.tsx": {
-      "bytes": 37349,
-      "sha256": "57b55a2463ab94c6909ed8f7ff6d7bc4eb11702e21c3a43853d2c8f3411ee3ae"
+      "bytes": 35823,
+      "sha256": "fc070a7de5571f19f42432c763eb0b8de88e29f09fa1ee0ed26bfb243e3da6e7"
     },
     "src/hub/features/workforce/api.ts": {
       "bytes": 1700,
       "sha256": "8a64de22a6c039d19919747b6c1eecf3f18988669989b0d9b422c765ad67c421"
     },
+    "src/hub/features/workforce/leave-api.ts": {
+      "bytes": 2080,
+      "sha256": "b2b12f4788bbe82f4646cbc7edcd73fcc9123c3527d6a0194630239c0e31e552"
+    },
+    "src/hub/features/workforce/leave-model.ts": {
+      "bytes": 9136,
+      "sha256": "4100cba4663d0a2ea15b48e32727dd87a86234c3147d472ecccee132a22297ad"
+    },
     "src/hub/features/workforce/model.ts": {
-      "bytes": 11176,
-      "sha256": "d4e600ff7436f8a0bb9b61c57283bf3d8bf4d603a6790d9f7a060c2f77190795"
+      "bytes": 8945,
+      "sha256": "bb2f7653041614ad60f5ad68a7bf90c390f70c0759537e9fad8f68ff7170a0de"
     },
     "src/hub/features/workforce/people-api.ts": {
-      "bytes": 1987,
-      "sha256": "2e5249d55a2f512160d26bbb0d89f46eef28333681b23c11f404706609486b1f"
+      "bytes": 1923,
+      "sha256": "8d5566177790d82580226a937f5358e673d1fdcc50da03a4d0dd591b891fe7bb"
     },
     "src/hub/features/workforce/people-model.ts": {
-      "bytes": 6029,
-      "sha256": "dcc436019eefe8b8496c94588b671cd64a9d42005fccca942947afbbc6dbacbe"
+      "bytes": 4618,
+      "sha256": "a515c5ba14807e1ff62e798d24575e47c8f7443206f492ac54d5a27e6e7236af"
+    },
+    "src/hub/features/workforce/pto-api.ts": {
+      "bytes": 1139,
+      "sha256": "358b0629770e9dcda1ed198ee5672698728d976a92e828c8e470db87d42ec020"
+    },
+    "src/hub/features/workforce/pto-model.ts": {
+      "bytes": 8482,
+      "sha256": "70cfae13ff6c49c7bec039e0b31c912563ff6454146e1032ed840317915a4b3f"
+    },
+    "src/hub/features/workforce/time-rules-api.ts": {
+      "bytes": 2218,
+      "sha256": "de1ad152d5affc805d0baf60d541937aaea8cf392d6322a7b35798f9b989361a"
+    },
+    "src/hub/features/workforce/time-rules-hours.tsx": {
+      "bytes": 3503,
+      "sha256": "9eff98a92c0f94dd1ab815d331876d87c8bb3cee1c9511f066e8f045912eb445"
+    },
+    "src/hub/features/workforce/time-rules-model.ts": {
+      "bytes": 6332,
+      "sha256": "0f31d2d108092f7867226862e1ebbe107afdfe83c66fcd8008036dead2f225cd"
     },
     "src/hub/hooks/refresh-messages.ts": {
       "bytes": 818,
@@ -4450,8 +5022,8 @@
       "sha256": "6efb01c0848642e9f9735023c29c986e45d89f86e00d00a38f27a8302a2eb088"
     },
     "src/hub/pages/MyTimePage.tsx": {
-      "bytes": 11969,
-      "sha256": "e42b38d906b0390837b785405b1ed34f03fcc7bd2d318e7c60b2fe69d62e00d5"
+      "bytes": 12095,
+      "sha256": "7aec2e05114b524a911e1efa74bbecdaea88af88f1eb2b63ccc36bea2053eb54"
     },
     "src/hub/pages/PatientsPage.tsx": {
       "bytes": 6710,
@@ -4466,8 +5038,8 @@
       "sha256": "407de7863a896d328d69eff6a65a37dd0cc76def04fbb8990b223f3f76c9c759"
     },
     "src/hub/pages/SettingsPage.tsx": {
-      "bytes": 8575,
-      "sha256": "8acacc71a1aeeaac499e00bdef5da70a2a616596bab1a38a07bd48bfeab71fed"
+      "bytes": 8772,
+      "sha256": "c4ba2436b0c79bf492c1b68dc2f007a4561a69cda03eec81319b78053883768d"
     },
     "src/hub/pages/TemplatesPage.tsx": {
       "bytes": 10079,
@@ -4482,8 +5054,8 @@
       "sha256": "eaf5328588fd4a85f95a6be7c6fd5501b5001a1df9026d915e72f6ab596300c8"
     },
     "src/hub/pages/TimeClockPage.tsx": {
-      "bytes": 9607,
-      "sha256": "6d113d735a0f23145f03f724a57f9f1be0a3a78121f602e547d393bd5a3270dc"
+      "bytes": 10501,
+      "sha256": "c909670e58a2b93ec5a8d53dc5e8a1407d2373efdac845e3b5b604854c5ae701"
     },
     "src/hub/pages/UnavailableToolPage.tsx": {
       "bytes": 2491,
@@ -4670,8 +5242,8 @@
       "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
     },
     "supabase/config.toml": {
-      "bytes": 5174,
-      "sha256": "5db2526d48cfa87ea93f6bdd6da6542c6afc4dce4ae77f5ee0d1ab95e10489a3"
+      "bytes": 6121,
+      "sha256": "5ba4ab069680c4a67f3204d894ffa6bca108a0f4833696b85e5f26d882e0fd38"
     },
     "supabase/functions/_shared/estimate-decision-limiter.ts": {
       "bytes": 1318,
@@ -5712,6 +6284,86 @@
     "supabase/migrations/20261226230000_record_care_and_alerts.sql": {
       "bytes": 4948,
       "sha256": "fb9559201b7b61e77ebdd3b3c9de8cc286805bfcad3d17ddf1380caae0f34ab9"
+    },
+    "supabase/migrations/20261227180000_payroll_time_rules.sql": {
+      "bytes": 38525,
+      "sha256": "4895464c84f20e6eeee9c7e64c4c7c5e5af1affa0c7cea941910b8d1f8a01bc9"
+    },
+    "supabase/migrations/20261227180100_payroll_sick_leave.sql": {
+      "bytes": 30360,
+      "sha256": "434f60eaefbf591378daf531ddcfb16dba6fadedfed9bc5463b53b85d54ae64f"
+    },
+    "supabase/migrations/20261227180200_pto_accrual.sql": {
+      "bytes": 41004,
+      "sha256": "aae924535ed2b89d5ebc1fbccae35d527dff4d0a139837a717fae5976a86e35c"
+    },
+    "supabase/migrations/20261227180300_payroll_handoff.sql": {
+      "bytes": 53852,
+      "sha256": "974439a48f4a834f4f5cec97585c8ce19645a04846effdec1e68c640eaa5946f"
+    },
+    "supabase/migrations/20261227180400_payroll_codes.sql": {
+      "bytes": 3583,
+      "sha256": "04e254cd6c6b3495ab521b609019f4331ab84ddc7c01abff1a55437f769709c2"
+    },
+    "supabase/migrations/20261227180500_employer_tax_settings.sql": {
+      "bytes": 31691,
+      "sha256": "0c0c1c49cb57113c3a97fbabb18424843419a8d9818bb47a994ac5515f0de160"
+    },
+    "supabase/migrations/20261227180600_employee_tax_profiles.sql": {
+      "bytes": 15243,
+      "sha256": "6b68624246c6ed3fee9bcdb33807b0e07798cd6f9893810db0e383906409194b"
+    },
+    "supabase/migrations/20261227180700_sensitive_store.sql": {
+      "bytes": 46187,
+      "sha256": "215189757375afcebac93f44307a1cd9f7c6fa6ef01447028bd5599b6eedf555"
+    },
+    "supabase/migrations/20261227180800_approval_lock.sql": {
+      "bytes": 34718,
+      "sha256": "a9eef4ab0d58cc04b7f15f463acd5db0953994a237b1f8ece06316ee14b199ec"
+    },
+    "supabase/migrations/20261227180900_paystubs_liabilities.sql": {
+      "bytes": 46713,
+      "sha256": "eac4543d2738f123dbd0160f80a24bc3f06792021b21928c8b2a445d2b810dd2"
+    },
+    "supabase/migrations/20261227181000_deposits_filings.sql": {
+      "bytes": 19407,
+      "sha256": "bf6060835356a13af41d4764ab1ffd201f69c2a2e6c75572818bbcd7c81e21ae"
+    },
+    "supabase/migrations/20261227181100_audit_chain.sql": {
+      "bytes": 12606,
+      "sha256": "b37e953e2a6b4254f65d0126e102dd60fa39f3fec1ca424fd7d57ed892b2de26"
+    },
+    "supabase/migrations/20261227181200_auditor_access.sql": {
+      "bytes": 18956,
+      "sha256": "e63f0fa45663693c763ddae95109607a3a24a18acba35ca176ce01e046d49f13"
+    },
+    "supabase/migrations/20261227181300_special_runs.sql": {
+      "bytes": 34911,
+      "sha256": "40f2dbcf5348202ae79665232514ee6e3ccccbba74d97b59933fbc09558a21f0"
+    },
+    "supabase/migrations/20261227181400_payment_records.sql": {
+      "bytes": 52952,
+      "sha256": "31e5cf7b53f8bf63f1efd3c2625dc6a0df2d9766877dd1ed8e4876c315e38774"
+    },
+    "supabase/migrations/20261227181500_people_setup.sql": {
+      "bytes": 60966,
+      "sha256": "2120ba63ce9b3d0b8b8ad99e4896c7f37ff4064569fb43c49bf10cfd3b916559"
+    },
+    "supabase/migrations/20261227181600_payment_setup.sql": {
+      "bytes": 91609,
+      "sha256": "329b0eb297584d8c78abf90ff2d524c1a368309c095f7d977439622093460478"
+    },
+    "supabase/migrations/20261227181700_filing_accounting.sql": {
+      "bytes": 20640,
+      "sha256": "439b73ddbed94737d0601df35fc28cd75e2330bdc9e42aa3ef4b2f866cfa0ed2"
+    },
+    "supabase/migrations/20261227181800_tax_year_readiness.sql": {
+      "bytes": 42302,
+      "sha256": "4ef2ab4e65eccbfd84c0081317ee5198a0d4513692a0173bf53a8f39134e7425"
+    },
+    "supabase/migrations/20261227181900_older_reads_two_step.sql": {
+      "bytes": 9074,
+      "sha256": "1e46911d5375758a6d1d6e5abdf105f35360e3c6d698a59b574ec1c7802b7357"
     },
     "supabase/tests/appointment_catalog.test.sql": {
       "bytes": 23603,
@@ -6934,8 +7586,8 @@
       "sha256": "a8b1d6f23a04465bf910ddec56017471a6f71d014a99e1e6844fa5c9c0a11175"
     },
     "tests/restore/current-migration-guards.test.ts": {
-      "bytes": 24821,
-      "sha256": "9ecbafcdcd6593d18c61cd53dd1c342ef14645d292617cfa4bcb294b25ff71b4"
+      "bytes": 25674,
+      "sha256": "74bd19f3426c68ee858b038586dfbf66f96ac7da8280ee003f47a3bd6ce47378"
     },
     "tests/scheduling/encounter-appointment-plan-local.sql": {
       "bytes": 5456,

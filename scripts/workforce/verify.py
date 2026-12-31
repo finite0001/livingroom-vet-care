@@ -67,11 +67,7 @@ try:
     people('bonus',bonus_data,bonus_id);people('bonus',bonus_data,bonus_id)
     assert run(f"select count(*)from workforce.bonuses where id='{bonus_id}';")=='1'
 
-    export=json.loads(people('payroll',{},pid))['snapshot']
-    assert export['time'][0]['hours']==8 and export['time'][0]['regular_hours']==8
-    people('rate',{'staff_id':B,'effective_on':'2026-04-01','amount_cents':2800,'basis':'HOURLY','reason':'Raise'})
-    assert json.loads(people('payroll',{},pid))['snapshot']==export
-    people('bonus',{'staff_id':B,'period_id':pid,'amount_cents':10000,'reason':'Late bonus'},error='frozen')
+    people('payroll',{},pid,error='Use the Payroll page')
     private=json.loads(run('select public.people_read();',C,'authenticated'))
     assert private['rates']==[] and private['bonuses']==[]
     benefit=str(uuid.uuid4())

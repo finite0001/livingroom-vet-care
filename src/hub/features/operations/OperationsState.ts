@@ -154,6 +154,7 @@ export const schedulerJobSchema = z
       "cleanup-abandoned-attachment",
       "reconcile-operational-tasks",
       "queue-invoice-reminders",
+      "payroll-audit-anchor",
       "purge-expired-email-payloads",
       "scheduler-reconcile",
       "workforce-hourly",

@@ -1,16 +1,20 @@
 import { PageHeader } from "@/hub/components/shared/PageHeader";
 import { PageShell } from "@/hub/components/shared/PageShell";
+import { WaitingForYou } from "@/hub/features/payroll/WaitingForYou";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hub/contexts/auth-context";
+import { twoStepHelp } from "@/hub/features/account/two-step";
+import { TwoStepRequired } from "@/hub/features/account/TwoStepRequired";
 import {
   peopleCommand,
   readPeople,
   uploadBenefit,
   benefitDownload,
 } from "./people-api";
-import { payrollCsv, dollarsToCents, type Payroll } from "./people-model";
+import { dollarsToCents } from "./people-model";
 import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { denverInstant } from "../scheduling/time";
@@ -27,7 +31,6 @@ export default function PeoplePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reviewers, setReviewers] = useState<string[]>([]);
-  const [payroll, setPayroll] = useState<Payroll | null>(null);
   const [download, setDownload] = useState<{ id: string; url: string } | null>(
     null,
   );
@@ -45,8 +48,7 @@ export default function PeoplePage() {
     setError("");
     setNotice("");
     try {
-      const r = await peopleCommand(action, data, id);
-      if (r.snapshot) setPayroll(r.snapshot);
+      await peopleCommand(action, data, id);
       await refreshStaffFacts(cache);
       return true;
     } finally {
@@ -87,6 +89,15 @@ export default function PeoplePage() {
         path="/hub/team/people"
         description="Private employee documents and assigned management tools."
       />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline">
+          <Link to="/hub/team/payroll/paystubs">My paystubs</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/hub/team/payroll/my-details">My pay details</Link>
+        </Button>
+      </div>
+      {d && <WaitingForYou staff={d.staff} />}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -95,6 +106,8 @@ export default function PeoplePage() {
       {notice && <p role="status">{notice}</p>}
       {query.isPending ? (
         <p>Loading private staff records…</p>
+      ) : d?.two_step_needed || (query.isError && twoStepHelp.needed(query.error.message)) ? (
+        <TwoStepRequired />
       ) : query.isError ? (
         <div role="alert">
           <p>{query.error.message}</p>
@@ -235,6 +248,11 @@ export default function PeoplePage() {
             )}
             {tab === "pay" && (
               <>
+                {!d.can_pay && (
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link to="/hub/team/payroll">My reimbursements</Link>
+                  </Button>
+                )}
                 <section className="space-y-2">
                   <h2 className="font-display text-xl">Pay history</h2>
                   {d.rates.map((r) => (
@@ -298,9 +316,15 @@ export default function PeoplePage() {
                       />
                       <WorkforceForm
                         title="Record an approved bonus"
+                        description="Another pay manager must record a bonus for you."
                         pending={pending}
                         fields={[
-                          staffField,
+                          {
+                            ...staffField,
+                            options: staffField.options.filter(
+                              (o) => o.value !== session?.user.id,
+                            ),
+                          },
                           {
                             name: "period_id",
                             label: "Pay period",
@@ -333,61 +357,14 @@ export default function PeoplePage() {
                       />
                     </div>
                     <section className="space-y-3 rounded-xl border bg-card p-4">
-                      <h2 className="font-display text-xl">
-                        Payroll summaries
-                      </h2>
+                      <h2 className="font-display text-xl">Run payroll</h2>
                       <p className="text-sm text-muted-foreground">
-                        Finalized approved hours, effective rates, leave and
-                        bonuses. Your payroll provider calculates wages,
-                        deductions and taxes. The first export freezes a
-                        reproducible snapshot.
+                        Close a pay period, fix problems and download the file
+                        for your payroll provider.
                       </p>
-                      {d.periods
-                        .filter((p) => p.state === "CLOSED")
-                        .map((p) => (
-                          <div
-                            key={p.id}
-                            className="flex flex-wrap items-center gap-3"
-                          >
-                            <span>
-                              {p.starts_on} – {p.ends_on}
-                            </span>
-                            <Button
-                              disabled={pending}
-                              onClick={() => void performRow("payroll", {}, p.id)}
-                            >
-                              {p.exported
-                                ? "Open frozen summary"
-                                : "Freeze & open summary"}
-                            </Button>
-                          </div>
-                        ))}
-                      {payroll && (
-                        <>
-                          <p>
-                            {payroll.time.length} worked-day lines ·{" "}
-                            {payroll.leave.length} leave entries ·{" "}
-                            {payroll.bonuses.length} bonuses
-                          </p>
-                          <Button
-                            onClick={() => {
-                              const csv = payrollCsv(payroll);
-                              const url = URL.createObjectURL(
-                                new Blob([csv], {
-                                  type: "text/csv;charset=utf-8",
-                                }),
-                              );
-                              const link = document.createElement("a");
-                              link.href = url;
-                              link.download = `payroll-${payroll.period.starts_on}-${payroll.period.ends_on}.csv`;
-                              link.click();
-                              setTimeout(() => URL.revokeObjectURL(url), 1000);
-                            }}
-                          >
-                            Download payroll CSV
-                          </Button>
-                        </>
-                      )}
+                      <Button asChild className="min-h-11">
+                        <Link to="/hub/team/payroll">Open payroll</Link>
+                      </Button>
                     </section>
                   </>
                 )}

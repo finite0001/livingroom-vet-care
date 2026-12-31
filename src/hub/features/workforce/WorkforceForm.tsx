@@ -1,9 +1,11 @@
 import { hubTabStorage } from "../../lib/hub-storage.ts";
 import { z } from "zod";
 import { useAuth } from "@/hub/contexts/auth-context";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { twoStepHelp } from "@/hub/features/account/two-step";
+import { TwoStepRefusal } from "@/hub/features/account/TwoStepRefusal";
 export interface FormField {
   name: string;
   label: string;
@@ -37,6 +39,10 @@ interface WorkforceFormProps {
   autofill?: (name: string, value: string) => Record<string, string>;
   /** Why this form cannot be used yet. Replaces the fields. */
   unavailable?: string;
+  /** Save by itself once the sign-in code is accepted. */
+  finishAfterCode?: boolean;
+  /** Told what was chosen when the save needs the code, to bring it back after setting up an authenticator. */
+  onNeedsCode?: (values: Record<string, string | boolean>) => void;
 }
 export function WorkforceForm({
   title,
@@ -50,7 +56,10 @@ export function WorkforceForm({
   valuesKey,
   autofill,
   unavailable,
+  finishAfterCode,
+  onNeedsCode,
 }: WorkforceFormProps) {
+  const formRef = useRef<HTMLFormElement>(null);
   const { session } = useAuth();
   const pointerKey = `lrv:staff-form-request:${session?.user.id}:${title}`;
   const newRequestId = () => {
@@ -84,6 +93,7 @@ export function WorkforceForm({
     );
   return (
     <form
+      ref={formRef}
       key={`${id}-${valuesKey ?? ""}-${revision}`}
       className="space-y-3 rounded-xl border bg-card p-4"
       onChange={(event) => {
@@ -120,7 +130,9 @@ export function WorkforceForm({
             onDirtyChange?.(false);
           }
         } catch (e) {
-          setError(e instanceof Error ? e.message : "Please check the form.");
+          const message = e instanceof Error ? e.message : "Please check the form.";
+          if (twoStepHelp.needed(message)) onNeedsCode?.(values);
+          setError(message);
         }
       }}
     >
@@ -174,10 +186,14 @@ export function WorkforceForm({
         ))}
       </div>
       {/* The result sits beside the button so it is in view on a phone. */}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+      {error && twoStepHelp.needed(error) ? (
+        <TwoStepRefusal onAccepted={finishAfterCode ? () => formRef.current?.requestSubmit() : undefined} />
+      ) : (
+        error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )
       )}
       {sent && (
         <p role="status" className="text-sm font-medium text-success">

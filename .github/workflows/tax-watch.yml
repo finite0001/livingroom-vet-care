@@ -1,0 +1,71 @@
+name: Tax year watch
+
+on:
+  schedule:
+    - cron: '17 14 1 * *' # monthly
+    - cron: '17 15 * 10,11,12,1 1' # Mondays, October through January
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: tax-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check the official sources
+        run: node --experimental-strip-types scripts/tax-watch/watch.mjs > report.json
+      - name: Decide what to raise
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The last run's unchecked entries are in its artifact name (readable in a public repository).
+          # Artifacts from a fork's pull request do not count. If that cannot be read, PREVIOUS_STATE stays unset and every failure is raised now.
+          if previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select((.name | startswith("tax-watch-state_")) and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].name // "none"'); then
+            export PREVIOUS_STATE="$previous"
+          fi
+          node scripts/tax-watch/issue.mjs report.json body.md >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.decide.outputs.state }}
+          path: report.json
+          retention-days: 90
+      - name: Find the review issue this workflow opened
+        id: own
+        if: steps.decide.outputs.raise == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Anyone can open an issue here with the same title. Only one by this workflow's own account,
+          # with the label only it uses, is ever edited. A failed lookup stops the job.
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&labels=tax-watch-bot&per_page=100" > issues.json
+          node scripts/tax-watch/own-issue.mjs issues.json >> "$GITHUB_OUTPUT"
+      - name: Open or update that issue
+        if: steps.decide.outputs.raise == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.own.outputs.number }}
+          TITLE: ${{ steps.own.outputs.title }}
+          LABEL: ${{ steps.own.outputs.label }}
+        run: |
+          if [ -n "$NUMBER" ]; then
+            gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else
+            gh label create "$LABEL" --repo "$GITHUB_REPOSITORY" --force --color ededed \
+              --description "Set only by the tax year watch workflow. Do not add it by hand."
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label "$LABEL" --body-file body.md
+          fi

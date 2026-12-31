@@ -1,0 +1,27 @@
+{
+  "kind": "payroll-codes-cli244-source-v1",
+  "cli_version": "2.118.0",
+  "prefix_migration_count": 243,
+  "migration_count": 244,
+  "migration": "20261227180400_payroll_codes.sql",
+  "framing": {
+    "bytes": 3583,
+    "sha256": "04e254cd6c6b3495ab521b609019f4331ab84ddc7c01abff1a55437f769709c2",
+    "statement_count": 9,
+    "compact_array_sha256": "1a61fabd801907e16b7c4d2a2954d8d0b045c4cd568c43196a1ac2e8c1d5afe9",
+    "postgres_array_sha256": "634f7443b65fc7561778c8f37d76a849400aba5574ef1bc528fa8ce6b508342f",
+    "postgres_array_bytes": 3631,
+    "statement_sha256s": [
+      "d2198f7677b2ff6ef077c7d0ec9066d31a39d00c679de5a0ec62dfcd7d803b2f",
+      "b7c7d3c1d1076075545333e90a36c65961c1a0fb3a9f0d451c2e33e6a3df0709",
+      "642c9b677cd002563df711976133dc991426c82fcdeedbbf6e3682515e4a8e30",
+      "3ca9417352420c20a0760cc4eb69b5ecbe3f9b36ecef2dcfccd6ff2e233704e9",
+      "6d32636c98d08fed9f473eeb1bf93741f49261bf83e8c0e700064283cd5c984f",
+      "ad94e53ec7532bf2c9d390702ce6eb9ea55cb1612ab0ce38607cb556ca7ddcb5",
+      "42792946bfd7d26d063c87c86f15254787503feab2871c9d08fef4dbd58bdc56",
+      "2051af24f0662b54923f741e9f33e191208e25c5a0d3f68d4e0f78a3a16066f7",
+      "9505cacb7c710ed17125fcc6cb3669e8ddca6c8cd8af6a31f6b3cd64604c3098"
+    ]
+  },
+  "database_operations": 0
+}

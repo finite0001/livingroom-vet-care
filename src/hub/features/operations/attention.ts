@@ -25,6 +25,7 @@ const jobNames: Record<SchedulerJob["job"], string> = {
   "cleanup-abandoned-attachment": "File cleanup",
   "reconcile-operational-tasks": "Daily task checks",
   "queue-invoice-reminders": "Invoice reminders",
+  "payroll-audit-anchor": "Payroll audit summary",
   "purge-expired-email-payloads": "Email cleanup",
   "scheduler-reconcile": "Checking background jobs",
   "workforce-hourly": "Leave and automatic clock-out",
@@ -84,7 +85,8 @@ export function backgroundItems(jobs: SchedulerJob[]): AttentionItem[] {
   const seen = new Set(jobs.map(({ job }) => job));
   return [
     ...jobItems(jobs),
-    ...(Object.keys(jobNames) as SchedulerJob["job"][]).filter((job) => !seen.has(job))
+    // The audit summary is installed switched off and the database lists it only once it has run.
+    ...(Object.keys(jobNames) as SchedulerJob["job"][]).filter((job) => !seen.has(job) && job !== "payroll-audit-anchor")
       .map((job) => ({ text: `Background job “${jobNames[job]}” has never run`, action: "See details", target: { section: "jobs" as const } })),
     // With sending off nothing reaches clients, so it is never just a setting.
     ...(jobs.some((job) => job.job === "dispatch-outbox" && isSwitchedOff(job))

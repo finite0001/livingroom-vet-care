@@ -14,12 +14,13 @@ import {
   workforceCommand,
 } from "./api";
 import { refreshStaffFacts } from "@/hub/lib/refresh-staff";
-import { myTimeName } from "../time-clock/my-time";
-import { attendance, timeTotals, validRange } from "./model";
+import { attendance, validRange } from "./model";
 import { WorkforceForm, type FormField } from "./WorkforceForm";
 import { LeaveStatement } from "./LeaveStatement";
+import { PtoSetup } from "./PtoSetup";
 import { SickLeaveSetup } from "./SickLeaveSetup";
 import { TimeRulesSetup } from "./TimeRulesSetup";
+import { WorkedHoursReview } from "./time-rules-hours";
 const kindOptions = [
   { value: "PTO", label: "PTO" },
   { value: "SICK", label: "Sick leave" },
@@ -55,7 +56,7 @@ export default function WorkforcePage() {
   // Time Clock links here with ?tab=time&fix=<shift> to open a correction already filled in.
   const [params, setParams] = useSearchParams();
   const fixId = params.get("fix");
-  const [tab, setTab] = useState(params.get("tab") === "time" ? "time" : "leave");
+  const [tab, setTab] = useState(["time", "access"].includes(params.get("tab") ?? "") ? params.get("tab")! : "leave");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -234,30 +235,6 @@ export default function WorkforcePage() {
             {tab === "leave" && <LeaveStatement />}
             {tab === "leave" && (
               <>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {kindOptions.map((k) => (
-                    <div
-                      key={k.value}
-                      className="rounded-xl border bg-card p-4"
-                    >
-                      <h2>{k.label}</h2>
-                      <p className="font-display text-2xl">
-                        {d.balances.find(
-                          (b) =>
-                            b.staff_id === session?.user.id &&
-                            b.kind === k.value,
-                        )?.hours ?? "Needs setup"}
-                        {d.balances.some(
-                          (b) =>
-                            b.staff_id === session?.user.id &&
-                            b.kind === k.value,
-                        )
-                          ? " hours"
-                          : ""}
-                      </p>
-                    </div>
-                  ))}
-                </div>
                 <WorkforceForm
                   title="Request time off"
                   pending={pending}
@@ -320,12 +297,13 @@ export default function WorkforcePage() {
                       <div className="flex flex-wrap gap-2">
                         {d.can_manage && r.status === "PENDING" && (
                           <>
-                            {action(
-                              "Approve",
-                              "decide_leave",
-                              { version: r.version, decision: "APPROVED" },
-                              r.id,
-                            )}
+                            {r.staff_id !== session?.user.id &&
+                              action(
+                                "Approve",
+                                "decide_leave",
+                                { version: r.version, decision: "APPROVED" },
+                                r.id,
+                              )}
                             {action(
                               "Deny",
                               "decide_leave",
@@ -455,6 +433,7 @@ export default function WorkforcePage() {
                             </span>
                             {d.can_manage &&
                               p.state === "OPEN" &&
+                              a.staff_id !== session?.user.id &&
                               action(
                                 "Approve current time",
                                 "approve_time",
@@ -600,42 +579,21 @@ export default function WorkforcePage() {
                     </p>
                   ))}
                 </section>
-                <section className="space-y-2">
-                  <h2 className="font-display text-xl">
-                    Hours in selected range
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    Preview only. Use complete workweeks when checking weekly
-                    overtime; open shifts are excluded.
-                  </p>
-                  {d.settings.weekly_hours === null ||
-                  d.settings.workweek_start === null ? (
-                    <p>
-                      {d.can_manage
-                        ? "Workweek and overtime rules need setup."
-                        : `Your hours are on the ${myTimeName} page, under Timesheet.`}
-                    </p>
-                  ) : (
-                    timeTotals(d.entries, d.settings, from, until).map((t) => (
-                      <p key={t.staffId}>
-                        {name(t.staffId)} · {t.regular.toFixed(2)} regular hours
-                        ·{" "}
-                        <strong
-                          className={t.overtime > 0 ? "text-destructive" : ""}
-                        >
-                          {t.overtime.toFixed(2)} overtime hours
-                        </strong>
-                        {t.open && " · Open shift needs review"}
-                      </p>
-                    ))
-                  )}
-                </section>
+                <WorkedHoursReview
+                  from={from}
+                  until={until}
+                  entries={d.entries}
+                  canManage={d.can_manage}
+                  name={name}
+                  stamp={stamp}
+                />
               </>
             )}
             {tab === "manage" && d.can_manage && (
               <div className="mb-4 space-y-4">
                 <TimeRulesSetup />
                 <SickLeaveSetup />
+                <PtoSetup />
               </div>
             )}
             {tab === "manage" && d.can_manage && (
@@ -646,25 +604,8 @@ export default function WorkforcePage() {
                   description="Leave a value blank until the clinic approves its policy. Blank auto clock-out keeps automation off."
                   pending={pending}
                   fields={[
-                    {
-                      name: "workweek_start",
-                      label: "Workweek starts",
-                      optional: true,
-                      value: d.settings.workweek_start,
-                      options: [
-                        "Sunday",
-                        "Monday",
-                        "Tuesday",
-                        "Wednesday",
-                        "Thursday",
-                        "Friday",
-                        "Saturday",
-                      ].map((label, n) => ({ value: String(n), label })),
-                    },
                     ...(
                       [
-                        ["weekly_hours", "Weekly regular-hour limit"],
-                        ["daily_hours", "Daily regular-hour limit (optional)"],
                         ["auto_close_hours", "Estimate clock-out after hours"],
                         ["late_grace_minutes", "Late-arrival grace (minutes)"],
                       ] as const
@@ -687,9 +628,10 @@ export default function WorkforcePage() {
                       "settings",
                       {
                         version: d.settings.version,
-                        workweek_start: number(v, "workweek_start"),
-                        weekly_hours: number(v, "weekly_hours"),
-                        daily_hours: number(v, "daily_hours"),
+                        // Fixed Colorado rules; the database calculation does not read these.
+                        workweek_start: 0,
+                        weekly_hours: 40,
+                        daily_hours: 12,
                         auto_close_hours: number(v, "auto_close_hours"),
                         late_grace_minutes: number(v, "late_grace_minutes"),
                         payroll_provider: str(v, "payroll_provider") || null,
@@ -700,10 +642,15 @@ export default function WorkforcePage() {
                 />
                 <WorkforceForm
                   title="Monthly leave policy"
-                  description="Accrues completed full months. Prorated amounts use opening balances/adjustments. Set a future first-of-month date for policy changes."
+                  description="Used only until PTO switches to hourly earning above. Accrues completed full months. Prorated amounts use opening balances/adjustments. Set a future first-of-month date for policy changes."
                   pending={pending}
                   fields={[
-                    { name: "kind", label: "Type", options: kindOptions },
+                    {
+                      name: "kind",
+                      label: "Type",
+                      options: kindOptions.filter((k) => k.value === "PTO"),
+                      value: "PTO",
+                    },
                     {
                       name: "monthly_hours",
                       label: "Hours per completed month",
@@ -870,8 +817,9 @@ export default function WorkforcePage() {
                   </Button>
                   {d.policies.map((p) => (
                     <p key={p.kind}>
-                      {p.kind}: {p.monthly_hours} hours/month · cap{" "}
-                      {p.cap_hours ?? "none"} · from {p.effective_from}
+                      {p.monthly_hours === 0
+                        ? `${p.kind}: no monthly hours from ${p.effective_from}`
+                        : `${p.kind}: ${p.monthly_hours} hours/month · cap ${p.cap_hours ?? "none"} · from ${p.effective_from}`}
                     </p>
                   ))}
                 </section>
@@ -886,29 +834,41 @@ export default function WorkforcePage() {
                 <WorkforceForm
                   title="Assign approver permissions"
                   pending={pending}
+                  finishAfterCode
+                  // In the address, so setting up an authenticator leads back to the same person and choices.
+                  onNeedsCode={(v) =>
+                    setParams(
+                      { tab: "access", person: str(v, "staff_id"), time: v.time_manager ? "1" : "", pay: v.pay_manager ? "1" : "" },
+                      { replace: true },
+                    )
+                  }
                   fields={[
-                    staffField,
+                    { ...staffField, value: params.get("person") },
                     {
                       name: "time_manager",
                       label: "Approve time and leave",
                       type: "checkbox",
+                      value: params.get("time") === "1",
                     },
                     {
                       name: "pay_manager",
                       label: "Manage private pay and benefits",
                       type: "checkbox",
+                      value: params.get("pay") === "1",
                     },
                   ]}
-                  submit={(v) =>
-                    perform(
+                  submit={async (v) => {
+                    const saved = await perform(
                       "access",
                       {
                         time_manager: Boolean(v.time_manager),
                         pay_manager: Boolean(v.pay_manager),
                       },
                       str(v, "staff_id"),
-                    )
-                  }
+                    );
+                    if (saved && params.has("person")) setParams({ tab: "access" }, { replace: true });
+                    return saved;
+                  }}
                 />
                 {d.access.map((a) => (
                   <p key={a.staff_id}>

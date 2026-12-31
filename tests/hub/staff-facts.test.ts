@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fixTimeHref, isLikelyForgotten } from "../../src/hub/features/time-clock/my-time.ts";
 import { backgroundItems, jobItems, messageItems, otherItems, switchedOffNames, systemItems, type Overview, type SchedulerJob } from "../../src/hub/features/operations/attention.ts";
 import { messageProblems, patientNoLongerActive, possibleProblemFilter, writtenAgain, type QueuedMessage } from "../../src/hub/features/message-problems/model.ts";
+import { schedulerStatusSchema } from "../../src/hub/features/operations/OperationsState.ts";
 import { validRange } from "../../src/hub/features/workforce/model.ts";
 import { functionErrorMessage } from "../../src/hub/lib/function-error.ts";
 import { canManageSetup, isAdministrator, roleLabels, staffRoles } from "../../src/hub/lib/roles.ts";
@@ -106,6 +107,14 @@ test("a job that never ran is listed, and a switched-off one is never reported a
   const off = names.map((name) => run(name, name === "queue-reminders" ? 203 : 200));
   assert.deepEqual([backgroundItems(off), switchedOffNames(off)], [[], ["Reminders"]]);
   assert.deepEqual(backgroundItems(names.map((name) => run(name, 203))).map((item) => item.text), ["Sending messages is switched off"]);
+});
+
+test("the payroll audit summary is read and named, and is not called missing while switched off", () => {
+  // The reply shape of operations_scheduler_jobs for this job, once it has run.
+  const row = { job: "payroll-audit-anchor", requested_at: "2026-12-01T13:15:00Z", outcome: "failed", status_code: 500, cadence_seconds: 86400, reconciliation_run_id: null, error_message: null, stale: false };
+  const { jobs } = schedulerStatusSchema.parse({ observed_at: "2026-12-01T14:00:00Z", jobs: [row] });
+  assert.ok(backgroundItems(jobs).some((item) => item.text.includes("“Payroll audit summary”")));
+  assert.ok(!backgroundItems([]).some((item) => item.text.includes("Payroll audit summary")));
 });
 
 test("a server function's own explanation is shown, never a raw status or unreadable body", async () => {

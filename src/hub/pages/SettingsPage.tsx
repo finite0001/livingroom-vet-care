@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { canManageSetup } from "@/hub/lib/roles";
+import { twoStepHelp } from "@/hub/features/account/two-step";
 import { useAuth } from "@/hub/contexts/auth-context";
 import { useSignature, useUpdateSignature } from "@/hub/hooks/use-signature";
 import {
@@ -44,6 +45,9 @@ export default function SettingsPage() {
       <PageHeader path="/hub/settings" />
       <div className="max-w-2xl space-y-4">
         <SignatureSection />
+        <p className="px-1 text-sm">
+          <Link className="underline" to={twoStepHelp.path}>Two-step sign-in</Link>
+        </p>
         {isAdmin && session && (
           <PharmacyPortalSettings key={session.user.id} actor={session.user.id} onDirtyChange={setPortalDirty} />
         )}

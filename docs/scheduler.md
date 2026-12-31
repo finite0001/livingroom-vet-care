@@ -11,6 +11,7 @@ The database scheduler (migration `20260922120000_b1_scheduler.sql`, design in `
 | `cleanup-abandoned-attachment` | every 30 minutes | attachment housekeeping |
 | `reconcile-operational-tasks` | every 5 minutes, activated separately | bounded task reconciliation under the reviewed database policy/window and `OPERATIONAL_RECONCILIATION_ENABLED` |
 | `queue-invoice-reminders` | hourly, 09:00–16:59 America/Denver | eligible enrolled unpaid invoices under the practice policy and `INVOICE_REMINDERS_ENABLED`; queues only |
+| `payroll-audit-anchor` | daily, 13:15 UTC, installed off (`20261227181900`) | emails the count and last hash of the payroll audit log; see [payroll rollout](payroll-rollout.md) |
 | `scheduler-reconcile` | every minute | database only; records the HTTP outcome of each request |
 | `purge-expired-email-payloads` | daily, 09:17 UTC | database only (migration `20260930130000`); `scheduler_purge_expired_email_payloads()` clears frozen release/invoice email bytes 90 days after an abandoned request or a provider-accepted send. Never pending, failed or uncertain sends; hashes, manifests and audit rows are kept. Its outcome is in `cron.job_run_details`; the Operations card reads it from there. |
 
